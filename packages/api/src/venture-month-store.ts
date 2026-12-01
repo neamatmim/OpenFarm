@@ -80,7 +80,7 @@ const monthlySumsTo = async (
   const [agreements, paidIn] = await Promise.all([
     tx.query.investmentAgreement.findMany({
       where: { farmId, ventureId: run.id, ...STILL_BOUND },
-      columns: { id: true, units: true },
+      columns: { id: true, units: true, signedOn: true },
     }),
     tx.query.ventureMovement.findMany({
       where: {
@@ -101,6 +101,7 @@ const monthlySumsTo = async (
         .filter((paid) => paid.agreementId === one.id)
         .reduce((sum, paid) => sum + paid.amountMoney, 0),
       today: lastDay,
+      signedOn: one.signedOn,
     })
   );
   return {

@@ -21,7 +21,8 @@ const monthlyStandingOf = (
   units: number,
   paidMoney: number,
   run: (Parameters<typeof paidForBy>[0] & { state: string }) | undefined,
-  today: string
+  today: string,
+  signedOn: string
 ) => {
   if (!run || !takesCapital(run)) {
     return null;
@@ -36,6 +37,7 @@ const monthlyStandingOf = (
     monthly,
     paidMoney,
     today,
+    signedOn,
   });
   return {
     dueMoney: standing.dueMoney,
@@ -223,7 +225,8 @@ export const theirAgreements = async (
           one.units,
           heldOn.get(one.id) ?? 0,
           ventureOf.get(one.ventureId),
-          today
+          today,
+          one.signedOn
         );
   const agreements = signed.map((one, index) => {
     const run = ventureOf.get(one.ventureId);

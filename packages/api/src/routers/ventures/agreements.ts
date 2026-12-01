@@ -12,6 +12,7 @@ import {
   monthlyPaymentAllocationOf,
   roundMoney,
   sumsStandingOf,
+  takesSignatures,
 } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
@@ -205,7 +206,7 @@ export const agreementsProcedures = {
             /** Monthly Sums standing once buying starts; gathering has its separate cattle readiness check. */
             sums:
               monthly && run?.state !== "open"
-                ? sumsStandingOf({ ...terms, monthly })
+                ? sumsStandingOf({ ...terms, monthly, signedOn: one.signedOn })
                 : null,
             paymentAllocation: monthly
               ? monthlyPaymentAllocationOf({ ...terms, monthly })
@@ -216,6 +217,9 @@ export const agreementsProcedures = {
           id: one.id,
           investorId: one.investorId,
           units: one.units,
+          /** The day it was signed: a sum is owed from it at the soonest, which an Investor who joined while the
+           *  Venture was buying reads against (ADR 0037). */
+          signedOn: one.signedOn,
           /** Rescinded by the Owner, its Cattle Part not all in (ADR 0036): every taka sent back, its Units free, and
            *  nothing more asked of it. Kept on the list so the paper and its refunds still read. */
           rescinded: one.rescindedAt
@@ -307,7 +311,8 @@ export const agreementsProcedures = {
      * One Investor signs for one Venture: the Units they take, the split those Units earn, the Arbitrator
      * both sides name, and the stamped instrument's value, day and serial.
      *
-     * Refused once the Venture has left Open, so every share is fixed for the run; refused for more Units
+     * Refused once the Venture has left Open — or, paid by the month, once its buying has closed (ADR 0037) — so every
+     * share is fixed for the run once there is nothing left to buy; refused for more Units
      * than are left; and refused when it would take the farm past the Investors it may have. It names the Nominees the
      * sign sheet printed, and records them as the Investor's Nomination made by this Agreement.
      */
@@ -319,9 +324,11 @@ export const agreementsProcedures = {
         const now = context.clock.now();
         const row = await ours(context, input.ventureId);
         await theirs(context, input.investorId);
-        if (row.state !== "open") {
+        // Said early, before the Nominees and the wording are read; asked again behind the lock (`writeAgreement`).
+        if (!takesSignatures(row)) {
           throw new ORPCError("BAD_REQUEST", {
-            message: "A Venture takes signatures only while it is open",
+            message:
+              "A Venture takes signatures while it is open, or paid by the month while it buys",
             data: { refusal: "venture_wrong_state" },
           });
         }

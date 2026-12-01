@@ -159,13 +159,20 @@ const SCHEDULE = {
     { dueOn: "2074-05-10", amount: 2500 },
   ],
 };
-const standing = (paidMoney: number, today: string) =>
+// Signed while the Venture was Open, before any sum's day.
+const SIGNED_OPEN = "2074-01-03";
+const standing = (
+  paidMoney: number,
+  today: string,
+  signedOn: string = SIGNED_OPEN
+) =>
   sumsStandingOf({
     units: 3,
     unitPriceMoney: 50_000,
     monthly: SCHEDULE,
     paidMoney,
     today,
+    signedOn,
   });
 
 describe("where an Agreement stands against its Monthly Sums", () => {
@@ -262,7 +269,7 @@ describe("where each Monthly Sum stands", () => {
       monthly: SCHEDULE,
       paidMoney,
       today,
-    }).sums.map((one) => sumStateOf(one, today));
+    }).sums.map((one) => sumStateOf(one, today, SIGNED_OPEN));
 
   it("is coming before its day, due on it, late within seven days and missed after", () => {
     expect(states(120_000, "2074-02-09")[0]).toBe("coming");
@@ -303,13 +310,47 @@ describe("where each Monthly Sum stands", () => {
       });
       const leftWhere = (wanted: readonly string[]) =>
         allocation.sums
-          .filter((one) => wanted.includes(sumStateOf(one, today)))
+          .filter((one) => wanted.includes(sumStateOf(one, today, SIGNED_OPEN)))
           .reduce((sum, one) => sum + one.leftMoney, 0);
       expect(leftWhere(["missed"])).toBe(standing(paid, today).missedMoney);
       expect(leftWhere(["missed", "late", "due"])).toBe(
         standing(paid, today).dueMoney
       );
     }
+  });
+});
+
+describe("an Agreement signed while the Venture is buying", () => {
+  // Signed on March 12th: February's and March's sums have gone by, and the Cattle Part was never paid.
+  const LATE = "2074-03-12";
+
+  it("owes the sums gone by, and the Cattle Part, from the day it was signed: due, not missed", () => {
+    expect(standing(0, LATE, LATE)).toMatchObject({
+      dueMoney: 120_000 + 15_000,
+      missedMoney: 0,
+      oldestOwedOn: LATE,
+      next: { dueOn: "2074-04-10", amount: 7500 },
+    });
+    expect(
+      sumStateOf({ dueOn: "2074-02-10", leftMoney: 7500 }, LATE, LATE)
+    ).toBe("due");
+  });
+
+  it("misses them only seven days after it was signed", () => {
+    expect(standing(0, "2074-03-19", LATE)).toMatchObject({ missedMoney: 0 });
+    expect(standing(0, "2074-03-20", LATE)).toMatchObject({
+      missedMoney: 135_000,
+      lastMissedOn: LATE,
+    });
+    expect(
+      sumStateOf({ dueOn: "2074-02-10", leftMoney: 7500 }, "2074-03-20", LATE)
+    ).toBe("missed");
+  });
+
+  it("stands as one signed while Open once it has paid what had gone by", () => {
+    expect(standing(135_000, "2074-03-20", LATE)).toEqual(
+      standing(135_000, "2074-03-20")
+    );
   });
 });
 
@@ -418,6 +459,7 @@ describe("confirmed receipts allocated against the original schedule", () => {
         monthly,
         paidMoney: 45_000,
         today: "2071-01-05",
+        signedOn: "2071-01-02",
       })
     ).toMatchObject({
       next: { dueOn: "2071-04-10", amount: 1000 },

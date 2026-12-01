@@ -167,6 +167,18 @@ export const takesCapital = (venture: {
   (venture.capitalPaid === "by_the_month" &&
     TAKES_MONTHLY_SUMS.some((one) => one === venture.state));
 
+/**
+ * Whether a Venture takes new signatures today: any Venture while Open; one paid by the month while it buys as well
+ * (ADR 0037), since a Cattle Part paid then still buys cattle. Not once buying closes: a newcomer's money would have no
+ * animals to buy, only animals somebody else's money bought.
+ */
+export const takesSignatures = (venture: {
+  state: string;
+  capitalPaid: CapitalPaid;
+}) =>
+  venture.state === "open" ||
+  (venture.capitalPaid === "by_the_month" && venture.state === "buying");
+
 /** A confirmed payment's allocation against the original schedule, including partially paid sums. */
 export interface MonthlyPaymentAllocation {
   totalMoney: number;
@@ -254,6 +266,15 @@ export const dueByMonthEndOf = (
   );
 };
 
+/**
+ * The day one Agreement owes a payment from: its own day, or the day it was signed if that came later. An Investor who
+ * signs while the Venture is buying (ADR 0037) owes every Monthly Sum whose day has gone by, and their Cattle Part, from
+ * the day they sign — due then, and missed only seven days after, never on the day they join. For an Agreement signed
+ * while the Venture was Open every sum's day is after it, and nothing moves.
+ */
+export const owedFrom = (dueOn: string, signedOn: string) =>
+  dueOn > signedOn ? dueOn : signedOn;
+
 /** How one Agreement of a Venture paid by the month stands against its schedule on a day. */
 export interface SumsStanding {
   /** What it still owes of its Units' whole price. */
@@ -289,6 +310,7 @@ export const sumsStandingOf = ({
   monthly,
   paidMoney,
   today,
+  signedOn,
 }: {
   units: number;
   unitPriceMoney: number;
@@ -296,12 +318,15 @@ export const sumsStandingOf = ({
   paidMoney: number;
   /** The farm day, "YYYY-MM-DD". */
   today: string;
+  /** The day the Agreement was signed: nothing is owed before it (`owedFrom`). */
+  signedOn: string;
 }): SumsStanding => {
-  const dueBy = (passed: (dueOn: string) => boolean) =>
+  const from = (dueOn: string) => owedFrom(dueOn, signedOn);
+  const dueBy = (passed: (owedOn: string) => boolean) =>
     units *
-    (monthly.cattlePartMoney +
+    ((passed(signedOn) ? monthly.cattlePartMoney : 0) +
       monthly.sums
-        .filter((one) => passed(one.dueOn))
+        .filter((one) => passed(from(one.dueOn)))
         .reduce((sum, one) => sum + one.amount, 0));
   const missedBefore = addDays(today, -SUM_MISSED_AFTER_DAYS);
   const allocation = monthlyPaymentAllocationOf({
@@ -313,29 +338,31 @@ export const sumsStandingOf = ({
   });
   const cleared = allocation.sums.map((one) => ({
     dueOn: one.dueOn,
+    owedOn: from(one.dueOn),
     cleared: one.leftMoney === 0,
     left: one.leftMoney,
   }));
   // The next sum still to pay, not merely the next 10th: a sum sent ahead is not asked for again, and one sent in part
   // asks only for the rest.
-  const upcoming = cleared.find((one) => one.dueOn > today && !one.cleared);
+  const upcoming = cleared.find((one) => one.owedOn > today && !one.cleared);
   const missed = cleared.filter(
-    (one) => !one.cleared && one.dueOn < missedBefore
+    (one) => !one.cleared && one.owedOn < missedBefore
   );
   return {
     owedMoney: roundMoney(Math.max(0, units * unitPriceMoney - paidMoney)),
     dueMoney: roundMoney(
-      Math.max(0, dueBy((dueOn) => dueOn <= today) - paidMoney)
+      Math.max(0, dueBy((owedOn) => owedOn <= today) - paidMoney)
     ),
     missedMoney: roundMoney(
-      Math.max(0, dueBy((dueOn) => dueOn < missedBefore) - paidMoney)
+      Math.max(0, dueBy((owedOn) => owedOn < missedBefore) - paidMoney)
     ),
     next: upcoming ? { dueOn: upcoming.dueOn, amount: upcoming.left } : null,
     sumsPaid: cleared.filter((one) => one.cleared).length,
     sums: monthly.sums.length,
-    lastMissedOn: missed.at(-1)?.dueOn ?? null,
+    lastMissedOn: missed.at(-1)?.owedOn ?? null,
     oldestOwedOn:
-      cleared.find((one) => !one.cleared && one.dueOn <= today)?.dueOn ?? null,
+      cleared.find((one) => !one.cleared && one.owedOn <= today)?.owedOn ??
+      null,
     cattlePartOwedMoney: roundMoney(
       allocation.cattleRequiredMoney - allocation.cattlePaidMoney
     ),
@@ -360,18 +387,21 @@ export type SumState = (typeof SUM_STATES)[number];
 export const sumStateOf = (
   sum: { dueOn: string; leftMoney: number },
   /** The farm day, "YYYY-MM-DD". */
-  today: string
+  today: string,
+  /** The day the Agreement was signed: a sum is owed from it at the soonest (`owedFrom`). */
+  signedOn: string
 ): SumState => {
+  const owedOn = owedFrom(sum.dueOn, signedOn);
   if (sum.leftMoney <= 0) {
-    return sum.dueOn > today ? "paid_early" : "paid";
+    return owedOn > today ? "paid_early" : "paid";
   }
-  if (sum.dueOn > today) {
+  if (owedOn > today) {
     return "coming";
   }
-  if (sum.dueOn < addDays(today, -SUM_MISSED_AFTER_DAYS)) {
+  if (owedOn < addDays(today, -SUM_MISSED_AFTER_DAYS)) {
     return "missed";
   }
-  return sum.dueOn < today ? "late" : "due";
+  return owedOn < today ? "late" : "due";
 };
 
 /** Where an Agreement stands this month, as the Owner rings about it: past its seven days, behind but within them, or a

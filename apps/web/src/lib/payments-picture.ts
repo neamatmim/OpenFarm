@@ -5,26 +5,36 @@ import { roundMoney, sumStateOf } from "@OpenFarm/domain";
  * Where one Agreement of a Venture paid by the month stands today, as the Owner rings about it: its Cattle Part and each
  * Monthly Sum with its standing (`sumStateOf`), what is owed now and how much of that is missed, and the next sum.
  *
- * The Cattle Part has no day of its own: it is owed before the buying starts, so while the Venture gathers it is due,
- * and once buying has started without it, missed — as `askThisMonth` counts it.
+ * The Cattle Part is owed from the day the Agreement was signed: while the Venture gathers it is due, and once buying
+ * has started without it, late and then missed seven days after signing — as `sumsStandingOf` counts it.
  */
 export const paymentsPictureOf = (
   allocation: MonthlyPaymentAllocation,
   /** The farm day, "YYYY-MM-DD". */
   today: string,
   /** The Venture is still Open. */
-  gathering: boolean
+  gathering: boolean,
+  /** The day the Agreement was signed: nothing is owed before it (`owedFrom`, ADR 0037). */
+  signedOn: string
 ) => {
   const cattleLeftMoney = roundMoney(
     allocation.cattleRequiredMoney - allocation.cattlePaidMoney
   );
+  // Owed from the day it was signed: while the Venture gathers, due; once it buys, missed seven days after signing,
+  // as `sumsStandingOf` counts it — so one who joined while it buys is not missed on the day they sign.
   let cattleState: SumState = "paid";
   if (cattleLeftMoney > 0) {
-    cattleState = gathering ? "due" : "missed";
+    cattleState = gathering
+      ? "due"
+      : sumStateOf(
+          { dueOn: signedOn, leftMoney: cattleLeftMoney },
+          today,
+          signedOn
+        );
   }
   const sums = allocation.sums.map((one) => ({
     ...one,
-    state: sumStateOf(one, today),
+    state: sumStateOf(one, today, signedOn),
   }));
   const leftWhere = (wanted: readonly SumState[]) =>
     roundMoney(
@@ -57,12 +67,15 @@ export const paymentsPictureOf = (
  * the soonest next due day with what all of them pay on it.
  */
 export const venturePaymentsPictureOf = (
-  allocations: readonly MonthlyPaymentAllocation[],
+  agreements: readonly {
+    allocation: MonthlyPaymentAllocation;
+    signedOn: string;
+  }[],
   today: string,
   gathering: boolean
 ) => {
-  const each = allocations.map((one) =>
-    paymentsPictureOf(one, today, gathering)
+  const each = agreements.map((one) =>
+    paymentsPictureOf(one.allocation, today, gathering, one.signedOn)
   );
   const add = (pick: (one: (typeof each)[number]) => number) =>
     roundMoney(each.reduce((sum, one) => sum + pick(one), 0));
@@ -76,7 +89,7 @@ export const venturePaymentsPictureOf = (
     owedNowMoney: add((one) => one.owedNowMoney),
     missedMoney: add((one) => one.missedMoney),
     owedMoney: roundMoney(
-      allocations.reduce((sum, one) => sum + one.owedMoney, 0)
+      agreements.reduce((sum, one) => sum + one.allocation.owedMoney, 0)
     ),
     next:
       soonest === null

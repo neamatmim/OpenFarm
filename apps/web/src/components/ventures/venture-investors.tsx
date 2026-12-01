@@ -1,4 +1,4 @@
-import { startOfFarmDay } from "@OpenFarm/domain";
+import { startOfFarmDay, takesSignatures } from "@OpenFarm/domain";
 import { formatDate, formatNumber } from "@OpenFarm/i18n";
 import type { MessageKey } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
@@ -566,6 +566,7 @@ const InvestorCard = ({ row }: { row: InvestorRow }) => {
             <AgreementPayments
               allocation={row.paymentAllocation}
               gathering={row.gathering}
+              signedOn={row.signedOn}
             />
           </div>
         </details>
@@ -586,6 +587,7 @@ const paymentsOf = (row: InvestorRow) =>
     <AgreementPayments
       allocation={row.paymentAllocation}
       gathering={row.gathering}
+      signedOn={row.signedOn}
     />
   ) : null;
 
@@ -807,17 +809,26 @@ export const VentureInvestors = ({
           });
         }
       },
+      // Open, while its Cattle Part is short; buying, only while nothing has been paid on it (ADR 0036, 0037).
       mayRescind:
-        open &&
         !one.isFarm &&
         !one.rescinded &&
-        (one.cattlePartLeftMoney ?? 0) > 0,
+        ((open && (one.cattlePartLeftMoney ?? 0) > 0) ||
+          (venture.state === "buying" &&
+            venture.capitalPaid === "by_the_month" &&
+            (paid.get(one.id) ?? 0) === 0)),
       handleRescind: () =>
         setRescinding({
           ventureId: venture.id,
           agreementId: one.id,
           name: nameOf(one.investorId),
-          cattlePartLeftMoney: one.cattlePartLeftMoney ?? 0,
+          // Open, what the buying waits on; buying, what the schedule says of the Cattle Part.
+          cattlePartLeftMoney:
+            one.cattlePartLeftMoney ??
+            (one.paymentAllocation
+              ? one.paymentAllocation.cattleRequiredMoney -
+                one.paymentAllocation.cattlePaidMoney
+              : 0),
         }),
     };
   });
@@ -855,7 +866,12 @@ export const VentureInvestors = ({
           {t("farmCapital.take")}
         </Button>
       ) : null}
-      {open && unitsLeft > 0 ? (
+      {/* Paid by the month, a newcomer may still sign while it buys (ADR 0037). An answer cached before Ventures were
+          paid by the month is one paid before buying. */}
+      {takesSignatures({
+        state: venture.state,
+        capitalPaid: venture.capitalPaid ?? "before_buying",
+      }) && unitsLeft > 0 ? (
         <Button onClick={() => acts.sign(venture)} size="sm" type="button">
           <PenLine aria-hidden data-icon="inline-start" />
           {t("ventures.sign")}
@@ -881,8 +897,15 @@ export const VentureInvestors = ({
         <>
           {/* Paid by the month: every Investor's payments at once, before any row is opened. */}
           <VenturePayments
-            allocations={rows.flatMap((one) =>
-              one.paymentAllocation ? [one.paymentAllocation] : []
+            agreements={rows.flatMap((one) =>
+              one.paymentAllocation
+                ? [
+                    {
+                      allocation: one.paymentAllocation,
+                      signedOn: one.signedOn,
+                    },
+                  ]
+                : []
             )}
             gathering={open}
           />

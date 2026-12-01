@@ -62,7 +62,7 @@ const madeIn = (context: PaperMaking) =>
  */
 const sumsStanding = (
   venture: Parameters<typeof paidForBy>[0] & { state: string },
-  his: { units: number; capitalMoney: number },
+  his: { units: number; capitalMoney: number; signedOn: string },
   today: string
 ) => {
   const { monthly } = paidForBy(venture);
@@ -75,6 +75,7 @@ const sumsStanding = (
     monthly,
     paidMoney: his.capitalMoney,
     today,
+    signedOn: his.signedOn,
   });
   return {
     sums: standing.sums,
@@ -249,7 +250,11 @@ const progressPaperOf = (
     ventureName: standing.venture.name,
     monthlySums: sumsStanding(
       standing.venture,
-      { units: standing.agreement.units, capitalMoney: standing.capitalMoney },
+      {
+        units: standing.agreement.units,
+        capitalMoney: standing.capitalMoney,
+        signedOn: standing.agreement.signedOn,
+      },
       farmDayOf(now)
     ),
     // Their Units and their share of the Venture, which is their own Units over all of them — not a list of who holds

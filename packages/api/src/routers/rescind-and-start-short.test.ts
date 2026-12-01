@@ -187,23 +187,48 @@ describe("rescinding an Agreement whose Cattle Part is not all in", () => {
   });
 });
 
-describe("rescinding, refused", () => {
-  it("once the Venture is buying", async () => {
+describe("rescinding once the Venture is buying (ADR 0037)", () => {
+  let venture = "";
+  let paidSome = "";
+  let paidNothing = "";
+
+  beforeAll(async () => {
     const owner = await asOwner();
-    const venture = await opened(owner, "কেনা চলছে");
-    const one = await signed(owner, venture, 2);
-    await pay(owner, one, 80_000);
-    const other = await signed(owner, venture, 2);
-    await owner.ventures.startBuying({ id: venture, shortMoney: 80_000 });
+    venture = await opened(owner, "কেনা চলছে");
+    paidSome = await signed(owner, venture, 2);
+    await pay(owner, paidSome, 50_000);
+    paidNothing = await signed(owner, venture, 2);
+    await owner.ventures.startBuying({ id: venture, shortMoney: 110_000 });
+  });
+
+  it("is refused for one that has paid: that money may be cattle by now", async () => {
+    const owner = await asOwner();
     await expect(
       owner.ventures.agreements.rescind({
-        agreementId: other,
+        agreementId: paidSome,
         reason: `দেরি ${suffix}`,
         refunds: [],
       })
-    ).rejects.toMatchObject({ data: { refusal: "venture_wrong_state" } });
+    ).rejects.toMatchObject({ data: { refusal: "paid_while_buying" } });
   });
 
+  it("frees the Units of one that has paid nothing", async () => {
+    const owner = await asOwner();
+    await owner.ventures.agreements.rescind({
+      agreementId: paidNothing,
+      reason: `কিছুই দেননি ${suffix}`,
+      refunds: [],
+    });
+    const after = await listed(owner, venture);
+    expect(after).toMatchObject({
+      state: "buying",
+      signedFor: { units: 2, people: 1 },
+      cattleMoneyShortMoney: 30_000,
+    });
+  });
+});
+
+describe("rescinding, refused", () => {
   it("for the Farm's own Units", async () => {
     const owner = await asOwner();
     const venture = await opened(owner, "খামারের নিজের");
@@ -293,5 +318,68 @@ describe("a rescinded Agreement once its Venture is buying", () => {
     const { rows } = await owner.investors.monthlySums();
     const ours = rows.filter((one) => one.ventureId === venture);
     expect(ours.map((one) => one.agreementId)).toEqual([kept]);
+  });
+});
+
+describe("signing while the Venture is buying (ADR 0037)", () => {
+  let venture = "";
+  let late = "";
+
+  beforeAll(async () => {
+    const owner = await asOwner();
+    venture = await opened(owner, "দেরিতে যোগ");
+    const first = await signed(owner, venture, 5);
+    await pay(owner, first, 200_000);
+    await owner.ventures.startBuying({ id: venture });
+  });
+
+  it("takes a new Investor for the Units left, whose Cattle Part still buys cattle", async () => {
+    const owner = await asOwner();
+    late = await signed(owner, venture, 2);
+    expect(await listed(owner, venture)).toMatchObject({
+      signedFor: { units: 7, people: 2 },
+      cattleBudgetHeldMoney: 200_000,
+    });
+    await pay(owner, late, 80_000);
+    expect(await listed(owner, venture)).toMatchObject({
+      cattleBudgetHeldMoney: 280_000,
+    });
+  });
+
+  it("asks for the sums gone by from the day they signed, and does not call them missed that day", async () => {
+    // Signed on January 5th, their own February sum comes on the 10th as everybody's; on February 20th it is missed.
+    const owner = await asOwner("2075-02-20T04:00:00.000Z");
+    const late2 = await signed(owner, venture, 1);
+    const { rows } = await owner.investors.monthlySums();
+    const theirs = rows.find((one) => one.agreementId === late2);
+    // Signed today: the Cattle Part and February's sum are due, not missed.
+    expect(theirs).toMatchObject({ standing: "due", missedMoney: 0 });
+  });
+
+  it("is refused once buying has closed", async () => {
+    const owner = await asOwner();
+    const other = await opened(owner, "মোটাতাজাকরণে");
+    const first = await signed(owner, other, 2);
+    await pay(owner, first, 80_000);
+    await owner.ventures.startBuying({ id: other });
+    await owner.ventures.startFattening({ id: other });
+    await expect(signed(owner, other, 1)).rejects.toMatchObject({
+      data: { refusal: "venture_wrong_state" },
+    });
+  });
+
+  it("is refused while a Venture paid before buying is buying", async () => {
+    const owner = await asOwner();
+    const { id } = await owner.ventures.open({
+      name: `একবারে কেনা ${suffix}`,
+      ...TERMS,
+      capitalPaid: "before_buying",
+    });
+    const first = await signed(owner, id, 2);
+    await pay(owner, first, 100_000);
+    await owner.ventures.startBuying({ id });
+    await expect(signed(owner, id, 1)).rejects.toMatchObject({
+      data: { refusal: "venture_wrong_state" },
+    });
   });
 });

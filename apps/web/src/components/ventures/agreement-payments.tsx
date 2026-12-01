@@ -61,10 +61,13 @@ const Figure = ({
 export const AgreementPayments = ({
   allocation,
   gathering,
+  signedOn,
 }: {
   allocation: MonthlyPaymentAllocation;
   /** The Venture is still Open: its Cattle Part is due rather than missed. */
   gathering: boolean;
+  /** The day it was signed: nothing is owed before it (ADR 0037). */
+  signedOn: string;
 }) => {
   const { t } = useLanguage();
   const asMoney = useMoney();
@@ -76,7 +79,7 @@ export const AgreementPayments = ({
     owedNowMoney: dueNow,
     missedMoney: missed,
     next,
-  } = paymentsPictureOf(allocation, farmDayOf(new Date()), gathering);
+  } = paymentsPictureOf(allocation, farmDayOf(new Date()), gathering, signedOn);
   return (
     <div className="flex flex-col gap-4">
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-5">
@@ -202,19 +205,22 @@ export const AgreementPayments = ({
  * price. Each row opens to its own.
  */
 export const VenturePayments = ({
-  allocations,
+  agreements,
   gathering,
 }: {
-  allocations: readonly MonthlyPaymentAllocation[];
+  agreements: readonly {
+    allocation: MonthlyPaymentAllocation;
+    signedOn: string;
+  }[];
   gathering: boolean;
 }) => {
   const { t } = useLanguage();
   const asMoney = useMoney();
-  if (allocations.length === 0) {
+  if (agreements.length === 0) {
     return null;
   }
   const all = venturePaymentsPictureOf(
-    allocations,
+    agreements,
     farmDayOf(new Date()),
     gathering
   );

@@ -1226,6 +1226,8 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.startBuying": "কেনা শুরু করুন",
   "ventures.startBuyingHint":
     "কেনা শুরু হলে ইউনিট আর বদলায় না: নতুন বিনিয়োগকারীও নেই, বাড়তি {currencySum}ও নেই।",
+  "ventures.startBuyingHintMonthly":
+    "কেনা শুরু হলে কেউ ইউনিট বাড়াতে পারবেন না, তবে কেনা শেষ না হওয়া পর্যন্ত খালি ইউনিটে নতুন বিনিয়োগকারী সই করতে পারবেন।",
   "ventures.floorNotMetYet":
     "কেনা শুরুর আগে আরও {currencySign}{short} জমা হতে হবে (সর্বনিম্ন সীমা {currencySign}{floor})।",
   "ventures.floorNotSignedYet":

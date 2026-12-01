@@ -287,7 +287,12 @@ export const WhatStopsHer = ({
   if (opened) {
     const short = shortOfFloor(venture);
     const cattleShort = cattleMoneyShort(venture);
-    let stops = t("ventures.startBuyingHint");
+    // Paid by the month, a newcomer may still sign while it buys (ADR 0037); paid before buying, the Units are fixed.
+    let stops = t(
+      venture.capitalPaid === "by_the_month"
+        ? "ventures.startBuyingHintMonthly"
+        : "ventures.startBuyingHint"
+    );
     if (short > 0) {
       // Paid by the month, what the Floor is waiting on is signatures: the money comes after them.
       stops = t(

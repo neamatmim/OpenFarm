@@ -1306,6 +1306,9 @@ export const enDesk = {
   "ventures.startBuying": "Start buying",
   "ventures.startBuyingHint":
     "Once buying starts the units are fixed: no new investor, and no top-up.",
+  /** Paid by the month, a newcomer may still sign while it buys (ADR 0037). */
+  "ventures.startBuyingHintMonthly":
+    "Once buying starts nobody can take more units, but a new investor may still sign for units left until buying closes.",
   "ventures.floorNotMetYet":
     "{currencySign}{short} more has to come in before buying can start (floor {currencySign}{floor}).",
   "ventures.floorNotSignedYet":

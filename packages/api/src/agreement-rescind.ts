@@ -28,8 +28,9 @@ const refused = (refusal: string, message: string) =>
  * Kept, marked rescinded with the day, the Owner and the reason, so its paper and its refunds still say what happened.
  *
  * The signed paper does not provide for this (its M2 says buying waits on every Cattle Part, and M7 that an Agreement
- * stands); the Owner chose to decide it alone, and the app records that they did. Only while the Venture is Open, never
- * the Farm's own Units, and never one whose Cattle Part is all in.
+ * stands); the Owner chose to decide it alone, and the app records that they did. Only while the Venture is Open — or,
+ * once it buys, one nothing has been paid on (ADR 0037) — never the Farm's own Units, and never one whose Cattle Part is
+ * all in.
  */
 export const rescindAgreement = async (
   context: Acting,
@@ -55,8 +56,9 @@ export const rescindAgreement = async (
   const auditing = audited(context);
   await actOnVenture(context, {
     ventureId: agreement.ventureId,
-    from: ["open"],
-    wrongState: "An Agreement is rescinded only while its Venture is open",
+    from: ["open", "buying"],
+    wrongState:
+      "An Agreement is rescinded only while its Venture is open, or buying for one that has paid nothing",
     trail: {
       entity: "investment_agreement",
       entityId: input.agreementId,
@@ -109,6 +111,14 @@ export const rescindAgreement = async (
       const holds = roundMoney(
         taken.reduce((sum, one) => sum + one.amountMoney, 0)
       );
+      // Once it buys, what was paid may already be cattle, with no cash to send back: only one that has paid nothing is
+      // rescinded then (ADR 0037). Buying one out who has paid waits on the advisers saying how it is valued.
+      if (run.state === "buying" && holds > 0) {
+        throw refused(
+          "paid_while_buying",
+          "Once the Venture is buying, only an Agreement nothing has been paid on is rescinded"
+        );
+      }
       if (
         cattleMoneyOf(
           holds,

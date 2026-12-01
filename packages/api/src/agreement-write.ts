@@ -8,7 +8,7 @@ import {
 } from "@OpenFarm/db/schema/venture";
 import type { StampKind } from "@OpenFarm/db/schema/venture";
 import type { Nominee } from "@OpenFarm/domain";
-import { farmDayOf } from "@OpenFarm/domain";
+import { farmDayOf, takesSignatures } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
 import type { Trail, Tx } from "./audit";
@@ -132,6 +132,18 @@ export const writeAgreement = async (
 ): Promise<string> => {
   const { venture } = agreement;
   await lockTheFarm(tx, farm.id);
+  // Asked behind the lock: buying closing at the same moment must refuse the signature, not let it in after.
+  const standing = await tx.query.venture.findFirst({
+    where: { id: venture.id, farmId: farm.id },
+    columns: { state: true, capitalPaid: true },
+  });
+  if (!(standing && takesSignatures(standing))) {
+    throw new ORPCError("BAD_REQUEST", {
+      message:
+        "A Venture takes signatures while it is open, or paid by the month while it buys",
+      data: { refusal: "venture_wrong_state" },
+    });
+  }
   await assertSignedOn(tx, farm.id, venture, agreement, by.now);
   const signing = await tx.query.investor.findFirst({
     where: { id: agreement.investorId, farmId: farm.id },

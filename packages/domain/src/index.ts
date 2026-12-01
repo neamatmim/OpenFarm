@@ -1031,9 +1031,11 @@ export {
   monthlyPaymentAllocationOf,
   monthlySumsOf,
   monthlyTermsOf,
+  owedFrom,
   sumStateOf,
   sumsStandingOf,
   takesCapital,
+  takesSignatures,
   towardsTheFloor,
 } from "./monthly-sums";
 export type {

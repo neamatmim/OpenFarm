@@ -56,7 +56,12 @@ export const howToPay = async (
   }
   const agreement = await db.query.investmentAgreement.findFirst({
     where: { id: agreementId, farmId },
-    columns: { units: true, payInCode: true, rescindedAt: true },
+    columns: {
+      units: true,
+      payInCode: true,
+      rescindedAt: true,
+      signedOn: true,
+    },
   });
   // Rescinded, nothing is asked of it (ADR 0036).
   if (!agreement || agreement.rescindedAt) {
@@ -77,6 +82,7 @@ export const howToPay = async (
         monthly,
         paidMoney,
         today,
+        signedOn: agreement.signedOn,
       })
     : null;
   return {
