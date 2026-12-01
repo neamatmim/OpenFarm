@@ -12,6 +12,7 @@ import {
   Handshake,
   LayoutDashboard,
   PiggyBank,
+  Receipt,
   ScrollText,
   Target,
   Users,
@@ -169,11 +170,20 @@ const useFiguresOf = (venture: Venture): Figure[] => {
       value: asMoney(money.balanceMoney),
       icon: Wallet,
     },
-    {
-      label: t("ventures.page.cattleLeft"),
-      value: asMoney(money.cattleBudgetHeldMoney),
-      icon: PiggyBank,
-    },
+    // While it buys, what is left to buy with; once buying has closed that is nothing for good, and what the
+    // Venture owes the Farm for keeping its animals is the figure waiting on the Owner (a Reimbursement).
+    venture.state === "buying"
+      ? {
+          label: t("ventures.page.cattleLeft"),
+          value: asMoney(money.cattleBudgetHeldMoney),
+          icon: PiggyBank,
+        }
+      : {
+          label: t("ventures.owedTheFarm"),
+          value: asMoney(money.owedTheFarmMoney),
+          icon: Receipt,
+          tone: money.owedTheFarmMoney > 0 ? "warning" : "neutral",
+        },
     {
       label: t("ventures.page.runningLeft"),
       value: asMoney(money.runningBudgetHeldMoney),

@@ -1,18 +1,23 @@
 import type { MonthlyPaymentAllocation, SumState } from "@OpenFarm/domain";
 import { farmDayOf } from "@OpenFarm/domain";
 import type { MessageKey } from "@OpenFarm/i18n";
+import { buttonVariants } from "@OpenFarm/ui/components/button";
 import { cn } from "@OpenFarm/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { SaidDate } from "@/components/list-cells";
 import type { Tone } from "@/components/page";
-import { StatusBadge } from "@/components/page";
+import { Section, StatusBadge } from "@/components/page";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
 import {
   paymentsPictureOf,
   venturePaymentsPictureOf,
 } from "@/lib/payments-picture";
+import type { Venture } from "@/lib/ventures";
+import { orpc } from "@/utils/orpc";
 
 /** How loud each standing is said: paid is done, coming is nothing to do yet, the rest want a call. */
 const TONES: Record<SumState, Tone> = {
@@ -207,12 +212,15 @@ export const AgreementPayments = ({
 export const VenturePayments = ({
   agreements,
   gathering,
+  spaced = true,
 }: {
   agreements: readonly {
     allocation: MonthlyPaymentAllocation;
     signedOn: string;
   }[];
   gathering: boolean;
+  /** Over a table, with room below it; false inside a section of its own. */
+  spaced?: boolean;
 }) => {
   const { t } = useLanguage();
   const asMoney = useMoney();
@@ -225,7 +233,13 @@ export const VenturePayments = ({
     gathering
   );
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 pb-4 md:grid-cols-4">
+    <dl
+      className={cn(
+        "grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4",
+        // Over the Investors tab's table it needs room below; inside its own section the section spaces it.
+        spaced && "pb-4"
+      )}
+    >
       <Figure
         hint={gathering ? t("payments.beforeBuying") : undefined}
         label={t("payments.cattleStillToCome")}
@@ -249,5 +263,57 @@ export const VenturePayments = ({
       />
       <Figure label={t("payments.balanceAll")} value={asMoney(all.owedMoney)} />
     </dl>
+  );
+};
+
+/**
+ * A Venture paid by the month, on its own Overview: every Investor's payments at once — Cattle Parts still to come,
+ * what is owed now and missed, the next sum, what is left of every price — with the way to each Investor's own
+ * schedule on the Investors tab. Nothing for a Venture paid before buying, nor one settled or called off, whose
+ * payments are history the Investors tab still lists.
+ */
+export const VenturePaymentsPanel = ({ venture }: { venture: Venture }) => {
+  const { t } = useLanguage();
+  const papers = useQuery({
+    ...orpc.ventures.agreements.list.queryOptions({
+      input: { ventureId: venture.id },
+    }),
+    enabled: venture.capitalPaid === "by_the_month",
+  });
+  if (
+    venture.capitalPaid !== "by_the_month" ||
+    venture.state === "settled" ||
+    venture.state === "canceled"
+  ) {
+    return null;
+  }
+  // An answer cached before each paper said its schedule, and a rescinded paper, has none.
+  const agreements = (papers.data ?? []).flatMap((one) =>
+    one.paymentAllocation
+      ? [{ allocation: one.paymentAllocation, signedOn: one.signedOn }]
+      : []
+  );
+  if (agreements.length === 0) {
+    return null;
+  }
+  return (
+    <Section
+      action={
+        <Link
+          className={buttonVariants({ size: "sm", variant: "outline" })}
+          params={{ ventureId: venture.id }}
+          to="/ventures/$ventureId/investors"
+        >
+          {t("ventures.page.eachInvestor")}
+        </Link>
+      }
+      title={t("ventures.page.payments")}
+    >
+      <VenturePayments
+        agreements={agreements}
+        gathering={venture.state === "open"}
+        spaced={false}
+      />
+    </Section>
   );
 };

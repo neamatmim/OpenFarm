@@ -563,7 +563,8 @@ export const enCore = {
   "projection.title": "Projected profit",
   "projection.hint":
     "Your own estimate, worked from the Venture's plan: its sale prices, and what it has still to buy. Investors see it only once you show projections on the Investors page, and it is never printed on a paper.",
-  "projection.none": "No plan yet. Write one above and this is worked from it.",
+  "projection.none":
+    "No plan yet. Write the venture plan and this is worked from it.",
   "projection.lowAboveHigh": "The low price is above the high one",
   "projection.range": "{low} to {high}",
   "projection.profit": "Profit",

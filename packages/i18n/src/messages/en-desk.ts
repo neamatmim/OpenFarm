@@ -1630,7 +1630,7 @@ export const enDesk = {
   "ventures.bankStale": "Something moved in {month}; read the statement again",
   "ventures.bankUnreadSince": "Nobody has read the statement since {month}",
   "ventures.bankStraight": "Straight with the bank to {month}",
-  "ventures.bankNeverChecked": "Never checked against the bank",
+  "ventures.bankNeverChecked": "Not checked with the bank",
   "ventures.advance": "Put your own money in",
   "ventures.advanceHint":
     "Your own money into {venture} so the animals keep eating. Interest-free, never a charge against them, and back at cost before any capital returns.",
@@ -1836,6 +1836,9 @@ export const enDesk = {
   "ventures.page.toTheFloor": "Still to reach the floor",
   "ventures.page.floorMet": "Reached",
   "ventures.page.floorMetBySigning": "Reached by signatures",
+  /** A Venture paid by the month, on its Overview: every investor's payments at once. */
+  "ventures.page.payments": "Investors' payments",
+  "ventures.page.eachInvestor": "Each investor",
   /** Under a Floor met by signatures: the buying waits on every signed Cattle Part as well. */
   "ventures.page.cattlePartsStillToCome":
     "{amount} of cattle parts still to come; buying may start without it",

@@ -1526,7 +1526,7 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.bankStale": "{month} মাসে হিসাব বদলেছে; স্টেটমেন্ট আবার মিলিয়ে দেখুন",
   "ventures.bankUnreadSince": "{month} মাসের পর কেউ স্টেটমেন্ট মিলিয়ে দেখেননি",
   "ventures.bankStraight": "{month} পর্যন্ত ব্যাংকের সাথে মিলে আছে",
-  "ventures.bankNeverChecked": "ব্যাংকের সাথে কখনো মিলিয়ে দেখা হয়নি",
+  "ventures.bankNeverChecked": "ব্যাংকে মেলানো হয়নি",
   "ventures.advance": "নিজের {currencySum} দিন",
   "ventures.advanceHint":
     "{venture}-এ আপনার নিজের {currencySum}, যাতে গরু খেতে থাকে। সুদ নেই, ভেঞ্চারের খরচেও ধরা হয় না, আর মূলধনের আগেই যা দিয়েছেন তা-ই ফেরত পাবেন।",
@@ -1713,6 +1713,8 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.page.toTheFloor": "সর্বনিম্ন সীমা পর্যন্ত বাকি",
   "ventures.page.floorMet": "পূরণ হয়েছে",
   "ventures.page.floorMetBySigning": "সই হয়ে পূরণ হয়েছে",
+  "ventures.page.payments": "বিনিয়োগকারীদের জমা",
+  "ventures.page.eachInvestor": "প্রত্যেকের হিসাব",
   "ventures.page.cattlePartsStillToCome":
     "গরু কেনার অংশ আরও {amount} বাকি — এ ছাড়াই কেনা শুরু করা যায়",
   "ventures.page.signedOfTheFloor": "সই হয়েছে {signed} · সর্বনিম্ন সীমা {floor}",

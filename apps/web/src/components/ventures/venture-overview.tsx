@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Section } from "@/components/page";
 import { FigureTerm } from "@/components/page-kit";
 import { VentureReturnsPanel } from "@/components/returns/returns-page";
+import { VenturePaymentsPanel } from "@/components/ventures/agreement-payments";
 import { InThePortal } from "@/components/ventures/in-the-portal";
 import { PaidForBy } from "@/components/ventures/paid-for-by";
 import { PlanAgainstActual } from "@/components/ventures/plan-against-actual";
@@ -216,6 +217,7 @@ export const VentureOverview = ({ venture }: { venture: Venture }) => {
         main={
           <>
             <TowardsTheFloor venture={venture} />
+            <VenturePaymentsPanel venture={venture} />
             <VentureReturnsPanel ventureId={venture.id} />
             <VenturePlanPanel venture={venture} />
             <VentureProjectionPanel venture={venture} />
@@ -237,6 +239,7 @@ export const VentureOverview = ({ venture }: { venture: Venture }) => {
       main={
         <>
           <VentureProjectionPanel venture={venture} />
+          <VenturePaymentsPanel venture={venture} />
           <VentureReturnsPanel ventureId={venture.id} />
           <PlanAgainstActual venture={venture} />
           <VenturePlanPanel venture={venture} />
