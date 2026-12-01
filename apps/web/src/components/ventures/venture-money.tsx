@@ -179,7 +179,14 @@ const UncountVentureFloat = ({ buyingTripId }: { buyingTripId: string }) => {
 
 /** Only where the farm will take a Correction: not a Sale's money, not a counted Float, not a settled or called-off
  *  Venture — the farm's own word for each. An Internal Sale's side is put right through the sale itself. */
-const Correct = ({ movement }: { movement: MovementRow }) => {
+const Correct = ({
+  movement,
+  iconOnly = false,
+}: {
+  movement: MovementRow;
+  /** In the table, where every row has one; the phone's card keeps the words. */
+  iconOnly?: boolean;
+}) => {
   if (movement.whyItStands === "one_side_of_a_sale" && movement.internalSale) {
     return (
       <CorrectInternalSale
@@ -192,11 +199,13 @@ const Correct = ({ movement }: { movement: MovementRow }) => {
   if (movement.kind === "float_back" && movement.buyingTripId) {
     return <UncountVentureFloat buyingTripId={movement.buyingTripId} />;
   }
-  return movement.whyItStands ? null : <CorrectMovement movement={movement} />;
+  return movement.whyItStands ? null : (
+    <CorrectMovement iconOnly={iconOnly} movement={movement} />
+  );
 };
 
 const CorrectCell = ({ row }: MovementCell) => (
-  <Correct movement={row.original} />
+  <Correct iconOnly movement={row.original} />
 );
 
 const column = createListColumns<MovementRow>();

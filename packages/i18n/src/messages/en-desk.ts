@@ -465,7 +465,8 @@ export const enDesk = {
   "plan.title": "Venture plan",
   "plan.hint":
     "What you mean to buy, and what a kilo will sell at. The plan made before buying begins is what the venture is measured against; later changes are revisions, kept with their reason. Yours alone.",
-  "plan.none": "No plan yet.",
+  "plan.none":
+    "No plan yet. Write one and this page shows what the venture may make, and later how it is doing against the plan.",
   "plan.write": "Write the plan",
   "plan.change": "Change the plan",
   "plan.band": "{from} to {to} kg",
@@ -1158,6 +1159,13 @@ export const enDesk = {
     "{cattle} before buying, then {each} on the 10th of each month from {from} to {to}, the last {last}",
   "ventures.paidFor.sums":
     "{count, plural, one {# monthly sum} other {# monthly sums}}",
+  /** The Owner's own Venture page: how a Unit is paid for, as figures. */
+  "ventures.paidFor.cattlePart": "Cattle part, per unit",
+  "ventures.paidFor.beforeBuying": "Before buying starts",
+  "ventures.paidFor.monthlySum": "Monthly sum, per unit",
+  "ventures.paidFor.times": "{each} × {count}",
+  "ventures.paidFor.months": "{from} to {to}, on the 10th",
+  "ventures.paidFor.lastIs": "the last {last}",
   "ventures.unitPrice": "One unit costs",
   "ventures.units": "Units",
   "ventures.unitsAt": "{units} at {price}",

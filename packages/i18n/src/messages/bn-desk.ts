@@ -427,7 +427,8 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "plan.title": "ভেঞ্চারের পরিকল্পনা",
   "plan.hint":
     "কী কিনবেন, আর কেজি কত দামে বিক্রি হবে। কেনা শুরুর আগের পরিকল্পনার সঙ্গেই ভেঞ্চার মেলানো হয়; পরের বদলগুলো কারণসহ আলাদা রাখা হয়। শুধু আপনার জন্য।",
-  "plan.none": "এখনো কোনো পরিকল্পনা নেই।",
+  "plan.none":
+    "এখনো কোনো পরিকল্পনা নেই। লিখলে এই পাতায় ভেঞ্চারের আনুমানিক মুনাফা দেখা যাবে, পরে পরিকল্পনার সঙ্গে কেমন চলছে তাও।",
   "plan.write": "পরিকল্পনা লিখুন",
   "plan.change": "পরিকল্পনা বদলান",
   "plan.band": "{from} থেকে {to} কেজি",
@@ -1092,6 +1093,12 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.paidFor.monthlyLast":
     "কেনার আগে {cattle}, তারপর {from} থেকে {to} পর্যন্ত প্রতি মাসের ১০ তারিখে {each}, শেষ মাসে {last}",
   "ventures.paidFor.sums": "{count} মাসের {currencySum}",
+  "ventures.paidFor.cattlePart": "গরু কেনার অংশ, প্রতি ইউনিট",
+  "ventures.paidFor.beforeBuying": "কেনা শুরুর আগে",
+  "ventures.paidFor.monthlySum": "মাসের {currencySum}, প্রতি ইউনিট",
+  "ventures.paidFor.times": "{each} × {count}",
+  "ventures.paidFor.months": "{from} থেকে {to}, প্রতি মাসের ১০ তারিখে",
+  "ventures.paidFor.lastIs": "শেষ মাসে {last}",
   "ventures.unitPrice": "এক ইউনিটের দাম",
   "ventures.units": "ইউনিট",
   "ventures.unitsAt": "{units}টি, প্রতিটি {price}",

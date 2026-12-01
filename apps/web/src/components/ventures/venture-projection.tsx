@@ -1,8 +1,7 @@
 import { formatDate, formatNumber } from "@OpenFarm/i18n";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList } from "lucide-react";
 
-import { EmptyState, Loaded, Section } from "@/components/page";
+import { Loaded, Section } from "@/components/page";
 import { FigureTerm } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { useKg } from "@/lib/kg";
@@ -21,10 +20,9 @@ const Figures = ({ read }: { read: Read }) => {
   const kg = useKg();
   const range = useRange();
   const { basis, projection } = read;
+  // No plan, nothing to project: the panel is not drawn (below), and this only guards the types.
   if (!(basis && projection)) {
-    return (
-      <EmptyState compact icon={ClipboardList} title={t("projection.none")} />
-    );
+    return null;
   }
   const day = formatDate(new Date(basis.setAt), language, "date");
   // Fewer at the low end by the deaths the plan expects. An answer this phone kept from before has one weight only.
@@ -92,7 +90,10 @@ export const VentureProjectionPanel = ({ venture }: { venture: Venture }) => {
   const read = useQuery(
     orpc.ventures.projection.queryOptions({ input: { ventureId: venture.id } })
   );
-  if (venture.state === "settled" || venture.state === "canceled") {
+  // Settled or called off, nothing is to come; with no plan yet, nothing to work it from — the plan's own panel says
+  // what writing one brings, so an empty card here would only say it twice.
+  const noPlan = read.data !== undefined && !read.data.basis;
+  if (venture.state === "settled" || venture.state === "canceled" || noPlan) {
     return null;
   }
   return (
