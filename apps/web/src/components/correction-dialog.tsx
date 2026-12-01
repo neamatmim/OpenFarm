@@ -36,11 +36,15 @@ export const CorrectionDialog = ({
   onSave,
   ready = true,
   ownWords,
+  iconOnly = false,
 }: {
   title: string;
   description?: string;
   /** The button's words; "Correct" by default. */
   trigger?: string;
+  /** In a table where every row has one: the pencil alone, its words kept as its name and its tooltip, so a column
+   *  of them reads as one quiet column rather than the same word down every row. */
+  iconOnly?: boolean;
   children: ReactNode;
   /** This screen's own words for the refusals only it can meet. */
   ownWords?: OwnWords;
@@ -92,16 +96,18 @@ export const CorrectionDialog = ({
   return (
     <>
       <Button
+        aria-label={iconOnly ? (trigger ?? t("correct.open")) : undefined}
         onClick={() => {
           onOpen();
           setOpen(true);
         }}
-        size="sm"
+        size={iconOnly ? "icon-sm" : "sm"}
+        title={iconOnly ? (trigger ?? t("correct.open")) : undefined}
         type="button"
         variant="ghost"
       >
         <PencilLine aria-hidden />
-        {trigger ?? t("correct.open")}
+        {iconOnly ? null : (trigger ?? t("correct.open"))}
       </Button>
       <FormDialog
         description={description ?? t("correct.hint")}

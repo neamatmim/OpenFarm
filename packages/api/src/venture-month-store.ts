@@ -29,6 +29,7 @@ import {
   owedByMonth,
 } from "./cost-store";
 import { KEEPING_THEM } from "./investor-statement-store";
+import { STILL_BOUND } from "./investor-store";
 import { madeOn } from "./paper-values";
 import type { ChargeWord } from "./settlement-store";
 import { CHARGED_LINE, CHARGED_WORDS } from "./settlement-store";
@@ -78,8 +79,8 @@ const monthlySumsTo = async (
 ) => {
   const [agreements, paidIn] = await Promise.all([
     tx.query.investmentAgreement.findMany({
-      where: { farmId, ventureId: run.id },
-      columns: { id: true, units: true },
+      where: { farmId, ventureId: run.id, ...STILL_BOUND },
+      columns: { id: true, units: true, signedOn: true },
     }),
     tx.query.ventureMovement.findMany({
       where: {
@@ -100,6 +101,7 @@ const monthlySumsTo = async (
         .filter((paid) => paid.agreementId === one.id)
         .reduce((sum, paid) => sum + paid.amountMoney, 0),
       today: lastDay,
+      signedOn: one.signedOn,
     })
   );
   return {

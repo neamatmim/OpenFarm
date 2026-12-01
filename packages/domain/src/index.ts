@@ -1022,6 +1022,7 @@ export {
   CAPITAL_PAID,
   SUM_DUE_DAY,
   SUM_MISSED_AFTER_DAYS,
+  SUM_STATES,
   TAKES_MONTHLY_SUMS,
   askThisMonth,
   capitalItMayHold,
@@ -1030,8 +1031,11 @@ export {
   monthlyPaymentAllocationOf,
   monthlySumsOf,
   monthlyTermsOf,
+  owedFrom,
+  sumStateOf,
   sumsStandingOf,
   takesCapital,
+  takesSignatures,
   towardsTheFloor,
 } from "./monthly-sums";
 export type {
@@ -1042,6 +1046,7 @@ export type {
   MonthlyPaymentAllocation,
   MonthlyTerms,
   NoMonthlyTerms,
+  SumState,
   SumsStanding,
 } from "./monthly-sums";
 export type { BetweenPursesRefusal } from "./between-purses";

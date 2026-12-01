@@ -8,14 +8,19 @@ import {
 } from "@OpenFarm/db/schema/venture";
 import type { StampKind } from "@OpenFarm/db/schema/venture";
 import type { Nominee } from "@OpenFarm/domain";
-import { farmDayOf } from "@OpenFarm/domain";
+import { farmDayOf, takesSignatures } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
 import type { Trail, Tx } from "./audit";
 import { farmAsItIs } from "./farm-as-signed";
 import { assertTheVenturesSplit } from "./farm-capital-store";
 import { lockTheFarm } from "./farm-lock";
-import { countedInvestors, nextPayInCode, unitsTaken } from "./investor-store";
+import {
+  STILL_BOUND,
+  countedInvestors,
+  nextPayInCode,
+  unitsTaken,
+} from "./investor-store";
 import { nominationBySigning } from "./nominations";
 import { answerBySigning } from "./requests-to-join";
 import { windowInForceOn } from "./venture-store";
@@ -127,6 +132,18 @@ export const writeAgreement = async (
 ): Promise<string> => {
   const { venture } = agreement;
   await lockTheFarm(tx, farm.id);
+  // Asked behind the lock: buying closing at the same moment must refuse the signature, not let it in after.
+  const standing = await tx.query.venture.findFirst({
+    where: { id: venture.id, farmId: farm.id },
+    columns: { state: true, capitalPaid: true },
+  });
+  if (!(standing && takesSignatures(standing))) {
+    throw new ORPCError("BAD_REQUEST", {
+      message:
+        "A Venture takes signatures while it is open, or paid by the month while it buys",
+      data: { refusal: "venture_wrong_state" },
+    });
+  }
   await assertSignedOn(tx, farm.id, venture, agreement, by.now);
   const signing = await tx.query.investor.findFirst({
     where: { id: agreement.investorId, farmId: farm.id },
@@ -288,7 +305,7 @@ export const writeAmendment = async (
     });
   }
   const signed = await tx.query.investmentAgreement.findMany({
-    where: { farmId, ventureId: amendment.ventureId },
+    where: { farmId, ventureId: amendment.ventureId, ...STILL_BOUND },
     columns: { id: true, stampKind: true },
     orderBy: { createdAt: "asc", id: "asc" },
   });

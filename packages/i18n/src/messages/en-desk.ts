@@ -465,7 +465,8 @@ export const enDesk = {
   "plan.title": "Venture plan",
   "plan.hint":
     "What you mean to buy, and what a kilo will sell at. The plan made before buying begins is what the venture is measured against; later changes are revisions, kept with their reason. Yours alone.",
-  "plan.none": "No plan yet.",
+  "plan.none":
+    "No plan yet. Write one and this page shows what the venture may make, and later how it is doing against the plan.",
   "plan.write": "Write the plan",
   "plan.change": "Change the plan",
   "plan.band": "{from} to {to} kg",
@@ -1158,6 +1159,13 @@ export const enDesk = {
     "{cattle} before buying, then {each} on the 10th of each month from {from} to {to}, the last {last}",
   "ventures.paidFor.sums":
     "{count, plural, one {# monthly sum} other {# monthly sums}}",
+  /** The Owner's own Venture page: how a Unit is paid for, as figures. */
+  "ventures.paidFor.cattlePart": "Cattle part, per unit",
+  "ventures.paidFor.beforeBuying": "Before buying starts",
+  "ventures.paidFor.monthlySum": "Monthly sum, per unit",
+  "ventures.paidFor.times": "{each} × {count}",
+  "ventures.paidFor.months": "{from} to {to}, on the 10th",
+  "ventures.paidFor.lastIs": "the last {last}",
   "ventures.unitPrice": "One unit costs",
   "ventures.units": "Units",
   "ventures.unitsAt": "{units} at {price}",
@@ -1306,6 +1314,9 @@ export const enDesk = {
   "ventures.startBuying": "Start buying",
   "ventures.startBuyingHint":
     "Once buying starts the units are fixed: no new investor, and no top-up.",
+  /** Paid by the month, a newcomer may still sign while it buys (ADR 0037). */
+  "ventures.startBuyingHintMonthly":
+    "Once buying starts nobody can take more units, but a new investor may still sign for units left until buying closes.",
   "ventures.floorNotMetYet":
     "{currencySign}{short} more has to come in before buying can start (floor {currencySign}{floor}).",
   "ventures.floorNotSignedYet":
@@ -1316,9 +1327,35 @@ export const enDesk = {
   "ventures.sums.due": "{amount} due",
   "ventures.sums.next": "next {amount} on {day}",
   "ventures.sumsMissedAdvance":
-    "Running money is low and {currencySign}{missed} of monthly sums is missed: your own money (Advance) can feed the animals until it comes.",
+    "Running money is low and {currencySign}{missed} the investors owe is missed (monthly sums, and any cattle part not in when buying started): your own money (Advance) can feed the animals until it comes.",
   "ventures.cattleMoneyShort":
-    "{currencySign}{short} of the signed investors' cattle money has still to come before buying can start.",
+    "{currencySign}{short} of the signed investors' cattle money has still to come. Buying may start without it; what is short stays owed.",
+  /** The same, naming who has still to pay and how much each: the Owner rings them. */
+  "ventures.cattleMoneyShortFrom":
+    "{currencySign}{short} of the signed investors' cattle money has still to come: {who}. Buying may start without it; what is short stays owed.",
+  "ventures.cattleMoneyShortMore": "and {count} more",
+  /** Starting to buy short of the signed Cattle Parts (ADR 0036). */
+  "ventures.startShort.title": "Start buying without all the Cattle Parts",
+  "ventures.startShort.hint":
+    "{short} of the signed cattle parts has not come. Buying starts on what has; the rest stays owed until selling starts, and each investor shares by what they actually paid.",
+  "ventures.startShort.paper":
+    "The signed agreements say buying does not start until every cattle part is in (clause M2). Starting now is your decision.",
+  "ventures.startShort.act": "Start buying anyway",
+  /** Rescinding an Agreement whose Cattle Part is not all in (ADR 0036). */
+  "ventures.rescind.act": "Rescind",
+  "ventures.rescind.title": "Rescind {name}'s agreement",
+  "ventures.rescind.hint":
+    "{short} of their cattle part has not come. Rescinding sends back all {paid} they paid, frees their units for someone else, and they cannot sign this venture again.",
+  "ventures.rescind.paper":
+    "The signed agreement does not provide for rescinding it (clauses M2 and M7). This is your decision; the app does not tell the investor.",
+  "ventures.rescind.reason": "Why it is rescinded",
+  "ventures.rescind.done":
+    "Agreement rescinded; their money is on its way back",
+  "ventures.rescind.badge": "Rescinded",
+  "ventures.rescind.allBack": "All sent back",
+  /** An investor's row while the venture is open and paid by the month: their own cattle money, which the buying waits on. */
+  "ventures.cattlePartLeft": "{amount} of cattle money still to come",
+  "ventures.cattlePartIn": "Cattle money in",
   "ventures.noUnitsLeft": "Every unit is signed for.",
   "ventures.decisionDue": "Decide by {day}",
   "ventures.ofTheFloor": "of a {floor} floor",
@@ -1601,7 +1638,7 @@ export const enDesk = {
   "ventures.bankStale": "Something moved in {month}; read the statement again",
   "ventures.bankUnreadSince": "Nobody has read the statement since {month}",
   "ventures.bankStraight": "Straight with the bank to {month}",
-  "ventures.bankNeverChecked": "Never checked against the bank",
+  "ventures.bankNeverChecked": "Not checked with the bank",
   "ventures.advance": "Put your own money in",
   "ventures.advanceHint":
     "Your own money into {venture} so the animals keep eating. Interest-free, never a charge against them, and back at cost before any capital returns.",
@@ -1807,6 +1844,12 @@ export const enDesk = {
   "ventures.page.toTheFloor": "Still to reach the floor",
   "ventures.page.floorMet": "Reached",
   "ventures.page.floorMetBySigning": "Reached by signatures",
+  /** A Venture paid by the month, on its Overview: every investor's payments at once. */
+  "ventures.page.payments": "Investors' payments",
+  "ventures.page.eachInvestor": "Each investor",
+  /** Under a Floor met by signatures: the buying waits on every signed Cattle Part as well. */
+  "ventures.page.cattlePartsStillToCome":
+    "{amount} of cattle parts still to come; buying may start without it",
   "ventures.page.signedOfTheFloor": "{signed} signed for, of a {floor} floor",
   "ventures.page.unitsOf": "{taken} / {units}",
   "ventures.page.people": "Units · {people} people",
@@ -2982,4 +3025,22 @@ export const enDesk = {
   "portal.pay.cattleDeadline":
     "Your Cattle Part must be received before buying starts. Decision date:",
   "payments.dueOn": "Due on",
+  /** The Owner's breakdown of one Investor's payments on a Venture paid by the month. */
+  "payments.amount": "Amount",
+  "payments.standing": "Standing",
+  "payments.beforeBuying": "Before buying starts",
+  "payments.stillToCome": "{amount} still to come",
+  "payments.allIn": "All in",
+  "payments.cattleStillToCome": "Cattle parts still to come",
+  "payments.balanceAll": "Still to pay on every agreement",
+  "payments.dueNow": "Owed now",
+  "payments.ofWhichMissed": "{amount} of it missed",
+  "payments.next": "Next sum",
+  "payments.noneNext": "None left",
+  "payments.state.paid": "Paid",
+  "payments.state.paid_early": "Paid early",
+  "payments.state.coming": "Coming",
+  "payments.state.due": "Due",
+  "payments.state.late": "Late",
+  "payments.state.missed": "Missed",
 } as const;

@@ -7,10 +7,12 @@ import {
 } from "@OpenFarm/db/schema/venture";
 import {
   capitalItMayHold,
+  cattleMoneyOf,
   farmDayOf,
   monthlyPaymentAllocationOf,
   roundMoney,
   sumsStandingOf,
+  takesSignatures,
 } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
@@ -21,6 +23,7 @@ import {
   offersOn,
   withdrawOffer,
 } from "../../agreement-offer-store";
+import { rescindAgreement } from "../../agreement-rescind";
 import { writeAgreement, writeAmendment } from "../../agreement-write";
 import {
   amendmentOffersOn,
@@ -119,64 +122,115 @@ export const agreementsProcedures = {
             cattlePartMoney: true,
             monthlySums: true,
             firstSumDueOn: true,
+            targetCapitalMoney: true,
+            cattleBudgetMoney: true,
           },
         });
         // The Owner reads each schedule, including confirmed sums paid before buying.
         const monthly = run ? paidForBy(run).monthly : null;
         const today = farmDayOf(context.clock.now());
         const taken = new Map<string, number>();
+        // What each still holds, capital in less any sent back: what its Cattle Part is counted from, as the buying's
+        // own check counts it (`cattleMoneyShortOf`).
+        const holds = new Map<string, number>();
         for (const one of await context.db.query.ventureMovement.findMany({
           where: {
             farmId: context.farm.id,
             agreementId: { in: rows.map((row) => row.id) },
-            kind: "capital_in",
+            kind: { in: ["capital_in", "refund"] },
           },
-          columns: { agreementId: true, amountMoney: true },
+          columns: { agreementId: true, amountMoney: true, kind: true },
         })) {
-          if (one.agreementId) {
+          if (!one.agreementId) {
+            continue;
+          }
+          const sign = one.kind === "capital_in" ? 1 : -1;
+          holds.set(
+            one.agreementId,
+            roundMoney(
+              (holds.get(one.agreementId) ?? 0) + sign * one.amountMoney
+            )
+          );
+          if (one.kind === "capital_in") {
             taken.set(
               one.agreementId,
               roundMoney((taken.get(one.agreementId) ?? 0) + one.amountMoney)
             );
           }
         }
+        // Paid by the month and still Open, the buying waits on every signed Cattle Part: each paper's own share of that
+        // wait, so the Owner knows whom to ring and for how much. They add up to the Venture's `cattleMoneyShortMoney`.
+        const waitsOnCattle =
+          run?.state === "open" &&
+          run.capitalPaid === "by_the_month" &&
+          run.cattlePartMoney !== null
+            ? { ...run, cattlePartMoney: run.cattlePartMoney }
+            : null;
+        /** What one paper still owes and how it stands against its schedule; a rescinded one owes nothing (ADR 0036). */
+        const whatItOwes = (one: (typeof rows)[number]) => {
+          if (one.rescindedAt) {
+            return {
+              capitalLeftMoney: 0,
+              cattlePartLeftMoney: null,
+              sums: null,
+              paymentAllocation: null,
+            };
+          }
+          const paidMoney = taken.get(one.id) ?? 0;
+          const terms = {
+            units: one.units,
+            unitPriceMoney: run?.unitPriceMoney ?? 0,
+            paidMoney,
+            today,
+          };
+          return {
+            /** The signed price less confirmed receipts, including installments paid early. */
+            capitalLeftMoney: Math.max(
+              0,
+              roundMoney(
+                (run ? capitalItMayHold(one.units, run) : 0) - paidMoney
+              )
+            ),
+            /** Paid by the month and still Open: what of its Units' Cattle Part has still to come before the buying may
+             *  start. Null otherwise — paid before buying, or once the buying has started and nothing waits on it. */
+            cattlePartLeftMoney: waitsOnCattle
+              ? roundMoney(
+                  one.units * waitsOnCattle.cattlePartMoney -
+                    cattleMoneyOf(
+                      holds.get(one.id) ?? 0,
+                      waitsOnCattle,
+                      one.units
+                    )
+                )
+              : null,
+            /** Monthly Sums standing once buying starts; gathering has its separate cattle readiness check. */
+            sums:
+              monthly && run?.state !== "open"
+                ? sumsStandingOf({ ...terms, monthly, signedOn: one.signedOn })
+                : null,
+            paymentAllocation: monthly
+              ? monthlyPaymentAllocationOf({ ...terms, monthly })
+              : null,
+          };
+        };
         return rows.map((one) => ({
           id: one.id,
           investorId: one.investorId,
           units: one.units,
+          /** The day it was signed: a sum is owed from it at the soonest, which an Investor who joined while the
+           *  Venture was buying reads against (ADR 0037). */
+          signedOn: one.signedOn,
+          /** Rescinded by the Owner, its Cattle Part not all in (ADR 0036): every taka sent back, its Units free, and
+           *  nothing more asked of it. Kept on the list so the paper and its refunds still read. */
+          rescinded: one.rescindedAt
+            ? { at: one.rescindedAt, reason: one.rescindedReason ?? "" }
+            : null,
           /** What the Investor writes on the transfer: the capital form picks this paper when the bank's reference
            *  carries it. */
           payInCode: one.payInCode,
           /** The Request to Join it answers, if the Investor asked through the portal. */
           requestId: one.requestId,
-          /** The signed price less confirmed receipts, including installments paid early. */
-          capitalLeftMoney: Math.max(
-            0,
-            roundMoney(
-              (run ? capitalItMayHold(one.units, run) : 0) -
-                (taken.get(one.id) ?? 0)
-            )
-          ),
-          /** Monthly Sums standing once buying starts; gathering has its separate cattle readiness check. */
-          sums:
-            monthly && run?.state !== "open"
-              ? sumsStandingOf({
-                  units: one.units,
-                  unitPriceMoney: run?.unitPriceMoney ?? 0,
-                  monthly,
-                  paidMoney: taken.get(one.id) ?? 0,
-                  today,
-                })
-              : null,
-          paymentAllocation: monthly
-            ? monthlyPaymentAllocationOf({
-                units: one.units,
-                unitPriceMoney: run?.unitPriceMoney ?? 0,
-                monthly,
-                paidMoney: taken.get(one.id) ?? 0,
-                today,
-              })
-            : null,
+          ...whatItOwes(one),
           investorsPercent: one.investorsPercent,
           farmPercent: theFarmsShare(one.investorsPercent),
           targetWindow: {
@@ -214,6 +268,35 @@ export const agreementsProcedures = {
       )
       .handler(({ context, input }) => farmTakesUnits(context, input)),
 
+    /**
+     * The Owner rescinds an Agreement whose Cattle Part is not all in, while its Venture is Open (ADR 0036): every taka
+     * it paid sent back, one refund for each capital movement with the day and reference of the transfer, and its
+     * Units free to sign again. The signed paper does not provide for it; the Owner decides it alone, with a reason.
+     */
+    rescind: protectedProcedure
+      .use(requireOnly("owner", OWNER_ONLY))
+      .use(requirePersonalSession())
+      .input(
+        z.object({
+          agreementId: z.string(),
+          reason: z.string().trim().min(1).max(400),
+          refunds: z
+            .array(
+              z.object({
+                movementId: z.string(),
+                movedOn: farmDay,
+                reference: z.string().trim().min(1).max(120),
+              })
+            )
+            .max(200)
+            .default([]),
+        })
+      )
+      .handler(async ({ context, input }) => {
+        await rescindAgreement(context, input);
+        return { id: input.agreementId };
+      }),
+
     /** What was typed against the stamped paper put right, before any capital is taken on it (`agreementCorrection`). */
     correct: protectedProcedure
       .use(requireOnly("owner", OWNER_ONLY))
@@ -228,7 +311,8 @@ export const agreementsProcedures = {
      * One Investor signs for one Venture: the Units they take, the split those Units earn, the Arbitrator
      * both sides name, and the stamped instrument's value, day and serial.
      *
-     * Refused once the Venture has left Open, so every share is fixed for the run; refused for more Units
+     * Refused once the Venture has left Open — or, paid by the month, once its buying has closed (ADR 0037) — so every
+     * share is fixed for the run once there is nothing left to buy; refused for more Units
      * than are left; and refused when it would take the farm past the Investors it may have. It names the Nominees the
      * sign sheet printed, and records them as the Investor's Nomination made by this Agreement.
      */
@@ -240,9 +324,11 @@ export const agreementsProcedures = {
         const now = context.clock.now();
         const row = await ours(context, input.ventureId);
         await theirs(context, input.investorId);
-        if (row.state !== "open") {
+        // Said early, before the Nominees and the wording are read; asked again behind the lock (`writeAgreement`).
+        if (!takesSignatures(row)) {
           throw new ORPCError("BAD_REQUEST", {
-            message: "A Venture takes signatures only while it is open",
+            message:
+              "A Venture takes signatures while it is open, or paid by the month while it buys",
             data: { refusal: "venture_wrong_state" },
           });
         }

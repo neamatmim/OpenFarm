@@ -27,6 +27,7 @@ import { heldSalesOf } from "./cash-store";
 import type { CarriedLine, FarmCosts } from "./cost-store";
 import { chargedTo, farmCosts, owedByMonth } from "./cost-store";
 import { farmsOwnOf } from "./farm-capital-store";
+import { STILL_BOUND } from "./investor-store";
 import {
   adjustmentsOf,
   whatAnAdjustmentSends,
@@ -451,7 +452,7 @@ export const settlementOf = async (
   const standing = await stillHersOf(db, farmId, venture.id);
   const what = held.get(venture.id);
   const signed = await db.query.investmentAgreement.findMany({
-    where: { farmId, ventureId: venture.id },
+    where: { farmId, ventureId: venture.id, ...STILL_BOUND },
     orderBy: { createdAt: "asc", id: "asc" },
   });
   const paidIn = await db.query.ventureMovement.findMany({

@@ -12,6 +12,7 @@ import {
   Handshake,
   LayoutDashboard,
   PiggyBank,
+  Receipt,
   ScrollText,
   Target,
   Users,
@@ -49,6 +50,7 @@ import type { Venture } from "@/lib/ventures";
 import {
   cattleMoneyShort,
   floorCountsSigned,
+  raisedMoney,
   shortOfFloor,
   towardsItsFloor,
 } from "@/lib/ventures";
@@ -82,6 +84,8 @@ const useFiguresOf = (venture: Venture): Figure[] => {
     // Paid by the month the Floor is met by signatures, with the cattle money perhaps still to come: said in those
     // words, and not green until that money is in, because a plain "reached" beside nothing held reads as a promise.
     const bySigning = floorCountsSigned(venture);
+    const cattleShort = cattleMoneyShort(venture);
+    const waitsOnCattle = short <= 0 && cattleShort > 0;
     let floorValue = asMoney(short);
     if (short <= 0) {
       floorValue = t(
@@ -91,7 +95,7 @@ const useFiguresOf = (venture: Venture): Figure[] => {
     return [
       {
         label: t("ventures.held"),
-        value: asMoney(venture.capitalInMoney),
+        value: asMoney(raisedMoney(venture)),
         hint: t("ventures.page.ofTarget", {
           target: asMoney(venture.targetCapitalMoney),
         }),
@@ -100,15 +104,28 @@ const useFiguresOf = (venture: Venture): Figure[] => {
       {
         label: t("ventures.page.toTheFloor"),
         value: floorValue,
-        hint: bySigning
-          ? t("ventures.page.signedOfTheFloor", {
-              signed: asMoney(towardsItsFloor(venture)),
-              floor,
-            })
-          : t("ventures.ofTheFloor", { floor }),
+        hint: (
+          <>
+            {bySigning
+              ? t("ventures.page.signedOfTheFloor", {
+                  signed: asMoney(towardsItsFloor(venture)),
+                  floor,
+                })
+              : t("ventures.ofTheFloor", { floor })}
+            {/* The Floor met with Cattle Parts still to come: buying may start without them, and a tile that only says
+                "reached" would hide that it starts short (ADR 0036). */}
+            {waitsOnCattle ? (
+              <span className="text-warning block">
+                {t("ventures.page.cattlePartsStillToCome", {
+                  amount: asMoney(cattleShort),
+                })}
+              </span>
+            ) : null}
+          </>
+        ),
+        hintOnPhone: waitsOnCattle,
         icon: Target,
-        tone:
-          short > 0 || cattleMoneyShort(venture) > 0 ? "warning" : "success",
+        tone: short > 0 || cattleShort > 0 ? "warning" : "success",
       },
       {
         label: t("ventures.signedFor"),
@@ -153,11 +170,20 @@ const useFiguresOf = (venture: Venture): Figure[] => {
       value: asMoney(money.balanceMoney),
       icon: Wallet,
     },
-    {
-      label: t("ventures.page.cattleLeft"),
-      value: asMoney(money.cattleBudgetHeldMoney),
-      icon: PiggyBank,
-    },
+    // While it buys, what is left to buy with; once buying has closed that is nothing for good, and what the
+    // Venture owes the Farm for keeping its animals is the figure waiting on the Owner (a Reimbursement).
+    venture.state === "buying"
+      ? {
+          label: t("ventures.page.cattleLeft"),
+          value: asMoney(money.cattleBudgetHeldMoney),
+          icon: PiggyBank,
+        }
+      : {
+          label: t("ventures.owedTheFarm"),
+          value: asMoney(money.owedTheFarmMoney),
+          icon: Receipt,
+          tone: money.owedTheFarmMoney > 0 ? "warning" : "neutral",
+        },
     {
       label: t("ventures.page.runningLeft"),
       value: asMoney(money.runningBudgetHeldMoney),

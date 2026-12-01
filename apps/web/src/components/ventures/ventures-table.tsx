@@ -27,6 +27,7 @@ import type { Venture } from "@/lib/ventures";
 import {
   decisionIsDue,
   floorCountsSigned,
+  raisedMoney,
   towardsItsFloor,
 } from "@/lib/ventures";
 
@@ -62,28 +63,28 @@ const DecideBy = ({ venture }: { venture: Venture }) => {
 };
 
 /**
- * The name, and under it everything about where the run stands: its state, how the bank sits, and what is
- * wrong with it.
+ * The name with its state beside it, and under them what is wrong with the run: how the bank sits, and any warning.
  *
  * All in the one column because they are one question — how is this Venture doing — and because a column
- * of its own for the bank took the width the acts at the end of the row needed for their words.
+ * of its own for the bank took the width the acts at the end of the row needed for their words. The state rides on
+ * the name's own line, so a run with nothing wrong is one line, and the warnings below it are all that makes a row
+ * taller.
  */
 const VentureCell = ({ row }: Cell) => {
   const { venture, lastMonthOver } = row.original;
   return (
-    <span className="flex min-w-0 flex-col items-start gap-1">
-      <Link
-        className="rounded-md text-start font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2"
-        params={{ ventureId: venture.id }}
-        to="/ventures/$ventureId"
-      >
-        {venture.name}
-      </Link>
-      {/* Each badge on one line; a row of them that runs out of room carries the next badge down whole. */}
-      <span className="flex flex-wrap items-center gap-1">
+    <span className="flex min-w-0 flex-col items-start gap-1.5">
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <Link
+          className="rounded-md text-start font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2"
+          params={{ ventureId: venture.id }}
+          to="/ventures/$ventureId"
+        >
+          {venture.name}
+        </Link>
         <StateBadge state={venture.state} />
-        <CardBadges lastMonthOver={lastMonthOver} venture={venture} />
       </span>
+      <CardBadges lastMonthOver={lastMonthOver} venture={venture} />
       <DecideBy venture={venture} />
       {/* What stands in the way of a dim button, said under the run it is about rather than squeezed under
           the buttons, where the column would have to be as wide as the sentence. */}
@@ -160,7 +161,7 @@ const HeldCell = ({ row }: Cell) => {
         params={{ ventureId: venture.id }}
         to="/ventures/$ventureId/money"
       >
-        {asMoney(venture.capitalInMoney)}
+        {asMoney(raisedMoney(venture))}
       </Link>
       {venture.state === "open" ? (
         <>

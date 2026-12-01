@@ -9,6 +9,7 @@ import { paperFrom, wordingFor } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
 import type { Tx } from "./audit";
+import { STILL_BOUND } from "./investor-store";
 import { nominationsInForceFor, paperNominees } from "./nomination-store";
 import type { InvestorOnPaper } from "./paper-values";
 import { paperInvestor, paperValues } from "./paper-values";
@@ -159,6 +160,7 @@ export const amendmentLaidOut = async (
       farmId: farm.id,
       ventureId: run.id,
       stampKind: { ne: "farm_own" },
+      ...STILL_BOUND,
     },
     columns: { investorId: true },
     orderBy: { createdAt: "asc", id: "asc" },

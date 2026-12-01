@@ -885,7 +885,8 @@ export const VenturePlanPanel = ({ venture }: { venture: Venture }) => {
           </Button>
         )
       }
-      description={t("plan.hint")}
+      // What a plan is, said once there is one to read; before that the empty line says what writing one brings.
+      description={latest ? t("plan.hint") : undefined}
       title={t("plan.title")}
     >
       <Loaded query={plan}>

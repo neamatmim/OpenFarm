@@ -129,6 +129,24 @@ describe("a Venture paid by the month, while it gathers its capital", () => {
     ).rejects.toMatchObject({ data: { refusal: "cattle_money_short" } });
   });
 
+  it("says whose cattle money it is waiting on, and how much of each, adding up to the Venture's", async () => {
+    const owner = await asOwner();
+
+    const papers = await owner.ventures.agreements.list({ ventureId: monthly });
+
+    const left = new Map(
+      papers.map((one) => [one.id, one.cattlePartLeftMoney])
+    );
+    // Ten Units paid 4,50,000 against 4,00,000 of cattle money: in, and the rest is an advance Monthly Sum.
+    expect(left.get(tenUnits)).toBe(0);
+    // Three Units' cattle money is 1,20,000; a lakh is in.
+    expect(left.get(threeUnits)).toBe(20_000);
+    const venture = await listed(owner, monthly);
+    expect(
+      papers.reduce((sum, one) => sum + (one.cattlePartLeftMoney ?? 0), 0)
+    ).toBe(venture?.cattleMoneyShortMoney);
+  });
+
   it("allows a Correction into advance sums but refuses exceeding the signed price", async () => {
     const owner = await asOwner();
     const { id } = await pay(owner, threeUnits, 10_000);

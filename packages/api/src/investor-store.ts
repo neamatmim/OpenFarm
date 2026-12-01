@@ -73,6 +73,14 @@ export const readInvestor = async (tx: Tx, farmId: string, id: string) => {
 };
 
 /**
+ * What a read that counts what a Venture is bound by asks of its Agreements: none rescinded (ADR 0036). A rescinded
+ * Agreement is kept for its paper, its refunds and the trail, and counts for nothing — not its Units, its capital, its
+ * Monthly Sums, its share or its Investor. A read that answers for the paper itself, or keeps a Pay-in Code unique, does
+ * not ask it.
+ */
+export const STILL_BOUND = { rescindedAt: { isNull: true } } as const;
+
+/**
  * Who is in, and how much of each Venture they hold. Counted across every Venture that is not settled or
  * called off, because the law counts people in a business for gain, not people in one run of it — and the
  * Owner counts among them when her own money is in. The Farm's own Units count nobody: the Farm is the Owner's own
@@ -91,7 +99,12 @@ export const countedInvestors = async (
     return { standing: 0, unitsOf: new Map() };
   }
   const signed = await tx.query.investmentAgreement.findMany({
-    where: { farmId, ventureId: { in: ids }, stampKind: { ne: "farm_own" } },
+    where: {
+      farmId,
+      ventureId: { in: ids },
+      stampKind: { ne: "farm_own" },
+      ...STILL_BOUND,
+    },
     columns: { investorId: true, units: true },
   });
   const unitsOf = new Map<string, number>();
@@ -130,7 +143,7 @@ export const unitsTaken = async (
   ventureId: string
 ): Promise<number> => {
   const signed = await tx.query.investmentAgreement.findMany({
-    where: { farmId, ventureId },
+    where: { farmId, ventureId, ...STILL_BOUND },
     columns: { units: true },
   });
   return signed.reduce((sum, one) => sum + one.units, 0);

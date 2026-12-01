@@ -14,12 +14,14 @@ import { DrawFloatSheet } from "@/components/ventures/draw-float-sheet";
 import { ReimburseSheet } from "@/components/ventures/reimburse-sheet";
 import { SettlementSheet } from "@/components/ventures/settlement-sheet";
 import { SignAgreementSheet } from "@/components/ventures/sign-agreement-sheet";
+import { StartShortSheet } from "@/components/ventures/start-short-sheet";
 import { TakeCapitalSheet } from "@/components/ventures/take-capital-sheet";
 import type { VentureActs } from "@/components/ventures/venture-card";
 import { useLanguage } from "@/i18n/language-provider";
 import { useRefused } from "@/lib/refused";
 import { toast } from "@/lib/toast";
 import type { Venture } from "@/lib/ventures";
+import { cattleMoneyShort } from "@/lib/ventures";
 import { orpc } from "@/utils/orpc";
 
 /**
@@ -29,10 +31,10 @@ import { orpc } from "@/utils/orpc";
  * Taken from `VentureActs` rather than listed again, so a new act is a compiler error here until it is either
  * given a sheet or named as one that needs none.
  */
-type ActOnOneVenture = Exclude<
-  keyof VentureActs,
-  "startBuying" | "startFattening"
->;
+type ActOnOneVenture =
+  | Exclude<keyof VentureActs, "startBuying" | "startFattening">
+  // Starting to buy short of the Cattle Parts: the one way starting to buy opens a sheet, to say how much (ADR 0036).
+  | "startShort";
 
 /**
  * Everything that can be done to one Venture, and the sheets it is done in — one of them, the list and a
@@ -91,6 +93,11 @@ export const useVentureActs = (): { acts: VentureActs; sheets: ReactNode } => {
     // Once, however often it is pressed while the first is on its way: a second press lands on a Venture that
     // has already moved and comes back refused, straight after the toast saying it worked.
     startBuying: (one) => {
+      // Short of the signed Cattle Parts, the Owner is shown how much and whose before it starts (ADR 0036).
+      if (cattleMoneyShort(one) > 0) {
+        setStaged({ act: "startShort", venture: one });
+        return;
+      }
       if (!moving.isPending) {
         moving.mutate({ id: one.id });
       }
@@ -138,6 +145,7 @@ export const useVentureActs = (): { acts: VentureActs; sheets: ReactNode } => {
       <AmendSheet {...staging("amend")} />
       <ChangeTermsSheet {...staging("changeTerms")} />
       <SignAgreementSheet {...staging("sign")} />
+      <StartShortSheet {...staging("startShort")} />
     </>
   );
   return { acts, sheets };

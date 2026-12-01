@@ -18,7 +18,10 @@ import { orpc } from "@/utils/orpc";
  */
 export const CorrectMovement = ({
   movement,
+  iconOnly = false,
 }: {
+  /** In the money table: the pencil alone (`CorrectionDialog`). */
+  iconOnly?: boolean;
   movement: {
     id: string;
     amountMoney: number;
@@ -50,6 +53,7 @@ export const CorrectMovement = ({
         });
       }}
       ready={correcting.changed}
+      iconOnly={iconOnly}
       title={t("ventures.correctMovement")}
       trigger={t("ventures.correctMovement")}
     >

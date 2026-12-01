@@ -9,6 +9,7 @@ import {
 import { formatDate } from "@OpenFarm/i18n";
 
 import type { Tx } from "./audit";
+import { STILL_BOUND } from "./investor-store";
 import { tell, whoHears } from "./notice";
 import {
   signedForEach,
@@ -99,7 +100,7 @@ export const papersOwedOf = async (
     return owed;
   }
   const agreements = await db.query.investmentAgreement.findMany({
-    where: { farmId, ventureId: { in: [...ventureIds] } },
+    where: { farmId, ventureId: { in: [...ventureIds] }, ...STILL_BOUND },
     columns: { id: true, ventureId: true, stampKind: true },
   });
   const theirs = agreements.filter((one) => one.stampKind !== "farm_own");

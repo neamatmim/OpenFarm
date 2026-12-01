@@ -65,9 +65,17 @@ export const takesCapitalNow = (venture: Venture) =>
     capitalPaid: venture.capitalPaid ?? "before_buying",
   });
 
-/** Whether the buying may start: the Floor met and, paid by the month, every signed Cattle Part in. */
-export const mayStartBuying = (venture: Venture) =>
-  shortOfFloor(venture) <= 0 && cattleMoneyShort(venture) <= 0;
+/** What an Open Venture has raised so far: capital in, less any sent back — an Agreement rescinded before buying gets
+ *  its money back (ADR 0036). Once it runs, what came in; a called-off one sends everything back and says so apart. An
+ *  answer cached before refunds were said has none. */
+export const raisedMoney = (venture: Venture) =>
+  venture.state === "open"
+    ? venture.capitalInMoney - (venture.refundedMoney ?? 0)
+    : venture.capitalInMoney;
+
+/** Whether the buying may start: the Floor met. Paid by the month and short of the signed Cattle Parts, it may still
+ *  start, with the Owner saying how much is short (ADR 0036). */
+export const mayStartBuying = (venture: Venture) => shortOfFloor(venture) <= 0;
 
 /** How many days before its decision date an Open Venture short of its Floor starts asking for the Owner:
  *  a week, the time it takes to chase the signatures and the money still owed, or to decide to call it off. */

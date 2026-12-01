@@ -8,6 +8,7 @@ import {
 } from "@OpenFarm/domain";
 
 import type { Tx } from "./audit";
+import { STILL_BOUND } from "./investor-store";
 import type { Raised } from "./notice";
 import { rememberingPeople, tell, whoHears } from "./notice";
 import type { VentureRow } from "./venture-store";
@@ -56,8 +57,18 @@ export const standingsOf = async (
     return [];
   }
   const agreements = await db.query.investmentAgreement.findMany({
-    where: { farmId, ventureId: { in: running.map((one) => one.id) } },
-    columns: { id: true, ventureId: true, investorId: true, units: true },
+    where: {
+      farmId,
+      ventureId: { in: running.map((one) => one.id) },
+      ...STILL_BOUND,
+    },
+    columns: {
+      id: true,
+      ventureId: true,
+      investorId: true,
+      units: true,
+      signedOn: true,
+    },
   });
   const paid = new Map<string, number>();
   const movements = await db.query.ventureMovement.findMany({
@@ -94,6 +105,7 @@ export const standingsOf = async (
           monthly,
           paidMoney: paid.get(one.id) ?? 0,
           today,
+          signedOn: one.signedOn,
         }),
       },
     ];

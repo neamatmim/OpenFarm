@@ -563,7 +563,6 @@ export const enCore = {
   "projection.title": "Projected profit",
   "projection.hint":
     "Your own estimate, worked from the Venture's plan: its sale prices, and what it has still to buy. Investors see it only once you show projections on the Investors page, and it is never printed on a paper.",
-  "projection.none": "No plan yet. Write one above and this is worked from it.",
   "projection.lowAboveHigh": "The low price is above the high one",
   "projection.range": "{low} to {high}",
   "projection.profit": "Profit",
@@ -953,7 +952,13 @@ export const enCore = {
   "refusal.milkWeighedTooSoon":
     "A cow's milk is weighed only past her calf's days and then the days her keep is read over: {soonestDays, plural, one {# day} other {# days}} at the soonest. Change them together.",
   "refusal.cattleMoneyShort":
-    "Some signed investors' cattle money has still to come: buying waits on all of it",
+    "What is short of the Cattle Parts has changed since you looked; look again before starting",
+  "refusal.agreementRescinded": "This agreement has been rescinded",
+  "refusal.cattlePartAllIn":
+    "This agreement's cattle part is all in: there is nothing unpaid to rescind it for",
+  "refusal.farmUnitsNotRescinded": "The farm's own units are not rescinded",
+  "refusal.ventureNotByTheMonth":
+    "Only an agreement on a venture paid by the month is rescinded for its cattle part",
   "refusal.capitalOverUnits":
     "That is more than this agreement's units are worth",
   "refusal.refundNotItsMoney":

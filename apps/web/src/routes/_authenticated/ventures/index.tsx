@@ -39,7 +39,7 @@ import { useMoney } from "@/lib/money";
 import { lastMonth } from "@/lib/months";
 import { TAB_SWITCH } from "@/lib/path-tabs";
 import type { Venture } from "@/lib/ventures";
-import { venturesNeedingHer } from "@/lib/ventures";
+import { raisedMoney, venturesNeedingHer } from "@/lib/ventures";
 import { orpc } from "@/utils/orpc";
 
 const TABS = ["running", "settled", "canceled"] as const;
@@ -73,7 +73,7 @@ const useVentureFigures = (
   // Everything the Running tab holds, Open runs included: a tile that counts four while the tab under it
   // draws five is a page arguing with itself, and an Open Venture's capital is in the account already.
   const running = (ventures ?? []).filter((one) => tabOf(one) === "running");
-  const held = running.reduce((sum, one) => sum + one.capitalInMoney, 0);
+  const held = running.reduce((sum, one) => sum + raisedMoney(one), 0);
   const balance = running.reduce(
     (sum, one) => sum + (one.balanceMoney ?? 0),
     0

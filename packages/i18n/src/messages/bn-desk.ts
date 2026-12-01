@@ -427,7 +427,8 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "plan.title": "ভেঞ্চারের পরিকল্পনা",
   "plan.hint":
     "কী কিনবেন, আর কেজি কত দামে বিক্রি হবে। কেনা শুরুর আগের পরিকল্পনার সঙ্গেই ভেঞ্চার মেলানো হয়; পরের বদলগুলো কারণসহ আলাদা রাখা হয়। শুধু আপনার জন্য।",
-  "plan.none": "এখনো কোনো পরিকল্পনা নেই।",
+  "plan.none":
+    "এখনো কোনো পরিকল্পনা নেই। লিখলে এই পাতায় ভেঞ্চারের আনুমানিক মুনাফা দেখা যাবে, পরে পরিকল্পনার সঙ্গে কেমন চলছে তাও।",
   "plan.write": "পরিকল্পনা লিখুন",
   "plan.change": "পরিকল্পনা বদলান",
   "plan.band": "{from} থেকে {to} কেজি",
@@ -1092,6 +1093,12 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.paidFor.monthlyLast":
     "কেনার আগে {cattle}, তারপর {from} থেকে {to} পর্যন্ত প্রতি মাসের ১০ তারিখে {each}, শেষ মাসে {last}",
   "ventures.paidFor.sums": "{count} মাসের {currencySum}",
+  "ventures.paidFor.cattlePart": "গরু কেনার অংশ, প্রতি ইউনিট",
+  "ventures.paidFor.beforeBuying": "কেনা শুরুর আগে",
+  "ventures.paidFor.monthlySum": "মাসের {currencySum}, প্রতি ইউনিট",
+  "ventures.paidFor.times": "{each} × {count}",
+  "ventures.paidFor.months": "{from} থেকে {to}, প্রতি মাসের ১০ তারিখে",
+  "ventures.paidFor.lastIs": "শেষ মাসে {last}",
   "ventures.unitPrice": "এক ইউনিটের দাম",
   "ventures.units": "ইউনিট",
   "ventures.unitsAt": "{units}টি, প্রতিটি {price}",
@@ -1226,6 +1233,8 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.startBuying": "কেনা শুরু করুন",
   "ventures.startBuyingHint":
     "কেনা শুরু হলে ইউনিট আর বদলায় না: নতুন বিনিয়োগকারীও নেই, বাড়তি {currencySum}ও নেই।",
+  "ventures.startBuyingHintMonthly":
+    "কেনা শুরু হলে কেউ ইউনিট বাড়াতে পারবেন না, তবে কেনা শেষ না হওয়া পর্যন্ত খালি ইউনিটে নতুন বিনিয়োগকারী সই করতে পারবেন।",
   "ventures.floorNotMetYet":
     "কেনা শুরুর আগে আরও {currencySign}{short} জমা হতে হবে (সর্বনিম্ন সীমা {currencySign}{floor})।",
   "ventures.floorNotSignedYet":
@@ -1235,9 +1244,30 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.sums.due": "{amount} দেওয়ার সময় হয়েছে",
   "ventures.sums.next": "পরেরটি {day}, {amount}",
   "ventures.sumsMissedAdvance":
-    "খাওয়ানোর {currencySum} কমে এসেছে, আর মাসের {currencyOf} {currencySign}{missed} বাকি পড়েছে — সে {currencySum} না আসা পর্যন্ত নিজের {currencySum} (মালিকের অগ্রিম) দিয়ে পশুদের খাওয়ানো যায়।",
+    "খাওয়ানোর {currencySum} কমে এসেছে, আর বিনিয়োগকারীদের {currencySign}{missed} বাকি পড়েছে (মাসের {currencySum}, আর কেনা শুরুর সময় না আসা গরু কেনার অংশ) — সে {currencySum} না আসা পর্যন্ত নিজের {currencySum} (মালিকের অগ্রিম) দিয়ে পশুদের খাওয়ানো যায়।",
   "ventures.cattleMoneyShort":
-    "কেনা শুরুর আগে সই করা বিনিয়োগকারীদের গরু কেনার {currencyOf} আরও {currencySign}{short} আসতে হবে।",
+    "সই করা বিনিয়োগকারীদের গরু কেনার {currencyOf} আরও {currencySign}{short} আসা বাকি। এ ছাড়াই কেনা শুরু করা যায়; বাকিটা পাওনা থাকবে।",
+  "ventures.cattleMoneyShortFrom":
+    "সই করা বিনিয়োগকারীদের গরু কেনার {currencyOf} আরও {currencySign}{short} আসা বাকি — {who}। এ ছাড়াই কেনা শুরু করা যায়; বাকিটা পাওনা থাকবে।",
+  "ventures.cattleMoneyShortMore": "আরও {count} জন",
+  "ventures.startShort.title": "সব গরু কেনার অংশ ছাড়াই কেনা শুরু",
+  "ventures.startShort.hint":
+    "সই করা গরু কেনার অংশের {short} আসেনি। যা এসেছে তা দিয়ে কেনা শুরু হবে; বাকিটা বিক্রি শুরুর আগ পর্যন্ত পাওনা থাকবে, আর প্রত্যেকে যত দিয়েছেন সেই অনুপাতে ভাগ পাবেন।",
+  "ventures.startShort.paper":
+    "সই করা চুক্তিতে লেখা আছে, সবার গরু কেনার অংশ না আসা পর্যন্ত কেনা শুরু হবে না (ধারা M2)। এখন শুরু করা আপনার সিদ্ধান্ত।",
+  "ventures.startShort.act": "তবুও কেনা শুরু করুন",
+  "ventures.rescind.act": "চুক্তি রদ",
+  "ventures.rescind.title": "{name}-এর চুক্তি রদ",
+  "ventures.rescind.hint":
+    "তাঁর গরু কেনার অংশের {short} আসেনি। রদ করলে তাঁর দেওয়া পুরো {paid} ফেরত যাবে, তাঁর ইউনিটগুলো অন্য কেউ নিতে পারবেন, আর তিনি এই ভেঞ্চারে আর সই করতে পারবেন না।",
+  "ventures.rescind.paper":
+    "সই করা চুক্তিতে রদ করার কোনো বিধান নেই (ধারা M2 ও M7)। এটা আপনার সিদ্ধান্ত; অ্যাপ বিনিয়োগকারীকে কিছু জানায় না।",
+  "ventures.rescind.reason": "কেন রদ করা হচ্ছে",
+  "ventures.rescind.done": "চুক্তি রদ হলো, তাঁর {currencySum} ফেরত যাচ্ছে",
+  "ventures.rescind.badge": "রদ হয়েছে",
+  "ventures.rescind.allBack": "সব ফেরত গেছে",
+  "ventures.cattlePartLeft": "গরু কেনার {currencyOf} {amount} বাকি",
+  "ventures.cattlePartIn": "গরু কেনার {currencySum} এসেছে",
   "ventures.noUnitsLeft": "সব ইউনিট সই হয়ে গেছে।",
   "ventures.decisionDue": "সিদ্ধান্ত {day}-এর মধ্যে",
   "ventures.ofTheFloor": "সর্বনিম্ন সীমা {floor}",
@@ -1503,7 +1533,7 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.bankStale": "{month} মাসে হিসাব বদলেছে; স্টেটমেন্ট আবার মিলিয়ে দেখুন",
   "ventures.bankUnreadSince": "{month} মাসের পর কেউ স্টেটমেন্ট মিলিয়ে দেখেননি",
   "ventures.bankStraight": "{month} পর্যন্ত ব্যাংকের সাথে মিলে আছে",
-  "ventures.bankNeverChecked": "ব্যাংকের সাথে কখনো মিলিয়ে দেখা হয়নি",
+  "ventures.bankNeverChecked": "ব্যাংকে মেলানো হয়নি",
   "ventures.advance": "নিজের {currencySum} দিন",
   "ventures.advanceHint":
     "{venture}-এ আপনার নিজের {currencySum}, যাতে গরু খেতে থাকে। সুদ নেই, ভেঞ্চারের খরচেও ধরা হয় না, আর মূলধনের আগেই যা দিয়েছেন তা-ই ফেরত পাবেন।",
@@ -1690,6 +1720,10 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.page.toTheFloor": "সর্বনিম্ন সীমা পর্যন্ত বাকি",
   "ventures.page.floorMet": "পূরণ হয়েছে",
   "ventures.page.floorMetBySigning": "সই হয়ে পূরণ হয়েছে",
+  "ventures.page.payments": "বিনিয়োগকারীদের জমা",
+  "ventures.page.eachInvestor": "প্রত্যেকের হিসাব",
+  "ventures.page.cattlePartsStillToCome":
+    "গরু কেনার অংশ আরও {amount} বাকি — এ ছাড়াই কেনা শুরু করা যায়",
   "ventures.page.signedOfTheFloor": "সই হয়েছে {signed} · সর্বনিম্ন সীমা {floor}",
   "ventures.page.unitsOf": "{taken} / {units}",
   "ventures.page.people": "ইউনিট · {people} জন",
@@ -2780,4 +2814,21 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "portal.pay.cattleDeadline":
     "গরু কেনা শুরুর আগে আপনার গরু কেনার অংশ জমা হতে হবে। সিদ্ধান্তের তারিখ:",
   "payments.dueOn": "নির্ধারিত তারিখ",
+  "payments.amount": "পরিমাণ",
+  "payments.standing": "অবস্থা",
+  "payments.beforeBuying": "কেনা শুরুর আগে",
+  "payments.stillToCome": "{amount} বাকি",
+  "payments.allIn": "পুরো এসেছে",
+  "payments.cattleStillToCome": "গরু কেনার অংশ আসা বাকি",
+  "payments.balanceAll": "সব চুক্তিতে আরও দিতে হবে",
+  "payments.dueNow": "এখন পাওনা",
+  "payments.ofWhichMissed": "এর মধ্যে {amount} বাকি পড়েছে",
+  "payments.next": "পরের কিস্তি",
+  "payments.noneNext": "আর নেই",
+  "payments.state.paid": "জমা হয়েছে",
+  "payments.state.paid_early": "আগাম জমা",
+  "payments.state.coming": "সামনে",
+  "payments.state.due": "দেওয়ার সময় হয়েছে",
+  "payments.state.late": "দেরি হচ্ছে",
+  "payments.state.missed": "বাকি পড়েছে",
 };

@@ -5,8 +5,9 @@ import type { ReactNode } from "react";
 import { Section } from "@/components/page";
 import { FigureTerm } from "@/components/page-kit";
 import { VentureReturnsPanel } from "@/components/returns/returns-page";
+import { VenturePaymentsPanel } from "@/components/ventures/agreement-payments";
 import { InThePortal } from "@/components/ventures/in-the-portal";
-import { PaidForBy } from "@/components/ventures/paid-for-by";
+import { PaidForByTerms } from "@/components/ventures/paid-for-by";
 import { PlanAgainstActual } from "@/components/ventures/plan-against-actual";
 import { RaisingBar } from "@/components/ventures/raising-bar";
 import { VentureAccountPanel } from "@/components/ventures/venture-account";
@@ -16,7 +17,11 @@ import { VentureProjectionPanel } from "@/components/ventures/venture-projection
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
 import type { Venture } from "@/lib/ventures";
-import { floorCountsSigned, towardsItsFloor } from "@/lib/ventures";
+import {
+  floorCountsSigned,
+  raisedMoney,
+  towardsItsFloor,
+} from "@/lib/ventures";
 
 /**
  * How far an Open Venture has got towards the money it is waiting on: what has come in or, paid by the month, what
@@ -42,7 +47,7 @@ const TowardsTheFloor = ({ venture }: { venture: Venture }) => {
                   signed: asMoney(towardsItsFloor(venture)),
                 })
               : t("ventures.page.raised", {
-                  held: asMoney(venture.capitalInMoney),
+                  held: asMoney(raisedMoney(venture)),
                 })}
           </span>
           <span>
@@ -58,63 +63,104 @@ const TowardsTheFloor = ({ venture }: { venture: Venture }) => {
 };
 
 /**
- * Where its money is: what came in, what the account should hold, and every line that took it there — each
- * said in taka and on its own line, where the list's card had to fold three of them into one.
+ * Where its money is, beside the figures over the page: every line that took it there that those tiles do not already
+ * say (`useFiguresOf` in the page's route) — so the two read as one statement rather than the same four figures twice.
+ * Open, the tiles say what came in; running, the balance and what is left to keep with, and either what is left to buy
+ * with or what the Farm is owed; over, what came in, what went out and what is left.
  */
 const TheMoney = ({ venture }: { venture: Venture }) => {
   const { t } = useLanguage();
   const asMoney = useMoney();
   const money = moneyOf(venture);
-  const running = isRunning(venture.state);
+  const { state } = venture;
+  const running = isRunning(state);
+  const over = state === "settled" || state === "canceled";
+  const lines: { key: string; label: string; money: number }[] = [
+    ...(state === "open"
+      ? []
+      : [
+          ...(running
+            ? [
+                {
+                  key: "held",
+                  label: t("ventures.held"),
+                  money: raisedMoney(venture),
+                },
+              ]
+            : []),
+          {
+            key: "spent",
+            label: t("ventures.page.spent"),
+            money: money.spentMoney,
+          },
+          ...(over
+            ? []
+            : [
+                {
+                  key: "paidOut",
+                  label: t("ventures.page.paidOut"),
+                  money: money.paidOutMoney,
+                },
+              ]),
+        ]),
+    ...(state === "open"
+      ? [
+          {
+            key: "balance",
+            label: t("ventures.balance"),
+            money: money.balanceMoney,
+          },
+        ]
+      : []),
+    // Shown over the page once buying has closed; while it buys, the tiles show what is left to buy with instead.
+    ...(state === "buying" && money.owedTheFarmMoney > 0
+      ? [
+          {
+            key: "owedTheFarm",
+            label: t("ventures.owedTheFarm"),
+            money: money.owedTheFarmMoney,
+          },
+        ]
+      : []),
+    ...(money.openFloatMoney === 0
+      ? []
+      : [
+          {
+            key: "float",
+            label: t("ventures.openFloat"),
+            money: money.openFloatMoney,
+          },
+        ]),
+    ...(money.reimbursedMoney === 0
+      ? []
+      : [
+          {
+            key: "reimbursed",
+            label: t("ventures.reimbursedSoFar"),
+            money: money.reimbursedMoney,
+          },
+        ]),
+    ...(money.advancedMoney === 0
+      ? []
+      : [
+          {
+            key: "advanced",
+            label: t("ventures.owedToYou"),
+            money: money.advancedMoney,
+          },
+        ]),
+  ];
+  if (lines.length === 0) {
+    return null;
+  }
   return (
     <Section title={t("ventures.page.money")}>
       <div className="flex flex-col divide-y text-sm">
-        <Line className="py-2" label={t("ventures.held")}>
-          {asMoney(venture.capitalInMoney)}
-        </Line>
-        <Line className="py-2" label={t("ventures.balance")}>
-          {asMoney(money.balanceMoney)}
-        </Line>
-        {running ? (
-          <>
-            <Line className="py-2" label={t("ventures.page.cattleLeft")}>
-              {asMoney(money.cattleBudgetHeldMoney)}
-            </Line>
-            <Line className="py-2" label={t("ventures.page.runningLeft")}>
-              {asMoney(money.runningBudgetHeldMoney)}
-            </Line>
-            {money.owedTheFarmMoney > 0 ? (
-              <Line className="py-2" label={t("ventures.owedTheFarm")}>
-                {asMoney(money.owedTheFarmMoney)}
-              </Line>
-            ) : null}
-          </>
-        ) : null}
-        {venture.state === "open" ? null : (
-          <>
-            <Line className="py-2" label={t("ventures.page.spent")}>
-              {asMoney(money.spentMoney)}
-            </Line>
-            <Line className="py-2" label={t("ventures.page.paidOut")}>
-              {asMoney(money.paidOutMoney)}
-            </Line>
-          </>
-        )}
-        {money.openFloatMoney === 0 ? null : (
-          <Line className="py-2" label={t("ventures.openFloat")}>
-            {asMoney(money.openFloatMoney)}
+        {lines.map((one) => (
+          <Line className="py-2" key={one.key} label={one.label}>
+            {asMoney(one.money)}
           </Line>
-        )}
-        {money.reimbursedMoney === 0 ? null : (
-          <Line className="py-2" label={t("ventures.reimbursedSoFar")}>
-            {asMoney(money.reimbursedMoney)}
-          </Line>
-        )}
-        {money.advancedMoney === 0 ? null : (
-          <Line className="py-2" label={t("ventures.owedToYou")}>
-            {asMoney(money.advancedMoney)}
-          </Line>
-        )}
+        ))}
       </div>
     </Section>
   );
@@ -142,18 +188,12 @@ const TheTerms = ({ venture }: { venture: Venture }) => {
           {asMoney(venture.targetCapitalMoney)}
         </FigureTerm>
         {/* A Venture read before it could be paid by the month is one paid before buying. */}
-        <FigureTerm
-          className="sm:col-span-2"
-          label={t("ventures.paidFor.label")}
-          size="sm"
-        >
-          <PaidForBy
-            paidFor={{
-              unitPriceMoney: venture.unitPriceMoney,
-              monthly: venture.monthly ?? null,
-            }}
-          />
-        </FigureTerm>
+        <PaidForByTerms
+          paidFor={{
+            unitPriceMoney: venture.unitPriceMoney,
+            monthly: venture.monthly ?? null,
+          }}
+        />
         <FigureTerm size="sm" label={t("ventures.page.cattleBudget")}>
           {asMoney(venture.cattleBudgetMoney)}
         </FigureTerm>
@@ -212,6 +252,7 @@ export const VentureOverview = ({ venture }: { venture: Venture }) => {
         main={
           <>
             <TowardsTheFloor venture={venture} />
+            <VenturePaymentsPanel venture={venture} />
             <VentureReturnsPanel ventureId={venture.id} />
             <VenturePlanPanel venture={venture} />
             <VentureProjectionPanel venture={venture} />
@@ -233,6 +274,7 @@ export const VentureOverview = ({ venture }: { venture: Venture }) => {
       main={
         <>
           <VentureProjectionPanel venture={venture} />
+          <VenturePaymentsPanel venture={venture} />
           <VentureReturnsPanel ventureId={venture.id} />
           <PlanAgainstActual venture={venture} />
           <VenturePlanPanel venture={venture} />
