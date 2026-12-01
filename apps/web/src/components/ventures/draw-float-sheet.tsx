@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { BuyingTripSheet } from "@/components/intake/buying-trip";
 import { FormField, FormSheet, NativeSelect } from "@/components/page-kit";
+import { FloatEstimate } from "@/components/trips/float-estimate";
 import { WhoseHandField } from "@/components/whose-hand";
 import { useLanguage } from "@/i18n/language-provider";
 import { useFreshFor } from "@/lib/fresh-for";
@@ -158,6 +159,13 @@ export const DrawFloatSheet = ({
           label={t("ventures.carriedBy")}
           onChange={(carriedBy) => setDrawing({ ...drawing, carriedBy })}
           value={drawing.carriedBy}
+        />
+        <FloatEstimate
+          mostMoney={held}
+          onUse={(amountMoney) =>
+            setDrawing({ ...drawing, amountMoney: String(amountMoney) })
+          }
+          tripId={drawing.buyingTripId}
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField

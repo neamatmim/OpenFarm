@@ -594,6 +594,18 @@ export {
   roundedCosts,
   tripShares,
 } from "./costs";
+export type {
+  FloatEstimate,
+  FloatEstimateBasis,
+  RecentBuy,
+  RecentOuting,
+} from "./float-estimate";
+export {
+  FEWEST_AT_THE_MARKET,
+  FLOAT_CUSHION_SHARE,
+  FLOAT_ESTIMATE_DAYS,
+  floatEstimateOf,
+} from "./float-estimate";
 export type { BoughtFromAnimal, BoughtFromRow } from "./bought-from";
 export { boughtFrom } from "./bought-from";
 export type {
