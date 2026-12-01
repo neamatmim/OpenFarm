@@ -551,8 +551,19 @@ export const investmentAgreement = pgTable(
     signedOn: text("signed_on").notNull(),
     /** When it was recorded. */
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    /** When the Owner rescinded it, its Cattle Part not all in while its Venture was Open: every taka it paid sent back
+     *  and its Units free again (ADR 0036). Kept, so its paper and refunds still say what happened; null while it
+     *  stands. */
+    rescindedAt: timestamp("rescinded_at", { withTimezone: true }),
+    rescindedBy: text("rescinded_by").references(() => user.id),
+    rescindedReason: text("rescinded_reason"),
   },
   (table) => [
+    // Rescinded with its reason, or neither: a rescinding nobody can answer for is not one.
+    check(
+      "investment_agreement_rescinded_with_reason",
+      sql`(${table.rescindedAt} is null) = (${table.rescindedReason} is null)`
+    ),
     check(
       "investment_agreement_signed_on_day",
       sql`${table.signedOn} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`

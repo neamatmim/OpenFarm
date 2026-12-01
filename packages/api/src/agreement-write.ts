@@ -15,7 +15,12 @@ import type { Trail, Tx } from "./audit";
 import { farmAsItIs } from "./farm-as-signed";
 import { assertTheVenturesSplit } from "./farm-capital-store";
 import { lockTheFarm } from "./farm-lock";
-import { countedInvestors, nextPayInCode, unitsTaken } from "./investor-store";
+import {
+  STILL_BOUND,
+  countedInvestors,
+  nextPayInCode,
+  unitsTaken,
+} from "./investor-store";
 import { nominationBySigning } from "./nominations";
 import { answerBySigning } from "./requests-to-join";
 import { windowInForceOn } from "./venture-store";
@@ -288,7 +293,7 @@ export const writeAmendment = async (
     });
   }
   const signed = await tx.query.investmentAgreement.findMany({
-    where: { farmId, ventureId: amendment.ventureId },
+    where: { farmId, ventureId: amendment.ventureId, ...STILL_BOUND },
     columns: { id: true, stampKind: true },
     orderBy: { createdAt: "asc", id: "asc" },
   });

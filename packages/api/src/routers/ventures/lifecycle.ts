@@ -216,7 +216,9 @@ const assertNobodyBound = async (tx: Tx, farmId: string, ventureId: string) => {
 const assertReadyToBuy = async (
   tx: Tx,
   farmId: string,
-  row: VentureRow
+  row: VentureRow,
+  /** Paid by the month, what of the signed Cattle Parts the Owner says is short and starts buying without (ADR 0036). */
+  startingShortMoney: number | undefined
 ): Promise<void> => {
   const held = await heldByEach(tx, farmId, [row.id]);
   const signed = await signedForEach(tx, farmId, [row.id]);
@@ -243,15 +245,17 @@ const assertReadyToBuy = async (
     });
   }
   // Paid by the month, the buying waits on every signed Unit's Cattle Part as well: the Monthly Sums keep the animals
-  // and buy none, so a lorry sent on part of the cattle money buys a herd short of the one everybody signed for.
+  // and buy none, so a lorry sent on part of the cattle money buys a herd short of the one everybody signed for. Unless
+  // the Owner starts it short and says by how much (ADR 0036): exactly what is short now, so a payment landing while
+  // they read the figure is not started over unseen. What is short stays owed.
   const shortMoney = cattleMoneyShortOf(
     row,
     standing ?? NOTHING_HELD,
     signedUnits
   );
-  if (shortMoney > 0) {
+  if (shortMoney > 0 && startingShortMoney !== shortMoney) {
     throw new ORPCError("BAD_REQUEST", {
-      message: `${shortMoney} ${currencyWords("en").sum} of the signed Investors' cattle money has still to come`,
+      message: `${shortMoney} ${currencyWords("en").sum} of the signed Investors' cattle money has still to come; say so to start buying without it`,
       data: { refusal: "cattle_money_short" },
     });
   }
@@ -294,7 +298,9 @@ const assertNoFloatOut = async (tx: Tx, farmId: string, ventureId: string) => {
 const moveTo = async (
   context: Context,
   id: string,
-  to: "buying" | "fattening"
+  to: "buying" | "fattening",
+  /** Starting to buy: the Cattle Parts the Owner says are short and starts without (ADR 0036). */
+  startingShortMoney?: number
 ): Promise<{ state: "buying" | "fattening" }> => {
   const row = await ours(context, id);
   if (!mayMoveTo(row.state, to)) {
@@ -309,6 +315,12 @@ const moveTo = async (
       entity: "venture",
       entityId: row.id,
       action: "update",
+      // Started short, the trail says by how much: the Owner chose it against the paper's M2.
+      ...(startingShortMoney && startingShortMoney > 0
+        ? {
+            reason: `Buying started with ${startingShortMoney} ${currencyWords("en").sum} of signed Cattle Parts still to come (ADR 0036)`,
+          }
+        : {}),
       before: (tx) => readVenture(tx, context.farm.id, row.id),
       after: (tx) => readVenture(tx, context.farm.id, row.id),
     },
@@ -328,7 +340,12 @@ const moveTo = async (
       }
       // Its money counted behind the lock too: capital sent back at the same moment is not money to start on.
       if (to === "buying") {
-        await assertReadyToBuy(tx, context.farm.id, standing);
+        await assertReadyToBuy(
+          tx,
+          context.farm.id,
+          standing,
+          startingShortMoney
+        );
       }
       if (to === "fattening") {
         await assertNoFloatOut(tx, context.farm.id, row.id);
@@ -842,8 +859,17 @@ export const lifecycleProcedures = {
   startBuying: protectedProcedure
     .use(requireOnly("owner", OWNER_ONLY))
     .use(requirePersonalSession())
-    .input(z.object({ id: z.string() }))
-    .handler(({ context, input }) => moveTo(context, input.id, "buying")),
+    .input(
+      z.object({
+        id: z.string(),
+        /** Paid by the month: the signed Cattle Parts still to come that the Owner starts without, exactly as they stand
+         *  now (ADR 0036). Left out, buying waits on all of them. */
+        shortMoney: z.number().min(0).optional(),
+      })
+    )
+    .handler(({ context, input }) =>
+      moveTo(context, input.id, "buying", input.shortMoney)
+    ),
 
   /** All bought: the Venture is feeding them now. */
   startFattening: protectedProcedure

@@ -22,6 +22,7 @@ import {
   offersOn,
   withdrawOffer,
 } from "../../agreement-offer-store";
+import { rescindAgreement } from "../../agreement-rescind";
 import { writeAgreement, writeAmendment } from "../../agreement-write";
 import {
   amendmentOffersOn,
@@ -164,55 +165,68 @@ export const agreementsProcedures = {
           run.cattlePartMoney !== null
             ? { ...run, cattlePartMoney: run.cattlePartMoney }
             : null;
+        /** What one paper still owes and how it stands against its schedule; a rescinded one owes nothing (ADR 0036). */
+        const whatItOwes = (one: (typeof rows)[number]) => {
+          if (one.rescindedAt) {
+            return {
+              capitalLeftMoney: 0,
+              cattlePartLeftMoney: null,
+              sums: null,
+              paymentAllocation: null,
+            };
+          }
+          const paidMoney = taken.get(one.id) ?? 0;
+          const terms = {
+            units: one.units,
+            unitPriceMoney: run?.unitPriceMoney ?? 0,
+            paidMoney,
+            today,
+          };
+          return {
+            /** The signed price less confirmed receipts, including installments paid early. */
+            capitalLeftMoney: Math.max(
+              0,
+              roundMoney(
+                (run ? capitalItMayHold(one.units, run) : 0) - paidMoney
+              )
+            ),
+            /** Paid by the month and still Open: what of its Units' Cattle Part has still to come before the buying may
+             *  start. Null otherwise — paid before buying, or once the buying has started and nothing waits on it. */
+            cattlePartLeftMoney: waitsOnCattle
+              ? roundMoney(
+                  one.units * waitsOnCattle.cattlePartMoney -
+                    cattleMoneyOf(
+                      holds.get(one.id) ?? 0,
+                      waitsOnCattle,
+                      one.units
+                    )
+                )
+              : null,
+            /** Monthly Sums standing once buying starts; gathering has its separate cattle readiness check. */
+            sums:
+              monthly && run?.state !== "open"
+                ? sumsStandingOf({ ...terms, monthly })
+                : null,
+            paymentAllocation: monthly
+              ? monthlyPaymentAllocationOf({ ...terms, monthly })
+              : null,
+          };
+        };
         return rows.map((one) => ({
           id: one.id,
           investorId: one.investorId,
           units: one.units,
+          /** Rescinded by the Owner, its Cattle Part not all in (ADR 0036): every taka sent back, its Units free, and
+           *  nothing more asked of it. Kept on the list so the paper and its refunds still read. */
+          rescinded: one.rescindedAt
+            ? { at: one.rescindedAt, reason: one.rescindedReason ?? "" }
+            : null,
           /** What the Investor writes on the transfer: the capital form picks this paper when the bank's reference
            *  carries it. */
           payInCode: one.payInCode,
           /** The Request to Join it answers, if the Investor asked through the portal. */
           requestId: one.requestId,
-          /** The signed price less confirmed receipts, including installments paid early. */
-          capitalLeftMoney: Math.max(
-            0,
-            roundMoney(
-              (run ? capitalItMayHold(one.units, run) : 0) -
-                (taken.get(one.id) ?? 0)
-            )
-          ),
-          /** Paid by the month and still Open: what of its Units' Cattle Part has still to come before the buying may
-           *  start. Null otherwise — paid before buying, or once the buying has started and nothing waits on it. */
-          cattlePartLeftMoney: waitsOnCattle
-            ? roundMoney(
-                one.units * waitsOnCattle.cattlePartMoney -
-                  cattleMoneyOf(
-                    holds.get(one.id) ?? 0,
-                    waitsOnCattle,
-                    one.units
-                  )
-              )
-            : null,
-          /** Monthly Sums standing once buying starts; gathering has its separate cattle readiness check. */
-          sums:
-            monthly && run?.state !== "open"
-              ? sumsStandingOf({
-                  units: one.units,
-                  unitPriceMoney: run?.unitPriceMoney ?? 0,
-                  monthly,
-                  paidMoney: taken.get(one.id) ?? 0,
-                  today,
-                })
-              : null,
-          paymentAllocation: monthly
-            ? monthlyPaymentAllocationOf({
-                units: one.units,
-                unitPriceMoney: run?.unitPriceMoney ?? 0,
-                monthly,
-                paidMoney: taken.get(one.id) ?? 0,
-                today,
-              })
-            : null,
+          ...whatItOwes(one),
           investorsPercent: one.investorsPercent,
           farmPercent: theFarmsShare(one.investorsPercent),
           targetWindow: {
@@ -249,6 +263,35 @@ export const agreementsProcedures = {
         })
       )
       .handler(({ context, input }) => farmTakesUnits(context, input)),
+
+    /**
+     * The Owner rescinds an Agreement whose Cattle Part is not all in, while its Venture is Open (ADR 0036): every taka
+     * it paid sent back, one refund for each capital movement with the day and reference of the transfer, and its
+     * Units free to sign again. The signed paper does not provide for it; the Owner decides it alone, with a reason.
+     */
+    rescind: protectedProcedure
+      .use(requireOnly("owner", OWNER_ONLY))
+      .use(requirePersonalSession())
+      .input(
+        z.object({
+          agreementId: z.string(),
+          reason: z.string().trim().min(1).max(400),
+          refunds: z
+            .array(
+              z.object({
+                movementId: z.string(),
+                movedOn: farmDay,
+                reference: z.string().trim().min(1).max(120),
+              })
+            )
+            .max(200)
+            .default([]),
+        })
+      )
+      .handler(async ({ context, input }) => {
+        await rescindAgreement(context, input);
+        return { id: input.agreementId };
+      }),
 
     /** What was typed against the stamped paper put right, before any capital is taken on it (`agreementCorrection`). */
     correct: protectedProcedure

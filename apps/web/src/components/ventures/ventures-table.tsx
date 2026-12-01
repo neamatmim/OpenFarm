@@ -27,6 +27,7 @@ import type { Venture } from "@/lib/ventures";
 import {
   decisionIsDue,
   floorCountsSigned,
+  raisedMoney,
   towardsItsFloor,
 } from "@/lib/ventures";
 
@@ -160,7 +161,7 @@ const HeldCell = ({ row }: Cell) => {
         params={{ ventureId: venture.id }}
         to="/ventures/$ventureId/money"
       >
-        {asMoney(venture.capitalInMoney)}
+        {asMoney(raisedMoney(venture))}
       </Link>
       {venture.state === "open" ? (
         <>

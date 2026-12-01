@@ -215,6 +215,16 @@ export const theirAgreements = async (
     (a, b) => b.movedOn.localeCompare(a.movedOn) || b.id.localeCompare(a.id)
   );
 
+  // Rescinded, nothing more is asked of it (ADR 0036).
+  const standingUnlessRescinded = (one: (typeof signed)[number]) =>
+    one.rescindedAt
+      ? null
+      : monthlyStandingOf(
+          one.units,
+          heldOn.get(one.id) ?? 0,
+          ventureOf.get(one.ventureId),
+          today
+        );
   const agreements = signed.map((one, index) => {
     const run = ventureOf.get(one.ventureId);
     const inForce = terms[index];
@@ -229,6 +239,9 @@ export const theirAgreements = async (
         takesCapital: run ? takesCapital(run) : false,
       },
       units: one.units,
+      /** Rescinded by the Owner, its Cattle Part not all in (ADR 0036): what they paid went back, and nothing more is
+       *  asked of them. Null while it stands. */
+      rescinded: one.rescindedAt ? { at: one.rescindedAt } : null,
       /** The Units the portal counts them by, as their Venture's page does (`hisHolding`): those signed for while it
        *  gathers, those paid for once it buys — what the Settlement will divide by. */
       unitsCounted: unitsCountedOn(one.units, heldOn.get(one.id) ?? 0, run),
@@ -258,12 +271,7 @@ export const theirAgreements = async (
       capitalHeldMoney: heldOn.get(one.id) ?? 0,
       /** Paid by the month and still taking capital: what has fallen due and is not paid, what of it is missed, and
        *  the next sum still to pay — what the portal asks for, never the rest of the price. Null otherwise. */
-      monthly: monthlyStandingOf(
-        one.units,
-        heldOn.get(one.id) ?? 0,
-        run,
-        today
-      ),
+      monthly: standingUnlessRescinded(one),
       /** What an approved Settlement owes on this paper, and what became of it; null before one is approved. */
       settlement: settlementOn(shareOf.get(one.id), paidBy),
     };

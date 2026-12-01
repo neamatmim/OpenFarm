@@ -26,6 +26,7 @@ import { ORPCError } from "@orpc/server";
 import type { SnapshotValue, Tx } from "./audit";
 import type { BankStanding } from "./bank-standing";
 import { NEVER_CHECKED, standingOf } from "./bank-standing";
+import { STILL_BOUND } from "./investor-store";
 
 /** Struck in the domain, because the screen that shows the Owner the price strikes it too. */
 export { priceAtWeight } from "@OpenFarm/domain";
@@ -401,7 +402,7 @@ export const signedForEach = async (
     return summary;
   }
   const signed = await tx.query.investmentAgreement.findMany({
-    where: { farmId, ventureId: { in: [...ids] } },
+    where: { farmId, ventureId: { in: [...ids] }, ...STILL_BOUND },
     columns: { ventureId: true, units: true, stampKind: true },
   });
   for (const one of signed) {
@@ -532,7 +533,7 @@ export const heldByEach = async (
     },
   });
   const agreements = await tx.query.investmentAgreement.findMany({
-    where: { farmId, ventureId: { in: [...ids] } },
+    where: { farmId, ventureId: { in: [...ids] }, ...STILL_BOUND },
     columns: { id: true, ventureId: true, units: true },
   });
   const ventures = await tx.query.venture.findMany({
@@ -887,7 +888,7 @@ export const termsAcrossOn = async (
   on: string
 ): Promise<Record<string, TermsInForce>> => {
   const signed = await tx.query.investmentAgreement.findMany({
-    where: { farmId, ventureId },
+    where: { farmId, ventureId, ...STILL_BOUND },
     columns: { id: true },
     orderBy: { createdAt: "asc", id: "asc" },
   });
@@ -926,7 +927,11 @@ export const withWindowsInForce = async <
     return rows;
   }
   const signed = await tx.query.investmentAgreement.findMany({
-    where: { farmId, ventureId: { in: rows.map((one) => one.id) } },
+    where: {
+      farmId,
+      ventureId: { in: rows.map((one) => one.id) },
+      ...STILL_BOUND,
+    },
     columns: { id: true, ventureId: true },
   });
   if (signed.length === 0) {

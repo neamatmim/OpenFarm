@@ -309,12 +309,20 @@ const theirAgreement = async (
       investorId: true,
       units: true,
       stampKind: true,
+      rescindedAt: true,
     },
   });
   if (!row) {
     throw new ORPCError("NOT_FOUND", {
       message: "No such Agreement",
       data: { refusal: "no_such_agreement" },
+    });
+  }
+  // Rescinded, it is owed nothing and takes nothing: a note of money sent against it has nothing to be read against.
+  if (row.rescindedAt) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "This Agreement has been rescinded",
+      data: { refusal: "agreement_rescinded" },
     });
   }
   return row;

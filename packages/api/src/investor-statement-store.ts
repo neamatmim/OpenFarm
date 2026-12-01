@@ -37,6 +37,8 @@ export interface HisAgreement {
   stampSerial: string;
   /** The wording it was signed in. */
   templateVersionId: string | null;
+  /** Rescinded by the Owner (ADR 0036): nothing more is asked of it. */
+  rescinded: boolean;
 }
 
 /**
@@ -213,6 +215,7 @@ export const hisStanding = async (
       stampedOn: agreement.stampedOn,
       stampSerial: agreement.stampSerial,
       templateVersionId: agreement.templateVersionId,
+      rescinded: agreement.rescindedAt !== null,
     },
     capital,
     capitalMoney: capital.reduce(

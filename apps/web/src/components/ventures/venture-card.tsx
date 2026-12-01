@@ -32,10 +32,11 @@ import type { Venture } from "@/lib/ventures";
 import {
   cattleMoneyShort,
   decisionIsDue,
+  floorCountsSigned,
   mayStartBuying,
   monthsStillOut,
   pastWindUp,
-  floorCountsSigned,
+  raisedMoney,
   shortOfFloor,
 } from "@/lib/ventures";
 import { orpc } from "@/utils/orpc";
@@ -354,7 +355,7 @@ const MoneyLines = ({ venture }: { venture: Venture }) => {
       params={{ ventureId: venture.id }}
       to="/ventures/$ventureId/money"
     >
-      {asMoney(venture.capitalInMoney)}
+      {asMoney(raisedMoney(venture))}
     </Link>
   );
   return (

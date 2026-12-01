@@ -22,6 +22,7 @@ import { audited } from "./audit";
 import type { Context } from "./context";
 import { assertRegistered } from "./export-store";
 import { lockTheFarm } from "./farm-lock";
+import { STILL_BOUND } from "./investor-store";
 import { assertReadAsKept, keepPaper } from "./kept-paper";
 import type { OfferWords } from "./offer-lifecycle";
 import {
@@ -134,6 +135,7 @@ export const proposeAmendmentInApp = async (
       farmId: context.farm.id,
       ventureId: input.ventureId,
       stampKind: { ne: "farm_own" },
+      ...STILL_BOUND,
     },
     columns: { investorId: true },
   });
@@ -231,6 +233,7 @@ const assertEveryoneAgreed = async (tx: Tx, offer: OfferRow) => {
         farmId: offer.farmId,
         ventureId: offer.ventureId,
         stampKind: { ne: "farm_own" },
+        ...STILL_BOUND,
       },
       columns: { id: true },
     }),
@@ -348,6 +351,7 @@ export const amendmentOffersOn = async (context: Acting, ventureId: string) => {
         farmId: context.farm.id,
         ventureId,
         stampKind: { ne: "farm_own" },
+        ...STILL_BOUND,
       },
       columns: { id: true },
     }),
@@ -410,6 +414,7 @@ const theirAgreementOn = async (
       ventureId: offer.ventureId,
       investorId,
       createdAt: { lte: offer.offeredAt },
+      ...STILL_BOUND,
     },
     columns: { id: true },
   });
@@ -425,7 +430,7 @@ export const theirAmendmentOffers = async (
   investorId: string
 ) => {
   const theirs = await context.db.query.investmentAgreement.findMany({
-    where: { farmId: context.farm.id, investorId },
+    where: { farmId: context.farm.id, investorId, ...STILL_BOUND },
     columns: { id: true, ventureId: true, createdAt: true },
   });
   const rows = await context.db.query.amendmentOffer.findMany({

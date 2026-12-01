@@ -319,15 +319,17 @@ export const theirVentureToday = async (
   const theFarmsUnits = await farmUnitsOf(db, farm.id, run.id);
   const { monthly } = paidForBy(run);
   return {
-    paymentAllocation: monthly
-      ? monthlyPaymentAllocationOf({
-          units: standing.agreement.units,
-          unitPriceMoney: run.unitPriceMoney,
-          monthly,
-          paidMoney: standing.capitalMoney,
-          today: farmDayOf(now),
-        })
-      : null,
+    // Rescinded, nothing is asked of it: no schedule to pay against (ADR 0036).
+    paymentAllocation:
+      monthly && !standing.agreement.rescinded
+        ? monthlyPaymentAllocationOf({
+            units: standing.agreement.units,
+            unitPriceMoney: run.unitPriceMoney,
+            monthly,
+            paidMoney: standing.capitalMoney,
+            today: farmDayOf(now),
+          })
+        : null,
     agreementId,
     venture: { name: standing.venture.name, state: run.state },
     /** The Farm's own Units in the Venture, where it holds any (ADR 0019); nothing where it holds none. */

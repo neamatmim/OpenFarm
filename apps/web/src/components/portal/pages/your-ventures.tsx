@@ -17,6 +17,7 @@ import {
   Page,
   PageHeader,
   Section,
+  StatusBadge,
 } from "@/components/page";
 import { PageTabs } from "@/components/page-kit";
 import type { YourVenturesTab } from "@/components/portal/pages/page-search";
@@ -52,9 +53,17 @@ const VentureCell = ({ row }: { row: { original: HisAgreement } }) => {
 };
 
 /** Where the Venture stands, in the same word and color the Owner's list says it in. */
-const StageCell = ({ row }: { row: { original: HisAgreement } }) => (
-  <StateBadge state={row.original.venture.state} />
-);
+const StageCell = ({ row }: { row: { original: HisAgreement } }) => {
+  const { t } = useLanguage();
+  // Rescinded, the Venture goes on without them: their own paper's standing is what they read (ADR 0036). An answer
+  // this phone kept from before it could be has none.
+  if (row.original.rescinded) {
+    return (
+      <StatusBadge tone="neutral">{t("ventures.rescind.badge")}</StatusBadge>
+    );
+  }
+  return <StateBadge state={row.original.venture.state} />;
+};
 
 /** Their Units as the Venture's own page counts them: signed while it gathers, paid for once it buys. */
 const UnitsCell = ({ row }: { row: { original: HisAgreement } }) => {

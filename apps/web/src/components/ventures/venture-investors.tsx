@@ -15,6 +15,7 @@ import {
   PenLine,
   Printer,
   Send,
+  Undo2,
   Users,
 } from "lucide-react";
 import { useState } from "react";
@@ -51,6 +52,8 @@ import {
   AmendmentOffersInApp,
   OffersInApp,
 } from "@/components/ventures/offers-in-app";
+import type { Rescinding } from "@/components/ventures/rescind-sheet";
+import { RescindSheet } from "@/components/ventures/rescind-sheet";
 import {
   AcknowledgeSheet,
   AllPayoutsSheet,
@@ -204,6 +207,9 @@ interface InvestorRow extends Agreement {
   advanceFirst: boolean;
   /** Capital is taken against the stamped paper, while the run is still gathering it. */
   mayTakeCapital: boolean;
+  /** Its Cattle Part is not all in while the Venture is Open: the Owner may rescind it (ADR 0036). */
+  mayRescind: boolean;
+  handleRescind: () => void;
   /** Nothing is done to the papers of a called-off Venture. */
   canceled: boolean;
   /** The Venture is still Open: a Cattle Part not yet in is due, not missed. */
@@ -319,6 +325,20 @@ const CattlePartLine = ({ left }: { left: number | null | undefined }) => {
  *  they agree, or paid by the month, while his cattle money is short or once he has missed a sum. */
 const PaidCell = ({ row }: InvestorCell) => {
   const asMoney = useMoney();
+  const { t } = useLanguage();
+  // Rescinded: every taka went back and nothing more is owed; the reason the Owner gave is what is left to say.
+  if (row.original.rescinded) {
+    return (
+      <>
+        <span className="text-muted-foreground">
+          {t("ventures.rescind.allBack")}
+        </span>
+        <span className="text-muted-foreground block text-xs">
+          {row.original.rescinded.reason}
+        </span>
+      </>
+    );
+  }
   const { paidMoney, owedMoney, sums, paymentAllocation, cattlePartLeftMoney } =
     row.original;
   const short =
@@ -347,6 +367,12 @@ const PaidCell = ({ row }: InvestorCell) => {
  *  agreed in the app and needs none. */
 const PaperCell = ({ row }: InvestorCell) => {
   const { t } = useLanguage();
+  // Rescinded: whatever its paper, it binds nobody now (ADR 0036). An answer cached before it could be has none.
+  if (row.original.rescinded) {
+    return (
+      <StatusBadge tone="neutral">{t("ventures.rescind.badge")}</StatusBadge>
+    );
+  }
   // The Farm's own Units: it signs nothing with itself, so there is no paper to keep.
   if (row.original.isFarm) {
     return (
@@ -384,7 +410,9 @@ const RowActions = ({
   const { t } = useLanguage();
   // Put right against the stamped paper only while nothing has been paid on it.
   const nothingPaidOnIt = row.paidMoney === 0;
-  const mayPutRight = nothingPaidOnIt && !row.canceled && !row.isFarm;
+  // A rescinded paper has nothing paid on it because everything went back, not because it is fresh.
+  const mayPutRight =
+    nothingPaidOnIt && !row.canceled && !row.isFarm && !row.rescinded;
   return (
     <>
       {row.share ? (
@@ -406,7 +434,21 @@ const RowActions = ({
           {t("ventures.takeCapital")}
         </Button>
       ) : null}
-      {paperOnFile(row) || row.canceled || row.isFarm ? null : (
+      {row.mayRescind ? (
+        <Button
+          onClick={row.handleRescind}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          <Undo2 aria-hidden data-icon="inline-start" />
+          {t("ventures.rescind.act")}
+        </Button>
+      ) : null}
+      {paperOnFile(row) ||
+      row.canceled ||
+      row.isFarm ||
+      row.rescinded ? null : (
         <AgreementPaperButton agreementId={row.id} idPrefix={idPrefix} />
       )}
       {mayPutRight ? <CorrectAgreement agreement={row} /> : null}
@@ -708,6 +750,7 @@ export const VentureInvestors = ({
   const [saying, setSaying] =
     useState<Parameters<typeof AcknowledgeSheet>[0]["what"]>(null);
   const [farmTaking, setFarmTaking] = useState(false);
+  const [rescinding, setRescinding] = useState<Rescinding | null>(null);
   const open = venture.state === "open";
   // Open, or paid by the month and running: the Monthly Sums come in while it buys and fattens.
   const taking = takesCapitalNow(venture);
@@ -764,6 +807,18 @@ export const VentureInvestors = ({
           });
         }
       },
+      mayRescind:
+        open &&
+        !one.isFarm &&
+        !one.rescinded &&
+        (one.cattlePartLeftMoney ?? 0) > 0,
+      handleRescind: () =>
+        setRescinding({
+          ventureId: venture.id,
+          agreementId: one.id,
+          name: nameOf(one.investorId),
+          cattlePartLeftMoney: one.cattlePartLeftMoney ?? 0,
+        }),
     };
   });
   const together = (
@@ -853,6 +908,14 @@ export const VentureInvestors = ({
         }}
         open={saying !== null}
         what={saying}
+      />
+      <RescindSheet
+        onOpenChange={(wanted) => {
+          if (!wanted) {
+            setRescinding(null);
+          }
+        }}
+        what={rescinding}
       />
       <FarmTakesSheet
         onOpenChange={setFarmTaking}

@@ -6,7 +6,12 @@ import { ORPCError } from "@orpc/server";
 
 import type { Tx } from "./audit";
 import type { Context } from "./context";
-import { nextPayInCode, readAgreement, unitsTaken } from "./investor-store";
+import {
+  STILL_BOUND,
+  nextPayInCode,
+  readAgreement,
+  unitsTaken,
+} from "./investor-store";
 import { currentWording, giveStandardTemplates } from "./template-store";
 import { actOnVenture } from "./venture-act";
 import { windowInForceOn } from "./venture-store";
@@ -272,7 +277,7 @@ export const theVenturesSplit = async (
   ventureId: string
 ): Promise<{ investorsPercent: number; farmsOwn: boolean } | null> => {
   const signed = await db.query.investmentAgreement.findMany({
-    where: { farmId, ventureId },
+    where: { farmId, ventureId, ...STILL_BOUND },
     columns: { investorsPercent: true, stampKind: true },
     orderBy: { createdAt: "asc", id: "asc" },
   });

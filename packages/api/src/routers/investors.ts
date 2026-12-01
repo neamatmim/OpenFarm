@@ -28,6 +28,7 @@ import {
   theRecord,
 } from "../investor-input";
 import {
+  STILL_BOUND,
   countedInvestors,
   organizationOf,
   readInvestor,
@@ -244,7 +245,7 @@ export const investorsRouter = {
       ] = await Promise.all([
         countedInvestors(context.db, context.farm.id),
         context.db.query.investmentAgreement.findMany({
-          where: { farmId: context.farm.id },
+          where: { farmId: context.farm.id, ...STILL_BOUND },
           columns: { investorId: true, ventureId: true, units: true },
           orderBy: { createdAt: "desc", id: "desc" },
         }),

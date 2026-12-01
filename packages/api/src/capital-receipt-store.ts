@@ -72,6 +72,7 @@ const AGREEMENT_COLUMNS = {
   ventureId: true,
   units: true,
   stampKind: true,
+  rescindedAt: true,
 } as const;
 
 /** This Farm's Investment Agreement, or nothing the caller may move money against. */
@@ -148,6 +149,13 @@ const receiveOne = async (
   known: Known
 ): Promise<{ id: string; allocation: Allocated | null; paidNow: number }> => {
   const { venture, agreement, paidAlready } = known;
+  // Rescinded, every taka it paid went back and it takes no more (ADR 0036): asked first, before what it may hold.
+  if (agreement.rescindedAt) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "This Agreement has been rescinded",
+      data: { refusal: "agreement_rescinded" },
+    });
+  }
   const owed = capitalItMayHold(agreement.units, venture);
   const paidNow = roundMoney(paidAlready + receipt.amountMoney);
   if (paidNow > owed) {

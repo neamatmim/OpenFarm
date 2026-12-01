@@ -881,7 +881,13 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.milkWeighedTooSoon":
     "বাছুরের দুধের দিন আর রাখার খরচ যত দিন ধরা হয়, দুটো পেরোলে তবেই গাভীর দুধ মাপা হয়: সবচেয়ে আগে {soonestDays} দিনে। এগুলো একসঙ্গে বদলান।",
   "refusal.cattleMoneyShort":
-    "সই করা কয়েকজনের গরু কেনার {currencySum} এখনো আসেনি — সবটা না এলে কেনা শুরু হবে না",
+    "আপনি দেখার পর গরু কেনার অংশের বাকি বদলেছে — আবার দেখে তারপর শুরু করুন",
+  "refusal.agreementRescinded": "এই চুক্তি রদ হয়ে গেছে",
+  "refusal.cattlePartAllIn":
+    "এই চুক্তির গরু কেনার অংশ পুরো এসেছে — রদ করার মতো কিছু বাকি নেই",
+  "refusal.farmUnitsNotRescinded": "খামারের নিজের ইউনিট রদ করা যায় না",
+  "refusal.ventureNotByTheMonth":
+    "কেবল মাসে মাসে দেওয়া ভেঞ্চারের চুক্তিই গরু কেনার অংশের জন্য রদ করা যায়",
   "refusal.capitalOverUnits": "এই চুক্তির ইউনিটের দামের চেয়ে বেশি {currencySum}",
   "refusal.refundNotItsMoney": "এই ভেঞ্চার এই {currencySum} কখনো নেয়নি",
   "refusal.wageIsTheFarms": "মজুরি খামারের নিজের — লোক খামারই দেয়",

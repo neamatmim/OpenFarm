@@ -33,6 +33,7 @@ import {
   gainWords,
   herdStoryWords,
 } from "./investor-statement-words";
+import { STILL_BOUND } from "./investor-store";
 import { madeOn, paperValues } from "./paper-values";
 import { agreementReturnOnCapital } from "./returns-store";
 import { wordingSignedIn } from "./template-store";
@@ -356,7 +357,7 @@ export const progressStatementsOf = async (
   assertRegistered(context.farm, "an investor's progress statement");
   const now = context.clock.now();
   const signed = await context.db.query.investmentAgreement.findMany({
-    where: { farmId: context.farm.id, ventureId },
+    where: { farmId: context.farm.id, ventureId, ...STILL_BOUND },
     columns: { id: true, stampKind: true },
     orderBy: { createdAt: "asc", id: "asc" },
   });

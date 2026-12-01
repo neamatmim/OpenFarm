@@ -1316,13 +1316,32 @@ export const enDesk = {
   "ventures.sums.due": "{amount} due",
   "ventures.sums.next": "next {amount} on {day}",
   "ventures.sumsMissedAdvance":
-    "Running money is low and {currencySign}{missed} of monthly sums is missed: your own money (Advance) can feed the animals until it comes.",
+    "Running money is low and {currencySign}{missed} the investors owe is missed (monthly sums, and any cattle part not in when buying started): your own money (Advance) can feed the animals until it comes.",
   "ventures.cattleMoneyShort":
-    "{currencySign}{short} of the signed investors' cattle money has still to come before buying can start.",
+    "{currencySign}{short} of the signed investors' cattle money has still to come. Buying may start without it; what is short stays owed.",
   /** The same, naming who has still to pay and how much each: the Owner rings them. */
   "ventures.cattleMoneyShortFrom":
-    "{currencySign}{short} of the signed investors' cattle money has still to come before buying can start. Still to pay: {who}.",
+    "{currencySign}{short} of the signed investors' cattle money has still to come: {who}. Buying may start without it; what is short stays owed.",
   "ventures.cattleMoneyShortMore": "and {count} more",
+  /** Starting to buy short of the signed Cattle Parts (ADR 0036). */
+  "ventures.startShort.title": "Start buying without all the Cattle Parts",
+  "ventures.startShort.hint":
+    "{short} of the signed cattle parts has not come. Buying starts on what has; the rest stays owed until selling starts, and each investor shares by what they actually paid.",
+  "ventures.startShort.paper":
+    "The signed agreements say buying does not start until every cattle part is in (clause M2). Starting now is your decision.",
+  "ventures.startShort.act": "Start buying anyway",
+  /** Rescinding an Agreement whose Cattle Part is not all in (ADR 0036). */
+  "ventures.rescind.act": "Rescind",
+  "ventures.rescind.title": "Rescind {name}'s agreement",
+  "ventures.rescind.hint":
+    "{short} of their cattle part has not come. Rescinding sends back all {paid} they paid, frees their units for someone else, and they cannot sign this venture again.",
+  "ventures.rescind.paper":
+    "The signed agreement does not provide for rescinding it (clauses M2 and M7). This is your decision; the app does not tell the investor.",
+  "ventures.rescind.reason": "Why it is rescinded",
+  "ventures.rescind.done":
+    "Agreement rescinded; their money is on its way back",
+  "ventures.rescind.badge": "Rescinded",
+  "ventures.rescind.allBack": "All sent back",
   /** An investor's row while the venture is open and paid by the month: their own cattle money, which the buying waits on. */
   "ventures.cattlePartLeft": "{amount} of cattle money still to come",
   "ventures.cattlePartIn": "Cattle money in",
@@ -1815,8 +1834,8 @@ export const enDesk = {
   "ventures.page.floorMet": "Reached",
   "ventures.page.floorMetBySigning": "Reached by signatures",
   /** Under a Floor met by signatures: the buying waits on every signed Cattle Part as well. */
-  "ventures.page.cattlePartsToStart":
-    "Buying starts once {amount} more of Cattle Parts is in",
+  "ventures.page.cattlePartsStillToCome":
+    "{amount} of cattle parts still to come; buying may start without it",
   "ventures.page.signedOfTheFloor": "{signed} signed for, of a {floor} floor",
   "ventures.page.unitsOf": "{taken} / {units}",
   "ventures.page.people": "Units · {people} people",
@@ -2998,7 +3017,7 @@ export const enDesk = {
   "payments.beforeBuying": "Before buying starts",
   "payments.stillToCome": "{amount} still to come",
   "payments.allIn": "All in",
-  "payments.cattleStillToCome": "Cattle Parts still to come",
+  "payments.cattleStillToCome": "Cattle parts still to come",
   "payments.balanceAll": "Still to pay on every agreement",
   "payments.dueNow": "Owed now",
   "payments.ofWhichMissed": "{amount} of it missed",

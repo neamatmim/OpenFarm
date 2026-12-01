@@ -4,7 +4,9 @@ import type { Venture } from "./ventures";
 import {
   decisionIsDue,
   floorCountsSigned,
+  mayStartBuying,
   pastWindUp,
+  raisedMoney,
   shortOfFloor,
   towardsItsFloor,
   troubleWith,
@@ -98,6 +100,25 @@ describe("what a Venture has towards its Floor", () => {
     const old = open({ capitalPaid: undefined });
     expect(floorCountsSigned(old)).toBe(false);
     expect(towardsItsFloor(old)).toBe(100_000);
+  });
+});
+
+// ADR 0036: an Agreement rescinded while Open gets its money back, and the Venture has raised that much less; short of
+// the Cattle Parts, buying may still start once the Floor is met, the Owner saying how much is short.
+describe("an Open Venture after a rescinding", () => {
+  it("has raised what came in less what went back", () => {
+    expect(
+      raisedMoney(open({ capitalInMoney: 180_000, refundedMoney: 20_000 }))
+    ).toBe(160_000);
+  });
+
+  it("may start buying on its Floor however much of the Cattle Parts is short", () => {
+    const short = open({
+      capitalPaid: "by_the_month",
+      floorMoney: 0,
+      cattleMoneyShortMoney: 120_000,
+    });
+    expect(mayStartBuying(short)).toBe(true);
   });
 });
 

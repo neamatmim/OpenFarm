@@ -49,6 +49,7 @@ import type { Venture } from "@/lib/ventures";
 import {
   cattleMoneyShort,
   floorCountsSigned,
+  raisedMoney,
   shortOfFloor,
   towardsItsFloor,
 } from "@/lib/ventures";
@@ -93,7 +94,7 @@ const useFiguresOf = (venture: Venture): Figure[] => {
     return [
       {
         label: t("ventures.held"),
-        value: asMoney(venture.capitalInMoney),
+        value: asMoney(raisedMoney(venture)),
         hint: t("ventures.page.ofTarget", {
           target: asMoney(venture.targetCapitalMoney),
         }),
@@ -110,11 +111,11 @@ const useFiguresOf = (venture: Venture): Figure[] => {
                   floor,
                 })
               : t("ventures.ofTheFloor", { floor })}
-            {/* The Floor met is not the buying unlocked: paid by the month it waits on every signed Cattle Part too,
-                and a tile that only says "reached" reads as nothing left to do. */}
+            {/* The Floor met with Cattle Parts still to come: buying may start without them, and a tile that only says
+                "reached" would hide that it starts short (ADR 0036). */}
             {waitsOnCattle ? (
               <span className="text-warning block">
-                {t("ventures.page.cattlePartsToStart", {
+                {t("ventures.page.cattlePartsStillToCome", {
                   amount: asMoney(cattleShort),
                 })}
               </span>

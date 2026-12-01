@@ -16,7 +16,11 @@ import { VentureProjectionPanel } from "@/components/ventures/venture-projection
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
 import type { Venture } from "@/lib/ventures";
-import { floorCountsSigned, towardsItsFloor } from "@/lib/ventures";
+import {
+  floorCountsSigned,
+  raisedMoney,
+  towardsItsFloor,
+} from "@/lib/ventures";
 
 /**
  * How far an Open Venture has got towards the money it is waiting on: what has come in or, paid by the month, what
@@ -42,7 +46,7 @@ const TowardsTheFloor = ({ venture }: { venture: Venture }) => {
                   signed: asMoney(towardsItsFloor(venture)),
                 })
               : t("ventures.page.raised", {
-                  held: asMoney(venture.capitalInMoney),
+                  held: asMoney(raisedMoney(venture)),
                 })}
           </span>
           <span>
@@ -70,7 +74,7 @@ const TheMoney = ({ venture }: { venture: Venture }) => {
     <Section title={t("ventures.page.money")}>
       <div className="flex flex-col divide-y text-sm">
         <Line className="py-2" label={t("ventures.held")}>
-          {asMoney(venture.capitalInMoney)}
+          {asMoney(raisedMoney(venture))}
         </Line>
         <Line className="py-2" label={t("ventures.balance")}>
           {asMoney(money.balanceMoney)}
