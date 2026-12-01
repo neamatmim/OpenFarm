@@ -31,7 +31,9 @@ import {
   farmAccountShownOf,
   paymentMethodOf,
 } from "../money-store";
+import type { Booking } from "../money-store";
 import { bookSaleMoney } from "../sale-store";
+import { bookTripMoney } from "../trip-store";
 import { assertTripIsOpen, ventureWindowOf } from "../venture-store";
 import type { CorrectionKind, NewValues } from "./correction";
 import {
@@ -241,6 +243,24 @@ const putRightOf = async (
 });
 
 /**
+ * Her outing's cost is shared by head between the purses on it, so moving her between owners or outings moves their
+ * shares — on the outing she leaves and the one she joins (ADR 0038).
+ */
+const shareHerOutingsAgain = async (
+  tx: Tx,
+  booking: Booking,
+  outings: readonly (string | null | undefined)[]
+) => {
+  const each = new Set(
+    outings.filter((one): one is string => typeof one === "string")
+  );
+  for (const tripId of each) {
+    // oxlint-disable-next-line no-await-in-loop -- one transaction, at most two outings
+    await bookTripMoney(tx, booking, tripId);
+  }
+};
+
+/**
  * An Intake put right — and with it the Money Event, rather than a second one. Filed under the Animal it made, as the
  * Intake itself was.
  */
@@ -286,6 +306,14 @@ export const intakeCorrection: CorrectionKind<
       // A Float already counted was counted with her in it: the outing's sum would stop being true.
       await assertTripIsOpen(tx, row.farmId, row.buyingTripId);
       await voidTheAnimal(tx, changeByOf(context, now), row.animalId);
+      // One head fewer on her outing: what it cost is shared again between the purses still on it (ADR 0038).
+      if (row.buyingTripId) {
+        await bookTripMoney(
+          tx,
+          bookingOf(context, context.roleUsed, now),
+          row.buyingTripId
+        );
+      }
       return;
     }
     if (to.owner !== undefined) {
@@ -308,7 +336,8 @@ export const intakeCorrection: CorrectionKind<
       standing: !(EXIT_STATES as readonly string[]).includes(row.animal.state),
       saysAWindow: to.targetWindow !== undefined,
     });
-    // One purse to an outing, asked of the owner and the outing she will have after it, whichever of the two moves.
+    // A Venture's animal on an outing is on its Float, asked of the owner and the outing she will have after it,
+    // whichever of the two moves.
     if (to.owner !== undefined || to.buyingTrip !== undefined) {
       const willBeOn =
         to.buyingTrip === undefined ? row.buyingTripId : to.buyingTrip;
@@ -355,6 +384,13 @@ export const intakeCorrection: CorrectionKind<
       recordedBy: context.actor.id,
       now,
     });
+    if (to.owner !== undefined || to.buyingTrip !== undefined) {
+      await shareHerOutingsAgain(
+        tx,
+        bookingOf(context, context.roleUsed, now),
+        [row.buyingTripId, to.buyingTrip]
+      );
+    }
     if (to.owner !== undefined) {
       // She may already have been sold inside the window. What she fetched belongs where she did, so
       // her Sale's money moves purses with her — cost and proceeds in two purses would make both

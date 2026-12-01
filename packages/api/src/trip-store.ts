@@ -1,10 +1,17 @@
 import type { PaymentMethod } from "@OpenFarm/db/schema/money";
+import type { PurseKey, PurseOnAnOuting } from "@OpenFarm/domain";
+import { THE_FARMS_PURSE_KEY, outingCostByPurse } from "@OpenFarm/domain";
 import { z } from "zod";
 
-import type { Trail, Tx } from "./audit";
-import type { ChangeBy } from "./closed-month-store";
+import type { Tx } from "./audit";
+import { ownerWhenBought } from "./intake-store";
 import type { Booking } from "./money-store";
-import { bookMoney, moneySnapshotOf, putMoneyRight } from "./money-store";
+import {
+  bookMoney,
+  changeByOfBooking,
+  moneySnapshotOf,
+  takeOffTheBooks,
+} from "./money-store";
 
 /** Taka. One part of what an outing cost beyond the animals: the broker, the lorry, keeping the men. */
 export const tripCostInput = z.number().min(0).max(10_000_000);
@@ -19,6 +26,25 @@ export const tripCostOf = (trip: {
   transportMoney: number;
   keepMoney: number;
 }): number => (trip.brokerMoney ?? 0) + trip.transportMoney + trip.keepMoney;
+
+/** A buying outing's money as its trail shows it: each purse's share, the Farm's first (ADR 0038). */
+const sharesSnapshotOf = async (tx: Tx, farmId: string, tripId: string) => {
+  const shares = await tx.query.moneyEvent.findMany({
+    where: { farmId, source: "buying_trip", sourceId: tripId },
+    columns: {
+      purseVentureId: true,
+      amountMoney: true,
+      paymentMethod: true,
+      approval: true,
+      heldBy: true,
+      farmAccountId: true,
+      reference: true,
+    },
+  });
+  return shares.toSorted((a, b) =>
+    (a.purseVentureId ?? "").localeCompare(b.purseVentureId ?? "")
+  );
+};
 
 /** What an outing's row and its animals come to, however the farm went: the trail's word for either kind. */
 const snapshotOf = async (
@@ -38,7 +64,10 @@ const snapshotOf = async (
   costMoney: tripCostOf(row),
   wentOn: row.wentOn,
   animals,
-  money: await moneySnapshotOf(tx, row.farmId, source, row.id),
+  money:
+    source === "buying_trip"
+      ? await sharesSnapshotOf(tx, row.farmId, row.id)
+      : await moneySnapshotOf(tx, row.farmId, source, row.id),
 });
 
 /**
@@ -86,48 +115,58 @@ const bookOuting = async (
   }
 };
 
-/** The Venture whose Buying Float paid for an outing, or nothing for one the Farm paid for itself. */
-export const fundedBy = async (
+/** The Ventures whose Buying Floats went on an outing: none, one, or several (ADR 0038). */
+export const venturesFloatedOn = async (
   tx: Pick<Tx, "query">,
   farmId: string,
   tripId: string
-): Promise<string | null> => {
-  const float = await tx.query.ventureMovement.findFirst({
+): Promise<string[]> => {
+  const floats = await tx.query.ventureMovement.findMany({
     where: { farmId, buyingTripId: tripId, kind: "float_out" },
     columns: { ventureId: true },
+    orderBy: { ventureId: "asc" },
   });
-  return float?.ventureId ?? null;
+  return floats.map((one) => one.ventureId);
 };
 
 /**
- * Moves what an outing cost into the purse of the Venture whose Float has just been drawn for it. Written up before the
- * Float went, as a day at the livestock market usually is, it was booked as the Farm's; the Float is what paid it. Only the purse
- * moves: the amount and whether it waits for the Owner stand as they were.
+ * Every purse on an outing: the animals each bought there — whose money bought her, whoever she has been sold on to
+ * since — and whether its Float went on it. The Farm's own Float is a Handover naming the outing.
  */
-export const paidFromTheFloat = async (
+export const pursesOnTheOuting = async (
   tx: Tx,
-  trail: Trail,
-  by: ChangeBy,
-  { tripId, ventureId }: { tripId: string; ventureId: string }
-) => {
-  const booked = await tx.query.moneyEvent.findFirst({
-    where: { farmId: by.farmId, source: "buying_trip", sourceId: tripId },
-    columns: { id: true, purseVentureId: true },
-  });
-  if (!booked || booked.purseVentureId === ventureId) {
-    return;
+  farmId: string,
+  tripId: string
+): Promise<PurseOnAnOuting[]> => {
+  const [arrivals, ventures, farmsFloat] = await Promise.all([
+    tx.query.intake.findMany({
+      where: { farmId, buyingTripId: tripId },
+      columns: { animalId: true },
+    }),
+    venturesFloatedOn(tx, farmId, tripId),
+    tx.query.handover.findFirst({
+      where: { farmId, buyingTripId: tripId, float: "out" },
+      columns: { id: true },
+    }),
+  ]);
+  const heads = new Map<PurseKey, number>();
+  // One outing's lorry: a few dozen animals at most.
+  const owners = await Promise.all(
+    arrivals.map((one) => ownerWhenBought(tx, one.animalId))
+  );
+  for (const owner of owners) {
+    const purse = owner ?? THE_FARMS_PURSE_KEY;
+    heads.set(purse, (heads.get(purse) ?? 0) + 1);
   }
-  // Out of the Farm's purse is out of its month's figures: a Closed Month's is the Owner's alone to move (ADR 0028).
-  // Only the one Money Event found is moved, so the trail below says all that moved.
-  await putMoneyRight(tx, by, { id: booked.id }, { purseVentureId: ventureId });
-
-  await trail(tx, {
-    entity: "money_event",
-    entityId: booked.id,
-    action: "update",
-    before: { purseVentureId: booked.purseVentureId },
-    after: { purseVentureId: ventureId },
-  });
+  const floated = new Set<PurseKey>([
+    ...ventures,
+    ...(farmsFloat ? [THE_FARMS_PURSE_KEY] : []),
+  ]);
+  return [...new Set([...heads.keys(), ...floated])].map((purse) => ({
+    purse,
+    heads: heads.get(purse) ?? 0,
+    floated: floated.has(purse),
+  }));
 };
 
 /** The outing as the trail records it: where it went, what it cost, and who came home on it. */
@@ -155,28 +194,78 @@ export const readSellingTrip = async (tx: Tx, farmId: string, id: string) => {
 };
 
 /**
- * Books what a buying outing cost: in the purse of the Venture whose Float paid for it — the Float is the Animals
- * bought, the outing's costs and the cash brought back, so that money was the Venture's, as the Animals' prices are —
- * or the Farm's, where no Float did.
+ * Books what a buying outing cost, purse by purse (ADR 0038): each purse that bought on it — the Farm, or a Venture
+ * whose Float went — pays its share by head, out of its own money, as one Money Event of its own; one nobody came home
+ * on is shared by the Floats that went, or is the Farm's. Asked again whenever the outing's cost, its animals or its
+ * Floats change, so the shares always add up to what it cost and follow who bought what. A purse with no share any
+ * more has its Money Event taken off the books. How it was paid, and whose hand, are the outing's: given, or as they
+ * were booked.
  */
 export const bookTripMoney = async (
   tx: Tx,
   booking: Booking,
   tripId: string,
-  paymentMethod: PaymentMethod | undefined,
+  paymentMethod?: PaymentMethod,
   /** Whose hand paid in cash, where the writer named another's. */
   heldBy?: string
 ) => {
   const row = await tx.query.buyingTrip.findFirst({ where: { id: tripId } });
-  await bookOuting(
-    tx,
-    booking,
-    row,
-    "buying_trip",
-    paymentMethod,
-    row ? await fundedBy(tx, row.farmId, row.id) : undefined,
-    heldBy
+  if (!row) {
+    return;
+  }
+  const booked = await tx.query.moneyEvent.findMany({
+    where: { farmId: row.farmId, source: "buying_trip", sourceId: row.id },
+    columns: {
+      id: true,
+      purseVentureId: true,
+      paymentMethod: true,
+      heldBy: true,
+    },
+    orderBy: { id: "asc" },
+  });
+  const costMoney = tripCostOf(row);
+  const shares = outingCostByPurse(
+    costMoney,
+    await pursesOnTheOuting(tx, row.farmId, row.id)
   );
+  // An outing that cost nothing and never booked anything books nothing; one booked at a price before keeps its
+  // purse's Money Event at nothing, as a Correction to any record's money does.
+  if (shares.length === 0 && booked.length === 0) {
+    return;
+  }
+  const [kept] = booked;
+  const method = paymentMethod ?? kept?.paymentMethod;
+  const hand = heldBy ?? kept?.heldBy ?? undefined;
+  const toBook =
+    shares.length === 0
+      ? [
+          {
+            purse: kept?.purseVentureId ?? THE_FARMS_PURSE_KEY,
+            amountMoney: 0,
+          },
+        ]
+      : shares;
+  const sharing = new Set(toBook.map((one) => one.purse));
+  await takeOffTheBooks(
+    tx,
+    changeByOfBooking(booking),
+    booked
+      .filter((one) => !sharing.has(one.purseVentureId ?? THE_FARMS_PURSE_KEY))
+      .map((one) => one.id)
+  );
+  for (const share of toBook) {
+    // oxlint-disable-next-line no-await-in-loop -- one transaction, one Money Event at a time
+    await bookMoney(tx, booking, {
+      source: "buying_trip",
+      sourceId: row.id,
+      amountMoney: share.amountMoney,
+      occurredAt: row.wentOn,
+      counterpartyId: null,
+      paymentMethod: method,
+      purseVentureId: share.purse === THE_FARMS_PURSE_KEY ? null : share.purse,
+      ...(hand === undefined ? {} : { heldBy: hand }),
+    });
+  }
 };
 
 export const bookSellingTripMoney = async (

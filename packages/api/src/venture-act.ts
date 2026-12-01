@@ -116,18 +116,46 @@ export const actOnVenture = async (
 };
 
 /**
+ * A Venture's Float on an outing: the one the Venture named, or the outing's only one. Where several Ventures' Floats
+ * went on it and none is named, which one is meant cannot be guessed (ADR 0038).
+ */
+export const theVenturesFloat = async (
+  tx: Pick<Tx, "query">,
+  farmId: string,
+  buyingTripId: string,
+  ventureId?: string
+) => {
+  const floats = await tx.query.ventureMovement.findMany({
+    where: {
+      farmId,
+      buyingTripId,
+      kind: "float_out",
+      ...(ventureId === undefined ? {} : { ventureId }),
+    },
+    limit: 2,
+  });
+  if (floats.length > 1) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "Several Ventures' Floats went on that outing: name whose",
+      data: { refusal: "name_the_venture" },
+    });
+  }
+  return floats[0];
+};
+
+/**
  * A Venture Float's count taken back: its homecoming goes and the Float is open again, to be counted afresh. Refused
  * once the Venture is settled up, whose figures it is part of. Behind the Farm lock, as counting it is.
  */
 export const uncountVentureFloat = async (
   tx: Tx,
   farmId: string,
-  buyingTripId: string
+  buyingTripId: string,
+  /** Whose Float, where several Ventures' went on the outing (ADR 0038). */
+  ventureId?: string
 ): Promise<{ id: string }> => {
   await lockTheFarm(tx, farmId);
-  const float = await tx.query.ventureMovement.findFirst({
-    where: { farmId, buyingTripId, kind: "float_out" },
-  });
+  const float = await theVenturesFloat(tx, farmId, buyingTripId, ventureId);
   if (!float?.reconciledAt) {
     throw new ORPCError("BAD_REQUEST", {
       message: "That Float has not been counted",

@@ -247,30 +247,10 @@ describe("the Float comes home", () => {
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
-  it("takes no animal off a counted outing, nor one bought on another purse's money", async () => {
+  it("takes no change to an animal on a counted outing", async () => {
     const owner = await as("owner", "2047-01-13T04:00:00.000Z");
     const trip = await outingWithFloat(owner, 6, 60_000, 0);
-    // The lorry went out on this Venture's money, so every beast on it is this Venture's.
-    const manager = await as("manager", "2047-01-13T05:00:00.000Z");
-    await expect(
-      manager.client.intakes.record({
-        penId,
-        sex: "male",
-        seller: { name: `ব্যাপারী ${suffix}` },
-        purchasePriceMoney: 60_000,
-        weightKg: 200,
-        estimatedAgeMonths: 20,
-        buyingTripId: trip,
-        arrivedAt: new Date("2047-01-13T05:00:00.000Z"),
-        targetWindowStart: "2047-05-17",
-        targetWindowEnd: "2047-05-19",
-      })
-    ).rejects.toMatchObject({
-      code: "BAD_REQUEST",
-      data: { refusal: "not_whose_float_bought_her" },
-    });
-
-    // And once it is counted, her price may not be put right either: the sum was signed against it.
+    // Once it is counted, her price may not be put right: the sum was signed against it.
     const her = await bull(trip, 60_000, 0, "2047-01-13T06:00:00.000Z");
     await owner.client.ventures.floats.reconcile({
       buyingTripId: trip,

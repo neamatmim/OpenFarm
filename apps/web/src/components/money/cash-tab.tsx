@@ -18,6 +18,7 @@ import {
   useListTable,
 } from "@/components/data-table";
 import { Nothing } from "@/components/list-cells";
+import { CountOutingSheet } from "@/components/money/count-outing-sheet";
 import {
   EmptyState,
   Loaded,
@@ -92,10 +93,10 @@ const HandOverSheet = ({
   const [note, setNote] = useState("");
   const [tripId, setTripId] = useState("");
   const toTheBank = to === BANK || toAnAccount;
-  // The Farm's own outings a float may go on: none a Venture's Buying Float paid for, and none counted home already.
+  // The outings the Farm's float may go on: any not counted home yet, Ventures' Floats on it or not (ADR 0038).
   const trips = useQuery(orpc.buyingTrips.list.queryOptions());
   const farmsTrips = (trips.data ?? []).filter(
-    (one) => one.float === null && !(one.countedHome ?? false)
+    (one) => !(one.countedHome ?? false)
   );
   const handOver = useMutation(
     orpc.cash.handOver.mutationOptions({
@@ -640,7 +641,7 @@ const CountHomeSheet = ({
   );
 };
 
-/** A float's count home: the button, and the sheet it opens. */
+/** A float's count home: the button, and the sheet it opens — the whole outing's, where other purses shared it. */
 const CountHomeButton = ({ float }: { float: Float }) => {
   const { t } = useLanguage();
   const [counting, setCounting] = useState(false);
@@ -654,12 +655,23 @@ const CountHomeButton = ({ float }: { float: Float }) => {
       >
         {t("cash.countHome")}
       </Button>
-      <CountHomeSheet
-        float={float}
-        key={counting ? "counting" : "shut"}
-        onOpenChange={setCounting}
-        open={counting}
-      />
+      {/* An outing Ventures' Floats went on too is counted home once, for every purse (ADR 0038). Missing from an
+          answer cached before it was said: then the Farm's alone. */}
+      {(float.venturesFloats ?? 0) > 0 ? (
+        <CountOutingSheet
+          key={counting ? "counting" : "shut"}
+          onOpenChange={setCounting}
+          open={counting}
+          trip={{ id: float.tripId, wentTo: float.wentTo }}
+        />
+      ) : (
+        <CountHomeSheet
+          float={float}
+          key={counting ? "counting" : "shut"}
+          onOpenChange={setCounting}
+          open={counting}
+        />
+      )}
     </>
   );
 };

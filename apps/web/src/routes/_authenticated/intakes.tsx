@@ -15,6 +15,7 @@ import {
   orNothing,
   boughtFromTheAccount,
   owningVenture,
+  whoseOnTheOuting,
   windowIsWhole,
 } from "@/components/intake/intake-fields";
 import {
@@ -117,7 +118,7 @@ const intakeSent = (fields: IntakeFields, sheet: IntakeFields) => ({
   targetWindowStart: sheet.targetWindowStart || undefined,
   targetWindowEnd: sheet.targetWindowEnd || undefined,
   buyingTripId: fields.buyingTripId || undefined,
-  ventureId: fields.ventureId || undefined,
+  ventureId: sheet.ventureId || undefined,
   paymentMethod: sheet.paymentMethod,
   // A Venture's bull at the gate: the transfer from its account. The Farm's own by mobile money or the bank: the
   // Farm Account it came out of and its transaction ID.
@@ -248,6 +249,8 @@ const IntakePage = () => {
   // And one bought with no outing is paid from its account by bank, whatever the box last said.
   const sheet = {
     ...fields,
+    // Whose she is as her outing allows: on one nobody's Float went on she is the Farm's, whatever the box last said.
+    ventureId: whoseOnTheOuting(fields, trips.data ?? []),
     ...(venture ? { targetWindowStart: "", targetWindowEnd: "" } : {}),
     ...(boughtFromTheAccount(fields) ? { paymentMethod: "bank" as const } : {}),
   };
@@ -362,7 +365,8 @@ const IntakePage = () => {
           to the form it sits in, which would take the animal in along with the outing. */}
       <BuyingTripSheet
         onOpenChange={setWritingTrip}
-        onRecorded={(buyingTripId) => edit({ buyingTripId })}
+        // An outing just written up has no Float on it yet: what it brings home is the Farm's until one is drawn.
+        onRecorded={(buyingTripId) => edit({ buyingTripId, ventureId: "" })}
         open={writingTrip}
       />
 

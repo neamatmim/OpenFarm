@@ -5,11 +5,13 @@ import { z } from "zod";
 
 import { audited } from "../audit";
 import { assertTheHand } from "../cash-store";
+import { changeByOf } from "../closed-month-store";
 import {
   buyingTripCorrection,
   buyingTripCorrectionInput,
 } from "../corrections/buying-trip";
 import { correct } from "../corrections/correction";
+import { farmDay } from "../farm-clock";
 import { protectedProcedure } from "../index";
 import {
   farmAccountIdInput,
@@ -17,14 +19,20 @@ import {
   referenceInput,
 } from "../money-inputs";
 import { accountSaid, bookingOf } from "../money-store";
-import { requireRole } from "../roles";
+import { floatsOnTheOuting, countOutingHome } from "../outing-count";
+import {
+  OWNER_ONLY,
+  requireOnly,
+  requirePersonalSession,
+  requireRole,
+} from "../roles";
 import {
   bookTripMoney,
   readTrip,
   tripCostInput,
   tripCostOf,
 } from "../trip-store";
-import { whatTheFloatBought } from "../venture-store";
+import { readMovement, whatTheFloatBought } from "../venture-store";
 
 /** How many outings the form offers to put an arrival on. Newest first; a livestock market is written up the same week. */
 const OFFERED = 20;
@@ -47,7 +55,98 @@ const recordInput = z.object({
   reference: referenceInput,
 });
 
+const countHomeInput = z.object({
+  tripId: z.string(),
+  /** All the cash brought home from the outing, in taka: every Float's notes together, nothing where all was spent. */
+  cashBackMoney: z.number().min(0).max(100_000_000),
+  /** The day and deposit slip each Venture's part went back into its account by, where it brought any back. */
+  slips: z
+    .array(
+      z.object({
+        ventureId: z.string(),
+        movedOn: farmDay,
+        reference: z.string().trim().min(1).max(120),
+      })
+    )
+    .max(50)
+    .default([]),
+});
+
 export const buyingTripsRouter = {
+  /**
+   * Every Float on an outing still to be counted home — the Farm's and each Venture's — with what each bought there and
+   * so should bring back (ADR 0038). The Owner's, as counting it home is.
+   */
+  floatsToCount: protectedProcedure
+    .use(requireOnly("owner", OWNER_ONLY))
+    .use(requirePersonalSession())
+    .input(z.object({ tripId: z.string() }))
+    .handler(
+      async ({ context, input }) =>
+        await floatsOnTheOuting(context.db, context.farm.id, input.tripId)
+    ),
+
+  /**
+   * The Owner counts an outing home once, for every purse whose Float went on it (ADR 0038): the cash counted must be
+   * every Float's part together, to the paisa, and no Float may have bought more than it was given. Each Venture's
+   * part goes back into its account by its deposit slip, the Farm's to the Owner's hand, and every Float on the
+   * outing closes at once. Refused short, over, or overspent, with the figure.
+   */
+  countHome: protectedProcedure
+    .use(requireOnly("owner", OWNER_ONLY))
+    .use(requirePersonalSession())
+    .input(countHomeInput)
+    .handler(async ({ context, input }) => {
+      const now = context.clock.now();
+      const role = context.roleUsed;
+      if (!role) {
+        throw new ORPCError("FORBIDDEN");
+      }
+      const auditing = audited(context);
+      let counted: Awaited<ReturnType<typeof countOutingHome>> = {
+        parts: [],
+        venturesBack: [],
+      };
+      await auditing.write(
+        {
+          entity: "buying_trip",
+          reachesMoney: true,
+          entityId: input.tripId,
+          action: "update",
+          // What every Float was counted against, kept with the act: an auditor years later asks what the Owner
+          // signed, not what she was shown.
+          before: async (tx) => ({
+            floats: await floatsOnTheOuting(tx, context.farm.id, input.tripId),
+          }),
+          after: async () =>
+            await Promise.resolve({ countedHome: counted.parts }),
+        },
+        async (tx) => {
+          counted = await countOutingHome(tx, {
+            farmId: context.farm.id,
+            tripId: input.tripId,
+            cashBackMoney: input.cashBackMoney,
+            slips: input.slips,
+            ownerId: context.actor.id,
+            role,
+            now,
+            by: changeByOf(context, now),
+          });
+          for (const id of counted.venturesBack) {
+            // oxlint-disable-next-line no-await-in-loop -- one transaction, one Audit Event per Venture's homecoming
+            const after = await readMovement(tx, context.farm.id, id);
+            // oxlint-disable-next-line no-await-in-loop -- as above
+            await auditing.recordEvent(
+              tx,
+              { entity: "venture_movement", entityId: id, action: "create" },
+              { after }
+            );
+          }
+        }
+      );
+      return { parts: counted.parts };
+    }),
+
   /**
    * The outings the farm has made lately, newest first, so an arrival can be put on the one it came home
    * on. Each says what it cost and how many animals name it.
@@ -105,23 +204,27 @@ export const buyingTripsRouter = {
         },
         with: { venture: { columns: { name: true } } },
       });
-      const given = new Map(
-        floats.flatMap((one) =>
-          one.buyingTripId
-            ? [
-                [
-                  one.buyingTripId,
-                  {
-                    amountMoney: one.amountMoney,
-                    ventureId: one.ventureId,
-                    ventureName: one.venture?.name ?? "",
-                    /** When it was reconciled, or null while it is still out at the livestock market. */
-                    reconciledAt: one.reconciledAt,
-                  },
-                ] as const,
-              ]
-            : []
-        )
+      // Several Floats may go on one outing — the Farm's and any number of Ventures' (ADR 0038) — each counted against
+      // what it bought there, by the one function that also refuses a count that does not balance, so the sheet and
+      // the refusal can never disagree.
+      const given = await Promise.all(
+        floats.map(async (one) => {
+          const sum = one.buyingTripId
+            ? await whatTheFloatBought(context.db, context.farm.id, {
+                buyingTripId: one.buyingTripId,
+                ventureId: one.ventureId,
+              })
+            : { animalsMoney: 0, tripMoney: 0 };
+          return {
+            tripId: one.buyingTripId,
+            amountMoney: one.amountMoney,
+            ventureId: one.ventureId,
+            ventureName: one.venture?.name ?? "",
+            /** When it was reconciled, or null while it is still out at the livestock market. */
+            reconciledAt: one.reconciledAt,
+            boughtMoney: sum.animalsMoney + sum.tripMoney,
+          };
+        })
       );
       // The outings the Owner handed the Farm's own Float for: every animal on one is the Farm's.
       const farmFloats = await context.db.query.handover.findMany({
@@ -137,21 +240,11 @@ export const buyingTripsRouter = {
           one.buyingTripId ? [one.buyingTripId] : []
         )
       );
-      // What each funded outing has bought, worked out by the one function that also refuses a count
-      // that does not balance — so the sheet and the refusal can never disagree.
-      const bought = new Map(
-        await Promise.all(
-          [...given].map(async ([tripId, float]) => {
-            const sum = await whatTheFloatBought(context.db, context.farm.id, {
-              buyingTripId: tripId,
-              ventureId: float.ventureId,
-            });
-            return [tripId, sum.animalsMoney + sum.tripMoney] as const;
-          })
-        )
-      );
       return rows.map((one) => {
-        const float = given.get(one.id);
+        const theirs = given
+          .filter((float) => float.tripId === one.id)
+          .map(({ tripId: _trip, ...float }) => float)
+          .toSorted((a, b) => a.ventureName.localeCompare(b.ventureName));
         return {
           id: one.id,
           wentTo: one.wentTo,
@@ -164,17 +257,17 @@ export const buyingTripsRouter = {
             keepMoney: one.keepMoney,
           },
           animals: one.intakes.length,
-          /** Whether its Float — a Venture's, or the Farm's own — has been counted home: it then takes no animal
-           *  and no change to what it cost. */
+          /** Whether any of its Floats — a Venture's, or the Farm's own — has been counted home: it then takes no
+           *  animal and no change to what it cost. */
           countedHome:
             one.floatReconciledAt !== null ||
-            (float?.reconciledAt ?? null) !== null,
-          /** Whether the Owner handed the Farm's own Float for it: every animal it brings home is then the Farm's. */
+            theirs.some((float) => float.reconciledAt !== null),
+          /** Whether the Owner handed the Farm's own Float for it. */
           farmFloat: farmFloated.has(one.id),
-          /** The Buying Float this outing was given, where one was. */
-          float: float
-            ? { ...float, boughtMoney: bought.get(one.id) ?? 0 }
-            : null,
+          /** Whether the Farm's own Float on it was counted home: only then is there a Farm count to take back. */
+          farmCountedHome: one.floatReconciledAt !== null,
+          /** The Ventures' Buying Floats this outing was given, by name: none, one or several (ADR 0038). */
+          floats: theirs,
         };
       });
     }),

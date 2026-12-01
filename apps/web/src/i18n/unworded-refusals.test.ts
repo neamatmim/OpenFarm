@@ -213,6 +213,7 @@ const UNWORDED_THROWS: string[] = [
   "late.ts: CONFLICT",
   "roles.ts: FORBIDDEN",
   "routers/breeding.ts: FORBIDDEN",
+  "routers/buying-trips.ts: FORBIDDEN",
   "routers/cash.ts: FORBIDDEN",
   "routers/cash.ts: FORBIDDEN",
   "routers/farm.ts: The farm already exists",

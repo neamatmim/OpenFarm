@@ -31,6 +31,7 @@ import {
 import { farmAccountIdInput, paymentMethodInput } from "../money-inputs";
 import { accountSaid, bookingOf } from "../money-store";
 import { OWNER_ONLY, requireOnly, requireRole } from "../roles";
+import { bookTripMoney } from "../trip-store";
 import { ventureWindowOf } from "../venture-store";
 
 /** Enough that the Manager recognizes the man; not so many that a shed phone fetches a ledger. */
@@ -381,6 +382,14 @@ export const intakesRouter = {
             recordedBy: context.actor.id,
             now,
           });
+          // One more head on her outing: its cost is shared again by head between its purses (ADR 0038).
+          if (input.buyingTripId) {
+            await bookTripMoney(
+              tx,
+              bookingOf(context, context.roleUsed, now),
+              input.buyingTripId
+            );
+          }
         }
       );
       return {

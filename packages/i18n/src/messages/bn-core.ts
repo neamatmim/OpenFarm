@@ -1097,9 +1097,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.notAVenturesAnimal": "ভেঞ্চার কেবল কিনে আনা মোটাতাজাকরণের গরুরই মালিক হয়",
   "refusal.cattleBudgetShort":
     "গরুর বাজেটে এত {currencySum} নেই — হিসাবের বাকিটা গরু পালার জন্য",
-  "refusal.floatAlreadyDrawn": "এই যাত্রার জন্য {currencySum} আগেই দেওয়া হয়েছে",
-  "refusal.tripIsAnotherVentures": "এই যাত্রা অন্য ভেঞ্চারের গরু আনছে",
-  "refusal.tripIsTheFarms": "এই যাত্রা খামারের নিজের গরু আনছে",
+  "refusal.floatAlreadyDrawn": "এই ভেঞ্চার এই যাত্রার জন্য আগেই {currencySum} দিয়েছে",
   "refusal.ventureBuysByBank":
     "যাত্রা ছাড়া কেনা ভেঞ্চারের গরুর দাম ভেঞ্চারের হিসাব থেকে ব্যাংকে দেওয়া হয়, চেক বা ট্রান্সফারের নম্বরসহ",
   "refusal.notHeldHere": "এই বিক্রির {currencySum} এই হাতে এই ভেঞ্চারের জন্য রাখা নেই",
@@ -1122,12 +1120,14 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "বিক্রির নগদ {currencySum} এখনও কারও হাতে, ভেঞ্চারের হিসাবে জমা হয়নি",
   "refusal.floatAlreadyReconciled":
     "এই যাত্রার হিসাব মিলিয়ে ফেলা হয়েছে, আর কিছু যোগ করা যাবে না",
+  "refusal.floatOverspent":
+    "একটি {currencySum} যা দেওয়া হয়েছিল তার চেয়ে {over} বেশি কিনেছে: বাড়তিটা অন্যের {currencyIn} কেনা",
+  "refusal.nameTheVenture":
+    "এই যাত্রায় একাধিক ভেঞ্চারের {currencySum} গেছে: কোন ভেঞ্চারের, তা বলুন",
   "refusal.floatOver":
     "গরু, যাত্রার খরচ আর ফেরত আসা {currencySum} মিলিয়ে যা তোলা হয়েছিল তার চেয়ে বেশি হচ্ছে",
   "refusal.floatShort":
     "গরু, যাত্রার খরচ আর ফেরত আসা {currencySum} মিলিয়ে যা তোলা হয়েছিল তার চেয়ে কম হচ্ছে",
-  "refusal.notWhoseFloatBoughtHer":
-    "এই যাত্রা অন্য পার্সের {currencyIn} হাটে গিয়েছিল, তাই গরুটি সেই পার্সের",
   "refusal.windowIsTheVentures":
     "ভেঞ্চারের পশুর বিক্রির সময় ভেঞ্চারেরই; তা বদলায় সংশোধনী দিয়ে, পশু তোলার সময় নয়",
   "refusal.windowNeeded":
@@ -4158,10 +4158,12 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "intake.owner": "গরুটি কার",
   "intake.ownerHint":
     "যে ভেঞ্চারের {currencyIn} কেনা। যে ভেঞ্চার কিনছে, কেবল সেটিই গরু নিতে পারে।",
-  "intake.ownerFromFloat":
-    "{venture}-এর হাটে নেওয়া {currencyIn} কেনা, তাই গরুটি {venture}-এর",
+  "intake.ownerOnFloats":
+    "এই যাত্রায় কার {currencyIn} কেনা: খামারের, নাকি যে ভেঞ্চারের {currencySum} এই যাত্রায় গেছে তার। ভেঞ্চারের গরু কেবল সেই ভেঞ্চারের নিজের {currencyIn} কেনা যায়।",
   "intake.ownerFromFarmFloat":
     "এই যাত্রা খামারের নিজের {currencyIn} হাটে গিয়েছিল, তাই গরুটি খামারের নিজের।",
+  "intake.ownerUnfundedTrip":
+    "এই যাত্রায় কোনো ভেঞ্চারের {currencySum} যায়নি, তাই গরুটি খামারের নিজের। কোনো ভেঞ্চারের জন্য কিনলে আগে ভেঞ্চারের পাতা থেকে এই যাত্রার জন্য {currencySum} তুলুন, অথবা যাত্রা না বেছে ভেঞ্চারের হিসাব থেকে ব্যাংকে দাম দিন।",
   "intake.farmFloat": "খামারের {currencyIn}",
   "intake.paidFromTheAccount": "ভেঞ্চারের হিসাব থেকে ব্যাংকে দেওয়া",
   "intake.reference": "চেক বা ট্রান্সফারের নম্বর",
@@ -5152,7 +5154,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "heatWatch.heiferAgeUnknown": "বকনা, বয়স জানা নেই, এখনো পাল দেওয়া হয়নি · {pen}",
   "refusal.notMissing": "পশুটি হারায়নি — কেউ তাকে খুঁজছে না",
   "refusal.gdNumberNeeded": "চুরি হলে থানার জিডি নম্বর লাগবে",
-  "refusal.noFloatOnTheTrip": "এই যাত্রার জন্য কোনো {currencySum} দেওয়া হয়নি",
+  "refusal.noFloatOnTheTrip":
+    "এই যাত্রায় এর নিজের কোনো {currencySum} যায়নি: আগে এই যাত্রার জন্য {currencySum} তুলুন, অথবা যাত্রা ছাড়া ব্যাংকে কিনুন",
   "refusal.wageTookDraws":
     "এই বেতন থেকে বেতনের অগ্রিম কাটা হয়েছে, তাই এর {currencySum}, মানুষ আর মাস যেমন ছিল তেমনই থাকবে",
   "refusal.drawAlreadyTaken":
@@ -5206,11 +5209,26 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "cash.neverCounted": "এখনো গোনা হয়নি",
   "cash.forTrip": "হাটে কেনার যাত্রার {currencySum}",
   "cash.forTripHint":
-    "খামারের নিজের কোনো কেনার যাত্রার জন্য নগদ; গাড়ি ফিরলে যা কেনা হয়েছে তার সাথে মিলিয়ে দেখা হবে।",
+    "কোনো কেনার যাত্রার জন্য খামারের নগদ — একই লরিতে ভেঞ্চারও তাদের {currencySum} পাঠাতে পারে; গাড়ি ফিরলে খামারের জন্য যা কেনা হয়েছে তার সাথে মিলিয়ে দেখা হবে।",
   "cash.noTrip": "কোনো যাত্রার জন্য নয়",
   "cash.floatsOut": "হাটে যাওয়া {currencySum}, এখনো মেলানো হয়নি",
   "cash.floatLine":
     "{name}-এর কাছে: দেওয়া {handed}, কেনা {bought}, ফেরত আসার কথা {due}",
+  "cash.outingHint":
+    "এই যাত্রায় যাদের {currencySum} গেছে, সবার হিসাব একবারে। ফেরত আসা সব নগদ একসাথে গুনুন; প্রতিটি ভেঞ্চারের অংশ তার হিসাবে জমা হবে, খামারের অংশ আপনার হাতে।",
+  "cash.outingLine": "গেছে {handed} · কেনা {bought} · ফেরত {due}",
+  "cash.outingOverspent":
+    "যা দেওয়া হয়েছিল তার চেয়ে {over} বেশি কেনা: বাড়তিটা অন্যের {currencyIn} কেনা",
+  "cash.outingCashBack": "ফেরত আসা সব নগদ",
+  "cash.outingDue": "সব মিলিয়ে ফেরত আসার কথা {due}",
+  "cash.outingShort": "যা ফেরত আসার কথা তার চেয়ে {amount} কম",
+  "cash.outingOver": "যা ফেরত আসার কথা তার চেয়ে {amount} বেশি",
+  "cash.outingSlipHint": "এর হিসাবে জমা হবে: {due}",
+  "cash.outingDepositedOn": "{venture}: জমার দিন",
+  "cash.outingSlip": "{venture}: জমার স্লিপ",
+  "cash.outingShared":
+    "এই যাত্রায় আরও কারও {currencySum} গেছে: সবার হিসাব একবারে মেলানো হয়।",
+  "cash.outingCountWhole": "পুরো যাত্রার হিসাব মেলান",
   "cash.countHome": "মিলিয়ে নিন",
   "cash.countHomeTitle": "যাত্রার {currencySum} মেলানো · {trip}",
   "cash.countHomeHint":

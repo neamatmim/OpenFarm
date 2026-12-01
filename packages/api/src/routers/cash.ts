@@ -21,6 +21,7 @@ import {
 } from "../corrections/handover";
 import { protectedProcedure } from "../index";
 import { amountInput } from "../money-inputs";
+import { bookingOf } from "../money-store";
 import { farmsOwnMoneyAt } from "../month-store";
 import {
   OWNER_ONLY,
@@ -29,6 +30,7 @@ import {
   requirePersonalSession,
   requireRole,
 } from "../roles";
+import { bookTripMoney } from "../trip-store";
 
 // Who holds the farm's cash. The Owner reads every hand; a Manager reads their own and hands over from it.
 
@@ -169,6 +171,14 @@ export const cashRouter = {
             now,
             by: changeByOf(context, now),
           }));
+          // The Farm's Float on an outing nobody came home on yet makes it one of the purses that share its cost.
+          if (input.buyingTripId) {
+            await bookTripMoney(
+              tx,
+              bookingOf(context, role, now),
+              input.buyingTripId
+            );
+          }
         }
       );
       return { id };

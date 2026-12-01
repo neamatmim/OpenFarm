@@ -287,7 +287,14 @@ export const moneyEvent = pgTable(
       "money_event_wage_month",
       sql`${table.wageMonth} is null or ${table.wageMonth} ~ '^[0-9]{4}-[0-9]{2}$'`
     ),
-    uniqueIndex("money_event_source_uidx").on(table.source, table.sourceId),
+    // One Money Event per record and purse. Only an outing several purses bought on books more than one — each purse
+    // its share of what it cost (ADR 0038). The Farm's purse is NULL, which Postgres never counts as colliding, so it
+    // is read as the empty string here.
+    uniqueIndex("money_event_source_uidx").on(
+      table.source,
+      table.sourceId,
+      sql`coalesce(${table.purseVentureId}, '')`
+    ),
     // A transaction ID is one payment: twice on one Farm Account is a payment written twice. NULLs never collide.
     uniqueIndex("money_event_reference_uidx").on(
       table.farmAccountId,

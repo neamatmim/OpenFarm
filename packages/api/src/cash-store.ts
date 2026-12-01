@@ -17,7 +17,7 @@ import { lockTheFarm } from "./farm-lock";
 import { lateEntry } from "./late";
 import { THE_FARMS_PURSE } from "./money-store";
 import { tell } from "./notice";
-import { whatTheFloatBought } from "./venture-store";
+import { assertTripIsOpen, whatTheFloatBought } from "./venture-store";
 
 // Who holds the farm's cash: each person's **Cash in Hand** — the cash Money Events that named their hand, in less out,
 // and the Handovers that moved it on to another hand or to the bank.
@@ -766,8 +766,14 @@ export interface FarmTripFloat {
   carrierId: string | null;
   carrierName: string | null;
   handedMoney: number;
-  /** What the outing bought of the Farm's own: the animals and their Market toll, and the outing's costs. */
+  /** What the outing bought of the Farm's own: the animals and their Market toll, and the Farm's share of the
+   *  outing's costs. */
   boughtMoney: number;
+  /** How many of the Farm's own animals it paid for in cash. */
+  animals: number;
+  /** How many Ventures' Floats went on the same outing, still out: then it is counted home once, for every purse
+   *  (ADR 0038). */
+  venturesFloats: number;
   /** What was brought back, where it was counted home. */
   backMoney: number;
   reconciledAt: Date | null;
@@ -802,10 +808,21 @@ export const farmTripFloat = async (
   if (!(trip && outs.length > 0)) {
     return null;
   }
-  const bought = await whatTheFloatBought(db, farmId, {
-    buyingTripId: tripId,
-    ventureId: null,
-  });
+  const [bought, ventures] = await Promise.all([
+    whatTheFloatBought(db, farmId, {
+      buyingTripId: tripId,
+      ventureId: null,
+    }),
+    db.query.ventureMovement.findMany({
+      where: {
+        farmId,
+        buyingTripId: tripId,
+        kind: "float_out",
+        reconciledAt: { isNull: true },
+      },
+      columns: { id: true },
+    }),
+  ]);
   const [first] = outs;
   return {
     tripId,
@@ -815,6 +832,8 @@ export const farmTripFloat = async (
     carrierName: first?.taker?.name ?? null,
     handedMoney: sumOf(outs),
     boughtMoney: roundMoney(bought.animalsMoney + bought.tripMoney),
+    animals: bought.animals,
+    venturesFloats: ventures.length,
     backMoney: sumOf(handed.filter((one) => one.float === "back")),
     reconciledAt: trip.floatReconciledAt,
   };
@@ -847,8 +866,8 @@ export const openFarmFloats = async (
 };
 
 /**
- * The outing a Farm float is handed for: the Farm's own, still open. Refused where a Venture's Buying Float went on it —
- * one outing is paid for by one purse — or where the Farm's float was already counted home.
+ * The outing a Farm float is handed for, still open: none of its Floats counted home yet. The Farm's Float may go on
+ * an outing a Venture's Float went on too — the lorry goes once for every purse that buys on it (ADR 0038).
  */
 export const requireOpenFarmTrip = async (
   tx: Tx,
@@ -857,27 +876,12 @@ export const requireOpenFarmTrip = async (
 ): Promise<void> => {
   const trip = await tx.query.buyingTrip.findFirst({
     where: { id: tripId, farmId },
-    columns: { id: true, floatReconciledAt: true },
+    columns: { id: true },
   });
   if (!trip) {
     throw new ORPCError("NOT_FOUND", { message: "No such outing" });
   }
-  if (trip.floatReconciledAt) {
-    throw new ORPCError("BAD_REQUEST", {
-      message: "This outing's float was already counted home",
-      data: { refusal: "float_already_reconciled" },
-    });
-  }
-  const venturesFloat = await tx.query.ventureMovement.findFirst({
-    where: { farmId, kind: "float_out", buyingTripId: tripId },
-    columns: { id: true },
-  });
-  if (venturesFloat) {
-    throw new ORPCError("BAD_REQUEST", {
-      message: "A Venture's Buying Float went on this outing",
-      data: { refusal: "trip_is_another_ventures" },
-    });
-  }
+  await assertTripIsOpen(tx, farmId, tripId);
 };
 
 /** A Handover as a **Closed Month** weighs it: when the notes moved, how much, and from and to whom. */
@@ -966,7 +970,21 @@ export const reconcileFarmFloat = async (
   // Behind the Farm lock, as every money path is: two counts sent at once would both find the float open and both
   // book what came back.
   await lockTheFarm(tx, input.farmId);
-  await requireOpenFarmTrip(tx, input.farmId, input.tripId);
+  // Only the Farm's own count closes the Farm's Float: a Venture's Float on the same outing may have been counted home
+  // already (ADR 0038).
+  const trip = await tx.query.buyingTrip.findFirst({
+    where: { id: input.tripId, farmId: input.farmId },
+    columns: { floatReconciledAt: true },
+  });
+  if (!trip) {
+    throw new ORPCError("NOT_FOUND", { message: "No such outing" });
+  }
+  if (trip.floatReconciledAt) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "This outing's float was already counted home",
+      data: { refusal: "float_already_reconciled" },
+    });
+  }
   const float = await farmTripFloat(tx, input.farmId, input.tripId);
   if (!float) {
     throw new ORPCError("BAD_REQUEST", {
