@@ -4475,6 +4475,8 @@ export const enCore = {
   "intake.ownerFromFloat": "Bought on {venture}'s float, so she is {venture}'s",
   "intake.ownerFromFarmFloat":
     "This outing went to the livestock market on the farm's own money, so she is the farm's.",
+  "intake.ownerUnfundedTrip":
+    "No venture's float went on this outing, so she is the farm's. To buy her for a venture, first draw that venture's float for this outing from its page, or choose no outing and pay from the venture's account by bank.",
   "intake.farmFloat": "on the farm's money",
   "intake.paidFromTheAccount": "Paid from the venture account by bank",
   "intake.reference": "Check or transfer number",

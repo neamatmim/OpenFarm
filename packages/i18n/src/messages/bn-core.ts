@@ -4162,6 +4162,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "{venture}-এর হাটে নেওয়া {currencyIn} কেনা, তাই গরুটি {venture}-এর",
   "intake.ownerFromFarmFloat":
     "এই যাত্রা খামারের নিজের {currencyIn} হাটে গিয়েছিল, তাই গরুটি খামারের নিজের।",
+  "intake.ownerUnfundedTrip":
+    "এই যাত্রায় কোনো ভেঞ্চারের {currencySum} যায়নি, তাই গরুটি খামারের নিজের। কোনো ভেঞ্চারের জন্য কিনলে আগে ভেঞ্চারের পাতা থেকে এই যাত্রার জন্য {currencySum} তুলুন, অথবা যাত্রা না বেছে ভেঞ্চারের হিসাব থেকে ব্যাংকে দাম দিন।",
   "intake.farmFloat": "খামারের {currencyIn}",
   "intake.paidFromTheAccount": "ভেঞ্চারের হিসাব থেকে ব্যাংকে দেওয়া",
   "intake.reference": "চেক বা ট্রান্সফারের নম্বর",
