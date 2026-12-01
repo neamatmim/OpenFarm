@@ -10,7 +10,7 @@ import { assertTheHand } from "../cash-store";
 import { correct } from "../corrections/correction";
 import { intakeCorrection, intakeCorrectionInput } from "../corrections/intake";
 import { counterpartyNamed } from "../counterparty-store";
-import { earlyLossesOf } from "../early-losses-store";
+import { boughtFromOf, earlyLossesOf } from "../early-losses-store";
 import { farmsNextEid } from "../eid-store";
 import { suggestedTargetOf } from "../expected-gain-store";
 import { farmDay } from "../farm-clock";
@@ -30,6 +30,7 @@ import {
 } from "../intake-store";
 import { farmAccountIdInput, paymentMethodInput } from "../money-inputs";
 import { accountSaid, bookingOf } from "../money-store";
+import { regularsOf } from "../regulars-store";
 import { OWNER_ONLY, requireOnly, requireRole } from "../roles";
 import { bookTripMoney } from "../trip-store";
 import { ventureWindowOf } from "../venture-store";
@@ -120,6 +121,27 @@ export const intakesRouter = {
         { weightKg: input.weightKg, now }
       );
     }),
+
+  /**
+   * The sellers and livestock markets the farm buys from most, for the Intake and outing sheets to offer as they are
+   * typed, with a seller's place and phone to fill in. The Owner's and the Manager's: they buy.
+   */
+  regulars: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .handler(({ context }) =>
+      regularsOf(context.db, context.farm.id, context.clock.now())
+    ),
+
+  /**
+   * Every seller and livestock market the farm bought from over the last year, compared: how many, what they cost a
+   * kilo, how they have grown since, and what was lost in the first thirty days. The Owner's alone, as the early losses
+   * are: a pattern to weigh, never written on an animal.
+   */
+  boughtFrom: protectedProcedure
+    .use(requireOnly("owner", OWNER_ONLY))
+    .handler(({ context }) =>
+      boughtFromOf(context.db, context.farm, context.clock.now())
+    ),
 
   /**
    * The animals bought over the last year that died, were culled or were diagnosed within their first thirty days, by

@@ -5,6 +5,8 @@ import {
   EMPTY,
   missingFrom,
   nextOffTheLorry,
+  regularNamed,
+  sellerTyped,
   typedSince,
 } from "./intake-fields";
 
@@ -81,5 +83,39 @@ describe("what the form holds for the next beast", () => {
     expect(typedSince(held, held)).toBe(false);
     expect(typedSince({ ...held, weightKg: "198" }, held)).toBe(true);
     expect(typedSince(thirdBull, EMPTY)).toBe(true);
+  });
+});
+
+describe("a seller the farm keeps buying from", () => {
+  const karim = {
+    name: "Karim Bepari",
+    address: "Gabtoli",
+    phone: "01711000000",
+    bought: 12,
+    lastArrivedAt: new Date("2026-11-03T05:00:00.000Z"),
+  };
+
+  it("fills in his place and phone once his name is typed, however it is spaced", () => {
+    expect(
+      sellerTyped({ sellerPlace: "", sellerPhone: "" }, "karim  bepari", [
+        karim,
+      ])
+    ).toEqual({
+      sellerName: "karim  bepari",
+      sellerPlace: "Gabtoli",
+      sellerPhone: "01711000000",
+    });
+  });
+
+  it("never writes over what was typed, nor fills anything for a name it does not know", () => {
+    expect(
+      sellerTyped({ sellerPlace: "Hili", sellerPhone: "" }, "Karim Bepari", [
+        karim,
+      ])
+    ).toEqual({ sellerName: "Karim Bepari", sellerPhone: "01711000000" });
+    expect(
+      sellerTyped({ sellerPlace: "", sellerPhone: "" }, "Rahim", [karim])
+    ).toEqual({ sellerName: "Rahim" });
+    expect(regularNamed("  ", [karim])).toBeUndefined();
   });
 });

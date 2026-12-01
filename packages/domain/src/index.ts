@@ -594,6 +594,8 @@ export {
   roundedCosts,
   tripShares,
 } from "./costs";
+export type { BoughtFromAnimal, BoughtFromRow } from "./bought-from";
+export { boughtFrom } from "./bought-from";
 export type {
   FloatToCount,
   OutingCount,

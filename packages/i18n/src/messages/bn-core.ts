@@ -3294,6 +3294,22 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "mortality.diagnosisHint":
     "ভেট যে রোগ নির্ণয় করেছিলেন তাতেই মারা গেলে এটা জুড়ে দিন: তখন রেজিস্টারে রোগ আর অফিসের রেফারেন্স থাকবে।",
   "mortality.noDiagnosis": "এর কোনোটি নয়",
+  "boughtFrom.tab": "বিক্রেতা ও হাট",
+  "boughtFrom.hint":
+    "গত এক বছরের কেনা, কে বিক্রি করেছিল আর কোন হাট থেকে: কতটি, লরি থেকে নামার সময় কেজিপ্রতি দাম, থিতু হওয়ার পর থেকে মাঝামাঝি পশুটির দিনে কত বাড়ল, আর প্রথম ৩০ দিনে কী হারানো গেল।",
+  "boughtFrom.none": "গত এক বছরে এখনো কিছু কেনা হয়নি।",
+  "boughtFrom.col.name": "নাম",
+  "boughtFrom.col.bought": "কেনা",
+  "boughtFrom.col.perKg": "কেজিপ্রতি দাম",
+  "boughtFrom.col.gain": "তারপর বৃদ্ধি",
+  "boughtFrom.col.early": "প্রথম ৩০ দিন",
+  "boughtFrom.last": "শেষবার {date}",
+  "boughtFrom.perKg": "কেজি {money}",
+  "boughtFrom.notWeighed": "এখনো যথেষ্ট দিন মাপা হয়নি",
+  "boughtFrom.weighedOf": "মাপা হয়েছে: {count}টি",
+  "boughtFrom.early":
+    "মারা গেছে {died} · বাদ {culled} · অসুস্থ {diagnosed} · কম ওজনের {weighedShort}",
+  "boughtFrom.noneLost": "কিছু হারায়নি",
   "early.title": "কেনার পরপরই হারানো",
   "early.hint":
     "গত এক বছর: আসার ৩০ দিনের মধ্যে যে পশু মারা গেছে, বাদ গেছে, অসুস্থ হয়েছে বা প্রথম ওজনে কেনা ওজনের চেয়ে কম হয়েছে — কে বিক্রি করেছিল আর কোথা থেকে।",
@@ -4185,6 +4201,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "intake.noQuarantinePen":
     "খামারে এখনো কোনো কোয়ারেন্টিন পেন চিহ্নিত নেই — কেনা পশু কোয়ারেন্টিন পেনেই ওঠে। আগে একটি পেন কোয়ারেন্টিন পেন হিসেবে চিহ্নিত করুন।",
   "intake.markAQuarantinePen": "শেড ও পেনে যান",
+  "intake.knownSeller":
+    "চেনা বিক্রেতা: শেষবার কেনা {date}। এ পর্যন্ত তাঁর কাছ থেকে কেনা পশু: {count}টি",
   "intake.sellerName": "বিক্রেতার নাম",
   "intake.sellerPlace": "বিক্রেতার হাট বা এলাকা",
   "intake.sellerPhone": "বিক্রেতার মোবাইল",
