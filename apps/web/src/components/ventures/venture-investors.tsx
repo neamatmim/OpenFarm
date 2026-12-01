@@ -284,19 +284,47 @@ const SumsLine = ({ sums }: { sums: Agreement["sums"] | undefined }) => {
   );
 };
 
+/**
+ * Paid by the month and still Open: what of his Units' cattle money has still to come, which the buying waits on — in
+ * the warning's color while any is short, so the Owner sees whom to ring. Nothing otherwise, nor for an answer cached
+ * before each paper said its own.
+ */
+const CattlePartLine = ({ left }: { left: number | null | undefined }) => {
+  const { t } = useLanguage();
+  const asMoney = useMoney();
+  if (left === null || left === undefined) {
+    return null;
+  }
+  return (
+    <span
+      className={cn(
+        "block text-xs",
+        left > 0 ? "text-warning" : "text-muted-foreground"
+      )}
+    >
+      {left > 0
+        ? t("ventures.cattlePartLeft", { amount: asMoney(left) })
+        : t("ventures.cattlePartIn")}
+    </span>
+  );
+};
+
 /** What he has paid against what his Units are worth, the paid part in the warning's color while he is behind: until
- *  they agree, or paid by the month, once he has missed a sum. */
+ *  they agree, or paid by the month, while his cattle money is short or once he has missed a sum. */
 const PaidCell = ({ row }: InvestorCell) => {
   const asMoney = useMoney();
-  const { paidMoney, owedMoney, sums, paymentAllocation } = row.original;
-  const short = paidLooksShort({
-    paidMoney,
-    owedMoney,
-    // Paid by the month: the allocation is the schedule's, there whether or not its sums have a standing yet. An
-    // answer cached from before either was said reads as paid before buying, as then.
-    monthly: Boolean(paymentAllocation ?? sums),
-    sums,
-  });
+  const { paidMoney, owedMoney, sums, paymentAllocation, cattlePartLeftMoney } =
+    row.original;
+  const short =
+    (cattlePartLeftMoney ?? 0) > 0 ||
+    paidLooksShort({
+      paidMoney,
+      owedMoney,
+      // Paid by the month: the allocation is the schedule's, there whether or not its sums have a standing yet. An
+      // answer cached from before either was said reads as paid before buying, as then.
+      monthly: Boolean(paymentAllocation ?? sums),
+      sums,
+    });
   return (
     <>
       <span className={short ? "text-warning" : undefined}>
@@ -304,6 +332,7 @@ const PaidCell = ({ row }: InvestorCell) => {
       </span>
       <span className="text-muted-foreground">{` / ${asMoney(owedMoney)}`}</span>
       <SumsLine sums={sums} />
+      <CattlePartLine left={cattlePartLeftMoney} />
     </>
   );
 };

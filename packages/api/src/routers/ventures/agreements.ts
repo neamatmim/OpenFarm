@@ -7,6 +7,7 @@ import {
 } from "@OpenFarm/db/schema/venture";
 import {
   capitalItMayHold,
+  cattleMoneyOf,
   farmDayOf,
   monthlyPaymentAllocationOf,
   roundMoney,
@@ -119,27 +120,50 @@ export const agreementsProcedures = {
             cattlePartMoney: true,
             monthlySums: true,
             firstSumDueOn: true,
+            targetCapitalMoney: true,
+            cattleBudgetMoney: true,
           },
         });
         // The Owner reads each schedule, including confirmed sums paid before buying.
         const monthly = run ? paidForBy(run).monthly : null;
         const today = farmDayOf(context.clock.now());
         const taken = new Map<string, number>();
+        // What each still holds, capital in less any sent back: what its Cattle Part is counted from, as the buying's
+        // own check counts it (`cattleMoneyShortOf`).
+        const holds = new Map<string, number>();
         for (const one of await context.db.query.ventureMovement.findMany({
           where: {
             farmId: context.farm.id,
             agreementId: { in: rows.map((row) => row.id) },
-            kind: "capital_in",
+            kind: { in: ["capital_in", "refund"] },
           },
-          columns: { agreementId: true, amountMoney: true },
+          columns: { agreementId: true, amountMoney: true, kind: true },
         })) {
-          if (one.agreementId) {
+          if (!one.agreementId) {
+            continue;
+          }
+          const sign = one.kind === "capital_in" ? 1 : -1;
+          holds.set(
+            one.agreementId,
+            roundMoney(
+              (holds.get(one.agreementId) ?? 0) + sign * one.amountMoney
+            )
+          );
+          if (one.kind === "capital_in") {
             taken.set(
               one.agreementId,
               roundMoney((taken.get(one.agreementId) ?? 0) + one.amountMoney)
             );
           }
         }
+        // Paid by the month and still Open, the buying waits on every signed Cattle Part: each paper's own share of that
+        // wait, so the Owner knows whom to ring and for how much. They add up to the Venture's `cattleMoneyShortMoney`.
+        const waitsOnCattle =
+          run?.state === "open" &&
+          run.capitalPaid === "by_the_month" &&
+          run.cattlePartMoney !== null
+            ? { ...run, cattlePartMoney: run.cattlePartMoney }
+            : null;
         return rows.map((one) => ({
           id: one.id,
           investorId: one.investorId,
@@ -157,6 +181,18 @@ export const agreementsProcedures = {
                 (taken.get(one.id) ?? 0)
             )
           ),
+          /** Paid by the month and still Open: what of its Units' Cattle Part has still to come before the buying may
+           *  start. Null otherwise — paid before buying, or once the buying has started and nothing waits on it. */
+          cattlePartLeftMoney: waitsOnCattle
+            ? roundMoney(
+                one.units * waitsOnCattle.cattlePartMoney -
+                  cattleMoneyOf(
+                    holds.get(one.id) ?? 0,
+                    waitsOnCattle,
+                    one.units
+                  )
+              )
+            : null,
           /** Monthly Sums standing once buying starts; gathering has its separate cattle readiness check. */
           sums:
             monthly && run?.state !== "open"

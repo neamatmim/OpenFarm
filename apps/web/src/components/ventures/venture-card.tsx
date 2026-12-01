@@ -3,6 +3,7 @@ import type { MessageKey, MessageParams } from "@OpenFarm/i18n";
 import { formatDate, formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { cn } from "@OpenFarm/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   Gavel,
@@ -21,6 +22,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { useInvestorNames } from "@/components/investors/investor-names";
 import { SECTION_TITLE, StatusBadge } from "@/components/page";
 import type { RowAction } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
@@ -36,6 +38,7 @@ import {
   floorCountsSigned,
   shortOfFloor,
 } from "@/lib/ventures";
+import { orpc } from "@/utils/orpc";
 
 /** Where a Venture stands, in a word the Owner reads at a glance. */
 const TONES = {
@@ -211,6 +214,51 @@ export const Line = ({
   </div>
 );
 
+/** How many of those still owing cattle money the line names; the rest are counted, and the Investors tab lists all. */
+const NAMED_AT_MOST = 3;
+
+/**
+ * Paid by the month and Open: who has still to pay their cattle money, and how much each, most first — whom the Owner
+ * rings. Null while nobody is short or the papers are not read yet, and the line then says only the total.
+ */
+const useWhoOwesCattleMoney = (venture: Venture, short: boolean) => {
+  const { t, language } = useLanguage();
+  const asMoney = useMoney();
+  const nameOf = useInvestorNames();
+  const papers = useQuery({
+    ...orpc.ventures.agreements.list.queryOptions({
+      input: { ventureId: venture.id },
+    }),
+    enabled: short,
+  });
+  // An answer cached before each paper said its own cattle money has none, and names nobody.
+  const owing = (papers.data ?? [])
+    .filter((one) => (one.cattlePartLeftMoney ?? 0) > 0)
+    .toSorted(
+      (a, b) =>
+        (b.cattlePartLeftMoney ?? 0) - (a.cattlePartLeftMoney ?? 0) ||
+        a.id.localeCompare(b.id)
+    );
+  if (!short || owing.length === 0) {
+    return null;
+  }
+  const named = owing
+    .slice(0, NAMED_AT_MOST)
+    .map(
+      (one) =>
+        `${nameOf(one.investorId)} ${asMoney(one.cattlePartLeftMoney ?? 0)}`
+    );
+  const rest = owing.length - named.length;
+  if (rest > 0) {
+    named.push(
+      t("ventures.cattleMoneyShortMore", {
+        count: formatNumber(rest, language),
+      })
+    );
+  }
+  return named.join(", ");
+};
+
 /**
  * Why the button that moves a Venture along is dim, and what pressing it will cost her.
  *
@@ -226,11 +274,16 @@ export const WhatStopsHer = ({
   dense?: boolean;
 }) => {
   const { t, language } = useLanguage();
+  const opened = venture.state === "open";
+  const who = useWhoOwesCattleMoney(
+    venture,
+    opened && cattleMoneyShort(venture) > 0
+  );
   const said = cn(
     "text-muted-foreground text-right",
     dense ? "max-w-64 text-xs" : "text-sm"
   );
-  if (venture.state === "open") {
+  if (opened) {
     const short = shortOfFloor(venture);
     const cattleShort = cattleMoneyShort(venture);
     let stops = t("ventures.startBuyingHint");
@@ -246,9 +299,15 @@ export const WhatStopsHer = ({
         }
       );
     } else if (cattleShort > 0) {
-      stops = t("ventures.cattleMoneyShort", {
-        short: formatNumber(cattleShort, language),
-      });
+      // Named, so the Owner knows whom to ring and for how much; the total alone until the papers are read.
+      stops = who
+        ? t("ventures.cattleMoneyShortFrom", {
+            short: formatNumber(cattleShort, language),
+            who,
+          })
+        : t("ventures.cattleMoneyShort", {
+            short: formatNumber(cattleShort, language),
+          });
     }
     return (
       <p className={said}>

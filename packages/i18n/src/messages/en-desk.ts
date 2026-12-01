@@ -1319,6 +1319,13 @@ export const enDesk = {
     "Running money is low and {currencySign}{missed} of monthly sums is missed: your own money (Advance) can feed the animals until it comes.",
   "ventures.cattleMoneyShort":
     "{currencySign}{short} of the signed investors' cattle money has still to come before buying can start.",
+  /** The same, naming who has still to pay and how much each: the Owner rings them. */
+  "ventures.cattleMoneyShortFrom":
+    "{currencySign}{short} of the signed investors' cattle money has still to come before buying can start. Still to pay: {who}.",
+  "ventures.cattleMoneyShortMore": "and {count} more",
+  /** An investor's row while the venture is open and paid by the month: their own cattle money, which the buying waits on. */
+  "ventures.cattlePartLeft": "{amount} of cattle money still to come",
+  "ventures.cattlePartIn": "Cattle money in",
   "ventures.noUnitsLeft": "Every unit is signed for.",
   "ventures.decisionDue": "Decide by {day}",
   "ventures.ofTheFloor": "of a {floor} floor",

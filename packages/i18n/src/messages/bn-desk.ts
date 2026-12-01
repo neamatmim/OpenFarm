@@ -1238,6 +1238,11 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
     "খাওয়ানোর {currencySum} কমে এসেছে, আর মাসের {currencyOf} {currencySign}{missed} বাকি পড়েছে — সে {currencySum} না আসা পর্যন্ত নিজের {currencySum} (মালিকের অগ্রিম) দিয়ে পশুদের খাওয়ানো যায়।",
   "ventures.cattleMoneyShort":
     "কেনা শুরুর আগে সই করা বিনিয়োগকারীদের গরু কেনার {currencyOf} আরও {currencySign}{short} আসতে হবে।",
+  "ventures.cattleMoneyShortFrom":
+    "কেনা শুরুর আগে সই করা বিনিয়োগকারীদের গরু কেনার {currencyOf} আরও {currencySign}{short} আসতে হবে। বাকি আছে: {who}।",
+  "ventures.cattleMoneyShortMore": "আরও {count} জন",
+  "ventures.cattlePartLeft": "গরু কেনার {currencyOf} {amount} বাকি",
+  "ventures.cattlePartIn": "গরু কেনার {currencySum} এসেছে",
   "ventures.noUnitsLeft": "সব ইউনিট সই হয়ে গেছে।",
   "ventures.decisionDue": "সিদ্ধান্ত {day}-এর মধ্যে",
   "ventures.ofTheFloor": "সর্বনিম্ন সীমা {floor}",
