@@ -23,6 +23,7 @@ import {
 import { GainFigures, WeightAgainstTarget } from "@/components/gain";
 import { EmptyState, SegmentedControl, StatusBadge } from "@/components/page";
 import { BatchBar, FilterBar, NativeSelect } from "@/components/page-kit";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { useRefused } from "@/lib/refused";
 import { refusedLines } from "@/lib/several-refused";
@@ -135,12 +136,16 @@ const RecentCell = ({ row }: SuggestionCell) => (
   <GainFigures basis={row.original.recent} />
 );
 
+/** The two answers, and the way to her page after them. */
 const AnswerCell = ({ row }: SuggestionCell) => (
-  <Answers
-    answering={row.original.answering}
-    className="flex justify-end whitespace-nowrap"
-    row={row.original}
-  />
+  <div className="flex items-center justify-end gap-2">
+    <Answers
+      answering={row.original.answering}
+      className="flex justify-end whitespace-nowrap"
+      row={row.original}
+    />
+    <ViewAnimal tagNumber={row.original.tagNumber} />
+  </div>
 );
 
 const column = createListColumns<SuggestionRow>();
@@ -206,7 +211,7 @@ const suggestionColumnsPriced = column.columns([
 ]);
 
 /** A suggestion on a phone: her tag, her pen and why on top, her weight against her target large, her rates beneath,
- *  and the two answers across the foot where a thumb reaches them. */
+ *  the two answers across the foot where a thumb reaches them, and the way to her page under them. */
 const SuggestionCard = ({ row }: { row: SuggestionRow }) => {
   const { t, language } = useLanguage();
   const kg = (value: number) =>
@@ -232,6 +237,9 @@ const SuggestionCard = ({ row }: { row: SuggestionRow }) => {
       <RatesLine recent={row.recent} sinceIntake={row.sinceIntake} />
       <PriceLine tagNumber={row.tagNumber} />
       <Answers answering={row.answering} className="mt-1" row={row} />
+      <div className="flex justify-end">
+        <ViewAnimal size="default" tagNumber={row.tagNumber} />
+      </div>
     </div>
   );
 };

@@ -18,6 +18,7 @@ import { SaleCorrection } from "@/components/sale-correction";
 import { useSalePapers } from "@/components/sale/sale-papers";
 import { useShrinkWords } from "@/components/sale/shrink-words";
 import { PaperDialog } from "@/components/ventures/paper-dialog";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import type { orpc } from "@/utils/orpc";
 
@@ -156,8 +157,12 @@ const LoadCell = ({ row }: SoldCell) => (
   </div>
 );
 
+/** A Correction and the papers, and the way to her page after them. */
 const ActionsCell = ({ row }: SoldCell) => (
-  <SaleActions papers={row.original.papers} sale={row.original} />
+  <div className="flex items-center justify-end gap-1">
+    <SaleActions papers={row.original.papers} sale={row.original} />
+    <ViewAnimal tagNumber={row.original.tagNumber} />
+  </div>
 );
 
 const column = createListColumns<SoldRow>();
@@ -198,7 +203,7 @@ const soldColumns = column.columns([
 ]);
 
 /** A sale on a phone: which beast and when on top, what she fetched large, the buyer, her weight and the lorry
- *  beneath, and a Correction and the papers at the side. */
+ *  beneath, and a Correction, the papers and the way to her page at the side. */
 const SoldCard = ({ row }: { row: SoldRow }) => {
   const { t, language } = useLanguage();
   const shrinkWords = useShrinkWords();
@@ -231,7 +236,10 @@ const SoldCard = ({ row }: { row: SoldRow }) => {
             .join(" · ")}
         </span>
       </div>
-      <SaleActions papers={row.papers} sale={row} />
+      <div className="flex flex-col items-end gap-2">
+        <SaleActions papers={row.papers} sale={row} />
+        <ViewAnimal size="default" tagNumber={row.tagNumber} />
+      </div>
     </div>
   );
 };

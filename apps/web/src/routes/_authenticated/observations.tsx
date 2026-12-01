@@ -6,6 +6,7 @@ import { Eye, Search } from "lucide-react";
 import { useState } from "react";
 
 import {
+  ActionsHeader,
   DataTable,
   createListColumns,
   listHeader,
@@ -23,6 +24,7 @@ import {
   TagChip,
 } from "@/components/page";
 import { FilterBar, NativeSelect } from "@/components/page-kit";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage, useT } from "@/i18n/language-provider";
 import { onlyFor } from "@/lib/guard";
 import { saidIn } from "@/lib/names-in";
@@ -130,6 +132,11 @@ const NoteCell = ({ row }: SeenCell) =>
     <span className="text-muted-foreground">“{row.original.note}”</span>
   ) : null;
 
+/** The way to the page of the animal seen, at the end of the row. */
+const ViewCell = ({ row }: SeenCell) => (
+  <ViewAnimal tagNumber={row.original.tagNumber} />
+);
+
 const column = createListColumns<Seen>();
 const seenColumns = column.columns([
   column.accessor("tagNumber", {
@@ -165,9 +172,16 @@ const seenColumns = column.columns([
     cell: NoteCell,
     meta: { className: "min-w-48" },
   }),
+  column.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: ViewCell,
+    meta: { align: "end" },
+  }),
 ]);
 
-/** An Observation on a phone: which cow and what was seen on one line, when and by whom beneath, and the note. */
+/** An Observation on a phone: which cow and what was seen on one line, when and by whom beneath, the note, and the way
+ *  to her page. */
 const SeenCard = ({ row }: { row: Seen }) => {
   const { language } = useLanguage();
   return (
@@ -190,6 +204,9 @@ const SeenCard = ({ row }: { row: Seen }) => {
       {row.note ? (
         <span className="text-muted-foreground text-sm">“{row.note}”</span>
       ) : null}
+      <div className="flex justify-end">
+        <ViewAnimal size="default" tagNumber={row.tagNumber} />
+      </div>
     </div>
   );
 };

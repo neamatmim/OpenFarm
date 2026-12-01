@@ -19,6 +19,7 @@ import {
   StatusBadge,
   TableSkeleton,
 } from "@/components/page";
+import { ViewWork } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { useInFlight } from "@/lib/in-flight";
 import { useRefused } from "@/lib/refused";
@@ -106,9 +107,11 @@ const WhereCell = ({ row }: LateCell) => {
 
 const LateCellView = ({ row }: LateCell) => <Lateness row={row.original} />;
 
+/** Closing it as missed, and the way to the work's own page at the end. */
 const MissedCell = ({ row }: LateCell) => (
-  <div className="flex justify-end">
+  <div className="flex items-center justify-end gap-2">
     <MissedButton row={row.original} size="sm" />
+    <ViewWork instanceId={row.original.id} />
   </div>
 );
 
@@ -150,8 +153,9 @@ const LateCard = ({ row }: { row: LateRow }) => {
           {placeOfWork(row.pen, t("work.wholeFarm"))}
         </span>
       </div>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <MissedButton row={row} />
+        <ViewWork instanceId={row.id} size="default" />
       </div>
     </div>
   );

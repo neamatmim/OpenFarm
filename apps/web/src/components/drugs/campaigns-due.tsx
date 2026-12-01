@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarCheck, CalendarClock, Syringe } from "lucide-react";
 
 import {
+  ActionsHeader,
   DataTable,
   createListColumns,
   listHeader,
@@ -12,6 +13,7 @@ import { TagLink } from "@/components/fattening/fattening-words";
 import { Nothing, SaidDate } from "@/components/list-cells";
 import { EmptyState, Loaded, Section, StatusBadge } from "@/components/page";
 import { RaiseWork } from "@/components/raise-work";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { pensToRaise } from "@/lib/campaigns-due";
 import { orpc } from "@/utils/orpc";
@@ -64,6 +66,11 @@ const DueCell = ({ row }: { row: { original: Owed } }) => (
   </span>
 );
 
+/** The way to her page, at the end of her row. */
+const ViewCell = ({ row }: { row: { original: Owed } }) => (
+  <ViewAnimal tagNumber={row.original.tagNumber} />
+);
+
 const column = createListColumns<Owed>();
 const owedColumns = column.columns([
   column.accessor("tagNumber", {
@@ -84,9 +91,15 @@ const owedColumns = column.columns([
     header: listHeader("campaigns.dueOn"),
     cell: DueCell,
   }),
+  column.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: ViewCell,
+    meta: { align: "end" },
+  }),
 ]);
 
-/** One animal owed it, on a phone: her tag and Pen, her day beneath. */
+/** One animal owed it, on a phone: her tag and Pen, her day beneath, and the way to her page. */
 const OwedCard = ({ row }: { row: Owed }) => {
   const { t } = useLanguage();
   return (
@@ -98,6 +111,9 @@ const OwedCard = ({ row }: { row: Owed }) => {
       <span className="text-sm">
         {t("campaigns.dueOn")}: <SaidDate at={row.dueOn} />
       </span>
+      <div className="flex justify-end">
+        <ViewAnimal size="default" tagNumber={row.tagNumber} />
+      </div>
     </div>
   );
 };

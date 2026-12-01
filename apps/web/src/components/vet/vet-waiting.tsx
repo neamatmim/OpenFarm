@@ -12,6 +12,7 @@ import {
 import { Nothing, SaidDate } from "@/components/list-cells";
 import { EmptyState, Loaded } from "@/components/page";
 import { SawFilter } from "@/components/saw-filter";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 
 import type { Seen } from "./vet-types";
@@ -72,8 +73,12 @@ const AnswerButton = ({
   );
 };
 
+/** The answer, and the way to her page after it. */
 const AnswerCell = ({ row }: { row: { original: WaitingRow } }) => (
-  <AnswerButton row={row.original} />
+  <div className="flex items-center justify-end gap-1">
+    <AnswerButton row={row.original} />
+    <ViewAnimal tagNumber={row.original.tagNumber} />
+  </div>
 );
 
 const column = createListColumns<WaitingRow>();
@@ -104,7 +109,8 @@ const waitingColumns = column.columns([
   }),
 ]);
 
-/** Something seen, on a phone: the animal and the word on one line, when and by whom beneath, and the answer. */
+/** Something seen, on a phone: the animal and the word on one line, when and by whom beneath, and the answer with the
+ *  way to her page beside it. */
 const WaitingCard = ({ row }: { row: WaitingRow }) => {
   const { language } = useLanguage();
   return (
@@ -118,7 +124,10 @@ const WaitingCard = ({ row }: { row: WaitingRow }) => {
         {formatDate(new Date(row.seenAt), language, "dateTime")}
         {row.seenByName ? ` · ${row.seenByName}` : ""}
       </span>
-      <AnswerButton className="h-11 self-start" row={row} />
+      <div className="flex flex-wrap items-center gap-2">
+        <AnswerButton className="h-11" row={row} />
+        <ViewAnimal size="default" tagNumber={row.tagNumber} />
+      </div>
     </div>
   );
 };

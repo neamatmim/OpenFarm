@@ -16,6 +16,7 @@ import { ClipboardList, FileSpreadsheet, Printer, X } from "lucide-react";
 import type { ReactNode } from "react";
 
 import {
+  ActionsHeader,
   DataTable,
   createListColumns,
   listHeader,
@@ -25,6 +26,7 @@ import { TagLink } from "@/components/fattening/fattening-words";
 import { SaidDate } from "@/components/list-cells";
 import { EmptyState, Loaded, Notice, Section } from "@/components/page";
 import { PeriodFilter } from "@/components/page-kit";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { wordedRefusal } from "@/lib/correction-refusal";
 import { causeWord, disposalWord } from "@/lib/mortality-words";
@@ -130,6 +132,11 @@ const TagCell = ({ row }: { row: { original: { tagNumber: string } } }) => (
   <TagLink tagNumber={row.original.tagNumber} />
 );
 
+/** The way to her page, at the end of her line. */
+const ViewCell = ({ row }: { row: { original: { tagNumber: string } } }) => (
+  <ViewAnimal tagNumber={row.original.tagNumber} />
+);
+
 /** A dash for what a register has no word for. */
 const orDash = (value: string | null): string => value ?? "—";
 
@@ -145,7 +152,8 @@ const VaccinationLine = ({ row }: { row: VaccinationRow }) => {
   const { t } = useLanguage();
   return (
     <div className="text-sm">
-      <SaidDate at={row.givenOn} /> · {row.tagNumber} · {row.vaccine}
+      <SaidDate at={row.givenOn} /> · <TagLink tagNumber={row.tagNumber} /> ·{" "}
+      {row.vaccine}
       <span className="text-muted-foreground block text-xs">
         {t("inspector.lotNumber", { lotNumber: row.lotNumber ?? "—" })} ·{" "}
         {t("inspector.vaccinatedBy", { giver: row.givenBy ?? "—" })}
@@ -175,6 +183,12 @@ const vaccinationColumns = vaccination.columns([
   vaccination.accessor((row) => orDash(row.givenBy), {
     id: "givenBy",
     header: listHeader("animals.col.givenBy"),
+  }),
+  vaccination.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: ViewCell,
+    meta: { align: "end" },
   }),
 ]);
 
@@ -225,7 +239,7 @@ const TreatmentLine = ({ row }: { row: TreatmentRow }) => {
     farmDay ? formatDate(startOfFarmDay(farmDay), language, "date") : "—";
   return (
     <div className="text-sm">
-      <SaidDate at={row.givenOn} /> · {row.tagNumber}
+      <SaidDate at={row.givenOn} /> · <TagLink tagNumber={row.tagNumber} />
       {row.diagnosis ? ` · ${row.diagnosis}` : ""} · {row.drug}
       {row.dose ? ` · ${row.dose}` : ""}
       {row.route ? ` · ${t(`route.${row.route}`)}` : ""}
@@ -321,6 +335,12 @@ const treatmentColumns = treatment.columns([
     cell: MeatClearCell,
     meta: ONE_LINE,
   }),
+  treatment.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: ViewCell,
+    meta: { align: "end" },
+  }),
 ]);
 
 /** Every dose given in the period, with what it answered, who gave and who prescribed it, and when her milk and meat
@@ -389,7 +409,8 @@ const DiagnosisLine = ({ row }: { row: DiagnosisRow }) => {
   const { t } = useLanguage();
   return (
     <div className="text-sm">
-      <SaidDate at={row.diagnosedOn} /> · {row.tagNumber} · {row.disease}
+      <SaidDate at={row.diagnosedOn} /> · <TagLink tagNumber={row.tagNumber} />{" "}
+      · {row.disease}
       {row.notifiable ? (
         <span className="text-warning ml-1">
           {t("inspector.notifiable", {
@@ -431,6 +452,12 @@ const diagnosisColumns = diagnosis.columns([
     header: listHeader("inspector.col.outcome"),
     cell: OutcomeCell,
     meta: ONE_LINE,
+  }),
+  diagnosis.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: ViewCell,
+    meta: { align: "end" },
   }),
 ]);
 
@@ -486,7 +513,7 @@ const DeathLine = ({ row }: { row: DeathRow }) => {
   const { t } = useLanguage();
   return (
     <div className="text-sm">
-      <SaidDate at={row.diedOn} /> · {row.tagNumber} ·{" "}
+      <SaidDate at={row.diedOn} /> · <TagLink tagNumber={row.tagNumber} /> ·{" "}
       {t(`mortality.${row.kind}`)} · {causeWord(row.cause, t)}
       <span
         className={`block text-xs ${row.disposal ? "text-muted-foreground" : "text-warning"}`}
@@ -534,6 +561,12 @@ const deathColumns = death.columns([
   death.accessor((row) => orDash(row.reportReference || null), {
     id: "reportReference",
     header: listHeader("inspector.col.dlsReference"),
+  }),
+  death.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: ViewCell,
+    meta: { align: "end" },
   }),
 ]);
 

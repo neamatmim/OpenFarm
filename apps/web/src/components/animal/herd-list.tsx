@@ -6,12 +6,14 @@ import { AnimalPhoto } from "@/components/animal-photo";
 import { BodyConditionLine } from "@/components/body-condition";
 import type { RowLead, RowSelection } from "@/components/data-table";
 import {
+  ActionsHeader,
   DataTable,
   createListColumns,
   listHeader,
   useListTable,
 } from "@/components/data-table";
 import { TagChip } from "@/components/page";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 
 import { HeldBadges, SideWord, StateBadge, ageWords } from "./animal-words";
@@ -115,6 +117,11 @@ const HeldCell = ({ row }: { row: { original: HerdRow } }) => (
 /** Every cell is one line, set level with the middle of her photo, which is taller than a line. */
 const ON_THE_PHOTO = { middle: true };
 
+/** The way to her page, at the end of her row. On a phone the whole card is. */
+const ViewCell = ({ row }: { row: { original: HerdRow } }) => (
+  <ViewAnimal tagNumber={row.original.tagNumber} />
+);
+
 const column = createListColumns<HerdRow>();
 const herdColumns = column.columns([
   column.accessor("tagNumber", {
@@ -159,6 +166,12 @@ const herdColumns = column.columns([
     header: listHeader("animals.col.held"),
     meta: ON_THE_PHOTO,
     cell: HeldCell,
+  }),
+  column.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: ViewCell,
+    meta: { ...ON_THE_PHOTO, align: "end" },
   }),
 ]);
 

@@ -6,6 +6,7 @@ import { Link, useSearch } from "@tanstack/react-router";
 import { Beef, Briefcase, Milk, Receipt, Scale } from "lucide-react";
 
 import {
+  ActionsHeader,
   DataTable,
   createListColumns,
   listHeader,
@@ -15,6 +16,7 @@ import { Nothing } from "@/components/list-cells";
 import { EmptyState, Notice, StatusBadge } from "@/components/page";
 import { NativeSelect, SummaryFigures } from "@/components/page-kit";
 import { StateBadge } from "@/components/ventures/venture-card";
+import { ViewMonth, ViewVenture } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import {
   usePercent,
@@ -320,6 +322,23 @@ const MonthNameCell = ({ row }: MonthCell) => (
   <MonthName month={row.original} />
 );
 
+/** The View button to a month, carrying the financial year being read as its name's link does. */
+const ViewMonthInYear = ({
+  month,
+  size,
+}: {
+  month: string;
+  size?: "sm" | "default";
+}) => {
+  const { year } = useSearch({ strict: false });
+  return <ViewMonth month={month} size={size} year={year} />;
+};
+
+/** The way to the month on its own, at the end of its row. */
+const ViewMonthCell = ({ row }: MonthCell) => (
+  <ViewMonthInYear month={row.original.month} />
+);
+
 /** A sum in a column: in figures of one width, so a column of them lines up. */
 const Sum = ({ amount }: { amount: number }) => {
   const asMoney = useMoney();
@@ -522,6 +541,12 @@ const monthColumns = column.columns([
     cell: OverheadsCell,
     meta: { align: "end" },
   }),
+  column.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: ViewMonthCell,
+    meta: { align: "end" },
+  }),
 ]);
 
 /** A month on a phone: its name and what the Farm came to after its overheads on top, then its cash in less out — the
@@ -600,6 +625,9 @@ const MonthCard = ({ month }: { month: Month }) => {
           })}
         </p>
       ) : null}
+      <div className="flex justify-end">
+        <ViewMonthInYear month={month.month} size="default" />
+      </div>
     </div>
   );
 };
@@ -726,6 +754,10 @@ const VentureNameCell = ({ row }: VentureCell) => (
     <StateBadge state={row.original.state} />
   </span>
 );
+/** The way to the Venture's own page, at the end of its row. */
+const VentureViewCell = ({ row }: VentureCell) => (
+  <ViewVenture ventureId={row.original.id} />
+);
 const VenturePlannedCell = ({ row }: VentureCell) => {
   const { t } = useLanguage();
   const range = useRange();
@@ -775,6 +807,12 @@ const ventureColumns = ventureColumn.columns([
       meta: { align: "end" },
     }
   ),
+  ventureColumn.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: VentureViewCell,
+    meta: { align: "end" },
+  }),
 ]);
 
 /** On a desk, each Venture a row against its plan: the plan's range beside what it comes to now, made or projected

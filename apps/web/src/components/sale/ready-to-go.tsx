@@ -20,6 +20,7 @@ import {
 import { TagLink } from "@/components/fattening/fattening-words";
 import { Nothing } from "@/components/list-cells";
 import { EmptyState, StatusBadge } from "@/components/page";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import type { orpc } from "@/utils/orpc";
 
@@ -83,8 +84,9 @@ const WeightCell = ({ row }: SellableCell) => (
 );
 
 const SellCell = ({ row }: SellableCell) => (
-  <div className="flex justify-end">
+  <div className="flex items-center justify-end gap-1">
     <SellButton row={row.original} />
+    <ViewAnimal tagNumber={row.original.tagNumber} />
   </div>
 );
 
@@ -146,7 +148,8 @@ const sellableColumnsPriced = column.columns([
   ...sellableColumns.slice(-1),
 ]);
 
-/** A Ready animal on a phone: her tag and pen, what she last weighed, and the button that sells her. */
+/** A Ready animal on a phone: her tag and pen, what she last weighed, and the button that sells her with the way to her
+ *  page under it. */
 const SellableCard = ({ row }: { row: SellableRow }) => (
   <div className="flex items-center justify-between gap-3">
     <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -160,7 +163,10 @@ const SellableCard = ({ row }: { row: SellableRow }) => (
       </span>
       <PriceLine tagNumber={row.tagNumber} />
     </div>
-    <SellButton row={row} />
+    <div className="flex flex-col items-end gap-2">
+      <SellButton row={row} />
+      <ViewAnimal size="default" tagNumber={row.tagNumber} />
+    </div>
   </div>
 );
 

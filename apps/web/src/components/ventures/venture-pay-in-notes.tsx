@@ -155,6 +155,33 @@ const PhotoDialog = ({
   );
 };
 
+/** Where the Investor's name stands in the sentence a note is said in, whichever language puts it where. */
+const NAME_HERE = "\u0000";
+
+/** Whose note, how much and how, as one sentence: the Investor's name in it leads to their own page. */
+const NoteSaid = ({ note }: { note: Note }) => {
+  const { t } = useLanguage();
+  const asMoney = useMoney();
+  const [before = "", after = ""] = t("ventures.payIn.said", {
+    investor: NAME_HERE,
+    amount: asMoney(note.amountMoney),
+    way: t(WAY_WORDS[note.way]),
+  }).split(NAME_HERE);
+  return (
+    <>
+      {before}
+      <Link
+        className="underline-offset-4 hover:underline"
+        params={{ investorId: note.investorId }}
+        to="/investors/$investorId"
+      >
+        {note.investor}
+      </Link>
+      {after}
+    </>
+  );
+};
+
 /** One note: whose, how much and how, the day, its reference and the paper's Pay-in Code — and, while it waits, the
  *  Owner's two answers. */
 const NoteRow = ({
@@ -171,18 +198,13 @@ const NoteRow = ({
   onPhoto: () => void;
 }) => {
   const { t } = useLanguage();
-  const asMoney = useMoney();
   const waiting = note.state === "waiting";
   return (
     <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1">
         <span className="flex flex-wrap items-center gap-2">
           <span className={waiting ? "font-medium" : undefined}>
-            {t("ventures.payIn.said", {
-              investor: note.investor,
-              amount: asMoney(note.amountMoney),
-              way: t(WAY_WORDS[note.way]),
-            })}
+            <NoteSaid note={note} />
           </span>
           <StatusBadge tone={STATE_TONE[note.state]}>
             {t(`ventures.payIn.state.${note.state}`)}

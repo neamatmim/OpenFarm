@@ -25,6 +25,7 @@ import { Nothing } from "@/components/list-cells";
 import { EmptyState, SegmentedControl, StatusBadge } from "@/components/page";
 import { FilterBar, RowMenu } from "@/components/page-kit";
 import { RaiseWork } from "@/components/raise-work";
+import { ViewProcedure } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 
 import type { Sop } from "./playbook-types";
@@ -232,12 +233,16 @@ const CountCell = ({ getValue }: { getValue: () => number }) => {
 const raisable = (row: ProcedureRow): boolean =>
   !row.retired && row.content !== undefined && mayRaiseByHand(row.content);
 
+/** Its work to raise now, its menu, and the way to its card at the end — where it has one, as its name does. */
 const ActionsCell = ({ row }: { row: { original: ProcedureRow } }) => (
   <div className="flex items-center justify-end gap-1">
     {raisable(row.original) ? (
       <RaiseWork definitionId={row.original.id} size="sm" />
     ) : null}
     <ProcedureMenu row={row.original} />
+    {row.original.content ? (
+      <ViewProcedure definitionId={row.original.id} />
+    ) : null}
   </div>
 );
 
@@ -272,7 +277,7 @@ const procedureColumns = column.columns([
     id: "actions",
     header: ActionsHeader,
     cell: ActionsCell,
-    meta: { align: "end", className: "w-64" },
+    meta: { align: "end", className: "w-80" },
   }),
 ]);
 
@@ -299,6 +304,11 @@ const ProcedureCard = ({ row }: { row: ProcedureRow }) => {
         <ProcedureMenu row={row} />
       </div>
       {raisable(row) ? <RaiseWork definitionId={row.id} /> : null}
+      {row.content ? (
+        <div className="flex justify-end">
+          <ViewProcedure definitionId={row.id} size="default" />
+        </div>
+      ) : null}
     </div>
   );
 };

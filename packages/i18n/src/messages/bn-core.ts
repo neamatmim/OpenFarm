@@ -2138,6 +2138,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "common.pager": "{total}টির মধ্যে {from}–{to}",
   "common.previousPage": "আগের পাতা",
   "common.nextPage": "পরের পাতা",
+  "common.view": "দেখুন",
   "common.col.actions": "করণীয়",
   "common.col.details": "বিস্তারিত",
   "form.notReady": "এর যা যা লাগে তার সবকিছু এখনো দেওয়া হয়নি।",

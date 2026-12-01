@@ -14,8 +14,9 @@ import {
   listHeader,
   useListTable,
 } from "@/components/data-table";
+import { TagLink } from "@/components/fattening/fattening-words";
 import { Nothing, SaidDate } from "@/components/list-cells";
-import { EmptyState, Loaded, Section, TagChip } from "@/components/page";
+import { EmptyState, Loaded, Section } from "@/components/page";
 import { FormField, FormSheet } from "@/components/page-kit";
 import { SearchableMultiPicker } from "@/components/searchable-picker";
 import { CorrectVetFee } from "@/components/vet/correct-vet-fee";
@@ -46,7 +47,7 @@ const AmountCell = ({ row }: { row: { original: Fee } }) => {
   );
 };
 
-/** The animals seen on a visit, each as her tag. */
+/** The animals seen on a visit, each as her tag, which opens her own page. */
 const Tags = ({ tags }: { tags: string[] }) => {
   if (tags.length === 0) {
     return <Nothing />;
@@ -54,7 +55,7 @@ const Tags = ({ tags }: { tags: string[] }) => {
   return (
     <div className="flex flex-wrap gap-1">
       {tags.map((tag) => (
-        <TagChip key={tag}>{tag}</TagChip>
+        <TagLink key={tag} tagNumber={tag} />
       ))}
     </div>
   );

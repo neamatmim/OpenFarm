@@ -31,6 +31,7 @@ import {
   StatusBadge,
 } from "@/components/page";
 import { RaiseWork } from "@/components/raise-work";
+import { ViewWork } from "@/components/view-button";
 import { AboutHerLines, SopName } from "@/components/work/work-board";
 import { WorkDeliveryNotice } from "@/components/work/work-delivery-notice";
 import { useLanguage } from "@/i18n/language-provider";
@@ -252,7 +253,7 @@ const WorkCards = ({
 };
 
 /** One finished piece of work: what, where, and when it was done — or that this phone finished it and the farm has
- *  yet to hear. */
+ *  yet to hear — and the way to its page at the end. */
 const DoneLine = ({ done }: { done: Done }) => {
   const { t, language } = useLanguage();
   return (
@@ -273,6 +274,7 @@ const DoneLine = ({ done }: { done: Done }) => {
             })
           : t("work.doneOnPhone")}
       </span>
+      <ViewWork instanceId={done.id} />
     </li>
   );
 };
