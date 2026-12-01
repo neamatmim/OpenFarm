@@ -39,6 +39,7 @@ export const KIND_WORD = {
   refund: "ventures.kind.refund",
   float_out: "ventures.kind.floatOut",
   float_back: "ventures.kind.floatBack",
+  float_more: "ventures.kind.floatMore",
   intake_out: "ventures.kind.intakeOut",
   internal_buy: "ventures.kind.internalBuy",
   internal_sell: "ventures.kind.internalSell",

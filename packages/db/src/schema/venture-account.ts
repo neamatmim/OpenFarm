@@ -40,6 +40,9 @@ export const VENTURE_MOVEMENT_KINDS = [
   "refund",
   "float_out",
   "float_back",
+  // More sent on an outing whose Float is still out, when its money ran short at the livestock market: its own
+  // transfer, by bank with its reference, counted home with the Float it adds to (ADR 0039).
+  "float_more",
   "internal_buy",
   "internal_sell",
   "sale_in",

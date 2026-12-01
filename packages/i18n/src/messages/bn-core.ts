@@ -1124,6 +1124,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "একটি {currencySum} যা দেওয়া হয়েছিল তার চেয়ে {over} বেশি কিনেছে: বাড়তিটা অন্যের {currencyIn} কেনা",
   "refusal.nameTheVenture":
     "এই যাত্রায় একাধিক ভেঞ্চারের {currencySum} গেছে: কোন ভেঞ্চারের, তা বলুন",
+  "refusal.floatSpent":
+    "এই যাত্রায় ভেঞ্চারের {currencySum} এই পশুর জন্য {currencySign}{shortMoney} কম পড়ছে: আগে ভেঞ্চারের পাতা থেকে এই যাত্রায় আরও {currencySum} পাঠান।",
   "refusal.floatOver":
     "গরু, যাত্রার খরচ আর ফেরত আসা {currencySum} মিলিয়ে যা তোলা হয়েছিল তার চেয়ে বেশি হচ্ছে",
   "refusal.floatShort":
@@ -4220,6 +4222,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "intake.noQuarantinePen":
     "খামারে এখনো কোনো কোয়ারেন্টিন পেন চিহ্নিত নেই — কেনা পশু কোয়ারেন্টিন পেনেই ওঠে। আগে একটি পেন কোয়ারেন্টিন পেন হিসেবে চিহ্নিত করুন।",
   "intake.markAQuarantinePen": "শেড ও পেনে যান",
+  "intake.floatLeft": "এই যাত্রায় {venture}-এর {currencySum} থেকে বাকি: {left}",
+  "intake.floatTooShort":
+    "এই যাত্রায় {venture}-এর {currencySum} থেকে বাকি মাত্র {left}: ভেঞ্চারের পাতা থেকে আরও {currencySum} না পাঠানো পর্যন্ত এই পশু তোলা যাবে না।",
   "intake.knownSeller":
     "চেনা বিক্রেতা: শেষবার কেনা {date}। এ পর্যন্ত তাঁর কাছ থেকে কেনা পশু: {count}টি",
   "intake.sellerName": "বিক্রেতার নাম",

@@ -19,6 +19,7 @@ import { insertAnimal } from "../herd-store";
 import { protectedProcedure } from "../index";
 import {
   assertSheBelongsWithTheFloat,
+  assertTheFloatCovers,
   assertTripIsOurs,
   assertVentureIsBuying,
   bookBoughtByBank,
@@ -411,6 +412,13 @@ export const intakesRouter = {
               bookingOf(context, context.roleUsed, now),
               input.buyingTripId
             );
+          }
+          // A Venture's Float on the outing still covering her, with its share of the lorry (ADR 0039).
+          if (input.buyingTripId && input.ventureId) {
+            await assertTheFloatCovers(tx, context.farm.id, {
+              buyingTripId: input.buyingTripId,
+              ventureId: input.ventureId,
+            });
           }
         }
       );

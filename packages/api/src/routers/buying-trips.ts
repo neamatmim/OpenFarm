@@ -33,7 +33,11 @@ import {
   tripCostInput,
   tripCostOf,
 } from "../trip-store";
-import { readMovement, whatTheFloatBought } from "../venture-store";
+import {
+  floatGivenMoney,
+  readMovement,
+  whatTheFloatBought,
+} from "../venture-store";
 
 /** How many outings the form offers to put an arrival on. Newest first; a livestock market is written up the same week. */
 const OFFERED = 20;
@@ -286,7 +290,13 @@ export const buyingTripsRouter = {
             : { animalsMoney: 0, tripMoney: 0 };
           return {
             tripId: one.buyingTripId,
-            amountMoney: one.amountMoney,
+            // The Float and every sum sent after it on this outing (ADR 0039).
+            amountMoney: one.buyingTripId
+              ? await floatGivenMoney(context.db, context.farm.id, {
+                  buyingTripId: one.buyingTripId,
+                  ventureId: one.ventureId,
+                })
+              : one.amountMoney,
             ventureId: one.ventureId,
             ventureName: one.venture?.name ?? "",
             /** When it was reconciled, or null while it is still out at the livestock market. */

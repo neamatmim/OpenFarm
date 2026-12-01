@@ -13,6 +13,7 @@ import { targetWindowInput } from "../farm-clock";
 import {
   assertAVentureMayOwnHer,
   assertSheBelongsWithTheFloat,
+  assertTheFloatCovers,
   assertTripIsOurs,
   assertVentureIsBuying,
   bookBoughtByBank,
@@ -243,6 +244,37 @@ const putRightOf = async (
 });
 
 /**
+ * That a Correction moving what she cost or whose she is, or onto which outing, leaves the Venture whose Float bought
+ * her covered (ADR 0039): a dearer price, or her moved onto a Float that has run short, is refused until more is sent
+ * on the outing. A Correction to anything else does not ask, so it is never refused for a Float that ran short since.
+ */
+const herFloatStillCovers = async (
+  tx: Tx,
+  row: { farmId: string; animalId: string; buyingTripId: string | null },
+  to: {
+    owner?: string | null;
+    buyingTrip?: string | null;
+    purchasePriceMoney?: number;
+    marketTollMoney?: number;
+  }
+) => {
+  const moved =
+    to.owner !== undefined ||
+    to.buyingTrip !== undefined ||
+    to.purchasePriceMoney !== undefined ||
+    to.marketTollMoney !== undefined;
+  if (!moved) {
+    return;
+  }
+  const buyingTripId =
+    to.buyingTrip === undefined ? row.buyingTripId : to.buyingTrip;
+  const ventureId = await ownerOf(tx, row.animalId);
+  if (buyingTripId && ventureId) {
+    await assertTheFloatCovers(tx, row.farmId, { buyingTripId, ventureId });
+  }
+};
+
+/**
  * Her outing's cost is shared by head between the purses on it, so moving her between owners or outings moves their
  * shares — on the outing she leaves and the one she joins (ADR 0038).
  */
@@ -391,6 +423,7 @@ export const intakeCorrection: CorrectionKind<
         [row.buyingTripId, to.buyingTrip]
       );
     }
+    await herFloatStillCovers(tx, row, to);
     if (to.owner !== undefined) {
       // She may already have been sold inside the window. What she fetched belongs where she did, so
       // her Sale's money moves purses with her — cost and proceeds in two purses would make both

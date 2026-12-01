@@ -1496,6 +1496,7 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.kind.floatOut": "হাটে নেওয়া {currencySum}",
   "ventures.kind.intakeOut": "কেনা (খামারের গেট)",
   "ventures.kind.floatBack": "হাট থেকে ফেরত {currencySum}",
+  "ventures.kind.floatMore": "যাত্রার জন্য আরও {currencySum}",
   "ventures.kind.internalBuy": "গরু কেনা",
   "ventures.kind.internalSell": "গরু বিক্রি",
   "ventures.kind.saleIn": "ক্রেতা নিয়ে গেছে",
@@ -1603,10 +1604,15 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.openFloat": "হাটে আছে",
   "ventures.floatHint":
     "হাটে নেওয়ার {currencySum} — গরুর বাজেটে থাকা {currencySign}{cattle} থেকে। হিসাবের বাকিটা গরু পালতে লাগবে।",
+  "ventures.floatMore": "আরও পাঠান",
+  "ventures.floatMoreSent": "যাত্রায় আরও {currencySum} পাঠানো হলো",
+  "ventures.floatAlreadyOn": "টাকা আগেই গেছে: আরও পাঠান",
+  "ventures.floatSoFar":
+    "এই যাত্রায় এই ভেঞ্চারের {currencySum}: গেছে {given}, কেনা {bought}, বাকি {left}। এখন যা পাঠাবেন তা এর সাথে যোগ হবে।",
   "ventures.floatDrawn": "{currencySum} তোলা হয়েছে",
   "ventures.floatTrip": "কোন যাত্রা",
   "ventures.floatTripHint":
-    "প্রতি যাত্রায় একটি ভেঞ্চার একবার। একই লরিতে খামার আর অন্য ভেঞ্চারও তাদের {currencySum} পাঠাতে পারে; ফিরে এলে সবার হিসাব একসাথে মেলানো হয়।",
+    "প্রতি যাত্রায় একটি ভেঞ্চারের একটি {currencySum}; কম পড়লে একই যাত্রায় আরও পাঠানো যায়। একই লরিতে খামার আর অন্য ভেঞ্চারও তাদের {currencySum} পাঠাতে পারে; ফিরে এলে সবার হিসাব একসাথে মেলানো হয়।",
   "ventures.carriedBy": "কে হাটে নিয়ে যাবেন",
   "ventures.floatMost": "সর্বোচ্চ {currencySign}{cattle}",
   "ventures.outOfTheAccount": "হিসাব থেকে গেছে · ফেরত দেওয়া",

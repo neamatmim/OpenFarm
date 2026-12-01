@@ -1,5 +1,5 @@
 import { uuidv7 } from "@OpenFarm/db/ids";
-import { and, eq } from "@OpenFarm/db/operators";
+import { and, eq, inArray } from "@OpenFarm/db/operators";
 import { sale as saleTable } from "@OpenFarm/db/schema/fattening";
 import { animal } from "@OpenFarm/db/schema/herd";
 import type { VentureState } from "@OpenFarm/db/schema/venture";
@@ -433,6 +433,8 @@ const WHAT_IT_DOES = {
   // What came home is the same line and the same budget, moving the other way: the unspent part was
   // never spent, and it is cattle money still.
   float_back: { line: "spentMoney", sign: -1, cattle: -1 },
+  // More sent on an outing whose Float ran short: out of the account as the Float itself was, and cattle money too.
+  float_more: { line: "spentMoney", sign: 1, cattle: 1 },
   // A bull bought with no outing, paid straight from the account: cattle money spent, as a Float's is.
   intake_out: { line: "spentMoney", sign: 1, cattle: 1 },
   // An Animal taken on is bought with cattle money, exactly as one bought at the livestock market is; one let go
@@ -467,6 +469,12 @@ const WHAT_IT_DOES = {
   { line: keyof Held; sign: 1 | -1; cattle: 0 | 1 | -1 }
 >;
 
+/** The movements that gave a Venture's Float its money: the Float itself, and more sent on the same outing (ADR 0039). */
+export const FLOAT_GIVEN: ReadonlySet<VentureMovementKind> = new Set([
+  "float_out",
+  "float_more",
+]);
+
 /** One movement folded into what a Venture holds. The only place a movement becomes a figure, so a
  *  running total and a month-by-month walk cannot come to different answers about the same money. */
 const folded = (
@@ -485,7 +493,7 @@ const folded = (
     cattleOutMoney: soFar.cattleOutMoney + does.cattle * amount,
     openFloatMoney:
       soFar.openFloatMoney +
-      (one.kind === "float_out" && one.reconciledAt === null ? amount : 0),
+      (FLOAT_GIVEN.has(one.kind) && one.reconciledAt === null ? amount : 0),
   };
 };
 
@@ -694,6 +702,60 @@ export const whatTheFloatBought = async (
     tripMoney: outing?.amountMoney ?? 0,
     animals: paid.length,
   };
+};
+
+/**
+ * What a Venture's Float on an outing was given: the Float drawn for it and every sum sent after it while it was out
+ * (ADR 0039). What it bought there is held against all of it, and all of it is counted home.
+ */
+export const floatGivenMoney = async (
+  tx: Pick<Tx, "query">,
+  farmId: string,
+  { buyingTripId, ventureId }: { buyingTripId: string; ventureId: string }
+): Promise<number> => {
+  const given = await tx.query.ventureMovement.findMany({
+    where: {
+      farmId,
+      buyingTripId,
+      ventureId,
+      kind: { in: ["float_out", "float_more"] },
+    },
+    columns: { amountMoney: true },
+  });
+  return roundMoney(given.reduce((sum, one) => sum + one.amountMoney, 0));
+};
+
+/**
+ * A Venture's Float on an outing counted home — or, with nothing, taken back to be counted again: the Float and every
+ * sum sent after it on the outing are marked together, so none is left reading as still out (ADR 0039).
+ */
+export const closeTheFloat = async (
+  tx: Tx,
+  {
+    farmId,
+    buyingTripId,
+    ventureId,
+    at,
+    by,
+  }: {
+    farmId: string;
+    buyingTripId: string;
+    ventureId: string;
+    at: Date | null;
+    by: string | null;
+  }
+): Promise<void> => {
+  await tx
+    .update(ventureMovement)
+    .set({ reconciledAt: at, reconciledBy: by })
+    .where(
+      and(
+        eq(ventureMovement.farmId, farmId),
+        eq(ventureMovement.buyingTripId, buyingTripId),
+        eq(ventureMovement.ventureId, ventureId),
+        inArray(ventureMovement.kind, ["float_out", "float_more"])
+      )
+    );
 };
 
 /**

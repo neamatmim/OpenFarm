@@ -1235,6 +1235,8 @@ export const enCore = {
     "One float bought {over} more than it was given: another purse's cash paid for it",
   "refusal.nameTheVenture":
     "Several ventures' floats went on that outing: say whose",
+  "refusal.floatSpent":
+    "This venture's float on the outing is {currencySign}{shortMoney} short of her: send more on the outing from the venture's page first.",
   "refusal.floatOver":
     "The animals, the outing's costs and the cash back come to more than went out",
   "refusal.floatShort":
@@ -4537,6 +4539,9 @@ export const enCore = {
   "intake.noQuarantinePen":
     "The farm has no quarantine pen marked yet — a bought animal comes in only through one. Mark a pen as a quarantine pen first.",
   "intake.markAQuarantinePen": "Go to sheds and pens",
+  "intake.floatLeft": "Left of {venture}'s float on this outing: {left}",
+  "intake.floatTooShort":
+    "{venture}'s float on this outing has only {left} left: she will be refused until more is sent from the venture's page.",
   "intake.knownSeller":
     "A seller the farm buys from: last sold to it on {date}. Animals bought from him: {count}",
   "intake.sellerName": "Seller's name",

@@ -6,6 +6,7 @@ import { ORPCError } from "@orpc/server";
 import type { AuditedWrite, Tx } from "./audit";
 import { audited } from "./audit";
 import { lockTheFarm } from "./farm-lock";
+import { closeTheFloat } from "./venture-store";
 
 /** The context an act has: the Role is settled and the Farm is certain. */
 type ActorContext = Parameters<typeof audited>[0] & { farm: { id: string } };
@@ -172,9 +173,12 @@ export const uncountVentureFloat = async (
         eq(ventureMovement.kind, "float_back")
       )
     );
-  await tx
-    .update(ventureMovement)
-    .set({ reconciledAt: null, reconciledBy: null })
-    .where(eq(ventureMovement.id, float.id));
+  await closeTheFloat(tx, {
+    farmId,
+    buyingTripId,
+    ventureId: float.ventureId,
+    at: null,
+    by: null,
+  });
   return { id: float.id };
 };

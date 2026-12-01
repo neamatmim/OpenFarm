@@ -392,6 +392,8 @@ interface OutingOffered {
   floats?: readonly {
     ventureId: string;
     ventureName: string;
+    /** What it has bought there so far, its share of the outing's cost with it. Missing from an older answer. */
+    boughtMoney?: number;
     amountMoney: number;
   }[];
 }
@@ -467,6 +469,48 @@ const OwnerField = ({
         ))}
       </NativeSelect>
     </FormField>
+  );
+};
+
+/**
+ * What is left of the Venture's Float on her outing, where she is a Venture's bull on one: and, where her price and toll
+ * come to more, that the farm will refuse her until more is sent on the outing (ADR 0039). Said before the save, so the
+ * Manager at the livestock market knows before the seller is paid.
+ */
+const FloatLeft = ({
+  fields,
+  trip,
+}: {
+  fields: IntakeFields;
+  trip: OutingOffered | undefined;
+}) => {
+  const { t } = useLanguage();
+  const asMoney = useMoney();
+  const owner = whoseOnTheOuting(fields, trip ? [trip] : []);
+  const float = trip?.floats?.find((one) => one.ventureId === owner);
+  if (!(float && fields.buyingTripId !== "")) {
+    return null;
+  }
+  const leftMoney = float.amountMoney - (float.boughtMoney ?? 0);
+  const herMoney =
+    (Number(fields.purchasePriceMoney) || 0) +
+    (Number(fields.marketTollMoney) || 0);
+  // Named, because the guard against untranslated JSX text reads a comparison's angle bracket as a tag.
+  const tooDear = herMoney > leftMoney;
+  return tooDear ? (
+    <p className="text-warning text-sm">
+      {t("intake.floatTooShort", {
+        venture: float.ventureName,
+        left: asMoney(Math.max(leftMoney, 0)),
+      })}
+    </p>
+  ) : (
+    <WorkedOut>
+      {t("intake.floatLeft", {
+        venture: float.ventureName,
+        left: asMoney(leftMoney),
+      })}
+    </WorkedOut>
   );
 };
 
@@ -575,6 +619,7 @@ export const PriceSection = ({
         ventures={ventures}
       />
       <PerKgLine fields={fields} />
+      <FloatLeft fields={fields} trip={trip} />
       {fromTheAccount ? (
         <PaidFromTheAccount fields={fields} onEdit={onEdit} />
       ) : (
