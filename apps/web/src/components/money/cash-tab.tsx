@@ -32,6 +32,7 @@ import {
   NativeSelect,
   SummaryFigures,
 } from "@/components/page-kit";
+import { FloatEstimate } from "@/components/trips/float-estimate";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
 import { useRefused } from "@/lib/refused";
@@ -193,6 +194,13 @@ const HandOverSheet = ({
           </NativeSelect>
         </FormField>
       )}
+      {/* Cash for an outing: how much to send, worked out from the farm's recent buys at its livestock market. */}
+      {tripId && !toTheBank ? (
+        <FloatEstimate
+          onUse={(amountMoney) => setAmount(String(amountMoney))}
+          tripId={tripId}
+        />
+      ) : null}
       <FormField id="hand-note" label={t("cash.note")}>
         <Input
           id="hand-note"

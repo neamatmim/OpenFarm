@@ -3311,6 +3311,24 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "boughtFrom.early":
     "মারা গেছে {died} · বাদ {culled} · অসুস্থ {diagnosed} · কম ওজনের {weighedShort}",
   "boughtFrom.noneLost": "কিছু হারায়নি",
+  "floatEstimate.title": "কত {currencySum} পাঠাতে হবে, হিসাব করুন",
+  "floatEstimate.heads": "কয়টি পশু কেনার কথা",
+  "floatEstimate.weight": "প্রতিটির ওজন (কেজি)",
+  "floatEstimate.weightHint": "খালি রাখলে সাম্প্রতিক কেনার মাঝামাঝি ওজন",
+  "floatEstimate.animals": "পশু: {heads}টি × {kg} কেজি × কেজি {perKg} = {money}",
+  "floatEstimate.toll": "হাটের হাসিল: {money}",
+  "floatEstimate.outingOwn": "এই যাত্রার নিজের খরচ: {money}",
+  "floatEstimate.outingRecent": "লরি, দালাল আর খাওয়া — সাম্প্রতিক যাত্রার মতো: {money}",
+  "floatEstimate.cushion": "দাম বেশি হলে, ১০% বাড়তি: {money}",
+  "floatEstimate.total": "পাঠান: {money}",
+  "floatEstimate.fromMarket":
+    "{market}-এ গত ৬০ দিনে খামারের কেনা থেকে হিসাব। কেনা দেখা হয়েছে: {count}টি",
+  "floatEstimate.fromFarm":
+    "গত ৬০ দিনে খামারের সব কেনা থেকে হিসাব। কেনা দেখা হয়েছে: {count}টি",
+  "floatEstimate.nothingToRead": "গত ৬০ দিনে কিছু কেনা হয়নি, তাই হিসাব করা গেল না।",
+  "floatEstimate.overBudget":
+    "ভেঞ্চারের গরুর বাজেটে আছে মাত্র {most}: এর বেশি পাঠানো যাবে না।",
+  "floatEstimate.use": "{money} বসান",
   "early.title": "কেনার পরপরই হারানো",
   "early.hint":
     "গত এক বছর: আসার ৩০ দিনের মধ্যে যে পশু মারা গেছে, বাদ গেছে, অসুস্থ হয়েছে বা প্রথম ওজনে কেনা ওজনের চেয়ে কম হয়েছে — কে বিক্রি করেছিল আর কোথা থেকে।",

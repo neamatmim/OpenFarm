@@ -1,5 +1,6 @@
 import { uuidv7 } from "@OpenFarm/db/ids";
 import { buyingTrip } from "@OpenFarm/db/schema/trip";
+import { FLOAT_ESTIMATE_DAYS, floatEstimateOf } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -55,6 +56,8 @@ const recordInput = z.object({
   reference: referenceInput,
 });
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const countHomeInput = z.object({
   tripId: z.string(),
   /** All the cash brought home from the outing, in taka: every Float's notes together, nothing where all was spent. */
@@ -73,6 +76,72 @@ const countHomeInput = z.object({
 });
 
 export const buyingTripsRouter = {
+  /**
+   * How much to send with an outing, worked out before the lorry goes (`floatEstimateOf`): so many animals at what the
+   * farm's own buys of the last two months at that livestock market cost a kilo and weighed, their toll, what the
+   * outing will cost, and a tenth more for a dearer day, rounded up to a thousand. A suggestion for the Float sheets,
+   * which the Owner may type over. The Owner's and the Manager's, as the Intake sheet's price check is.
+   */
+  floatEstimate: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .input(
+      z.object({
+        /** The outing it is for, where one is chosen: its livestock market, and its own costs once written. */
+        tripId: z.string().optional(),
+        heads: z.number().int().min(1).max(500),
+        /** The weight each is meant to be, where the Owner has one in mind. */
+        weightKg: z.number().positive().max(2000).optional(),
+      })
+    )
+    .handler(async ({ context, input }) => {
+      const now = context.clock.now();
+      const farmId = context.farm.id;
+      const since = new Date(now.getTime() - FLOAT_ESTIMATE_DAYS * DAY_MS);
+      const [trip, buys, outings] = await Promise.all([
+        input.tripId
+          ? context.db.query.buyingTrip.findFirst({
+              where: { id: input.tripId, farmId },
+            })
+          : undefined,
+        context.db.query.intake.findMany({
+          where: { farmId, arrivedAt: { gte: since } },
+          columns: {
+            arrivedAt: true,
+            weightKg: true,
+            purchasePriceMoney: true,
+            marketTollMoney: true,
+          },
+          with: { buyingTrip: { columns: { wentTo: true } } },
+        }),
+        context.db.query.buyingTrip.findMany({
+          where: { farmId, wentOn: { gte: since } },
+        }),
+      ]);
+      return floatEstimateOf(
+        {
+          heads: input.heads,
+          ...(input.weightKg === undefined ? {} : { weightKg: input.weightKg }),
+          market: trip?.wentTo ?? null,
+          outingCostMoney: trip ? tripCostOf(trip) : 0,
+          now,
+        },
+        buys.map((one) => ({
+          arrivedAt: one.arrivedAt,
+          livestockMarket: one.buyingTrip?.wentTo ?? null,
+          weightKg: Number(one.weightKg),
+          priceMoney: one.purchasePriceMoney,
+          marketTollMoney: one.marketTollMoney,
+        })),
+        outings
+          .filter((one) => one.id !== trip?.id)
+          .map((one) => ({
+            wentOn: one.wentOn,
+            livestockMarket: one.wentTo,
+            costMoney: tripCostOf(one),
+          }))
+      );
+    }),
+
   /**
    * Every Float on an outing still to be counted home — the Farm's and each Venture's — with what each bought there and
    * so should bring back (ADR 0038). The Owner's, as counting it home is.

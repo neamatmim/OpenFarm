@@ -3563,6 +3563,28 @@ export const enCore = {
   "boughtFrom.early":
     "Died {died} · culled {culled} · ill {diagnosed} · weighed short {weighedShort}",
   "boughtFrom.noneLost": "None lost",
+  "floatEstimate.title": "Work out how much to send",
+  "floatEstimate.heads": "Animals meant to be bought",
+  "floatEstimate.weight": "Weight of each (kg)",
+  "floatEstimate.weightHint":
+    "Left blank, the middle weight of the recent buys",
+  "floatEstimate.animals":
+    "Animals: {heads} × {kg} kg × {perKg} a kilo = {money}",
+  "floatEstimate.toll": "Market toll: {money}",
+  "floatEstimate.outingOwn": "This outing's own costs: {money}",
+  "floatEstimate.outingRecent":
+    "Lorry, broker and keep, as recent outings cost: {money}",
+  "floatEstimate.cushion": "A tenth more for a dearer day: {money}",
+  "floatEstimate.total": "Send: {money}",
+  "floatEstimate.fromMarket":
+    "Read from the farm's buys at {market} in the last 60 days. Buys read: {count}",
+  "floatEstimate.fromFarm":
+    "Read from all the farm's buys in the last 60 days. Buys read: {count}",
+  "floatEstimate.nothingToRead":
+    "Nothing bought in the last 60 days to work it out from.",
+  "floatEstimate.overBudget":
+    "The venture's cattle budget holds only {most}: no more than that can go.",
+  "floatEstimate.use": "Put in {money}",
   "early.title": "Lost soon after buying",
   "early.hint":
     "The last year: animals that died, were culled, fell ill or weighed under what they were bought at within 30 days of arriving, by who sold them and where.",
