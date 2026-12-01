@@ -1,6 +1,6 @@
 import { farmDayOf, startOfFarmDay } from "@OpenFarm/domain";
 import { Input } from "@OpenFarm/ui/components/input";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { FormField, FormSheet } from "@/components/page-kit";
@@ -61,6 +61,10 @@ export const BuyingTripSheet = ({
   // The day the lorry went, written up the next morning as often as not. Today is sent as nothing, which the server
   // reads as now; an earlier day as its first moment, so every beast that came home on it came after it went.
   const [wentOnDay, setWentOnDay] = useState(today);
+  const regulars = useQuery({
+    ...orpc.intakes.regulars.queryOptions(),
+    enabled: open,
+  });
   const record = useMutation(
     orpc.buyingTrips.record.mutationOptions({
       onError: refused,
@@ -103,12 +107,22 @@ export const BuyingTripSheet = ({
         <Input
           autoComplete="off"
           id="trip-livestock-market"
+          list="trip-livestock-markets"
           onChange={(event) =>
             setOuting({ ...outing, wentTo: event.target.value })
           }
           required
           value={outing.wentTo}
         />
+        {/* The livestock markets the farm goes to most, first: most of its animals come from a few (the Owner,
+            2026-12-01), and one written the same way every time is one the comparison can count. */}
+        <datalist id="trip-livestock-markets">
+          {(regulars.data?.livestockMarkets ?? []).map((one) => (
+            <option key={one.name} value={one.name}>
+              {one.name}
+            </option>
+          ))}
+        </datalist>
       </FormField>
       <FormField id="trip-went-on" label={t("selling.wentOn")}>
         <Input

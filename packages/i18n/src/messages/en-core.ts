@@ -3546,6 +3546,22 @@ export const enCore = {
   "mortality.diagnosisHint":
     "Where she died of what the vet diagnosed, link it: the register then names the disease and the office's reference.",
   "mortality.noDiagnosis": "None of these",
+  "boughtFrom.tab": "Sellers and markets",
+  "boughtFrom.hint":
+    "The last year's buying, by who sold the animals and where: how many, what they cost a kilo off the lorry, the middle animal's gain a day since settling in, and what was lost in the first 30 days.",
+  "boughtFrom.none": "Nothing bought in the last year yet.",
+  "boughtFrom.col.name": "Name",
+  "boughtFrom.col.bought": "Bought",
+  "boughtFrom.col.perKg": "Price a kilo",
+  "boughtFrom.col.gain": "Gain since",
+  "boughtFrom.col.early": "First 30 days",
+  "boughtFrom.last": "Last on {date}",
+  "boughtFrom.perKg": "{money} a kilo",
+  "boughtFrom.notWeighed": "Not weighed long enough yet",
+  "boughtFrom.weighedOf": "Weighed: {count}",
+  "boughtFrom.early":
+    "Died {died} · culled {culled} · ill {diagnosed} · weighed short {weighedShort}",
+  "boughtFrom.noneLost": "None lost",
   "early.title": "Lost soon after buying",
   "early.hint":
     "The last year: animals that died, were culled, fell ill or weighed under what they were bought at within 30 days of arriving, by who sold them and where.",
@@ -4498,6 +4514,8 @@ export const enCore = {
   "intake.noQuarantinePen":
     "The farm has no quarantine pen marked yet — a bought animal comes in only through one. Mark a pen as a quarantine pen first.",
   "intake.markAQuarantinePen": "Go to sheds and pens",
+  "intake.knownSeller":
+    "A seller the farm buys from: last sold to it on {date}. Animals bought from him: {count}",
   "intake.sellerName": "Seller's name",
   "intake.sellerPlace": "Seller's market or place",
   "intake.sellerPhone": "Seller's phone",

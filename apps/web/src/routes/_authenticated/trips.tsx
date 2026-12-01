@@ -2,20 +2,22 @@ import { Button } from "@OpenFarm/ui/components/button";
 import { Skeleton } from "@OpenFarm/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Plus, ShoppingCart, Store, Truck } from "lucide-react";
+import { Handshake, Plus, ShoppingCart, Store, Truck } from "lucide-react";
 import { useState } from "react";
 
 import { SellingTripForm } from "@/components/fattening/selling-trip";
 import { BuyingTripSheet } from "@/components/intake/buying-trip";
+import { useIsOwner } from "@/components/money";
 import { EmptyState, Loaded, Page, PageHeader } from "@/components/page";
 import { PageTabs } from "@/components/page-kit";
+import { BoughtFrom } from "@/components/trips/bought-from";
 import { PastOutings } from "@/components/trips/past-outings";
 import { useLanguage } from "@/i18n/language-provider";
 import { onlyFor } from "@/lib/guard";
 import { TAB_SWITCH } from "@/lib/path-tabs";
 import { orpc } from "@/utils/orpc";
 
-const TABS = ["buying", "selling"] as const;
+const TABS = ["buying", "selling", "sellers"] as const;
 type Tab = (typeof TABS)[number];
 
 /** The address for a tab: the first tab is the page itself, and says nothing. */
@@ -32,6 +34,7 @@ const TripsPage = () => {
   const { tab = "buying" } = Route.useSearch();
   const [writing, setWriting] = useState(false);
   const buying = useQuery(orpc.buyingTrips.list.queryOptions());
+  const isOwner = useIsOwner();
 
   return (
     <Page>
@@ -74,6 +77,17 @@ const TripsPage = () => {
             icon: Store,
             content: <SellingTripForm />,
           },
+          // Who the farm buys from, compared: the Owner's to read, as the early losses are.
+          ...(isOwner
+            ? [
+                {
+                  value: "sellers" as const,
+                  label: t("boughtFrom.tab"),
+                  icon: Handshake,
+                  content: <BoughtFrom />,
+                },
+              ]
+            : []),
         ]}
         value={tab}
       />
@@ -89,5 +103,7 @@ export const Route = createFileRoute("/_authenticated/trips")({
   component: TripsPage,
   /** Which tab, kept in the address so the page comes back as it was left. */
   validateSearch: (search: Record<string, unknown>): { tab?: Tab } =>
-    search.tab === "selling" ? { tab: "selling" as const } : {},
+    search.tab === "selling" || search.tab === "sellers"
+      ? { tab: search.tab }
+      : {},
 });

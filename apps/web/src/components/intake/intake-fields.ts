@@ -1,4 +1,5 @@
 import type { PaymentMethod } from "@OpenFarm/domain";
+import { sameName } from "@OpenFarm/domain";
 import type { MessageKey } from "@OpenFarm/i18n";
 
 /** What is typed into the intake form, before it is an animal on the farm. */
@@ -205,6 +206,49 @@ export const typedSince = (
   fields: IntakeFields,
   startedFrom: IntakeFields
 ): boolean => JSON.stringify(fields) !== JSON.stringify(startedFrom);
+
+/** A seller the farm buys from often: what the Intake sheet offers as the name is typed (`intakes.regulars`). */
+export interface RegularSeller {
+  name: string;
+  address: string | null;
+  phone: string | null;
+  bought: number;
+  lastArrivedAt: Date;
+}
+
+/** The regular seller this name is, however it is spaced or capitalised; nothing for a name the farm does not know. */
+export const regularNamed = (
+  name: string,
+  sellers: readonly RegularSeller[]
+): RegularSeller | undefined =>
+  name.trim() === ""
+    ? undefined
+    : sellers.find((one) => sameName(one.name, name));
+
+/** How to reach the seller, as the Intake sheet holds it: his place and his phone. */
+type SellerReached = Pick<IntakeFields, "sellerPlace" | "sellerPhone">;
+
+/**
+ * The seller's name as it is typed, and — once it is a seller the farm keeps buying from — his place and phone where
+ * they are still blank. What the Manager typed is never written over: the man at the lorry today may give another
+ * number.
+ */
+export const sellerTyped = (
+  fields: SellerReached,
+  name: string,
+  sellers: readonly RegularSeller[]
+): Partial<IntakeFields> => {
+  const known = regularNamed(name, sellers);
+  return {
+    sellerName: name,
+    ...(known?.address && fields.sellerPlace.trim() === ""
+      ? { sellerPlace: known.address }
+      : {}),
+    ...(known?.phone && fields.sellerPhone.trim() === ""
+      ? { sellerPhone: known.phone }
+      : {}),
+  };
+};
 
 /** A Venture's bull with no outing: paid straight from its account by bank, the Owner's to take in. */
 export const boughtFromTheAccount = (fields: IntakeFields): boolean =>

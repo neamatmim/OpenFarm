@@ -26,6 +26,8 @@ import type { IntakeFields, OwningVenture } from "./intake-fields";
 import {
   boughtFromTheAccount,
   outingChosen,
+  regularNamed,
+  sellerTyped,
   unfundedOuting,
   venturesOnTheOuting,
   whoseOnTheOuting,
@@ -210,9 +212,29 @@ export const AnimalSection = ({
   );
 };
 
-/** Who the farm bought it from: a name is enough, and the rest is what anyone remembers. */
+/** The places a seller is offered from: the regular sellers' own, and the livestock markets the farm goes to. */
+const placesOffered = (regulars?: {
+  sellers: readonly { address: string | null }[];
+  livestockMarkets: readonly { name: string }[];
+}): string[] => [
+  ...new Set([
+    ...(regulars?.sellers ?? []).flatMap((one) =>
+      one.address ? [one.address] : []
+    ),
+    ...(regulars?.livestockMarkets ?? []).map((one) => one.name),
+  ]),
+];
+
+/**
+ * Who the farm bought it from: a name is enough, and the rest is what anyone remembers. Most animals come from a few
+ * sellers (the Owner, 2026-12-01), so the ones the farm buys from most are offered first as the name is typed, and a
+ * known seller's place and phone fill themselves in where they are still blank.
+ */
 export const SellerSection = ({ fields, onEdit }: PartProps) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const regulars = useQuery(orpc.intakes.regulars.queryOptions());
+  const sellers = regulars.data?.sellers ?? [];
+  const known = regularNamed(fields.sellerName, sellers);
   return (
     <Section
       description={t("intake.groupSellerHint")}
@@ -223,21 +245,47 @@ export const SellerSection = ({ fields, onEdit }: PartProps) => {
         <Input
           autoComplete="off"
           id="intake-seller"
+          list="intake-sellers"
           maxLength={120}
-          onChange={(event) => onEdit({ sellerName: event.target.value })}
+          onChange={(event) =>
+            onEdit(sellerTyped(fields, event.target.value, sellers))
+          }
           required
           value={fields.sellerName}
         />
+        <datalist id="intake-sellers">
+          {sellers.map((one) => (
+            <option key={one.name} value={one.name}>
+              {one.address ?? ""}
+            </option>
+          ))}
+        </datalist>
       </FormField>
+      {known ? (
+        <WorkedOut>
+          {t("intake.knownSeller", {
+            date: formatDate(new Date(known.lastArrivedAt), language, "date"),
+            count: formatNumber(known.bought, language),
+          })}
+        </WorkedOut>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField id="intake-place" label={t("intake.sellerPlace")}>
           <Input
             autoComplete="off"
             id="intake-place"
+            list="intake-places"
             maxLength={200}
             onChange={(event) => onEdit({ sellerPlace: event.target.value })}
             value={fields.sellerPlace}
           />
+          <datalist id="intake-places">
+            {placesOffered(regulars.data).map((one) => (
+              <option key={one} value={one}>
+                {one}
+              </option>
+            ))}
+          </datalist>
         </FormField>
         <FormField id="intake-phone" label={t("intake.sellerPhone")}>
           <Input

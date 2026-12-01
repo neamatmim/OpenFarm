@@ -12,7 +12,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** One livestock market or one seller however its name was typed: one Unicode form, spaces closed up, any capitals. The first
  *  spelling seen is the one shown. */
-const nameKey = (name: string): string =>
+export const nameKey = (name: string): string =>
   name.normalize("NFC").trim().replaceAll(/\s+/gu, " ").toLowerCase();
 
 /** One animal the farm bought: who sold her, where, and when she came. */
@@ -92,26 +92,22 @@ const counted = (
     );
 };
 
-/**
- * The animals bought in `from`–`until`, by seller and by livestock market: those with an early death, cull or Diagnosis, or whose
- * first Weigh-in came under their arrival weight past the Owner's line (`shortPercent`), the most lost first. A seller
- * or a livestock market with none of these is not named.
- */
-export const earlyLosses = (
-  bought: readonly BoughtIn[],
+/** What one bought animal lost early: an early death or cull, an early Diagnosis, a first Weigh-in short. */
+export interface LostEarly {
+  died: boolean;
+  culled: boolean;
+  diagnosed: boolean;
+  weighedShort: boolean;
+}
+
+/** How to ask of each bought animal what it lost in its early days, given every death and Diagnosis among them. */
+export const lostEarlyOf = (
   deaths: readonly { animalId: string; kind: "died" | "culled"; at: Date }[],
   diagnoses: readonly { animalId: string; at: Date }[],
-  {
-    from,
-    until,
-    shortPercent = 5,
-  }: { from: Date; until: Date; shortPercent?: number }
-): { bySeller: EarlyLosses[]; byLivestockMarket: EarlyLosses[] } => {
-  const inTheStretch = bought.filter(
-    (one) => one.arrivedAt >= from && one.arrivedAt < until
-  );
+  shortPercent: number
+): ((one: BoughtIn) => LostEarly) => {
   const deathOf = new Map(deaths.map((one) => [one.animalId, one]));
-  const lost = (one: BoughtIn) => {
+  return (one: BoughtIn) => {
     const death = deathOf.get(one.animalId);
     const early = death !== undefined && earlyAfter(one.arrivedAt, death.at);
     return {
@@ -135,6 +131,27 @@ export const earlyLosses = (
         ) !== null,
     };
   };
+};
+
+/**
+ * The animals bought in `from`–`until`, by seller and by livestock market: those with an early death, cull or Diagnosis, or whose
+ * first Weigh-in came under their arrival weight past the Owner's line (`shortPercent`), the most lost first. A seller
+ * or a livestock market with none of these is not named.
+ */
+export const earlyLosses = (
+  bought: readonly BoughtIn[],
+  deaths: readonly { animalId: string; kind: "died" | "culled"; at: Date }[],
+  diagnoses: readonly { animalId: string; at: Date }[],
+  {
+    from,
+    until,
+    shortPercent = 5,
+  }: { from: Date; until: Date; shortPercent?: number }
+): { bySeller: EarlyLosses[]; byLivestockMarket: EarlyLosses[] } => {
+  const inTheStretch = bought.filter(
+    (one) => one.arrivedAt >= from && one.arrivedAt < until
+  );
+  const lost = lostEarlyOf(deaths, diagnoses, shortPercent);
   return {
     bySeller: counted(inTheStretch, (one) => one.seller, lost),
     byLivestockMarket: counted(
