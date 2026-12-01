@@ -8,6 +8,7 @@ import {
   monthlyPaymentAllocationOf,
   monthlySumsOf,
   monthlyTermsOf,
+  sumStateOf,
   sumsStandingOf,
   takesCapital,
 } from "./monthly-sums";
@@ -250,6 +251,65 @@ describe("where an Agreement stands against its Monthly Sums", () => {
     expect(standing(127_500, "2074-03-09")).toMatchObject({
       oldestOwedOn: null,
     });
+  });
+});
+
+describe("where each Monthly Sum stands", () => {
+  const states = (paidMoney: number, today: string) =>
+    monthlyPaymentAllocationOf({
+      units: 3,
+      unitPriceMoney: 50_000,
+      monthly: SCHEDULE,
+      paidMoney,
+      today,
+    }).sums.map((one) => sumStateOf(one, today));
+
+  it("is coming before its day, due on it, late within seven days and missed after", () => {
+    expect(states(120_000, "2074-02-09")[0]).toBe("coming");
+    expect(states(120_000, "2074-02-10")[0]).toBe("due");
+    expect(states(120_000, "2074-02-17")[0]).toBe("late");
+    expect(states(120_000, "2074-02-18")[0]).toBe("missed");
+  });
+
+  it("is paid, or paid early while its day is still ahead, and a part paid stands where its day puts it", () => {
+    // February and March paid, and half of April's, on March 20th.
+    expect(states(138_750, "2074-03-20")).toEqual([
+      "paid",
+      "paid",
+      "coming",
+      "coming",
+    ]);
+    expect(states(142_500, "2074-02-20")).toEqual([
+      "paid",
+      "paid_early",
+      "paid_early",
+      "coming",
+    ]);
+  });
+
+  it("adds up to the due and missed money the Agreement's standing says", () => {
+    for (const [paid, today] of [
+      [120_000, "2074-03-20"],
+      [127_500, "2074-03-20"],
+      [130_000, "2074-04-12"],
+      [120_000, "2074-05-15"],
+    ] as const) {
+      const allocation = monthlyPaymentAllocationOf({
+        units: 3,
+        unitPriceMoney: 50_000,
+        monthly: SCHEDULE,
+        paidMoney: paid,
+        today,
+      });
+      const leftWhere = (wanted: readonly string[]) =>
+        allocation.sums
+          .filter((one) => wanted.includes(sumStateOf(one, today)))
+          .reduce((sum, one) => sum + one.leftMoney, 0);
+      expect(leftWhere(["missed"])).toBe(standing(paid, today).missedMoney);
+      expect(leftWhere(["missed", "late", "due"])).toBe(
+        standing(paid, today).dueMoney
+      );
+    }
   });
 });
 

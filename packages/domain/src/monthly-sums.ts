@@ -342,6 +342,38 @@ export const sumsStandingOf = ({
   };
 };
 
+/**
+ * Where one Monthly Sum of one Agreement stands on a day: paid (paid early while its day is still ahead), or not yet
+ * paid and coming, due today, late within its seven days, or missed past them. A sum paid in part stands where its
+ * day puts it until the rest comes. The same days `sumsStandingOf` counts its due and missed money by.
+ */
+export const SUM_STATES = [
+  "paid",
+  "paid_early",
+  "coming",
+  "due",
+  "late",
+  "missed",
+] as const;
+export type SumState = (typeof SUM_STATES)[number];
+
+export const sumStateOf = (
+  sum: { dueOn: string; leftMoney: number },
+  /** The farm day, "YYYY-MM-DD". */
+  today: string
+): SumState => {
+  if (sum.leftMoney <= 0) {
+    return sum.dueOn > today ? "paid_early" : "paid";
+  }
+  if (sum.dueOn > today) {
+    return "coming";
+  }
+  if (sum.dueOn < addDays(today, -SUM_MISSED_AFTER_DAYS)) {
+    return "missed";
+  }
+  return sum.dueOn < today ? "late" : "due";
+};
+
 /** Where an Agreement stands this month, as the Owner rings about it: past its seven days, behind but within them, or a
  *  sum falling due this month — the order she rings in. */
 export const ASKING = ["missed", "late", "due"] as const;

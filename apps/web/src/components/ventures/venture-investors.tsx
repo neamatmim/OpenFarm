@@ -31,6 +31,10 @@ import { Nothing } from "@/components/list-cells";
 import { EmptyState, Section, StatusBadge } from "@/components/page";
 import { RowMenu } from "@/components/page-kit";
 import { AgreementPaperButton } from "@/components/ventures/agreement-paper";
+import {
+  AgreementPayments,
+  VenturePayments,
+} from "@/components/ventures/agreement-payments";
 import { CorrectAgreement } from "@/components/ventures/correct-agreement";
 import { FarmTakesSheet } from "@/components/ventures/farm-takes-sheet";
 import type { StatementKind } from "@/components/ventures/investor-papers";
@@ -202,6 +206,8 @@ interface InvestorRow extends Agreement {
   mayTakeCapital: boolean;
   /** Nothing is done to the papers of a called-off Venture. */
   canceled: boolean;
+  /** The Venture is still Open: a Cattle Part not yet in is due, not missed. */
+  gathering: boolean;
   papers: ReturnType<typeof useInvestorPapers>;
   handleTakeCapital: () => void;
   handlePay: () => void;
@@ -508,6 +514,20 @@ const InvestorCard = ({ row }: { row: InvestorRow }) => {
           </Line>
         ) : null}
       </div>
+      {/* Paid by the month: the whole schedule a press away, as the desk's row opens to it. */}
+      {row.paymentAllocation ? (
+        <details className="text-sm">
+          <summary className="text-muted-foreground cursor-pointer">
+            {t("payments.schedule")}
+          </summary>
+          <div className="pt-3">
+            <AgreementPayments
+              allocation={row.paymentAllocation}
+              gathering={row.gathering}
+            />
+          </div>
+        </details>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <RowActions idPrefix="card" row={row} />
       </div>
@@ -517,6 +537,16 @@ const InvestorCard = ({ row }: { row: InvestorRow }) => {
 
 const investorCard = (row: InvestorRow) => <InvestorCard row={row} />;
 
+/** Paid by the month, a row opens to the Investor's whole schedule: Cattle Part, every Monthly Sum, and where each
+ *  stands today. */
+const paymentsOf = (row: InvestorRow) =>
+  row.paymentAllocation ? (
+    <AgreementPayments
+      allocation={row.paymentAllocation}
+      gathering={row.gathering}
+    />
+  ) : null;
+
 /** The signed papers as rows, with a payout column once the Settlement is approved. */
 const InvestorsTable = ({
   rows,
@@ -525,12 +555,20 @@ const InvestorsTable = ({
   rows: InvestorRow[];
   approved: boolean;
 }) => {
+  // An answer cached before the schedule was sent, or a Venture paid before buying, has none to open.
+  const scheduled = rows.some((one) => one.paymentAllocation);
   const table = useListTable({
     columns: approved ? withPayoutColumns : investorColumns,
     data: rows,
     getRowId: (row) => row.id,
   });
-  return <DataTable card={investorCard} table={table} />;
+  return (
+    <DataTable
+      card={investorCard}
+      renderDetail={scheduled ? paymentsOf : undefined}
+      table={table}
+    />
+  );
 };
 
 /** A Venture's Settlement as approved, the shares in it. */
@@ -702,6 +740,7 @@ export const VentureInvestors = ({
       advanceFirst,
       mayTakeCapital: taking && mayPayIn(one),
       canceled,
+      gathering: open,
       papers,
       handleTakeCapital: () => acts.takeCapital(venture, one.id),
       handlePay: () => {
@@ -784,7 +823,16 @@ export const VentureInvestors = ({
       {rows.length === 0 ? (
         <EmptyState bare icon={Users} title={t("ventures.page.nobodySigned")} />
       ) : (
-        <InvestorsTable approved={approved !== null} rows={rows} />
+        <>
+          {/* Paid by the month: every Investor's payments at once, before any row is opened. */}
+          <VenturePayments
+            allocations={rows.flatMap((one) =>
+              one.paymentAllocation ? [one.paymentAllocation] : []
+            )}
+            gathering={open}
+          />
+          <InvestorsTable approved={approved !== null} rows={rows} />
+        </>
       )}
       {open ? <OffersInApp ventureId={venture.id} /> : null}
       {canceled ? null : <AmendmentOffersInApp ventureId={venture.id} />}

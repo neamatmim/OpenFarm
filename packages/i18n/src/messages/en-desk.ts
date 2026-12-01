@@ -2989,4 +2989,22 @@ export const enDesk = {
   "portal.pay.cattleDeadline":
     "Your Cattle Part must be received before buying starts. Decision date:",
   "payments.dueOn": "Due on",
+  /** The Owner's breakdown of one Investor's payments on a Venture paid by the month. */
+  "payments.amount": "Amount",
+  "payments.standing": "Standing",
+  "payments.beforeBuying": "Before buying starts",
+  "payments.stillToCome": "{amount} still to come",
+  "payments.allIn": "All in",
+  "payments.cattleStillToCome": "Cattle Parts still to come",
+  "payments.balanceAll": "Still to pay on every agreement",
+  "payments.dueNow": "Owed now",
+  "payments.ofWhichMissed": "{amount} of it missed",
+  "payments.next": "Next sum",
+  "payments.noneNext": "None left",
+  "payments.state.paid": "Paid",
+  "payments.state.paid_early": "Paid early",
+  "payments.state.coming": "Coming",
+  "payments.state.due": "Due",
+  "payments.state.late": "Late",
+  "payments.state.missed": "Missed",
 } as const;
