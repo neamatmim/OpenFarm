@@ -13,6 +13,7 @@ import {
 
 import { BodyConditionLine } from "@/components/body-condition";
 import {
+  ActionsHeader,
   DataTable,
   createListColumns,
   listHeader,
@@ -22,6 +23,7 @@ import { TagLink } from "@/components/fattening/fattening-words";
 import { Nothing } from "@/components/list-cells";
 import { SUBHEADING, Section, StatusBadge } from "@/components/page";
 import { SummaryFigures } from "@/components/page-kit";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import type { client } from "@/utils/orpc";
 
@@ -420,6 +422,11 @@ const ConditionCell = ({ row }: CowCell) => (
   <BodyConditionLine reading={row.original.bodyCondition} />
 );
 
+/** The way to her page, at the end of her row. */
+const CowView = ({ row }: CowCell) => (
+  <ViewAnimal tagNumber={row.original.tagNumber} />
+);
+
 const cowColumn = createListColumns<SinceCalving>();
 const cowColumns = cowColumn.columns([
   cowColumn.accessor("tagNumber", {
@@ -454,9 +461,16 @@ const cowColumns = cowColumn.columns([
     cell: ConditionCell,
     sortUndefined: "last",
   }),
+  cowColumn.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: CowView,
+    meta: { align: "end" },
+  }),
 ]);
 
-/** A cow on a phone: her tag and whether she has settled, then when she calved and her Attempts since. */
+/** A cow on a phone: her tag and whether she has settled, then when she calved and her Attempts since, and the way to
+ *  her page. */
 const CowCard = ({ cow }: { cow: SinceCalving }) => {
   const { t, language } = useLanguage();
   return (
@@ -475,6 +489,9 @@ const CowCard = ({ cow }: { cow: SinceCalving }) => {
         })}
       </span>
       <BodyConditionLine reading={cow.bodyCondition} />
+      <div className="flex justify-end">
+        <ViewAnimal size="default" tagNumber={cow.tagNumber} />
+      </div>
     </div>
   );
 };

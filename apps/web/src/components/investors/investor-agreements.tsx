@@ -23,6 +23,7 @@ import {
 import { Line, StateBadge } from "@/components/ventures/venture-card";
 import { PapersMenu } from "@/components/ventures/venture-investors";
 import { MoneyTotals } from "@/components/ventures/venture-money";
+import { ViewVenture } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { agreedInApp } from "@/lib/agreed-in-app";
 import { useMoney } from "@/lib/money";
@@ -240,9 +241,11 @@ const PapersCell = ({ row }: AgreementCell) =>
     />
   );
 
+/** Its Investor Statements, and the way to the Venture's own page at the end. */
 const MenuCell = ({ row }: AgreementCell) => (
-  <div className="flex justify-end">
+  <div className="flex items-center justify-end gap-2">
     <PapersCell row={row} />
+    <ViewVenture ventureId={row.original.venture.id} />
   </div>
 );
 
@@ -323,6 +326,9 @@ const AgreementCard = ({ row }: { row: AgreementRow }) => {
         <Line label={t("ventures.page.payout")}>
           <SettlementCell agreement={row} />
         </Line>
+      </div>
+      <div className="flex justify-end">
+        <ViewVenture size="default" ventureId={row.venture.id} />
       </div>
     </div>
   );

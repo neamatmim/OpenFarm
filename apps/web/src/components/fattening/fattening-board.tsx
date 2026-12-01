@@ -24,6 +24,7 @@ import { GainFigures, WeightAgainstTarget } from "@/components/gain";
 import { Nothing } from "@/components/list-cells";
 import { EmptyState, ProgressBar } from "@/components/page";
 import { FilterBar, NativeSelect } from "@/components/page-kit";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage, useT } from "@/i18n/language-provider";
 import { tagMatches, tagSought } from "@/lib/tag-search";
 
@@ -42,9 +43,9 @@ const BOARD_PAGE = 20;
  * The one thing done from a row of the board: selling her, once she is Ready for Sale — and before that, the Manager's
  * yes that she is ready, so one set aside with "keep longer" is never left with no way back to the sale.
  *
- * Nothing else earns a place here. Her own page is her Tag Number, already a link; the suggestions for sale are
- * a page of their own in the sidebar, not something about her. A menu that held those was a click to find a
- * link that was on the screen already.
+ * Nothing else earns a place here but the way to her own page, beside it. The suggestions for sale are a page of their
+ * own in the sidebar, not something about her. A menu that held those was a click to find a link that was on the
+ * screen already.
  */
 const SellHer = ({ row }: { row: BoardRow }) => {
   const { t } = useLanguage();
@@ -171,8 +172,9 @@ const GainCell = ({ row }: BoardCell) => {
 };
 
 const SellCell = ({ row }: BoardCell) => (
-  <div className="flex justify-end">
+  <div className="flex items-center justify-end gap-1">
     <SellHer row={row.original} />
+    <ViewAnimal tagNumber={row.original.tagNumber} />
   </div>
 );
 
@@ -286,7 +288,7 @@ const JudgedRateLine = ({ row }: { row: BoardRow }) => {
 
 /** An animal on a phone: her tag and where she stands on top, her weight large, the pen and her days, the rate she is
  *  judged on with what her Ration makes of it, what she might fetch and whether to keep her — her cost is on her page —
- *  and the menu at the side. */
+ *  and selling her and the way to her page at the side. */
 const BoardCard = ({ row }: { row: BoardRow }) => {
   const { t, language } = useLanguage();
   const details = [row.penName, t(`state.${row.state}`)];
@@ -312,7 +314,10 @@ const BoardCard = ({ row }: { row: BoardRow }) => {
         <JudgedRateLine row={row} />
         <PriceLine compact tagNumber={row.tagNumber} />
       </div>
-      <SellHer row={row} />
+      <div className="flex flex-col items-end gap-2">
+        <SellHer row={row} />
+        <ViewAnimal size="default" tagNumber={row.tagNumber} />
+      </div>
     </div>
   );
 };

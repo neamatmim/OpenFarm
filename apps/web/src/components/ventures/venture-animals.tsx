@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Beef } from "lucide-react";
 
 import {
+  ActionsHeader,
   DataTable,
   createListColumns,
   listHeader,
@@ -14,6 +15,7 @@ import { TagLink } from "@/components/fattening/fattening-words";
 import { Nothing } from "@/components/list-cells";
 import { EmptyState, Section } from "@/components/page";
 import { Line } from "@/components/ventures/venture-card";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { useKg } from "@/lib/kg";
 import { useMoney, useMoneyRate } from "@/lib/money";
@@ -135,6 +137,11 @@ const MarginCell = ({ row }: AnimalCell) => (
   <MarginSaid amount={row.original.marginMoney} />
 );
 
+/** The way to her page, at the end of her row. */
+const ViewCell = ({ row }: AnimalCell) => (
+  <ViewAnimal tagNumber={row.original.tagNumber} />
+);
+
 const column = createListColumns<AnimalRow>();
 const animalColumns = column.columns([
   column.accessor("tagNumber", {
@@ -186,9 +193,16 @@ const animalColumns = column.columns([
     cell: MarginCell,
     meta: { align: "end" },
   }),
+  column.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: ViewCell,
+    meta: { align: "end" },
+  }),
 ]);
 
-/** One animal on a phone: her tag and where she is, what she made at the right, and her figures under them. */
+/** One animal on a phone: her tag and where she is, what she made at the right, her figures under them, and the way to
+ *  her page. */
 const AnimalCard = ({ row }: { row: AnimalRow }) => {
   const { t } = useLanguage();
   return (
@@ -218,6 +232,9 @@ const AnimalCard = ({ row }: { row: AnimalRow }) => {
         <Line label={t("ventures.herdCostOfGain")}>
           <CostOfGainSaid amount={row.costOfGainMoney} />
         </Line>
+      </div>
+      <div className="flex justify-end">
+        <ViewAnimal size="default" tagNumber={row.tagNumber} />
       </div>
     </div>
   );

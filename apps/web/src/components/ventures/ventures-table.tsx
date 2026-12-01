@@ -21,6 +21,7 @@ import {
   WhatStopsHer,
   moneyOf,
 } from "@/components/ventures/venture-card";
+import { ViewVenture } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
 import type { Venture } from "@/lib/ventures";
@@ -220,14 +221,15 @@ const PeopleCell = ({ row }: Cell) => {
   );
 };
 
-/** The act the run is waiting for, and nothing else: everything else it can do is on its own page, which its name
- *  opens. What stands in the way of a dim one is said under the run's name. */
+/** The act the run is waiting for, and the way to its own page, where everything else it can do is. What stands in
+ *  the way of a dim act is said under the run's name. */
 const ActsCell = ({ row }: Cell) => {
   const { venture, acts } = row.original;
   return (
     // One above the other, so the column is as wide as one button rather than two.
     <div className="flex flex-col items-end gap-1">
       <PrimaryActs acts={acts} dense venture={venture} />
+      <ViewVenture ventureId={venture.id} />
     </div>
   );
 };

@@ -3,6 +3,7 @@ import { formatNumber } from "@OpenFarm/i18n";
 import { Link } from "@tanstack/react-router";
 
 import {
+  ActionsHeader,
   DataTable,
   createListColumns,
   listHeader,
@@ -17,6 +18,7 @@ import {
 } from "@/components/investors/portal-access";
 import { Nothing } from "@/components/list-cells";
 import { StatusBadge, TagChip } from "@/components/page";
+import { ViewInvestor } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
 import type { SumsSaid } from "@/lib/sums-to-ring";
@@ -179,6 +181,11 @@ const PortalCell = ({ row }: Cell) => {
   );
 };
 
+/** The way to their page, at the end of their row. On a phone the whole card is. */
+const ViewCell = ({ row }: Cell) => (
+  <ViewInvestor investorId={row.original.investor.id} />
+);
+
 /** Where a standing sorts: in first, never invited as nothing, at the bottom whichever way. */
 const PORTAL_ORDER = Object.keys(STANDING);
 
@@ -226,12 +233,19 @@ const sumsColumn = column.accessor(
     meta: { align: "end" },
   }
 );
+const viewColumn = column.display({
+  id: "view",
+  header: ActionsHeader,
+  cell: ViewCell,
+  meta: { align: "end" },
+});
 const investorColumns = column.columns([
   nameColumn,
   phoneColumn,
   nomineeColumn,
   unitsColumn,
   sumsColumn,
+  viewColumn,
 ]);
 const withPortalColumns = column.columns([
   nameColumn,
@@ -240,6 +254,7 @@ const withPortalColumns = column.columns([
   portalColumn,
   unitsColumn,
   sumsColumn,
+  viewColumn,
 ]);
 
 /** One Investor on a phone: who they are, how they are reached and what they hold. The whole card leads to

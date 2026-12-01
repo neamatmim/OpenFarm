@@ -2324,6 +2324,7 @@ export const enCore = {
   "common.pager": "{from}–{to} of {total}",
   "common.previousPage": "Previous page",
   "common.nextPage": "Next page",
+  "common.view": "View",
   "common.col.actions": "Actions",
   "common.col.details": "Details",
   "form.notReady": "Not everything this needs is given yet.",

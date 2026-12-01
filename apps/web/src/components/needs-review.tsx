@@ -21,6 +21,7 @@ import { EmptyState, Loaded, TableSkeleton, TagChip } from "@/components/page";
 import { ChoiceCard } from "@/components/page-kit";
 import { ReasonDialog } from "@/components/sign-off/reason-dialog";
 import type { Asked, OpenReview } from "@/components/sign-off/sign-off-types";
+import { ViewWork } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { entryRefusalMessage } from "@/lib/correction-refusal";
 import { useInFlight } from "@/lib/in-flight";
@@ -198,12 +199,16 @@ const WhyCell = ({ row }: ReviewCell) => {
   );
 };
 
+/** Taking it in or resolving it, and the way to its work's own page at the end where it came from a piece of work. */
 const ResolveCell = ({ row }: ReviewCell) => (
   <div className="flex justify-end gap-2">
     {row.original.held?.mayTakeIn ? (
       <TakeInButton row={row.original} size="sm" />
     ) : null}
     <ResolveButton row={row.original} size="sm" />
+    {row.original.instanceId ? (
+      <ViewWork instanceId={row.original.instanceId} />
+    ) : null}
   </div>
 );
 
@@ -248,9 +253,12 @@ const ReviewCard = ({ row }: { row: ReviewRow }) => {
           {why ? ` · “${why}”` : ""}
         </span>
       </div>
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         {row.held?.mayTakeIn ? <TakeInButton row={row} /> : null}
         <ResolveButton row={row} />
+        {row.instanceId ? (
+          <ViewWork instanceId={row.instanceId} size="default" />
+        ) : null}
       </div>
     </div>
   );

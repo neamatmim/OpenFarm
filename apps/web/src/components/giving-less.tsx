@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { createContext, useContext, useMemo, useState } from "react";
 
 import {
+  ActionsHeader,
   DataTable,
   createListColumns,
   listHeader,
@@ -17,6 +18,7 @@ import { Opens, QueueGroup, QueueRow } from "@/components/home/queue";
 import { Nothing } from "@/components/list-cells";
 import { Section, TagChip } from "@/components/page";
 import { useRecordObservation } from "@/components/record-observation";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { useRefused } from "@/lib/refused";
 import type { SeenTo } from "@/lib/seen-to";
@@ -273,6 +275,9 @@ const DaysInMilkCell = ({ row }: Cell) => {
   );
 };
 
+/** The way to her page, at the end of her row. On a phone the whole line is. */
+const ViewCell = ({ row }: Cell) => <ViewAnimal tagNumber={row.original.tag} />;
+
 const column = createListColumns<GivingLessRow>();
 const givingLessColumns = column.columns([
   column.accessor("tag", {
@@ -305,6 +310,12 @@ const givingLessColumns = column.columns([
     id: "seenTo",
     header: listHeader("givingLess.col.seenTo"),
     cell: SeenToCell,
+  }),
+  column.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: ViewCell,
+    meta: { align: "end" },
   }),
 ]);
 

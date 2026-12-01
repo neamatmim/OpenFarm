@@ -5,6 +5,7 @@ import { Button } from "@OpenFarm/ui/components/button";
 import { Skeleton } from "@OpenFarm/ui/components/skeleton";
 import { cn } from "@OpenFarm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import {
   Banknote,
   Building2,
@@ -62,6 +63,7 @@ import {
 } from "@/components/ventures/settling-up";
 import type { VentureActs } from "@/components/ventures/venture-card";
 import { Line, moneyOf } from "@/components/ventures/venture-card";
+import { ViewInvestor } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { agreedInApp, paperOnFile } from "@/lib/agreed-in-app";
 import { useMoney } from "@/lib/money";
@@ -224,12 +226,27 @@ interface InvestorCell {
   row: { original: InvestorRow };
 }
 
+/** Who holds the paper: an Investor's name leads to their own page; the Farm's own capital is held by a record on no
+ *  list, so it is only named. */
+const HolderName = ({ row }: { row: InvestorRow }) =>
+  row.isFarm ? (
+    <span className="font-medium">{row.name}</span>
+  ) : (
+    <Link
+      className="font-medium underline-offset-4 hover:underline"
+      params={{ investorId: row.investorId }}
+      to="/investors/$investorId"
+    >
+      {row.name}
+    </Link>
+  );
+
 /** His name, and what he writes on the transfer; an answer cached before the codes has none to show. */
 const NameCell = ({ row }: InvestorCell) => {
   const { t } = useLanguage();
   return (
     <span className="flex flex-col">
-      <span className="font-medium">{row.original.name}</span>
+      <HolderName row={row.original} />
       {/* The Farm's own capital leaves its own books with no Pay-in Code to write on a transfer. */}
       {row.original.payInCode && !row.original.isFarm ? (
         <span className="text-muted-foreground font-mono text-xs">
@@ -467,9 +484,13 @@ const RowActions = ({
   );
 };
 
+/** What may be done about his paper, and the way to his own page at the end; the Farm's own record has none. */
 const ActionsCell = ({ row }: InvestorCell) => (
   <div className="flex flex-wrap items-center justify-end gap-2">
     <RowActions idPrefix="row" row={row.original} />
+    {row.original.isFarm ? null : (
+      <ViewInvestor investorId={row.original.investorId} />
+    )}
   </div>
 );
 
@@ -573,6 +594,9 @@ const InvestorCard = ({ row }: { row: InvestorRow }) => {
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <RowActions idPrefix="card" row={row} />
+        {row.isFarm ? null : (
+          <ViewInvestor investorId={row.investorId} size="default" />
+        )}
       </div>
     </div>
   );

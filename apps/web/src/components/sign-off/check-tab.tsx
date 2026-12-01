@@ -17,6 +17,7 @@ import {
 import { SaidDate } from "@/components/list-cells";
 import { EmptyState, Loaded, TableSkeleton } from "@/components/page";
 import { BatchBar } from "@/components/page-kit";
+import { ViewWork } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { useInFlight } from "@/lib/in-flight";
 import { useRefused } from "@/lib/refused";
@@ -124,8 +125,12 @@ const DueCell = ({ row }: CheckCell) => (
   </span>
 );
 
+/** The two acts, and the way to the work's own page at the end. */
 const ButtonsCell = ({ row }: CheckCell) => (
-  <CheckButtons row={row.original} size="sm" />
+  <div className="flex items-center justify-end gap-2">
+    <CheckButtons row={row.original} size="sm" />
+    <ViewWork instanceId={row.original.id} />
+  </div>
 );
 
 const column = createListColumns<CheckRow>();
@@ -168,7 +173,10 @@ const CheckCard = ({ row }: { row: CheckRow }) => {
         </span>
       </div>
       <CheckLine check={row.check} />
-      <CheckButtons row={row} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <CheckButtons row={row} />
+        <ViewWork instanceId={row.id} size="default" />
+      </div>
     </div>
   );
 };

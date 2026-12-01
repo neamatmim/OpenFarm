@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Truck } from "lucide-react";
 
 import {
+  ActionsHeader,
   DataTable,
   createListColumns,
   listHeader,
@@ -12,6 +13,7 @@ import type { BoardRow } from "@/components/fattening/fattening-types";
 import { StateBadge, TagLink } from "@/components/fattening/fattening-words";
 import { Nothing } from "@/components/list-cells";
 import { EmptyState, Loaded, Section, TableSkeleton } from "@/components/page";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { orpc } from "@/utils/orpc";
 
@@ -54,6 +56,11 @@ const WeightCell = ({ row }: RecentCell) => {
   );
 };
 
+/** The way to her page, at the end of her row. */
+const ViewCell = ({ row }: RecentCell) => (
+  <ViewAnimal tagNumber={row.original.tagNumber} />
+);
+
 const column = createListColumns<BoardRow>();
 const recentColumns = column.columns([
   column.accessor("tagNumber", {
@@ -81,9 +88,16 @@ const recentColumns = column.columns([
     sortUndefined: "last",
     meta: { align: "end" },
   }),
+  column.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: ViewCell,
+    meta: { align: "end" },
+  }),
 ]);
 
-/** A new arrival on a phone: her tag and State, the pen, and how long she has been here. */
+/** A new arrival on a phone: her tag and State, the pen, and how long she has been here; her weight and the way to her
+ *  page at the side. */
 const RecentCard = ({ row }: { row: BoardRow }) => {
   const { t, language } = useLanguage();
   return (
@@ -102,9 +116,12 @@ const RecentCard = ({ row }: { row: BoardRow }) => {
           ].join(" · ")}
         </span>
       </div>
-      <span className="font-semibold tabular-nums">
-        <WeightCell row={{ original: row }} />
-      </span>
+      <div className="flex flex-col items-end gap-2">
+        <span className="font-semibold tabular-nums">
+          <WeightCell row={{ original: row }} />
+        </span>
+        <ViewAnimal size="default" tagNumber={row.tagNumber} />
+      </div>
     </div>
   );
 };

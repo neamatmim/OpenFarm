@@ -2,6 +2,7 @@ import { formatDate, formatNumber } from "@OpenFarm/i18n";
 import { useQuery } from "@tanstack/react-query";
 
 import {
+  ActionsHeader,
   DataTable,
   createListColumns,
   listHeader,
@@ -10,6 +11,7 @@ import {
 import { TagLink } from "@/components/fattening/fattening-words";
 import { Nothing } from "@/components/list-cells";
 import { Section, StatusBadge } from "@/components/page";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import type { client } from "@/utils/orpc";
 import { orpc } from "@/utils/orpc";
@@ -101,6 +103,11 @@ const AtServiceCell = ({ row }: HeiferCell) => {
   );
 };
 
+/** The way to her page, at the end of her row. */
+const ViewCell = ({ row }: HeiferCell) => (
+  <ViewAnimal tagNumber={row.original.tagNumber} />
+);
+
 const column = createListColumns<Heifer>();
 const heiferColumns = column.columns([
   column.accessor("tagNumber", {
@@ -134,9 +141,16 @@ const heiferColumns = column.columns([
     sortUndefined: "last",
     meta: { align: "end" },
   }),
+  column.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: ViewCell,
+    meta: { align: "end" },
+  }),
 ]);
 
-/** A heifer on a phone: her tag and where she is heading, then her age, her last weight and her gain. */
+/** A heifer on a phone: her tag and where she is heading, then her age, her last weight and her gain, and the way to
+ *  her page. */
 const HeiferCard = ({ heifer }: { heifer: Heifer }) => {
   const row = { original: heifer };
   return (
@@ -149,6 +163,9 @@ const HeiferCard = ({ heifer }: { heifer: Heifer }) => {
         <AgeCell row={row} />
         <WeightCell row={row} />
         <GainCell row={row} />
+      </div>
+      <div className="flex justify-end">
+        <ViewAnimal size="default" tagNumber={heifer.tagNumber} />
       </div>
     </div>
   );

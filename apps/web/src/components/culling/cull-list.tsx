@@ -25,6 +25,7 @@ import type { Tone } from "@/components/page";
 import { EmptyState, SUBHEADING, StatusBadge } from "@/components/page";
 import { FilterBar, NativeSelect } from "@/components/page-kit";
 import { CullListReturn } from "@/components/returns/dairy-returns";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney, useMoneyRate } from "@/lib/money";
 import { tagMatches, tagSought } from "@/lib/tag-search";
@@ -233,8 +234,12 @@ const SellCow = ({ tagNumber }: { tagNumber: string }) => {
   );
 };
 
+/** Selling her, and the way to her page. */
 const SellCell = ({ row }: CullCell) => (
-  <SellCow tagNumber={row.original.tagNumber} />
+  <div className="flex items-center justify-end gap-1">
+    <SellCow tagNumber={row.original.tagNumber} />
+    <ViewAnimal tagNumber={row.original.tagNumber} />
+  </div>
 );
 
 const column = createListColumns<CullCow>();
@@ -294,7 +299,10 @@ const CullCard = ({ cow }: { cow: CullCow }) => (
     <CullListReturn labeled tagNumber={cow.tagNumber} />
     <MilkLines align="start" milk={cow.milk} state={cow.state} />
     <CalvingLines cow={cow} />
-    <SellCow tagNumber={cow.tagNumber} />
+    <div className="flex flex-wrap items-center gap-2">
+      <SellCow tagNumber={cow.tagNumber} />
+      <ViewAnimal size="default" tagNumber={cow.tagNumber} />
+    </div>
   </div>
 );
 

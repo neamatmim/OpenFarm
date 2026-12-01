@@ -6,6 +6,7 @@ import { ChevronDown, Sprout } from "lucide-react";
 import type { ReactNode } from "react";
 
 import {
+  ActionsHeader,
   DataTable,
   createListColumns,
   listHeader,
@@ -40,6 +41,7 @@ import {
   useSeasonName,
 } from "@/components/returns/return-words";
 import { SeasonBreakdown } from "@/components/returns/season-breakdown";
+import { ViewVenture } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
 import { orpc } from "@/utils/orpc";
@@ -438,6 +440,11 @@ const FinishedResultCell = ({ row }: FinishedCell) => (
 const FinishedShareCell = ({ row }: FinishedCell) => (
   <ShareUnder per100={row.original.returned.per100} />
 );
+/** The way to a Venture's own page, at the end of its row; a Season has no page of its own. */
+const FinishedViewCell = ({ row }: FinishedCell) =>
+  row.original.venture ? (
+    <ViewVenture ventureId={row.original.venture.id} />
+  ) : null;
 
 const finishedColumn = createListColumns<FinishedRow>();
 const finishedColumns = finishedColumn.columns([
@@ -460,6 +467,12 @@ const finishedColumns = finishedColumn.columns([
     id: "share",
     header: listHeader("returns.col.share"),
     cell: FinishedShareCell,
+    meta: { align: "end" },
+  }),
+  finishedColumn.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: FinishedViewCell,
     meta: { align: "end" },
   }),
 ]);

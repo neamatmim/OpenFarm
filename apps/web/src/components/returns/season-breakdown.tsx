@@ -5,6 +5,7 @@ import { ChartColumn } from "lucide-react";
 import { useState } from "react";
 
 import {
+  ActionsHeader,
   DataTable,
   createListColumns,
   listHeader,
@@ -18,6 +19,7 @@ import {
   LEFT_WORD,
   ShareSaid,
 } from "@/components/returns/return-words";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { wordedRefusal } from "@/lib/correction-refusal";
 import { useMoney } from "@/lib/money";
@@ -146,8 +148,25 @@ const ShareCell = ({ row }: BreakdownCell) =>
     <ShareSaid on="onCost" per100={row.original.per100} />
   );
 
+/** The way to her page, where the line is one animal; nothing for a line that is many. */
+const ViewLine = ({
+  line,
+  size,
+}: {
+  line: BreakdownLine;
+  size?: "sm" | "default";
+}) =>
+  line.kind === "animal" ? (
+    <ViewAnimal size={size} tagNumber={line.tagNumber} />
+  ) : null;
+
+const ViewCell = ({ row }: BreakdownCell) => (
+  <ViewLine line={row.original.line} />
+);
+
 const breakdownColumn = createListColumns<BreakdownListRow>();
-/** The columns, the first headed by the way the Season was opened out. */
+/** The columns, the first headed by the way the Season was opened out; opened into each animal, the way to her page
+ *  last. */
 const breakdownColumnsFor = (by: BreakdownBy) =>
   breakdownColumn.columns([
     breakdownColumn.accessor("said", {
@@ -173,6 +192,16 @@ const breakdownColumnsFor = (by: BreakdownBy) =>
       cell: GrowthCell,
       sortUndefined: "last",
     }),
+    ...(by === "animal"
+      ? [
+          breakdownColumn.display({
+            id: "view",
+            header: ActionsHeader,
+            cell: ViewCell,
+            meta: { align: "end" },
+          }),
+        ]
+      : []),
   ]);
 const BREAKDOWN_COLUMNS = {
   livestockMarket: breakdownColumnsFor("livestockMarket"),
@@ -185,13 +214,19 @@ const BREAKDOWN_COLUMNS = {
   ReturnType<typeof breakdownColumnsFor>
 >;
 
-/** A breakdown line on a phone: what it is, then its cost to back and its share. */
+/** A breakdown line on a phone: what it is, then its cost to back and its share, and for an animal the way to her
+ *  page. */
 const BreakdownCard = ({ row }: { row: BreakdownListRow }) => (
   <div className="flex flex-col gap-1 text-sm">
     <LineCell row={{ original: row }} />
     <CostBackCell row={{ original: row }} />
     <ShareCell row={{ original: row }} />
     <GrowthCell row={{ original: row }} />
+    {row.line.kind === "animal" ? (
+      <div className="flex justify-end">
+        <ViewLine line={row.line} size="default" />
+      </div>
+    ) : null}
   </div>
 );
 

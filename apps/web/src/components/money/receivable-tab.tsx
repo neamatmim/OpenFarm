@@ -11,6 +11,7 @@ import {
   listHeader,
   useListTable,
 } from "@/components/data-table";
+import { TagLink } from "@/components/fattening/fattening-words";
 import { phoneLink } from "@/components/investors/phone-link";
 import { Nothing } from "@/components/list-cells";
 import { useIsOwner } from "@/components/money";
@@ -30,7 +31,6 @@ import {
   Section,
   StatTile,
   TableSkeleton,
-  TagChip,
 } from "@/components/page";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
@@ -62,7 +62,7 @@ const OwedRow = ({
     item.tagNumber === null ? (
       t("receivable.liters", { liters: item.liters ?? 0 })
     ) : (
-      <TagChip>{item.tagNumber}</TagChip>
+      <TagLink tagNumber={item.tagNumber} />
     );
   return (
     <RecordRow

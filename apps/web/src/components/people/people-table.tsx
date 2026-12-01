@@ -18,6 +18,7 @@ import { Nothing } from "@/components/list-cells";
 import { StatusBadge } from "@/components/page";
 import { RowMenu } from "@/components/page-kit";
 import { roleKey } from "@/components/role-choice";
+import { ViewPerson } from "@/components/view-button";
 import { useLanguage, useT } from "@/i18n/language-provider";
 
 import type { Listed, Standing } from "./people-types";
@@ -199,12 +200,17 @@ const StandingCell = ({ row }: { row: { original: PersonRow } }) => (
   <StandingBadge standing={row.original.standing} />
 );
 
-const ActionCell = ({ row }: { row: { original: PersonRow } }) => (
-  <div className="flex items-center justify-end gap-1">
-    <ApproveButton row={row.original} />
-    <PersonRowMenu row={row.original} />
-  </div>
-);
+/** What can be done about somebody, and the way to their page at the end once they have an account to have one. */
+const ActionCell = ({ row }: { row: { original: PersonRow } }) => {
+  const { userId } = row.original;
+  return (
+    <div className="flex items-center justify-end gap-1">
+      <ApproveButton row={row.original} />
+      <PersonRowMenu row={row.original} />
+      {userId ? <ViewPerson userId={userId} /> : null}
+    </div>
+  );
+};
 
 const column = createListColumns<PersonRow>();
 const personColumns = column.columns([
@@ -232,7 +238,7 @@ const personColumns = column.columns([
     id: "action",
     header: ActionsHeader,
     cell: ActionCell,
-    meta: { align: "end", className: "w-40" },
+    meta: { align: "end", className: "w-56" },
   }),
 ]);
 
@@ -259,6 +265,7 @@ const PersonCard = ({ row }: { row: PersonRow }) => {
       <div className="flex shrink-0 items-center gap-1">
         <ApproveButton row={row} />
         <PersonRowMenu row={row} />
+        {row.userId ? <ViewPerson size="default" userId={row.userId} /> : null}
       </div>
     </div>
   );

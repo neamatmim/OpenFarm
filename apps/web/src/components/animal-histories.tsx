@@ -17,6 +17,7 @@ import {
 import { TagLink } from "@/components/fattening/fattening-words";
 import { Nothing, SaidDate } from "@/components/list-cells";
 import { StatusBadge } from "@/components/page";
+import { ViewAnimal } from "@/components/view-button";
 import { useLanguage, useT } from "@/i18n/language-provider";
 import type { orpc } from "@/utils/orpc";
 
@@ -755,6 +756,24 @@ const CalvesCell = ({ row }: { row: { original: CalvingRow } }) => (
   <Calves calves={row.original.calves} />
 );
 
+/** The way to the calf's page, where the calving gave one; twins are each opened by their own number beside them. */
+const CalfView = ({
+  calves,
+  size,
+}: {
+  calves: Calf[];
+  size?: "sm" | "default";
+}) => {
+  const [calf, ...others] = calves;
+  return calf && others.length === 0 ? (
+    <ViewAnimal size={size} tagNumber={calf.tagNumber} />
+  ) : null;
+};
+
+const CalfViewCell = ({ row }: { row: { original: CalvingRow } }) => (
+  <CalfView calves={row.original.calves} />
+);
+
 const calving = createListColumns<CalvingRow>();
 const calvingColumns = calving.columns([
   calving.accessor("at", {
@@ -776,9 +795,16 @@ const calvingColumns = calving.columns([
     header: listHeader("milk.calves"),
     cell: CalvesCell,
   }),
+  calving.display({
+    id: "view",
+    header: ActionsHeader,
+    cell: CalfViewCell,
+    meta: { align: "end" },
+  }),
 ]);
 
-/** A calving on a phone: when and how it went, the Lactation it began, and each calf by her number. */
+/** A calving on a phone: when and how it went, the Lactation it began, each calf by her number, and the way to the
+ *  calf's page at the side. */
 const CalvingCard = ({ row }: { row: CalvingRow }) => {
   const { t, language } = useLanguage();
   return (
@@ -792,6 +818,7 @@ const CalvingCard = ({ row }: { row: CalvingRow }) => {
       title={`${formatDate(new Date(row.at), language, "dateTime")} · ${t(
         `calving.ease.${row.ease}`
       )}`}
+      trailing={<CalfView calves={row.calves} size="default" />}
     />
   );
 };
