@@ -221,49 +221,26 @@ export const assertTripIsOurs = async (
 };
 
 /**
- * That an animal bought on a funded outing belongs to the purse that funded it: the Venture whose Float went, or the
- * Farm where the Owner handed the Farm's own.
- *
- * The Manager went to the livestock market with one purse's money, so every beast she brought home on that lorry
- * was bought with it. One written down as another purse's would be an animal one purse paid for and
- * another owns — and the Float could never be made to balance again.
+ * That a Venture's animal bought on an outing was bought with that Venture's own Float (ADR 0038). An outing may carry
+ * the Farm's money and several Ventures' at once — the lorry goes once for all of them — and each animal belongs to the
+ * purse whose notes paid for her, so a Venture's bull needs that Venture's Float on the outing, drawn before the lorry
+ * went: on an outing no Float of its own went on, her price would be in nobody's counted hand. The Farm's own animal
+ * may come home on any outing, paid for from the Farm's Float where it sent one, or from the hand that carried the
+ * Farm's cash.
  */
 export const assertSheBelongsWithTheFloat = async (
   tx: Tx,
   farmId: string,
   { buyingTripId, ventureId }: { buyingTripId?: string; ventureId?: string }
 ) => {
-  if (!buyingTripId) {
+  if (!(buyingTripId && ventureId)) {
     return;
   }
-  const float = await tx.query.ventureMovement.findFirst({
-    where: { farmId, buyingTripId, kind: "float_out" },
-    columns: { ventureId: true },
+  const itsFloat = await tx.query.ventureMovement.findFirst({
+    where: { farmId, buyingTripId, ventureId, kind: "float_out" },
+    columns: { id: true },
   });
-  // The Farm's own Float is a Handover of cash naming the outing, not a Venture Movement.
-  const farms = float
-    ? null
-    : await tx.query.handover.findFirst({
-        where: { farmId, buyingTripId, float: "out" },
-        columns: { id: true },
-      });
-  // Whose money the lorry went on: a Venture's, the Farm's (null), or nobody's yet.
-  let paidBy: string | null | undefined;
-  if (float) {
-    paidBy = float.ventureId;
-  } else if (farms) {
-    paidBy = null;
-  }
-  if (paidBy !== undefined && paidBy !== (ventureId ?? null)) {
-    throw new ORPCError("BAD_REQUEST", {
-      message:
-        "That outing went to the livestock market on another purse's money",
-      data: { refusal: "not_whose_float_bought_her" },
-    });
-  }
-  // A Venture pays for a bull on an outing with its own Float, drawn before the lorry went: on an outing nobody's
-  // Float paid for, her price would be in nobody's counted hand.
-  if (paidBy === undefined && ventureId !== undefined) {
+  if (!itsFloat) {
     throw new ORPCError("BAD_REQUEST", {
       message: "No Float of this Venture's went on that outing",
       data: { refusal: "no_float_on_the_trip" },

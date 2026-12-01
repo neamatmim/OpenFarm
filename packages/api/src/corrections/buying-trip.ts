@@ -1,6 +1,10 @@
 import { eq } from "@OpenFarm/db/operators";
 import { buyingTrip } from "@OpenFarm/db/schema/trip";
-import { farmDayOf, startOfFarmDay } from "@OpenFarm/domain";
+import {
+  THE_FARMS_PURSE_KEY,
+  farmDayOf,
+  startOfFarmDay,
+} from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -14,7 +18,7 @@ import {
 } from "../money-store";
 import {
   bookTripMoney,
-  fundedBy,
+  pursesOnTheOuting,
   readTrip,
   tripCostInput,
 } from "../trip-store";
@@ -94,11 +98,13 @@ export const buyingTripCorrection: CorrectionKind<
   table: buyingTrip,
   money: true,
   roles: ["owner", "manager"],
-  // An outing's own costs are split across the Animals it brought in, so they are charges against
-  // whichever Venture's Float paid for it.
+  // An outing's own costs are split across the Animals it brought in, so they are charges against every Venture
+  // that bought on it or whose Float went on it (ADR 0038).
   venturesOf: async (tx, row) => {
-    const paying = await fundedBy(tx, row.farmId, row.id);
-    return paying ? [paying] : [];
+    const purses = await pursesOnTheOuting(tx, row.farmId, row.id);
+    return purses.flatMap((one) =>
+      one.purse === THE_FARMS_PURSE_KEY ? [] : [one.purse]
+    );
   },
   missing: "No such outing",
   load: loadTrip,

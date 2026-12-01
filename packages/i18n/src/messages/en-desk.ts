@@ -1720,7 +1720,7 @@ export const enDesk = {
   "ventures.floatDrawn": "The float is drawn",
   "ventures.floatTrip": "Which outing",
   "ventures.floatTripHint":
-    "One float per outing, so it can be counted when it comes home",
+    "One float per venture per outing. The farm and other ventures may send theirs on the same lorry; the outing is counted home once, for all of them.",
   "ventures.carriedBy": "Who carries it to the livestock market",
   "ventures.floatMost": "At most {currencySign}{cattle}",
   "ventures.outOfTheAccount": "Out of the account · paid out",

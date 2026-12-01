@@ -64,8 +64,9 @@ export const PastOutings = () => {
               {one.parts ? (
                 <BuyingTripCorrection trip={{ ...one, parts: one.parts }} />
               ) : null}
-              {/* A Farm float counted home is taken back by the Owner, and counted again. */}
-              {isOwner && (one.countedHome ?? false) ? (
+              {/* A Farm float counted home is taken back by the Owner, and counted again. A Venture's is taken back on
+                  the Venture's page. */}
+              {isOwner && (one.farmCountedHome ?? false) ? (
                 <UncountFarmFloat tripId={one.id} />
               ) : null}
             </span>

@@ -203,7 +203,7 @@ describe("the Buying Float", () => {
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
-  it("is refused for an outing bringing another Venture's animals home", async () => {
+  it("may go on an outing bringing another Venture's animals home, beside that Venture's Float (ADR 0038)", async () => {
     const owner = await as("owner", "2046-12-11T04:00:00.000Z");
     const other = await funded(owner, 2, 200_000);
     const trip = await outing(owner, 7);
@@ -230,17 +230,18 @@ describe("the Buying Float", () => {
       targetWindowStart: "2047-05-17",
       targetWindowEnd: "2047-05-19",
     });
-    // Money and animals pointing at different Ventures is a sum nobody could make balance.
-    await expect(
-      owner.client.ventures.floats.draw({
-        ventureId,
-        buyingTripId: trip,
-        amountMoney: 10_000,
-        movedOn: "2046-12-11",
-        paymentMethod: "bank",
-        reference: `FLT-${suffix}-7`,
-      })
-    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    // One lorry for both: each Venture's Float counts its own animals there.
+    await owner.client.ventures.floats.draw({
+      ventureId,
+      buyingTripId: trip,
+      amountMoney: 10_000,
+      movedOn: "2046-12-11",
+      paymentMethod: "bank",
+      reference: `FLT-${suffix}-7`,
+    });
+    const trips = await owner.client.buyingTrips.list();
+    const listed = trips.find((one) => one.id === trip);
+    expect(listed?.floats).toHaveLength(2);
   });
 
   it("never reaches the Farm's register", async () => {
@@ -319,7 +320,7 @@ describe("the Buying Float", () => {
       openFloatsOf: longRun,
     });
     expect(stillOut.map((one) => one.id)).toEqual([early]);
-    expect(stillOut[0]?.float).toMatchObject({
+    expect(stillOut[0]?.floats[0]).toMatchObject({
       ventureId: longRun,
       amountMoney: 100_000,
       reconciledAt: null,
@@ -368,14 +369,25 @@ describe("an outing a Float paid for", () => {
       amountMoney: 6300,
       purse: { id: paying },
     });
-    // And the trail says where it was, and where the Float put it.
+    // And the outing's trail says where it was, and where the Float put it.
     const moved = await scratchDb().query.auditEvent.findMany({
-      where: { entity: "money_event", entityId: booked?.id ?? "" },
+      where: { entity: "buying_trip", entityId: paidFor, action: "update" },
       columns: { before: true, after: true },
     });
     expect(moved).toContainEqual({
-      before: { purseVentureId: null },
-      after: { purseVentureId: paying },
+      before: expect.objectContaining({
+        money: [
+          expect.objectContaining({ purseVentureId: null, amountMoney: 6300 }),
+        ],
+      }),
+      after: expect.objectContaining({
+        money: [
+          expect.objectContaining({
+            purseVentureId: paying,
+            amountMoney: 6300,
+          }),
+        ],
+      }),
     });
   });
 
@@ -527,10 +539,18 @@ describe("a Float's count taken back", () => {
 });
 
 describe("a Float drawn at the moment a Farm bull is taken in on the same outing", () => {
-  it("is drawn or the bull is taken in, never both", async () => {
+  it("is drawn and the bull taken in, the lorry shared as if one had come first (ADR 0038)", async () => {
     const owner = await as("owner", "2046-12-21T04:00:00.000Z");
     const racing = await funded(owner, 8, 400_000);
-    const trip = await outing(owner, 8);
+    const trip = await owner.client.buyingTrips
+      .record({
+        wentTo: `একসাথের হাট ${suffix}`,
+        wentOn: "2046-12-05",
+        brokerMoney: 0,
+        transportMoney: 3000,
+        keepMoney: 0,
+      })
+      .then((one) => one.id);
     const manager = await as("manager", "2046-12-21T04:00:00.000Z");
     const tries = await Promise.allSettled([
       owner.client.ventures.floats.draw({
@@ -554,6 +574,12 @@ describe("a Float drawn at the moment a Farm bull is taken in on the same outing
         targetWindowEnd: plan.targetWindowEnd,
       }),
     ]);
-    expect(tries.filter((one) => one.status === "fulfilled")).toHaveLength(1);
+    expect(tries.filter((one) => one.status === "fulfilled")).toHaveLength(2);
+    // Whichever committed first, the lorry is the Farm's: its bull is the only one the outing brought home.
+    const shares = await scratchDb().query.moneyEvent.findMany({
+      where: { source: "buying_trip", sourceId: trip },
+      columns: { purseVentureId: true, amountMoney: true },
+    });
+    expect(shares).toEqual([{ purseVentureId: null, amountMoney: 3000 }]);
   });
 });

@@ -1605,7 +1605,8 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
     "হাটে নেওয়ার {currencySum} — গরুর বাজেটে থাকা {currencySign}{cattle} থেকে। হিসাবের বাকিটা গরু পালতে লাগবে।",
   "ventures.floatDrawn": "{currencySum} তোলা হয়েছে",
   "ventures.floatTrip": "কোন যাত্রা",
-  "ventures.floatTripHint": "প্রতি যাত্রায় একবার, যাতে ফিরে এলে হিসাব মেলানো যায়",
+  "ventures.floatTripHint":
+    "প্রতি যাত্রায় একটি ভেঞ্চার একবার। একই লরিতে খামার আর অন্য ভেঞ্চারও তাদের {currencySum} পাঠাতে পারে; ফিরে এলে সবার হিসাব একসাথে মেলানো হয়।",
   "ventures.carriedBy": "কে হাটে নিয়ে যাবেন",
   "ventures.floatMost": "সর্বোচ্চ {currencySign}{cattle}",
   "ventures.outOfTheAccount": "হিসাব থেকে গেছে · ফেরত দেওয়া",

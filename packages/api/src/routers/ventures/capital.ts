@@ -7,7 +7,6 @@ import { MANY_AT_ONCE, roundMoney } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import type { Tx } from "../../audit";
 import { audited } from "../../audit";
 import type { Allocated } from "../../capital-receipt-store";
 import {
@@ -17,11 +16,10 @@ import {
   theAgreement,
 } from "../../capital-receipt-store";
 import { assertTheHand } from "../../cash-store";
-import { changeByOf } from "../../closed-month-store";
 import { farmDay } from "../../farm-clock";
 import { lockTheFarm } from "../../farm-lock";
 import { protectedProcedure } from "../../index";
-import { theOwnersOf } from "../../intake-store";
+import { bookingOf } from "../../money-store";
 import {
   answerNotFound,
   notFoundInput,
@@ -34,15 +32,17 @@ import {
   requirePersonalSession,
   requireRole,
 } from "../../roles";
-import { paidFromTheFloat } from "../../trip-store";
+import { bookTripMoney, readTrip } from "../../trip-store";
 import {
   actOnVenture,
   assertNotSettledUp,
   ours,
+  theVenturesFloat,
   uncountVentureFloat,
 } from "../../venture-act";
 import {
   assertCattleBudgetHolds,
+  assertTripIsOpen,
   readMovement,
   whatTheFloatBought,
 } from "../../venture-store";
@@ -66,39 +66,6 @@ const capitalInput = z.object({
   /** For the Farm's own Units: the Farm Account its capital left, where the farm lists its accounts. */
   farmAccountId: z.string().optional(),
 });
-
-/**
- * An outing already bringing the Farm's or another Venture's animals home cannot be funded by this one: the
- * reconciliation counts the Animals bought on the trip for the Venture that paid, and money and animals pointing at
- * different purses is a sum nobody could ever make balance — and the lorry would move into this Venture's purse with
- * them.
- */
-const assertTheOutingIsFree = async (
-  tx: Tx,
-  farmId: string,
-  { buyingTripId, ventureId }: { buyingTripId: string; ventureId: string }
-) => {
-  const brought = await tx.query.intake.findMany({
-    where: { farmId, buyingTripId },
-    columns: { animalId: true },
-  });
-  const owners = await theOwnersOf(
-    tx,
-    brought.map((one) => one.animalId)
-  );
-  if (owners.includes(null)) {
-    throw new ORPCError("BAD_REQUEST", {
-      message: "That outing is bringing the Farm's own animals home",
-      data: { refusal: "trip_is_the_farms" },
-    });
-  }
-  if (owners.some((owner) => owner !== ventureId)) {
-    throw new ORPCError("BAD_REQUEST", {
-      message: "That outing is bringing another Venture's animals home",
-      data: { refusal: "trip_is_another_ventures" },
-    });
-  }
-};
 
 export const capitalProcedures = {
   /**
@@ -230,8 +197,9 @@ export const capitalProcedures = {
      * livestock market with money that is accounted for. By bank, like every movement of a Venture's money.
      *
      * Refused unless the Venture is buying, refused for more than its Cattle Budget is holding — feed
-     * money is not spent on one more bull — and refused for a trip that has been given money already,
-     * because a trip funded twice is a trip nobody can reconcile.
+     * money is not spent on one more bull — and refused for a trip this Venture has given money already,
+     * because a Float drawn twice is one nobody can reconcile. The Farm's Float and other Ventures' may go on the
+     * same outing (ADR 0038).
      */
     draw: protectedProcedure
       .use(requireOnly("owner", OWNER_ONLY))
@@ -283,12 +251,9 @@ export const capitalProcedures = {
             after: (tx) => readMovement(tx, context.farm.id, id),
           },
           apply: async (tx, standing) => {
-            // Asked behind the lock, as a Farm bull taken in on this outing takes it: read before, a bull written up
-            // at the same moment would leave the outing mixed and its lorry in this Venture's purse.
-            await assertTheOutingIsFree(tx, context.farm.id, {
-              buyingTripId: input.buyingTripId,
-              ventureId: row.id,
-            });
+            // An outing may carry the Farm's money and other Ventures' beside this one (ADR 0038), but not once any
+            // of its Floats has been counted home: that count was signed on what the outing had cost each purse.
+            await assertTripIsOpen(tx, context.farm.id, input.buyingTripId);
             // Counted inside the write, behind the same lock every other Venture count takes: what the
             // Cattle Budget holds is only true until the next Float commits.
             await assertCattleBudgetHolds(
@@ -301,25 +266,22 @@ export const capitalProcedures = {
               where: {
                 farmId: context.farm.id,
                 buyingTripId: input.buyingTripId,
+                ventureId: row.id,
                 kind: "float_out",
               },
               columns: { id: true },
             });
-            // The Farm's own float counts too: one outing is paid for by one purse.
-            const farmsFloat = await tx.query.handover.findFirst({
-              where: {
-                farmId: context.farm.id,
-                buyingTripId: input.buyingTripId,
-                float: "out",
-              },
-              columns: { id: true },
-            });
-            if (already || farmsFloat) {
+            if (already) {
               throw new ORPCError("BAD_REQUEST", {
-                message: "That outing has been given a Float already",
+                message: "This Venture has given that outing a Float already",
                 data: { refusal: "float_already_drawn" },
               });
             }
+            const before = await readTrip(
+              tx,
+              context.farm.id,
+              input.buyingTripId
+            );
             await tx.insert(ventureMovement).values({
               id,
               farmId: context.farm.id,
@@ -339,14 +301,22 @@ export const capitalProcedures = {
               recordedBy: context.actor.id,
               createdAt: now,
             });
-            // What the outing had cost when it was written up was booked as the Farm's; this Float paid it.
-            await paidFromTheFloat(
+            // What the outing costs is shared again: an outing nobody came home on yet is now this Float's too.
+            await bookTripMoney(
               tx,
-              audited(context).recordEvent,
-              changeByOf(context, now),
+              bookingOf(context, "owner", now),
+              input.buyingTripId
+            );
+            await audited(context).recordEvent(
+              tx,
               {
-                tripId: input.buyingTripId,
-                ventureId: row.id,
+                entity: "buying_trip",
+                entityId: input.buyingTripId,
+                action: "update",
+              },
+              {
+                before,
+                after: await readTrip(tx, context.farm.id, input.buyingTripId),
               }
             );
           },
@@ -371,6 +341,8 @@ export const capitalProcedures = {
       .input(
         z.object({
           buyingTripId: z.string(),
+          /** Whose Float, where several Ventures' went on the outing. */
+          ventureId: z.string().optional(),
           /** What came back and went into the bank. Nothing, when the whole Float was spent. */
           cashBackMoney: money,
           /** The day it was deposited, and the slip's number. Left out when nothing came back. */
@@ -407,13 +379,12 @@ export const capitalProcedures = {
             // Everything inside the write, behind the lock every count of a Venture's money takes: the
             // sum is only true until the next animal or the next cost lands on the outing.
             await lockTheFarm(tx, context.farm.id);
-            const float = await tx.query.ventureMovement.findFirst({
-              where: {
-                farmId: context.farm.id,
-                buyingTripId: input.buyingTripId,
-                kind: "float_out",
-              },
-            });
+            const float = await theVenturesFloat(
+              tx,
+              context.farm.id,
+              input.buyingTripId,
+              input.ventureId
+            );
             if (!float) {
               throw new ORPCError("NOT_FOUND", {
                 message: "That outing was never given a Float",
@@ -491,6 +462,8 @@ export const capitalProcedures = {
       .input(
         z.object({
           buyingTripId: z.string(),
+          /** Whose Float, where several Ventures' went on the outing. */
+          ventureId: z.string().optional(),
           reason: z.string().trim().min(1).max(400),
         })
       )
@@ -508,7 +481,8 @@ export const capitalProcedures = {
             ({ id: floatId } = await uncountVentureFloat(
               tx,
               context.farm.id,
-              input.buyingTripId
+              input.buyingTripId,
+              input.ventureId
             ));
           }
         );

@@ -595,6 +595,17 @@ export {
   tripShares,
 } from "./costs";
 export type {
+  FloatToCount,
+  OutingCount,
+  PurseKey,
+  PurseOnAnOuting,
+} from "./shared-outing";
+export {
+  THE_FARMS_PURSE_KEY,
+  outingCostByPurse,
+  outingCountOf,
+} from "./shared-outing";
+export type {
   FinancialYear,
   YearChange,
   YearChangeRefusal,

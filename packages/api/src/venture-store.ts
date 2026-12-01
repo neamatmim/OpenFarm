@@ -637,7 +637,7 @@ export const assertTripIsOpen = async (
 
 /**
  * What a Buying Float has to account for: the Animals it bought for its purse — each one's price and the livestock
- * market's toll on her — and the outing's own costs, the broker, the lorry and keeping the men.
+ * market's toll on her — and its purse's share of the outing's own costs, the broker, the lorry and keeping the men.
  *
  * Read off what each was booked as: the purse that bought her (`ownerWhenBought`), whoever she has been sold on to
  * since, and only what was paid in cash, which is all a Float's notes could have paid for — a bull paid by mobile money
@@ -675,11 +675,13 @@ export const whatTheFloatBought = async (
           },
           columns: { amountMoney: true },
         }),
+    // Its own purse's share of the outing's cost, where several purses bought on it (ADR 0038).
     tx.query.moneyEvent.findFirst({
       where: {
         farmId,
         source: "buying_trip",
         sourceId: buyingTripId,
+        purseVentureId: purse,
         paymentMethod: "cash",
       },
       columns: { amountMoney: true },

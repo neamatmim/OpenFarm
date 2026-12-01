@@ -8,22 +8,38 @@ import {
   whoseOnTheOuting,
 } from "./intake-fields";
 
-// The Owner named a Venture for a bull on an outing no Float went on, and the farm refused it only once the sheet was
-// sent: "No float was handed out for this trip". The form now says whose she can be before it is sent.
+// An outing may carry the Farm's Float and several Ventures' (ADR 0038). A bull on it is the Farm's or a Venture's
+// whose Float went on it — the server refuses a Venture's bull on an outing no Float of its own went on — so the form
+// offers those, and never sends a Venture that sent no Float.
 
-const onTheVenturesFloat = {
+const onOneVenturesFloat = {
   id: "trip-float",
-  float: { ventureId: "venture-1", ventureName: "Eid 2027" },
+  floats: [{ ventureId: "venture-1", ventureName: "Eid 2027" }],
+  farmFloat: false,
 };
-const onTheFarmsFloat = { id: "trip-farm", float: null, farmFloat: true };
-const onNobodys = { id: "trip-none", float: null, farmFloat: false };
-const trips = [onTheVenturesFloat, onTheFarmsFloat, onNobodys];
+const onTheFarmsFloat = { id: "trip-farm", floats: [], farmFloat: true };
+const onNobodys = { id: "trip-none", floats: [], farmFloat: false };
+const shared = {
+  id: "trip-shared",
+  floats: [
+    { ventureId: "venture-1", ventureName: "Eid 2027" },
+    { ventureId: "venture-2", ventureName: "Qurbani" },
+  ],
+  farmFloat: true,
+};
+const trips = [onOneVenturesFloat, onTheFarmsFloat, onNobodys, shared];
 
 describe("whose she is, as her outing allows", () => {
-  it("is the Farm's on an outing no Float went on, whatever Venture the form last named", () => {
+  it("is the Farm's on an outing no Float of the named Venture's went on", () => {
     expect(
       whoseOnTheOuting(
         { buyingTripId: "trip-none", ventureId: "venture-2" },
+        trips
+      )
+    ).toBe("");
+    expect(
+      whoseOnTheOuting(
+        { buyingTripId: "trip-float", ventureId: "venture-2" },
         trips
       )
     ).toBe("");
@@ -36,16 +52,23 @@ describe("whose she is, as her outing allows", () => {
     ).toBeNull();
   });
 
-  it("is the Float's Venture on its outing, and the Farm's on the Farm's", () => {
-    expect(
-      whoseOnTheOuting({ buyingTripId: "trip-float", ventureId: "" }, trips)
-    ).toBe("venture-1");
+  it("is any purse whose Float went on a shared outing, the Farm's included", () => {
     expect(
       whoseOnTheOuting(
-        { buyingTripId: "trip-farm", ventureId: "venture-2" },
+        { buyingTripId: "trip-shared", ventureId: "venture-2" },
         trips
       )
+    ).toBe("venture-2");
+    expect(
+      whoseOnTheOuting({ buyingTripId: "trip-shared", ventureId: "" }, trips)
     ).toBe("");
+    expect(
+      owningVenture(
+        { ...EMPTY, buyingTripId: "trip-shared", ventureId: "venture-2" },
+        trips,
+        []
+      )
+    ).toMatchObject({ name: "Qurbani" });
   });
 
   it("is whoever the form names with no outing, paid from that Venture's account by bank", () => {
@@ -64,33 +87,62 @@ describe("whose she is, as her outing allows", () => {
   });
 
   it("names only an outing nobody's Float went on as unfunded", () => {
-    expect(trips.map(unfundedOuting)).toEqual([false, false, true]);
+    expect(trips.map((one) => unfundedOuting(one))).toEqual([
+      false,
+      false,
+      true,
+      false,
+    ]);
     expect(unfundedOuting()).toBe(false);
-    // An answer cached before the Farm's Float was said has no farmFloat: no Float of either purse.
-    expect(unfundedOuting({ id: "old", float: null })).toBe(true);
+    // An answer cached before outings said their Floats: no Float of either purse.
+    expect(unfundedOuting({ id: "old" })).toBe(true);
   });
 });
 
 describe("choosing her outing", () => {
+  it("takes the one Venture whose Float alone went on it", () => {
+    expect(
+      outingChosen(trips, { buyingTripId: "", ventureId: "" }, "trip-float")
+    ).toEqual({ buyingTripId: "trip-float", ventureId: "venture-1" });
+  });
+
+  it("keeps a Venture the form named where its Float went on a shared outing, else the Farm's", () => {
+    expect(
+      outingChosen(
+        trips,
+        { buyingTripId: "", ventureId: "venture-2" },
+        "trip-shared"
+      )
+    ).toEqual({ buyingTripId: "trip-shared", ventureId: "venture-2" });
+    expect(
+      outingChosen(
+        trips,
+        { buyingTripId: "", ventureId: "venture-3" },
+        "trip-shared"
+      )
+    ).toEqual({ buyingTripId: "trip-shared", ventureId: "" });
+  });
+
   it("lets go of a Venture the form named once she is put on an outing nobody's Float went on", () => {
-    expect(outingChosen(trips, "", "trip-none")).toEqual({
-      buyingTripId: "trip-none",
-      ventureId: "",
-    });
+    expect(
+      outingChosen(
+        trips,
+        { buyingTripId: "", ventureId: "venture-2" },
+        "trip-none"
+      )
+    ).toEqual({ buyingTripId: "trip-none", ventureId: "" });
   });
 
-  it("takes the Float's Venture on its outing, and drops it off onto no outing", () => {
-    expect(outingChosen(trips, "", "trip-float")).toEqual({
-      buyingTripId: "trip-float",
-      ventureId: "venture-1",
-    });
-    expect(outingChosen(trips, "trip-float", "")).toEqual({
-      buyingTripId: "",
-      ventureId: "",
-    });
-  });
-
-  it("keeps the Venture named off an unfunded outing onto none — it was cleared when she went on it", () => {
-    expect(outingChosen(trips, "trip-none", "")).toEqual({ buyingTripId: "" });
+  it("drops the outing's Venture off onto no outing", () => {
+    expect(
+      outingChosen(
+        trips,
+        { buyingTripId: "trip-float", ventureId: "venture-1" },
+        ""
+      )
+    ).toEqual({ buyingTripId: "", ventureId: "" });
+    expect(
+      outingChosen(trips, { buyingTripId: "trip-none", ventureId: "" }, "")
+    ).toEqual({ buyingTripId: "" });
   });
 });

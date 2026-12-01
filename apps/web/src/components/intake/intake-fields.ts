@@ -43,69 +43,96 @@ export interface OwningVenture {
   targetWindow: { start: string; end: string } | null;
 }
 
-/** An outing as the form sees it: whose Float, if anybody's, went to the livestock market on it. */
+/** An outing as the form sees it: whose Floats went to the livestock market on it — the Farm's, and any Ventures'. */
 export interface OutingFunds {
   id: string;
-  float: { ventureId: string } | null;
+  /** The Ventures' Floats on it. Missing from an answer cached before an outing could carry several. */
+  floats?: readonly { ventureId: string }[];
   /** The Farm's own Float went on it. Missing from an answer cached before it was said. */
   farmFloat?: boolean;
 }
 
+/** The Ventures whose Floats went on an outing: the only ones a bull on it may be bought for (ADR 0038). */
+export const venturesOnTheOuting = (trip?: OutingFunds): string[] =>
+  (trip?.floats ?? []).map((one) => one.ventureId);
+
 /**
- * Whose she is, as the outing she came on allows: the Venture whose Float paid for it; the Farm's on an outing the
- * Farm's Float paid for, or one no Float paid for at all — a Venture pays for a bull on an outing only with its own
- * Float, and the server refuses any other; with no outing, whoever the form names. An outing not read yet leaves the
- * form's answer for the server to judge.
+ * Whose she is, as the outing she came on allows (ADR 0038): on an outing, the Farm's or a Venture whose Float went on
+ * it — a Venture pays for a bull on an outing only with its own Float, and the server refuses any other — so a
+ * Venture the form named that sent no Float there is read as the Farm's; with no outing, whoever the form names. An
+ * outing not read yet leaves the form's answer for the server to judge.
  */
 export const whoseOnTheOuting = (
   fields: Pick<IntakeFields, "buyingTripId" | "ventureId">,
   trips: readonly OutingFunds[]
 ): string => {
-  if (fields.buyingTripId === "") {
+  if (fields.buyingTripId === "" || fields.ventureId === "") {
     return fields.ventureId;
   }
   const trip = trips.find((one) => one.id === fields.buyingTripId);
   if (!trip) {
     return fields.ventureId;
   }
-  return trip.float?.ventureId ?? "";
+  return venturesOnTheOuting(trip).includes(fields.ventureId)
+    ? fields.ventureId
+    : "";
 };
 
 /** An outing no Float went on: what she was bought with there is the Farm's, and no Venture may be named for her. */
 export const unfundedOuting = (trip?: OutingFunds): boolean =>
-  trip !== undefined && trip.float === null && trip.farmFloat !== true;
+  trip !== undefined &&
+  venturesOnTheOuting(trip).length === 0 &&
+  trip.farmFloat !== true;
 
 /**
- * The outing she is put on, and whose she is with it: an outing on a Venture's Float bought for that Venture; one on
- * the Farm's, or on nobody's, for the Farm — she is the purse's that paid, and nobody else's. Off a Float's outing
- * onto no outing, the Float's Venture goes with it: it was never chosen, and its box was hidden.
+ * Whose she is first taken to be on an outing just chosen: its one Venture, where only one Venture's Float and not the
+ * Farm's went on it — the lorry that went on one Venture's money brings that Venture's bulls home; else the Venture the
+ * form already named, where its Float went too; else the Farm's.
+ */
+const firstOwnerOn = (trip: OutingFunds, named: string): string => {
+  const ventures = venturesOnTheOuting(trip);
+  const [only] = ventures;
+  if (only !== undefined && ventures.length === 1 && trip.farmFloat !== true) {
+    return only;
+  }
+  return ventures.includes(named) ? named : "";
+};
+
+/** Where she came from and whose she is: the two things choosing her outing reads and changes. */
+type OutingAndOwner = Pick<IntakeFields, "buyingTripId" | "ventureId">;
+
+/**
+ * The outing she is put on, and whose she is with it (`firstOwnerOn`). Off a Float's outing onto no outing, a Venture
+ * the outing chose for her goes with it: it was never chosen on the form.
  */
 export const outingChosen = (
   trips: readonly OutingFunds[],
-  wasId: string,
+  fields: OutingAndOwner,
   pickedId: string
-): Partial<IntakeFields> => {
+): Partial<OutingAndOwner> => {
   const picked = trips.find((one) => one.id === pickedId);
-  const was = trips.find((one) => one.id === wasId);
+  const was = trips.find((one) => one.id === fields.buyingTripId);
   if (picked) {
-    return { buyingTripId: pickedId, ventureId: picked.float?.ventureId ?? "" };
+    return {
+      buyingTripId: pickedId,
+      ventureId: firstOwnerOn(picked, fields.ventureId),
+    };
   }
   return {
     buyingTripId: pickedId,
-    ...(was?.float ? { ventureId: "" } : {}),
+    ...(venturesOnTheOuting(was).length > 0 ? { ventureId: "" } : {}),
   };
 };
 
 /**
- * The Venture she is being taken in for: the one whose Float paid for her outing, else the one named on the form
- * where she came on no outing. Nothing for the Farm's own.
+ * The Venture she is being taken in for, as her outing allows (`whoseOnTheOuting`). Nothing for the Farm's own.
  */
 export const owningVenture = (
   fields: IntakeFields,
   trips: readonly {
     id: string;
-    float: { ventureId: string; ventureName: string } | null;
     farmFloat?: boolean;
+    floats?: readonly { ventureId: string; ventureName: string }[];
   }[],
   ventures: readonly {
     id: string;
@@ -113,12 +140,13 @@ export const owningVenture = (
     targetWindow?: { start: string; end: string };
   }[]
 ): OwningVenture | null => {
-  const float =
-    trips.find((one) => one.id === fields.buyingTripId)?.float ?? null;
   const id = whoseOnTheOuting(fields, trips);
   if (id === "") {
     return null;
   }
+  const float = trips
+    .find((one) => one.id === fields.buyingTripId)
+    ?.floats?.find((one) => one.ventureId === id);
   const named = ventures.find((one) => one.id === id);
   return {
     name: named?.name ?? float?.ventureName ?? "",

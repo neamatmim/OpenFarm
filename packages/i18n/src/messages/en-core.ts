@@ -1204,11 +1204,8 @@ export const enCore = {
     "A venture owns bought-in fattening animals and no others",
   "refusal.cattleBudgetShort":
     "The cattle budget is not holding that much — the rest of the account keeps the animals",
-  "refusal.floatAlreadyDrawn": "That outing has been given money already",
-  "refusal.tripIsAnotherVentures":
-    "That outing is bringing another venture's animals home",
-  "refusal.tripIsTheFarms":
-    "That outing is bringing the farm's own animals home",
+  "refusal.floatAlreadyDrawn":
+    "This venture has given that outing a float already",
   "refusal.ventureBuysByBank":
     "A venture's bull bought with no outing is paid from its account by bank, with the reference",
   "refusal.notHeldHere":
@@ -1234,12 +1231,14 @@ export const enCore = {
     "Sale cash is still in a hand, not yet deposited in the venture account",
   "refusal.floatAlreadyReconciled":
     "That outing's float has been counted; it takes nothing more",
+  "refusal.floatOverspent":
+    "One float bought {over} more than it was given: another purse's cash paid for it",
+  "refusal.nameTheVenture":
+    "Several ventures' floats went on that outing: say whose",
   "refusal.floatOver":
     "The animals, the outing's costs and the cash back come to more than went out",
   "refusal.floatShort":
     "The animals, the outing's costs and the cash back come to less than went out",
-  "refusal.notWhoseFloatBoughtHer":
-    "That outing went to the livestock market on another purse's money, so she is that purse's",
   "refusal.windowIsTheVentures":
     "A venture's animal is sold in the venture's target window; an amendment moves it, not the intake",
   "refusal.windowNeeded":
@@ -4472,7 +4471,8 @@ export const enCore = {
   "intake.owner": "Whose animal she is",
   "intake.ownerHint":
     "The venture whose money bought her. Only a venture that is buying may take one in.",
-  "intake.ownerFromFloat": "Bought on {venture}'s float, so she is {venture}'s",
+  "intake.ownerOnFloats":
+    "Whose money bought her on this outing: the farm's, or a venture whose float went on it. A venture's bull is bought only with its own float.",
   "intake.ownerFromFarmFloat":
     "This outing went to the livestock market on the farm's own money, so she is the farm's.",
   "intake.ownerUnfundedTrip":
@@ -5522,7 +5522,8 @@ export const enCore = {
   "heatWatch.heiferAgeUnknown": "Heifer, age not known, not yet served · {pen}",
   "refusal.notMissing": "This animal is not missing: nobody is looking for it",
   "refusal.gdNumberNeeded": "A theft needs the thana's GD number",
-  "refusal.noFloatOnTheTrip": "No float was handed out for this trip",
+  "refusal.noFloatOnTheTrip":
+    "No float of its own went on this trip: draw one for it first, or buy with no trip, by bank",
   "refusal.wageTookDraws":
     "This wage took the person's draws, so its amount, person and month stay as they were",
   "refusal.drawAlreadyTaken":
@@ -5578,11 +5579,26 @@ export const enCore = {
   "cash.neverCounted": "Not counted yet",
   "cash.forTrip": "A buying trip's float",
   "cash.forTripHint":
-    "Cash for one of the farm's own buying trips, counted home against what it buys when the lorry is back.",
+    "The farm's cash for a buying trip — ventures may send their own floats on the same lorry — counted home against what it buys for the farm when the lorry is back.",
   "cash.noTrip": "Not for a trip",
   "cash.floatsOut": "Buying trip floats out",
   "cash.floatLine":
     "Carried by {name}: {handed} out, {bought} bought, {due} to come back",
+  "cash.outingHint":
+    "One count for every float that went on this outing. Count all the cash that came back together; each venture's part goes back into its account, the farm's into your hand.",
+  "cash.outingLine": "Went {handed} · bought {bought} · back {due}",
+  "cash.outingOverspent":
+    "Bought {over} more than its float: another purse's cash paid for it",
+  "cash.outingCashBack": "All the cash brought back",
+  "cash.outingDue": "Every float together should bring back {due}",
+  "cash.outingShort": "{amount} short of what should be back",
+  "cash.outingOver": "{amount} more than should be back",
+  "cash.outingSlipHint": "Back into its account: {due}",
+  "cash.outingDepositedOn": "{venture}: deposited on",
+  "cash.outingSlip": "{venture}: deposit slip",
+  "cash.outingShared":
+    "Other floats went on this outing too: it is counted home once, for all of them.",
+  "cash.outingCountWhole": "Count the whole outing home",
   "cash.countHome": "Count home",
   "cash.countHomeTitle": "Count the float home · {trip}",
   "cash.countHomeHint":

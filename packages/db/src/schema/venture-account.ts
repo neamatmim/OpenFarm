@@ -137,9 +137,10 @@ export const ventureMovement = pgTable(
     ),
     index("venture_movement_idx").on(table.farmId, table.ventureId),
     index("venture_movement_agreement_idx").on(table.agreementId),
-    // One Float per outing: a trip given money twice is a trip nobody can reconcile.
+    // One Float per Venture per outing: an outing may carry several purses' money (ADR 0038), but a Venture given
+    // money twice for one outing is a Float nobody can reconcile.
     uniqueIndex("venture_movement_float_uidx")
-      .on(table.buyingTripId)
+      .on(table.buyingTripId, table.ventureId)
       .where(sql`${table.kind} = 'float_out'`),
     // One refund per movement, so calling a Venture off twice cannot send the same taka back twice.
     uniqueIndex("venture_movement_refunds_uidx").on(table.refundsId),

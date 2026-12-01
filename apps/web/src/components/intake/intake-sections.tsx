@@ -1,4 +1,5 @@
 import { PHOTO_FILE_MAX_BYTES, againstLastBuys } from "@OpenFarm/domain";
+import type { MessageKey } from "@OpenFarm/i18n";
 import { formatDate, formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
@@ -26,6 +27,7 @@ import {
   boughtFromTheAccount,
   outingChosen,
   unfundedOuting,
+  venturesOnTheOuting,
   whoseOnTheOuting,
 } from "./intake-fields";
 import { PricePerKg, VentureWindow } from "./intake-summary";
@@ -328,11 +330,43 @@ const PaidFromTheAccount = ({ fields, onEdit }: PartProps) => {
   );
 };
 
+/** An outing as the Intake form lists it: where and when, and whose Floats went on it. */
+interface OutingOffered {
+  id: string;
+  wentTo: string;
+  wentOn: Date;
+  animals: number;
+  /** Its Floats counted home, so it takes no further animal. Missing from an answer cached before it was said. */
+  countedHome?: boolean;
+  /** The Farm's own Float went on it. Missing from an answer cached before it was said. */
+  farmFloat?: boolean;
+  /** The Ventures' Floats it was given, by name (ADR 0038). Missing from an answer cached before it could hold several. */
+  floats?: readonly {
+    ventureId: string;
+    ventureName: string;
+    amountMoney: number;
+  }[];
+}
+
+/** What the box under whose she is says, as her outing stands. */
+const ownerHintKey = (
+  trip: OutingOffered | undefined,
+  unfunded: boolean
+): MessageKey => {
+  if ((trip?.floats?.length ?? 0) > 0) {
+    return "intake.ownerOnFloats";
+  }
+  if (trip?.farmFloat === true) {
+    return "intake.ownerFromFarmFloat";
+  }
+  return unfunded ? "intake.ownerUnfundedTrip" : "intake.ownerHint";
+};
+
 /**
- * Whose she is. On an outing it is not a choice: the Venture whose Float went on it, or the Farm's — on the Farm's own
- * Float, or on nobody's, since a Venture pays on an outing only with its own Float. With no outing the Owner may name
- * a buying Venture, which pays for her from its account by bank. On an outing nobody's Float went on, the Owner is told
- * why no Venture is offered, and the two ways one could have her.
+ * Whose she is. On an outing, the Farm's or a Venture whose Float went on it (ADR 0038) — a Venture pays on an outing
+ * only with its own Float — so only those are offered, and nothing is a choice on an outing only the Farm's money
+ * went on. With no outing the Owner may name a buying Venture, which pays for her from its account by bank. On an
+ * outing nobody's Float went on, the Owner is told why no Venture is offered, and the two ways one could have her.
  */
 const OwnerField = ({
   fields,
@@ -341,38 +375,31 @@ const OwnerField = ({
   ventures,
   isOwner,
 }: PartProps & {
-  trips: {
-    id: string;
-    farmFloat?: boolean;
-    float: { ventureId: string; ventureName: string } | null;
-  }[];
+  trips: readonly OutingOffered[];
   ventures: { id: string; name: string }[];
   isOwner: boolean;
 }) => {
   const { t } = useLanguage();
   const trip = trips.find((one) => one.id === fields.buyingTripId);
-  const float = trip?.float ?? null;
+  const floats = trip?.floats ?? [];
   const unfunded = unfundedOuting(trip);
   // Named, because the guard against untranslated JSX text reads a comparison's angle bracket as a tag.
   const anyVentureBuying = ventures.length !== 0;
-  const offersVentures =
-    isOwner && anyVentureBuying && fields.buyingTripId === "";
+  const anyFloat = floats.length !== 0;
+  const onNoOuting = fields.buyingTripId === "";
+  const offersVentures = isOwner && anyVentureBuying && onNoOuting;
   const toldWhyNot = isOwner && anyVentureBuying && unfunded;
-  if (!(offersVentures || float !== null || toldWhyNot)) {
+  if (!(offersVentures || anyFloat || toldWhyNot)) {
     return null;
   }
-  let hint = t("intake.ownerHint");
-  if (float) {
-    hint = t("intake.ownerFromFloat", { venture: float.ventureName });
-  } else if (trip?.farmFloat === true) {
-    hint = t("intake.ownerFromFarmFloat");
-  } else if (unfunded) {
-    hint = t("intake.ownerUnfundedTrip");
-  }
   return (
-    <FormField hint={hint} id="intake-owner" label={t("intake.owner")}>
+    <FormField
+      hint={t(ownerHintKey(trip, unfunded))}
+      id="intake-owner"
+      label={t("intake.owner")}
+    >
       <NativeSelect
-        disabled={fields.buyingTripId !== ""}
+        disabled={!(onNoOuting || anyFloat)}
         id="intake-owner"
         onChange={(event) => onEdit({ ventureId: event.target.value })}
         value={whoseOnTheOuting(fields, trips)}
@@ -383,11 +410,13 @@ const OwnerField = ({
             {one.name}
           </option>
         ))}
-        {/* The Float's Venture: on an outing no other is offered, and it may no longer take animals from anywhere
-            else — this outing still bought for it. */}
-        {float ? (
-          <option value={float.ventureId}>{float.ventureName}</option>
-        ) : null}
+        {/* On an outing, the Ventures whose Floats went on it — one that no longer takes animals from anywhere else
+            included: this outing still bought for it. */}
+        {floats.map((one) => (
+          <option key={one.ventureId} value={one.ventureId}>
+            {one.ventureName}
+          </option>
+        ))}
       </NativeSelect>
     </FormField>
   );
@@ -403,22 +432,7 @@ export const PriceSection = ({
   isOwner,
   onNewTrip,
 }: PartProps & {
-  trips: {
-    id: string;
-    wentTo: string;
-    wentOn: Date;
-    animals: number;
-    /** Its Float counted home, so it takes no further animal. Missing from an answer cached before it was said. */
-    countedHome?: boolean;
-    /** The Farm's own Float went on it, so she is the Farm's. Missing from an answer cached before it was said. */
-    farmFloat?: boolean;
-    /** What the outing was given to buy with, where it was given one. */
-    float: {
-      ventureId: string;
-      ventureName: string;
-      amountMoney: number;
-    } | null;
-  }[];
+  trips: readonly OutingOffered[];
   /** The Ventures that are buying: the only ones that may take an animal in. */
   ventures: { id: string; name: string }[];
   /** The Owner alone buys for a Venture with no outing: it is paid from the Venture Account. */
@@ -428,10 +442,9 @@ export const PriceSection = ({
 }) => {
   const { t, language } = useLanguage();
   const asMoney = useMoney();
-  // The outing she came on, where it went on a Venture's Float: then she is paid for from it, not from an account.
+  // With no outing, a Venture's bull is paid from its account; on one, from the Float of whoever she is.
   const trip = trips.find((one) => one.id === fields.buyingTripId);
-  const float = trip?.float ?? null;
-  const fromTheAccount = float === null && boughtFromTheAccount(fields);
+  const fromTheAccount = boughtFromTheAccount(fields);
   return (
     <Section
       description={t("intake.groupPriceHint")}
@@ -474,9 +487,7 @@ export const PriceSection = ({
             className="min-w-0 flex-1"
             id="intake-trip"
             onChange={(event) =>
-              onEdit(
-                outingChosen(trips, fields.buyingTripId, event.target.value)
-              )
+              onEdit(outingChosen(trips, fields, event.target.value))
             }
             value={fields.buyingTripId}
           >
@@ -487,9 +498,12 @@ export const PriceSection = ({
               .map((one) => (
                 <option key={one.id} value={one.id}>
                   {one.wentTo} · {formatDate(one.wentOn, language, "date")}
-                  {one.float
-                    ? ` · ${one.float.ventureName} ${asMoney(one.float.amountMoney)}`
-                    : ""}
+                  {(one.floats ?? [])
+                    .map(
+                      (float) =>
+                        ` · ${float.ventureName} ${asMoney(float.amountMoney)}`
+                    )
+                    .join("")}
                   {one.farmFloat ? ` · ${t("intake.farmFloat")}` : ""}
                 </option>
               ))}
@@ -538,7 +552,9 @@ export const PriceSection = ({
         fromTheAccount={fromTheAccount}
         onEdit={onEdit}
       />
-      {!isOwner && ventures.length !== 0 && float === null ? (
+      {!isOwner &&
+      ventures.length !== 0 &&
+      venturesOnTheOuting(trip).length === 0 ? (
         <p className="text-muted-foreground text-xs">
           {t("intake.ventureAtTheGate")}
         </p>

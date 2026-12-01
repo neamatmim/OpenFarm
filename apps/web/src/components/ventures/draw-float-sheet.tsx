@@ -31,18 +31,14 @@ const NOTHING_YET: Drawing = {
   carriedBy: "",
 };
 
-/** An outing a Float may still be drawn for: not given one already — the Venture's or the Farm's — not counted home,
- *  and bringing nobody home yet, since every animal on an outing with no Float is the Farm's. */
-const mayBeFunded = (one: {
-  float: unknown;
-  farmFloat?: boolean;
-  countedHome?: boolean;
-  animals: number;
-}) =>
-  one.float === null &&
-  !(one.farmFloat ?? false) &&
-  !(one.countedHome ?? false) &&
-  one.animals === 0;
+/** An outing this Venture's Float may still be drawn for: not given one of this Venture's already, and none of its
+ *  Floats counted home. The Farm's Float and other Ventures' may be on it too, and it may already be bringing their
+ *  animals home: one lorry goes for every purse that buys on it (ADR 0038). */
+const mayBeFunded =
+  (ventureId: string | undefined) =>
+  (one: { floats?: readonly { ventureId: string }[]; countedHome?: boolean }) =>
+    !(one.countedHome ?? false) &&
+    !(one.floats ?? []).some((float) => float.ventureId === ventureId);
 
 /**
  * The Buying Float: what the Manager takes to the livestock market, drawn from one Venture for one outing.
@@ -138,11 +134,13 @@ export const DrawFloatSheet = ({
               value={drawing.buyingTripId}
             >
               <option value="">—</option>
-              {(trips.data ?? []).filter(mayBeFunded).map((one) => (
-                <option key={one.id} value={one.id}>
-                  {`${one.wentTo} · ${formatDate(one.wentOn, language, "date")}`}
-                </option>
-              ))}
+              {(trips.data ?? [])
+                .filter(mayBeFunded(venture?.id))
+                .map((one) => (
+                  <option key={one.id} value={one.id}>
+                    {`${one.wentTo} · ${formatDate(one.wentOn, language, "date")}`}
+                  </option>
+                ))}
             </NativeSelect>
             <Button
               className="h-11 shrink-0 md:h-9"

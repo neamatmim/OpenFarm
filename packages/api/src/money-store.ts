@@ -617,6 +617,25 @@ export const accountSaid = (
   ...(input.reference === undefined ? {} : { reference: input.reference }),
 });
 
+/**
+ * The records whose money is booked once for each purse it was paid out of, rather than once: an outing the Farm and
+ * Ventures bought on together, each paying its share of the lorry from its own Float (ADR 0038). Booking one names the
+ * purse, and finds that purse's Money Event.
+ */
+export const BOOKED_PER_PURSE: ReadonlySet<MoneySource> = new Set([
+  "buying_trip",
+]);
+
+/** Which Money Event a record's money is: the record's own — and, for one booked per purse, that purse's. */
+const recordKeyOf = (money: MoneyOfARecord) => ({
+  source: money.source,
+  sourceId: money.sourceId,
+  // An outing several purses bought on books each purse's share as its own Money Event (ADR 0038).
+  ...(BOOKED_PER_PURSE.has(money.source)
+    ? { purseVentureId: money.purseVentureId || { isNull: true as const } }
+    : {}),
+});
+
 /** Who is writing the record, and the farm it is on. */
 export interface Booking {
   /** The Farm Account and reference the form named, where it named one (`farmAccountOf`). */
@@ -1114,11 +1133,7 @@ export const bookMoney = async (
   }
   const amountMoney = roundMoney(money.amountMoney);
   const existing = await tx.query.moneyEvent.findFirst({
-    where: {
-      farmId: farm.id,
-      source: money.source,
-      sourceId: money.sourceId,
-    },
+    where: { farmId: farm.id, ...recordKeyOf(money) },
     columns: {
       id: true,
       amountMoney: true,
