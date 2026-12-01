@@ -1601,6 +1601,7 @@ export const enDesk = {
   "ventures.kind.floatOut": "Float to the livestock market",
   "ventures.kind.intakeOut": "Bought at the gate",
   "ventures.kind.floatBack": "Cash back from the livestock market",
+  "ventures.kind.floatMore": "More float for the outing",
   "ventures.kind.internalBuy": "Bought an animal",
   "ventures.kind.internalSell": "Sold an animal",
   "ventures.kind.saleIn": "A buyer took her away",
@@ -1717,10 +1718,15 @@ export const enDesk = {
   "ventures.openFloat": "Out at the livestock market",
   "ventures.floatHint":
     "Money for the livestock market, out of the {currencySign}{cattle} the cattle budget is holding. The rest of the account keeps the animals.",
+  "ventures.floatMore": "Send more",
+  "ventures.floatMoreSent": "More is sent on the outing",
+  "ventures.floatAlreadyOn": "its float is out: send more",
+  "ventures.floatSoFar":
+    "This venture's float on the outing: given {given}, bought {bought}, left {left}. What you send now is added to it.",
   "ventures.floatDrawn": "The float is drawn",
   "ventures.floatTrip": "Which outing",
   "ventures.floatTripHint":
-    "One float per venture per outing. The farm and other ventures may send theirs on the same lorry; the outing is counted home once, for all of them.",
+    "One float per venture per outing, and more sent on it if it runs short. The farm and other ventures may send theirs on the same lorry; the outing is counted home once, for all of them.",
   "ventures.carriedBy": "Who carries it to the livestock market",
   "ventures.floatMost": "At most {currencySign}{cattle}",
   "ventures.outOfTheAccount": "Out of the account · paid out",

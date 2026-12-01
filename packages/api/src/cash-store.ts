@@ -197,7 +197,7 @@ const floatMovementsOf = async (
   const tripIds = floats.flatMap((one) =>
     one.buyingTripId ? [one.buyingTripId] : []
   );
-  const [brought, homecomings] = await Promise.all([
+  const [brought, homecomings, sentAfter] = await Promise.all([
     db.query.intake.findMany({
       where: { farmId, buyingTripId: { in: tripIds } },
       columns: { id: true, buyingTripId: true },
@@ -209,6 +209,17 @@ const floatMovementsOf = async (
         refundsId: { in: floats.map((one) => one.id) },
       },
       columns: { refundsId: true, amountMoney: true, differenceMoney: true },
+    }),
+    // More sent on an outing whose Float ran short: into the hand it was sent to, as the Float was (ADR 0039).
+    db.query.ventureMovement.findMany({
+      where: { farmId, kind: "float_more", buyingTripId: { in: tripIds } },
+      columns: {
+        ventureId: true,
+        buyingTripId: true,
+        amountMoney: true,
+        heldBy: true,
+        createdAt: true,
+      },
     }),
   ]);
   const tripOfIntake = new Map(
@@ -245,6 +256,19 @@ const floatMovementsOf = async (
       amount: float.amountMoney,
       ventureId,
     });
+    for (const more of sentAfter) {
+      if (
+        more.buyingTripId === float.buyingTripId &&
+        more.ventureId === ventureId
+      ) {
+        moved.push({
+          userId: more.heldBy ?? userId,
+          at: more.createdAt,
+          amount: more.amountMoney,
+          ventureId,
+        });
+      }
+    }
     for (const one of spent) {
       const onThisOuting =
         one.source === "intake"

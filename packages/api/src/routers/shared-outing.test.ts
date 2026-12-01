@@ -185,7 +185,8 @@ describe("an outing several purses buy on", () => {
     const owner = await as("owner");
     const trip = await outing(owner, "by-head");
     await farmFloatFor(owner, trip);
-    await drawFor(owner, trip, "by-head");
+    // Enough for two of the bulls and their lorry: one moves to it below, and its Float must still cover her.
+    await drawFor(owner, trip, "by-head", { amountMoney: 110_000 });
     const hers = await bull({ buyingTripId: trip });
     await bull({ buyingTripId: trip });
     await bull({ buyingTripId: trip, ventureId });
@@ -303,23 +304,34 @@ describe("counting a shared outing home once", () => {
     });
   });
 
-  it("refuses a Float that bought more than it was given, though the pocket adds up", async () => {
+  it("refuses a Float the lorry's cost put right has taken past what it was given, though the pocket adds up", async () => {
     const owner = await as("owner");
     const borrowed = await outing(owner, "overspent");
     await farmFloatFor(owner, borrowed, 150_000);
     await drawFor(owner, borrowed, "overspent", { amountMoney: 40_000 });
     await bull({ buyingTripId: borrowed });
-    await bull({ buyingTripId: borrowed, ventureId });
-    // The Venture's bull cost fifty thousand and a thousand of lorry on a forty-thousand Float: eleven thousand of
-    // the Farm's notes paid for it.
+    // Thirty-nine thousand and a thousand of the lorry: forty thousand, all the Venture's Float.
+    await bull({
+      buyingTripId: borrowed,
+      ventureId,
+      purchasePriceMoney: 39_000,
+    });
+    // The lorry turns out to have cost 22,000, not 2,000: eleven thousand each, and the Venture's bull now cost
+    // ten thousand more than its Float held — the Farm's notes paid it.
+    const manager = await as("manager", `${DAY}T10:00:00.000Z`);
+    await manager.client.buyingTrips.correct({
+      id: borrowed,
+      reason: `লরির ভাড়া বেশি ছিল ${suffix}`,
+      changes: { transportMoney: { from: 2000, to: 22_000 } },
+    });
     await expect(
       owner.client.buyingTrips.countHome({
         tripId: borrowed,
-        cashBackMoney: 88_000,
+        cashBackMoney: 79_000,
         slips: [],
       })
     ).rejects.toMatchObject({
-      data: { refusal: "float_overspent", ventureId, overMoney: 11_000 },
+      data: { refusal: "float_overspent", ventureId, overMoney: 10_000 },
     });
   });
 });

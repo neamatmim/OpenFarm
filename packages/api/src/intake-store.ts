@@ -2,7 +2,12 @@ import { uuidv7 } from "@OpenFarm/db/ids";
 import { and, eq } from "@OpenFarm/db/operators";
 import type { PaymentMethod } from "@OpenFarm/db/schema/money";
 import { ventureMovement } from "@OpenFarm/db/schema/venture-account";
-import { farmDayOf, handedOverAt, startOfFarmDay } from "@OpenFarm/domain";
+import {
+  farmDayOf,
+  handedOverAt,
+  roundMoney,
+  startOfFarmDay,
+} from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -12,6 +17,8 @@ import { bookMoney, moneySnapshotOf, paymentMethodOf } from "./money-store";
 import {
   assertCattleBudgetHolds,
   assertTripIsOpen,
+  floatGivenMoney,
+  whatTheFloatBought,
   whenEachCame,
 } from "./venture-store";
 
@@ -244,6 +251,38 @@ export const assertSheBelongsWithTheFloat = async (
     throw new ORPCError("BAD_REQUEST", {
       message: "No Float of this Venture's went on that outing",
       data: { refusal: "no_float_on_the_trip" },
+    });
+  }
+};
+
+/**
+ * That a Venture's Float on an outing still covers what it has bought there, her just written in with the rest: her
+ * price, her toll and its share of the outing's cost (the Owner, 2026-12-01; ADR 0039). A Float that ran short is
+ * not made up from somebody else's notes in the same pocket — the Owner sends more on the outing first
+ * (`ventures.floats.more`), and she is taken in then. Asked after her money is booked, so what it reads is the outing
+ * as it will stand; refused, nothing she wrote is kept.
+ */
+export const assertTheFloatCovers = async (
+  tx: Tx,
+  farmId: string,
+  { buyingTripId, ventureId }: { buyingTripId: string; ventureId: string }
+): Promise<void> => {
+  const float = await tx.query.ventureMovement.findFirst({
+    where: { farmId, buyingTripId, ventureId, kind: "float_out" },
+    columns: { id: true },
+  });
+  if (!float) {
+    return;
+  }
+  const [given, bought] = await Promise.all([
+    floatGivenMoney(tx, farmId, { buyingTripId, ventureId }),
+    whatTheFloatBought(tx, farmId, { buyingTripId, ventureId }),
+  ]);
+  const shortMoney = roundMoney(bought.animalsMoney + bought.tripMoney - given);
+  if (shortMoney > 0) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: `That Venture's Float on this outing is ${shortMoney} short of her`,
+      data: { refusal: "float_spent", shortMoney },
     });
   }
 };

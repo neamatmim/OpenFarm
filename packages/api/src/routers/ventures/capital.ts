@@ -1,5 +1,4 @@
 import { uuidv7 } from "@OpenFarm/db/ids";
-import { eq } from "@OpenFarm/db/operators";
 import { PAYMENT_METHODS } from "@OpenFarm/db/schema/money";
 import { ventureMovement } from "@OpenFarm/db/schema/venture-account";
 // The Venture router's part for capital in, and the Buying Floats drawn and counted home.
@@ -43,6 +42,8 @@ import {
 import {
   assertCattleBudgetHolds,
   assertTripIsOpen,
+  closeTheFloat,
+  floatGivenMoney,
   readMovement,
   whatTheFloatBought,
 } from "../../venture-store";
@@ -325,6 +326,92 @@ export const capitalProcedures = {
       }),
 
     /**
+     * More sent on an outing whose Float is still out, when its money ran short at the livestock market (ADR 0039): its
+     * own transfer, by bank with its reference, into the hand that carries the Float unless another is named. Held to
+     * what the Cattle Budget holds, as the Float was; counted home with the Float it adds to. Refused where the
+     * Venture sent no Float on the outing, or once any Float on it has been counted.
+     */
+    more: protectedProcedure
+      .use(requireOnly("owner", OWNER_ONLY))
+      .use(requirePersonalSession())
+      .input(
+        z.object({
+          ventureId: z.string(),
+          buyingTripId: z.string(),
+          amountMoney: money.multipleOf(0.01).refine((amount) => amount > 0, {
+            message: "More is money going out",
+          }),
+          movedOn: farmDay,
+          paymentMethod: z.enum(PAYMENT_METHODS),
+          reference: z.string().trim().min(1).max(120),
+          carriedBy: z.string().min(1).optional(),
+        })
+      )
+      .handler(async ({ context, input }) => {
+        const now = context.clock.now();
+        assertByBank(input.paymentMethod);
+        const row = await ours(context, input.ventureId);
+        const id = uuidv7(now);
+        await actOnVenture(context, {
+          ventureId: row.id,
+          from: ["buying"],
+          wrongState:
+            "A Venture sends money to the livestock market only while it is buying",
+          refusedOnceSettled: true,
+          trail: {
+            entity: "venture_movement",
+            entityId: id,
+            action: "create",
+            after: (tx) => readMovement(tx, context.farm.id, id),
+          },
+          apply: async (tx, standing) => {
+            await assertTripIsOpen(tx, context.farm.id, input.buyingTripId);
+            const float = await tx.query.ventureMovement.findFirst({
+              where: {
+                farmId: context.farm.id,
+                buyingTripId: input.buyingTripId,
+                ventureId: row.id,
+                kind: "float_out",
+              },
+              columns: { heldBy: true },
+            });
+            if (!float) {
+              throw new ORPCError("BAD_REQUEST", {
+                message: "This Venture sent no Float on that outing to add to",
+                data: { refusal: "no_float_on_the_trip" },
+              });
+            }
+            await assertCattleBudgetHolds(
+              tx,
+              context.farm.id,
+              standing,
+              input.amountMoney
+            );
+            const named = await assertTheHand(
+              tx,
+              context.farm.id,
+              { id: context.actor.id, roles: context.roles },
+              input.carriedBy
+            );
+            await tx.insert(ventureMovement).values({
+              id,
+              farmId: context.farm.id,
+              ventureId: row.id,
+              kind: "float_more",
+              buyingTripId: input.buyingTripId,
+              amountMoney: input.amountMoney,
+              movedOn: input.movedOn,
+              reference: input.reference,
+              heldBy: input.carriedBy ? (named ?? null) : float.heldBy,
+              recordedBy: context.actor.id,
+              createdAt: now,
+            });
+          },
+        });
+        return { id };
+      }),
+
+    /**
      * The Float counted when the trip comes home: what went out equals the Animals it bought for this
      * Venture, plus the outing's own costs, plus the cash brought back and deposited.
      *
@@ -405,7 +492,11 @@ export const capitalProcedures = {
             const accountedFor = roundMoney(
               bought.animalsMoney + bought.tripMoney + input.cashBackMoney
             );
-            const outMoney = roundMoney(float.amountMoney);
+            // The Float and every sum sent after it on the same outing (ADR 0039).
+            const outMoney = await floatGivenMoney(tx, context.farm.id, {
+              buyingTripId: input.buyingTripId,
+              ventureId: float.ventureId,
+            });
             // Short is positive: notes that should have come home and did not.
             const differenceMoney = roundMoney(outMoney - accountedFor);
             if (differenceMoney !== 0 && !input.differenceReason) {
@@ -442,10 +533,13 @@ export const capitalProcedures = {
               recordedBy: context.actor.id,
               createdAt: now,
             });
-            await tx
-              .update(ventureMovement)
-              .set({ reconciledAt: now, reconciledBy: context.actor.id })
-              .where(eq(ventureMovement.id, float.id));
+            await closeTheFloat(tx, {
+              farmId: context.farm.id,
+              buyingTripId: input.buyingTripId,
+              ventureId: float.ventureId,
+              at: now,
+              by: context.actor.id,
+            });
           }
         );
         return { ...counted, cashBackMoney: input.cashBackMoney };

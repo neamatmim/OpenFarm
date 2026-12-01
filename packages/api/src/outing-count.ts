@@ -1,5 +1,4 @@
 import { uuidv7 } from "@OpenFarm/db/ids";
-import { eq } from "@OpenFarm/db/operators";
 import type { RoleName } from "@OpenFarm/db/schema/farm";
 import { ventureMovement } from "@OpenFarm/db/schema/venture-account";
 import type { FloatToCount } from "@OpenFarm/domain";
@@ -15,7 +14,12 @@ import { farmTripFloat, reconcileFarmFloat } from "./cash-store";
 import type { ChangeBy } from "./closed-month-store";
 import { lockTheFarm } from "./farm-lock";
 import { assertNotSettledUp } from "./venture-act";
-import { assertTripIsOpen, whatTheFloatBought } from "./venture-store";
+import {
+  assertTripIsOpen,
+  closeTheFloat,
+  floatGivenMoney,
+  whatTheFloatBought,
+} from "./venture-store";
 
 /** One purse's Float on an outing, as the Owner counts the outing home. */
 export interface OutingFloat {
@@ -62,14 +66,19 @@ export const floatsOnTheOuting = async (
         ventureId: one.ventureId,
       });
       const boughtMoney = roundMoney(bought.animalsMoney + bought.tripMoney);
+      // The Float and every sum sent after it on this outing (ADR 0039).
+      const handedMoney = await floatGivenMoney(tx, farmId, {
+        buyingTripId: tripId,
+        ventureId: one.ventureId,
+      });
       return {
         ventureId: one.ventureId,
         ventureName: one.venture?.name ?? null,
-        handedMoney: one.amountMoney,
+        handedMoney,
         boughtMoney,
         animals: bought.animals,
         backMoney: 0,
-        dueMoney: roundMoney(one.amountMoney - boughtMoney),
+        dueMoney: roundMoney(handedMoney - boughtMoney),
       };
     })
   );
@@ -129,10 +138,13 @@ const homeToTheVenture = async (
     recordedBy: input.ownerId,
     createdAt: input.now,
   });
-  await tx
-    .update(ventureMovement)
-    .set({ reconciledAt: input.now, reconciledBy: input.ownerId })
-    .where(eq(ventureMovement.id, float.id));
+  await closeTheFloat(tx, {
+    farmId: input.farmId,
+    buyingTripId: input.tripId,
+    ventureId,
+    at: input.now,
+    by: input.ownerId,
+  });
   return id;
 };
 

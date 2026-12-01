@@ -6,11 +6,17 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { BuyingTripSheet } from "@/components/intake/buying-trip";
-import { FormField, FormSheet, NativeSelect } from "@/components/page-kit";
+import {
+  FormField,
+  FormSheet,
+  NativeSelect,
+  WorkedOut,
+} from "@/components/page-kit";
 import { FloatEstimate } from "@/components/trips/float-estimate";
 import { WhoseHandField } from "@/components/whose-hand";
 import { useLanguage } from "@/i18n/language-provider";
 import { useFreshFor } from "@/lib/fresh-for";
+import { useMoney } from "@/lib/money";
 import { useRefused } from "@/lib/refused";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
@@ -32,14 +38,39 @@ const NOTHING_YET: Drawing = {
   carriedBy: "",
 };
 
-/** An outing this Venture's Float may still be drawn for: not given one of this Venture's already, and none of its
- *  Floats counted home. The Farm's Float and other Ventures' may be on it too, and it may already be bringing their
- *  animals home: one lorry goes for every purse that buys on it (ADR 0038). */
-const mayBeFunded =
-  (ventureId: string | undefined) =>
-  (one: { floats?: readonly { ventureId: string }[]; countedHome?: boolean }) =>
-    !(one.countedHome ?? false) &&
-    !(one.floats ?? []).some((float) => float.ventureId === ventureId);
+/** An outing this Venture's Float may go on, or more be sent on: none of its Floats counted home. The Farm's Float and
+ *  other Ventures' may be on it too, and it may already be bringing their animals home: one lorry goes for every purse
+ *  that buys on it (ADR 0038). */
+const mayBeFunded = (one: { countedHome?: boolean }) =>
+  !(one.countedHome ?? false);
+
+/** This Venture's own Float on an outing, where it has sent one: then the sheet sends more on it (ADR 0039). */
+const itsFloatOn = <
+  F extends { ventureId: string; amountMoney: number; boughtMoney: number },
+>(
+  trip: { floats?: readonly F[] } | undefined,
+  ventureId: string | undefined
+): F | undefined =>
+  (trip?.floats ?? []).find((float) => float.ventureId === ventureId);
+
+/** What this Venture's Float on the outing has been given and bought so far, when more is being sent on it. */
+const FloatSoFar = ({
+  float,
+}: {
+  float: { amountMoney: number; boughtMoney: number };
+}) => {
+  const { t } = useLanguage();
+  const asMoney = useMoney();
+  return (
+    <WorkedOut>
+      {t("ventures.floatSoFar", {
+        given: asMoney(float.amountMoney),
+        bought: asMoney(float.boughtMoney),
+        left: asMoney(float.amountMoney - float.boughtMoney),
+      })}
+    </WorkedOut>
+  );
+};
 
 /**
  * The Buying Float: what the Manager takes to the livestock market, drawn from one Venture for one outing.
@@ -63,6 +94,16 @@ export const DrawFloatSheet = ({
   const trips = useQuery(orpc.buyingTrips.list.queryOptions());
   const me = useQuery(orpc.people.me.queryOptions());
   const [writingTrip, setWritingTrip] = useState(false);
+  const sendingMore = useMutation(
+    orpc.ventures.floats.more.mutationOptions({
+      onError: refused,
+      onSuccess: () => {
+        setDrawing(NOTHING_YET);
+        onOpenChange(false);
+        toast.success(t("ventures.floatMoreSent"));
+      },
+    })
+  );
   const drawingIt = useMutation(
     orpc.ventures.floats.draw.mutationOptions({
       onError: refused,
@@ -77,6 +118,11 @@ export const DrawFloatSheet = ({
     })
   );
   const amount = Number(drawing.amountMoney);
+  const chosen = (trips.data ?? []).find(
+    (one) => one.id === drawing.buyingTripId
+  );
+  // Already given one of this Venture's on the outing: what is sent now is more on it.
+  const already = itsFloatOn(chosen, venture?.id);
   const held = venture?.cattleBudgetHeldMoney ?? 0;
   const ready =
     venture !== null &&
@@ -103,21 +149,22 @@ export const DrawFloatSheet = ({
         })}
         onOpenChange={onOpenChange}
         onSubmit={() =>
-          drawingIt.mutate({
+          (already ? sendingMore : drawingIt).mutate({
             ventureId: venture?.id ?? "",
             buyingTripId: drawing.buyingTripId,
             amountMoney: amount,
             movedOn: drawing.movedOn,
             paymentMethod: "bank",
             reference: drawing.reference,
-            // Whose hand its notes are in until it is counted home: the one named, else the Owner's own.
-            carriedBy: drawing.carriedBy || me.data?.id,
+            // Whose hand its notes are in until it is counted home: the one named, else the Owner's own — or, sent on
+            // a Float already out, the hand already carrying it.
+            carriedBy: drawing.carriedBy || (already ? undefined : me.data?.id),
           })
         }
         open={open && !writingTrip}
-        pending={drawingIt.isPending}
+        pending={drawingIt.isPending || sendingMore.isPending}
         ready={ready}
-        submitLabel={t("ventures.drawFloat")}
+        submitLabel={t(already ? "ventures.floatMore" : "ventures.drawFloat")}
         title={t("ventures.drawFloat")}
       >
         <FormField
@@ -135,13 +182,14 @@ export const DrawFloatSheet = ({
               value={drawing.buyingTripId}
             >
               <option value="">—</option>
-              {(trips.data ?? [])
-                .filter(mayBeFunded(venture?.id))
-                .map((one) => (
-                  <option key={one.id} value={one.id}>
-                    {`${one.wentTo} · ${formatDate(one.wentOn, language, "date")}`}
-                  </option>
-                ))}
+              {(trips.data ?? []).filter(mayBeFunded).map((one) => (
+                <option key={one.id} value={one.id}>
+                  {`${one.wentTo} · ${formatDate(one.wentOn, language, "date")}`}
+                  {itsFloatOn(one, venture?.id)
+                    ? ` · ${t("ventures.floatAlreadyOn")}`
+                    : ""}
+                </option>
+              ))}
             </NativeSelect>
             <Button
               className="h-11 shrink-0 md:h-9"
@@ -154,6 +202,7 @@ export const DrawFloatSheet = ({
             </Button>
           </div>
         </FormField>
+        {already ? <FloatSoFar float={already} /> : null}
         <WhoseHandField
           id="float-carried-by"
           label={t("ventures.carriedBy")}
