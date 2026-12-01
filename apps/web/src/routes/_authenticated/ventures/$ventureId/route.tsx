@@ -82,6 +82,8 @@ const useFiguresOf = (venture: Venture): Figure[] => {
     // Paid by the month the Floor is met by signatures, with the cattle money perhaps still to come: said in those
     // words, and not green until that money is in, because a plain "reached" beside nothing held reads as a promise.
     const bySigning = floorCountsSigned(venture);
+    const cattleShort = cattleMoneyShort(venture);
+    const waitsOnCattle = short <= 0 && cattleShort > 0;
     let floorValue = asMoney(short);
     if (short <= 0) {
       floorValue = t(
@@ -100,15 +102,28 @@ const useFiguresOf = (venture: Venture): Figure[] => {
       {
         label: t("ventures.page.toTheFloor"),
         value: floorValue,
-        hint: bySigning
-          ? t("ventures.page.signedOfTheFloor", {
-              signed: asMoney(towardsItsFloor(venture)),
-              floor,
-            })
-          : t("ventures.ofTheFloor", { floor }),
+        hint: (
+          <>
+            {bySigning
+              ? t("ventures.page.signedOfTheFloor", {
+                  signed: asMoney(towardsItsFloor(venture)),
+                  floor,
+                })
+              : t("ventures.ofTheFloor", { floor })}
+            {/* The Floor met is not the buying unlocked: paid by the month it waits on every signed Cattle Part too,
+                and a tile that only says "reached" reads as nothing left to do. */}
+            {waitsOnCattle ? (
+              <span className="text-warning block">
+                {t("ventures.page.cattlePartsToStart", {
+                  amount: asMoney(cattleShort),
+                })}
+              </span>
+            ) : null}
+          </>
+        ),
+        hintOnPhone: waitsOnCattle,
         icon: Target,
-        tone:
-          short > 0 || cattleMoneyShort(venture) > 0 ? "warning" : "success",
+        tone: short > 0 || cattleShort > 0 ? "warning" : "success",
       },
       {
         label: t("ventures.signedFor"),

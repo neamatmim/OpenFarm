@@ -1814,6 +1814,9 @@ export const enDesk = {
   "ventures.page.toTheFloor": "Still to reach the floor",
   "ventures.page.floorMet": "Reached",
   "ventures.page.floorMetBySigning": "Reached by signatures",
+  /** Under a Floor met by signatures: the buying waits on every signed Cattle Part as well. */
+  "ventures.page.cattlePartsToStart":
+    "Buying starts once {amount} more of Cattle Parts is in",
   "ventures.page.signedOfTheFloor": "{signed} signed for, of a {floor} floor",
   "ventures.page.unitsOf": "{taken} / {units}",
   "ventures.page.people": "Units · {people} people",

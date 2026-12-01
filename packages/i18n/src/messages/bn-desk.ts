@@ -1695,6 +1695,7 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.page.toTheFloor": "সর্বনিম্ন সীমা পর্যন্ত বাকি",
   "ventures.page.floorMet": "পূরণ হয়েছে",
   "ventures.page.floorMetBySigning": "সই হয়ে পূরণ হয়েছে",
+  "ventures.page.cattlePartsToStart": "গরু কেনার অংশ আরও {amount} এলে কেনা শুরু হবে",
   "ventures.page.signedOfTheFloor": "সই হয়েছে {signed} · সর্বনিম্ন সীমা {floor}",
   "ventures.page.unitsOf": "{taken} / {units}",
   "ventures.page.people": "ইউনিট · {people} জন",
