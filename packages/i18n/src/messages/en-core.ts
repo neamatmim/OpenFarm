@@ -3631,6 +3631,14 @@ export const enCore = {
   "counterparties.supplies": "Supplies: {count}",
   "counterparties.paid": "Wages: {count}",
   "counterparties.nothingYet": "Nothing written under him yet",
+  "counterparties.otherPhones": "Other mobile numbers",
+  "counterparties.otherPhone": "Other number {count}",
+  "counterparties.removePhone": "Take this number away",
+  "counterparties.addPhone": "Add another number",
+  "counterparties.notHisNumber":
+    "This number is not among {name}'s. Keep it as another of his?",
+  "counterparties.keepNumber": "Yes, keep it",
+  "counterparties.phoneKept": "Number kept",
   "counterparties.edit": "Put right",
   "counterparties.editTitle": "Put right: {name}",
   "counterparties.editHint":

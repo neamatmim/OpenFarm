@@ -10,6 +10,7 @@ import { useState } from "react";
 
 import { BreedField } from "@/components/breed-field";
 import { NewPersonDialog } from "@/components/counterparties/new-person-dialog";
+import { NumberNotHis } from "@/components/counterparties/number-not-his";
 import { PersonPicker } from "@/components/counterparties/person-picker";
 import { PhoneBelongsTo } from "@/components/counterparties/phone-belongs-to";
 import { Section } from "@/components/page";
@@ -387,6 +388,10 @@ export const SellerSection = ({ fields, onEdit }: PartProps) => {
             sellerPlace: fields.sellerPlace || (him.address ?? ""),
           })
         }
+        phone={fields.sellerPhone}
+      />
+      <NumberNotHis
+        chosenId={fields.sellerId ?? ""}
         phone={fields.sellerPhone}
       />
     </Section>

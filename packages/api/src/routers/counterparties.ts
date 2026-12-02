@@ -1,4 +1,5 @@
 import { uuidv7 } from "@OpenFarm/db/ids";
+import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { audited } from "../audit";
@@ -11,6 +12,7 @@ import {
   putCounterpartyRight,
   readCounterparty,
 } from "../counterparty-merge";
+import { addPhone } from "../counterparty-phones";
 import { protectedProcedure } from "../index";
 import {
   OWNER_ONLY,
@@ -99,6 +101,8 @@ export const counterpartiesRouter = {
         name: z.string().trim().min(1).max(120),
         address: z.string().trim().max(200).nullable(),
         phone: z.string().trim().max(20).nullable(),
+        /** His other numbers as they now stand (the Owner, 2026-12-02); left as they were where not sent. */
+        otherPhones: z.array(z.string().trim().max(20)).max(20).optional(),
         reason,
       })
     )
@@ -113,14 +117,57 @@ export const counterpartiesRouter = {
           after: (tx) => readCounterparty(tx, context.farm.id, input.id),
         },
         (tx) =>
-          putCounterpartyRight(tx, context.farm.id, {
-            id: input.id,
-            name: input.name,
-            address: input.address || null,
-            phone: input.phone || null,
-          })
+          putCounterpartyRight(
+            tx,
+            context.farm.id,
+            {
+              id: input.id,
+              name: input.name,
+              address: input.address || null,
+              phone: input.phone || null,
+              ...(input.otherPhones ? { otherPhones: input.otherPhones } : {}),
+            },
+            context.clock.now()
+          )
       );
       return { id: input.id };
+    }),
+
+  /**
+   * A number typed on a sheet for somebody chosen from the list, which the sheet asked about and was told is his (the
+   * Owner, 2026-12-02): his main number where he had none, another of his where he had, nothing where it is his
+   * already. The Owner's and the Manager's, who write him down.
+   */
+  addPhone: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .use(requirePersonalSession())
+    .input(
+      z.object({ id: z.string(), phone: z.string().trim().min(1).max(20) })
+    )
+    .handler(async ({ context, input }) => {
+      let became: "main" | "other" | "already" = "already";
+      await audited(context).write(
+        {
+          entity: "counterparty",
+          entityId: input.id,
+          action: "update",
+          before: (tx) => readCounterparty(tx, context.farm.id, input.id),
+          after: (tx) => readCounterparty(tx, context.farm.id, input.id),
+        },
+        async (tx) => {
+          const him = await readCounterparty(tx, context.farm.id, input.id);
+          if (!him) {
+            throw new ORPCError("NOT_FOUND", { message: "No such person" });
+          }
+          became = await addPhone(
+            tx,
+            context.farm.id,
+            { id: input.id, main: him.phone, phone: input.phone },
+            context.clock.now()
+          );
+        }
+      );
+      return { id: input.id, became };
     }),
 
   /**

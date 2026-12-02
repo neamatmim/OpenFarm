@@ -279,3 +279,81 @@ describe("two records of one man made one", () => {
     ).rejects.toMatchObject({ data: { refusal: "merge_into_himself" } });
   });
 });
+
+describe("a man with more than one number", () => {
+  const HANIF = `হানিফ ${suffix}`;
+  const HANIF_AGAIN = `হানিফ ভাই ${suffix}`;
+
+  it("keeps his others beside the main one, each once, and is found by any of them", async () => {
+    const manager = await as("manager");
+    const added = await manager.client.counterparties.add({
+      name: HANIF,
+      address: null,
+      phone: "01811000001",
+    });
+    await manager.client.counterparties.putRight({
+      id: added.id,
+      name: HANIF,
+      address: null,
+      phone: "01811000001",
+      // His main number again, and one number typed twice in two ways: neither kept twice.
+      otherPhones: ["01911000002", "01811-000001", "+8801911000002", ""],
+      reason: `দ্বিতীয় নম্বর ${suffix}`,
+    });
+    const people = await listed();
+    expect(people.find((one) => one.id === added.id)?.otherPhones).toEqual([
+      "01911000002",
+    ]);
+    const found = await manager.client.counterparties.byPhone({
+      phone: "০১৯১১০০০০০২",
+    });
+    expect(found?.id).toBe(added.id);
+  });
+
+  it("takes a number a sheet asked about as another of his, and the same number once only", async () => {
+    const manager = await as("manager");
+    const hanif = await idOf(HANIF);
+    const first = await manager.client.counterparties.addPhone({
+      id: hanif,
+      phone: "01611000003",
+    });
+    const again = await manager.client.counterparties.addPhone({
+      id: hanif,
+      phone: "০১৬১১-০০০০০৩",
+    });
+    expect([first.became, again.became]).toEqual(["other", "already"]);
+    const people = await listed();
+    expect(people.find((one) => one.id === hanif)?.otherPhones).toEqual([
+      "01911000002",
+      "01611000003",
+    ]);
+  });
+
+  it("keeps every number of both when two records of him are made one", async () => {
+    const manager = await as("manager");
+    const owner = await as("owner");
+    const again = await manager.client.counterparties.add({
+      name: HANIF_AGAIN,
+      address: null,
+      phone: "01511000004",
+    });
+    await manager.client.counterparties.addPhone({
+      id: again.id,
+      phone: "01911000002",
+    });
+    const hanif = await idOf(HANIF);
+    await owner.client.counterparties.merge({
+      fromId: again.id,
+      intoId: hanif,
+      reason: `একই হানিফ ${suffix}`,
+    });
+    const people = await listed();
+    const kept = people.find((one) => one.id === hanif);
+    expect(kept?.phone).toBe("01811000001");
+    expect(kept?.otherPhones).toEqual([
+      "01911000002",
+      "01611000003",
+      "01511000004",
+    ]);
+  });
+});
