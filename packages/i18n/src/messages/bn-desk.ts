@@ -29,6 +29,7 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
     "বাকিতে বা আংশিক পরিশোধে কেনা খাদ্যের বিল সম্পূর্ণ পরিশোধ না হওয়া পর্যন্ত এখানে থাকবে।",
   "payables.noMatches": "এই হিসাবে কোনো বিল মেলেনি",
   "payables.noMatchesHint": "অন্য বকেয়া বিল দেখতে সময়সীমা বা খোঁজার লেখা বদলান।",
+  "audit.entity.counterparty": "ক্রেতা বা বিক্রেতা",
   "audit.entity.supplier": "সরবরাহকারী",
   "audit.entity.supplier_invoice": "সরবরাহকারীর ইনভয়েস",
   "audit.entity.supplier_payment": "সরবরাহকারীকে পরিশোধ",

@@ -6,6 +6,7 @@ import {
   Archive,
   Building2,
   CalendarRange,
+  Contact,
   Dna,
   FileSignature,
   Globe,
@@ -33,6 +34,7 @@ interface SettingsSectionLink {
     | "/farm/people"
     | "/farm/shed-phones"
     | "/farm/breeds"
+    | "/farm/counterparties"
     | "/farm/eid-dates"
     | "/farm/backups"
     | "/farm/going-live";
@@ -72,6 +74,11 @@ const SECTIONS: readonly SettingsSectionLink[] = [
   { to: "/farm/people", label: "nav.people", icon: Users },
   { to: "/farm/shed-phones", label: "nav.devices", icon: Smartphone },
   { to: "/farm/breeds", label: "nav.breeds", icon: Dna },
+  {
+    to: "/farm/counterparties",
+    label: "nav.counterparties",
+    icon: Contact,
+  },
   { to: "/farm/eid-dates", label: "settings.section.eid", icon: MoonStar },
   { to: "/farm/backups", label: "nav.backups", icon: Archive },
   {

@@ -1024,6 +1024,44 @@ export const answerForWriteOff = async (
   ]);
 };
 
+/**
+ * A write-off moved from one Counterparty to another, when two records of one man are made one: asked of its Closed
+ * Month as any change to whom it was about is (ADR 0028) — the Owner's alone where the month is closed, and kept for
+ * the next paper.
+ */
+export const answerForWriteOffMoved = async (
+  tx: Tx,
+  by: ChangeBy,
+  row: {
+    id: string;
+    source: (typeof RECEIVABLE_SOURCES)[number];
+    sourceId: string;
+    counterpartyId: string;
+    amountMoney: number;
+  },
+  intoId: string
+): Promise<void> => {
+  const item = await itemDated(tx, by.farmId, row);
+  if (!item) {
+    return;
+  }
+  const weighed = (counterpartyId: string) => ({
+    at: item.occurredAt,
+    amountMoney: row.amountMoney,
+    purseVentureId: item.purseVentureId,
+    rest: counterpartyId,
+  });
+  await answerToClosedMonths(tx, by, [
+    {
+      recordId: row.id,
+      source: "receivable_write_off",
+      before: weighed(row.counterpartyId),
+      after: weighed(intoId),
+      about: aboutMoney(by.farmId, row),
+    },
+  ]);
+};
+
 /** What is still owing on one Sale or Dispatch now, and whose it is, or nothing where it was never left owing. */
 export const owingOnItem = async (
   db: Db,

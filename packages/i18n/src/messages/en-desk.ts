@@ -34,6 +34,7 @@ export const enDesk = {
   "payables.noMatches": "No bills match this view",
   "payables.noMatchesHint":
     "Change the period or search to see other unpaid bills.",
+  "audit.entity.counterparty": "Buyer or seller",
   "audit.entity.supplier": "Supplier",
   "audit.entity.supplier_invoice": "Supplier invoice",
   "audit.entity.supplier_payment": "Supplier payment",

@@ -50,6 +50,7 @@ export const ENTITIES = [
   "feed_making",
   "feed_purchase_order",
   "supplier",
+  "counterparty",
   "supplier_invoice",
   "supplier_payment",
   "dls_report",

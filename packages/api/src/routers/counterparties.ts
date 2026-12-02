@@ -1,0 +1,126 @@
+import { z } from "zod";
+
+import { audited } from "../audit";
+import { changeByOf } from "../closed-month-store";
+import {
+  counterpartiesListed,
+  mergeCounterparties,
+  putCounterpartyRight,
+  readCounterparty,
+} from "../counterparty-merge";
+import { protectedProcedure } from "../index";
+import {
+  OWNER_ONLY,
+  requireOnly,
+  requirePersonalSession,
+  requireRole,
+} from "../roles";
+
+/** Why a record of somebody was put right or two were made one, kept with the act. */
+const reason = z.string().trim().min(1).max(300);
+
+/**
+ * The people and businesses the farm has a record of — sellers, buyers, suppliers, people paid a wage — kept right
+ * (the Owner, 2026-12-02): a name, place or phone put right, and two records of one man made one.
+ */
+export const counterpartiesRouter = {
+  /** Everybody, by name, with what each is to the farm and the names that look like his. */
+  list: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .handler(({ context }) =>
+      counterpartiesListed(context.db, context.farm.id)
+    ),
+
+  /** His name, place or phone put right, with why. The Owner's and the Manager's, who write him down. */
+  putRight: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .use(requirePersonalSession())
+    .input(
+      z.object({
+        id: z.string(),
+        name: z.string().trim().min(1).max(120),
+        address: z.string().trim().max(200).nullable(),
+        phone: z.string().trim().max(20).nullable(),
+        reason,
+      })
+    )
+    .handler(async ({ context, input }) => {
+      await audited(context).write(
+        {
+          entity: "counterparty",
+          entityId: input.id,
+          action: "update",
+          reason: input.reason,
+          before: (tx) => readCounterparty(tx, context.farm.id, input.id),
+          after: (tx) => readCounterparty(tx, context.farm.id, input.id),
+        },
+        (tx) =>
+          putCounterpartyRight(tx, context.farm.id, {
+            id: input.id,
+            name: input.name,
+            address: input.address || null,
+            phone: input.phone || null,
+          })
+      );
+      return { id: input.id };
+    }),
+
+  /**
+   * Two records of one man made one: everything under `fromId` moved to `intoId`, and `fromId` gone. The Owner's alone:
+   * it moves money, a closed month's included.
+   */
+  merge: protectedProcedure
+    .use(requireOnly("owner", OWNER_ONLY))
+    .use(requirePersonalSession())
+    .input(z.object({ fromId: z.string(), intoId: z.string(), reason }))
+    .handler(async ({ context, input }) => {
+      const now = context.clock.now();
+      const auditing = audited(context);
+      let moved = 0;
+      let from: Awaited<ReturnType<typeof readCounterparty>> = null;
+      await auditing.write(
+        {
+          entity: "counterparty",
+          entityId: input.intoId,
+          action: "update",
+          reason: input.reason,
+          before: (tx) => readCounterparty(tx, context.farm.id, input.intoId),
+          after: async (tx) => ({
+            ...(await readCounterparty(tx, context.farm.id, input.intoId)),
+            mergedFrom: from?.name ?? null,
+            recordsMoved: moved,
+          }),
+        },
+        async (tx) => {
+          from = await readCounterparty(tx, context.farm.id, input.fromId);
+          ({ moved } = await mergeCounterparties(
+            tx,
+            changeByOf(context, now),
+            input
+          ));
+          const kept = await readCounterparty(
+            tx,
+            context.farm.id,
+            input.intoId
+          );
+          await auditing.recordEvent(
+            tx,
+            {
+              entity: "counterparty",
+              entityId: input.fromId,
+              action: "update",
+              reason: input.reason,
+            },
+            // Gone into the other: his trail ends saying whom he was made one with.
+            {
+              before: from ?? undefined,
+              after: {
+                mergedInto: kept?.name ?? null,
+              },
+            }
+          );
+        }
+      );
+      return { moved };
+    }),
+};
