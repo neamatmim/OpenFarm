@@ -6,21 +6,21 @@ import { FigureTerm } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { orpc } from "@/utils/orpc";
 
-/**
- * The dairy herd's year beside its deaths: every way a cow left the milking herd and the heifers that joined it, over
- * the cows kept; and how often the farm's animals were found sick, mastitis over the cows. Nothing on a farm that kept no
- * cow and diagnosed nothing.
- */
-export const HerdHealthSection = () => {
-  const { t, language } = useLanguage();
+/** The dairy herd's year as the farm counts it, or nothing on a farm that kept no cow and diagnosed nothing. */
+export const useHerdHealth = () => {
   const health = useQuery(orpc.animals.herdHealth.queryOptions());
   const figure = health.data;
-  if (
-    !figure ||
-    (figure.turnover.cowYears === 0 && figure.sickness.diseases.length === 0)
-  ) {
-    return null;
-  }
+  return figure &&
+    (figure.turnover.cowYears > 0 || figure.sickness.diseases.length > 0)
+    ? figure
+    : null;
+};
+
+type HerdHealth = NonNullable<ReturnType<typeof useHerdHealth>>;
+
+/** The herd's figures themselves, for the section above or the Owner's losses panel. */
+export const HerdHealthFigures = ({ figure }: { figure: HerdHealth }) => {
+  const { t, language } = useLanguage();
   const { turnover, sickness } = figure;
   const n = (value: number) => formatNumber(value, language);
   const rate = (value: number | null) =>
@@ -28,7 +28,7 @@ export const HerdHealthSection = () => {
       ? t("deaths.noneKept")
       : t("deaths.rate", { rate: n(value) });
   return (
-    <Section description={t("herd.healthHint")} title={t("herd.healthTitle")}>
+    <>
       <dl className="grid grid-cols-2 gap-4">
         <FigureTerm
           hint={t("herd.leftCounts", {
@@ -67,6 +67,21 @@ export const HerdHealthSection = () => {
           })}
         </p>
       ) : null}
-    </Section>
+    </>
   );
+};
+
+/**
+ * The dairy herd's year beside its deaths: every way a cow left the milking herd and the heifers that joined it, over
+ * the cows kept; and how often the farm's animals were found sick, mastitis over the cows. Nothing on a farm that kept no
+ * cow and diagnosed nothing.
+ */
+export const HerdHealthSection = () => {
+  const { t } = useLanguage();
+  const figure = useHerdHealth();
+  return figure ? (
+    <Section description={t("herd.healthHint")} title={t("herd.healthTitle")}>
+      <HerdHealthFigures figure={figure} />
+    </Section>
+  ) : null;
 };

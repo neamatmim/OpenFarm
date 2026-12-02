@@ -5174,6 +5174,11 @@ export const enCore = {
   "sale.shrinkStale":
     "(that weighing was {days, plural, one {# day} other {# days}} before)",
   /** Receivable at the gate: a buyer who paid part of it, or none, now. */
+  "losses.calves": "Calves",
+  "losses.grown": "Grown animals",
+  "losses.herd": "Dairy herd",
+  "losses.early": "Soon after buying",
+  "losses.title": "Losses this year",
   "calves.title": "Calves in the last 12 months",
   "calves.hint":
     "DLS counts more than one in ten lost before weaning as too many.",

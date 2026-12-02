@@ -38,31 +38,39 @@ const LossList = ({ title, rows }: { title: string; rows: EarlyLosses[] }) =>
     </div>
   );
 
-/**
- * The animals bought over the last year that died, were culled or fell ill within their first thirty days, by who sold
- * them and by the livestock market — the most lost first. The Owner's: a pattern to ask a trader about, never written on the animal.
- */
-export const EarlyLossesSection = () => {
+/** The sellers and livestock markets themselves, for the section above or the Owner's losses panel. */
+export const EarlyLossList = () => {
   const { t } = useLanguage();
   const losses = useQuery(orpc.intakes.earlyLosses.queryOptions());
   const bySeller = losses.data?.bySeller ?? [];
   const byLivestockMarket = losses.data?.byLivestockMarket ?? [];
   const none = bySeller.length === 0 && byLivestockMarket.length === 0;
   return (
+    <Loaded query={losses}>
+      {none ? (
+        <EmptyState bare title={t("early.none")} />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <LossList rows={bySeller} title={t("early.bySeller")} />
+          <LossList
+            rows={byLivestockMarket}
+            title={t("early.byLivestockMarket")}
+          />
+        </div>
+      )}
+    </Loaded>
+  );
+};
+
+/**
+ * The animals bought over the last year that died, were culled or fell ill within their first thirty days, by who sold
+ * them and by the livestock market — the most lost first. The Owner's: a pattern to ask a trader about, never written on the animal.
+ */
+export const EarlyLossesSection = () => {
+  const { t } = useLanguage();
+  return (
     <Section description={t("early.hint")} title={t("early.title")}>
-      <Loaded query={losses}>
-        {none ? (
-          <EmptyState bare title={t("early.none")} />
-        ) : (
-          <div className="flex flex-col gap-4">
-            <LossList rows={bySeller} title={t("early.bySeller")} />
-            <LossList
-              rows={byLivestockMarket}
-              title={t("early.byLivestockMarket")}
-            />
-          </div>
-        )}
-      </Loaded>
+      <EarlyLossList />
     </Section>
   );
 };

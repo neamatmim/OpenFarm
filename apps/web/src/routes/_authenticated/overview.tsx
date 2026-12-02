@@ -12,9 +12,6 @@ import {
   purchasesNeedingAttention,
 } from "@/components/feed/feed-purchase-attention";
 import { SupplierAttention } from "@/components/feed/supplier-attention";
-import { AdultDeathsSection } from "@/components/home/adult-deaths";
-import { CalfLossesSection } from "@/components/home/calf-losses";
-import { EarlyLossesSection } from "@/components/home/early-losses";
 import {
   FatteningPanel,
   FeedPanel,
@@ -24,7 +21,7 @@ import {
   thisMonth,
   useMoney,
 } from "@/components/home/farm-panels";
-import { HerdHealthSection } from "@/components/home/herd-health";
+import { LossesPanel } from "@/components/home/losses-panel";
 import { MilkWeek } from "@/components/home/milk-week";
 import {
   anythingWaiting,
@@ -372,13 +369,16 @@ const OwnerDay = ({
 
       <SetupLeft reader="owner" />
       <SummaryFigures figures={figures} />
-      <FeedPurchaseAttention />
-      <SupplierAttention />
-      <PriceToFollowAttention />
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           <Section id="needs-you" title={t("owner.needsYou")}>
+            {/* What waits on her outside the decisions — feed to buy, a supplier overdue, milk still unpriced — said
+                here with them rather than as banners over the page (the Owner, 2026-12-02); each draws nothing when
+                nothing waits. */}
+            <FeedPurchaseAttention />
+            <SupplierAttention />
+            <PriceToFollowAttention />
             {allFine ? (
               <EmptyState
                 bare
@@ -427,10 +427,7 @@ const OwnerDay = ({
             died={tiles.died}
             lostYear={tiles.lostYear}
           />
-          <CalfLossesSection />
-          <AdultDeathsSection />
-          <HerdHealthSection />
-          <EarlyLossesSection />
+          <LossesPanel />
           <FatteningPanel />
           <FeedPanel />
         </div>

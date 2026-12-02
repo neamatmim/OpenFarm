@@ -23,22 +23,23 @@ const SideFigure = ({ label, side }: { label: string; side: SideDeaths }) => {
   );
 };
 
-/**
- * What the farm lost in grown animals over the last year, beside what it lost in calves: deaths for every hundred head
- * kept a year on each Side, culls counted apart, and what the dead died of. Nothing on a farm that kept no grown animal.
- */
-export const AdultDeathsSection = () => {
-  const { t, language } = useLanguage();
+/** The year's grown deaths as the farm counts them, or nothing on a farm that kept no grown animal. */
+export const useAdultDeaths = () => {
   const deaths = useQuery(orpc.animals.deaths.queryOptions());
   const figure = deaths.data;
   const keptAny =
     figure !== undefined &&
     (figure.dairy.perHundred !== null || figure.fattening.perHundred !== null);
-  if (!(figure && keptAny)) {
-    return null;
-  }
+  return figure && keptAny ? figure : null;
+};
+
+type AdultDeaths = NonNullable<ReturnType<typeof useAdultDeaths>>;
+
+/** The grown deaths' figures themselves, for the section above or the Owner's losses panel. */
+export const AdultDeathFigures = ({ figure }: { figure: AdultDeaths }) => {
+  const { t, language } = useLanguage();
   return (
-    <Section description={t("deaths.hint")} title={t("deaths.title")}>
+    <>
       <dl className="grid grid-cols-2 gap-4">
         <SideFigure label={t("deaths.dairy")} side={figure.dairy} />
         <SideFigure label={t("deaths.fattening")} side={figure.fattening} />
@@ -54,6 +55,20 @@ export const AdultDeathsSection = () => {
           })}
         </p>
       ) : null}
-    </Section>
+    </>
   );
+};
+
+/**
+ * What the farm lost in grown animals over the last year, beside what it lost in calves: deaths for every hundred head
+ * kept a year on each Side, culls counted apart, and what the dead died of. Nothing on a farm that kept no grown animal.
+ */
+export const AdultDeathsSection = () => {
+  const { t } = useLanguage();
+  const figure = useAdultDeaths();
+  return figure ? (
+    <Section description={t("deaths.hint")} title={t("deaths.title")}>
+      <AdultDeathFigures figure={figure} />
+    </Section>
+  ) : null;
 };
