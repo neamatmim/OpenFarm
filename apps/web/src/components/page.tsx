@@ -15,6 +15,7 @@ import type { LinkComponent } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import {
   ChevronLeft,
+  ChevronRight,
   CircleAlert,
   CircleCheck,
   CircleDot,
@@ -236,6 +237,46 @@ export const PageHeader = ({
       </div>
     ) : null}
   </header>
+);
+
+/**
+ * A section read now and then rather than every time (the Owner, 2026-12-02): the same card as `Section`, folded to its
+ * title and what it is for, opening in place with a press. What is inside is drawn either way, so nothing in it is
+ * further than that press — and a fold opened stays open while the page is.
+ */
+export const FoldedSection = ({
+  title,
+  description,
+  children,
+  id,
+  open = false,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  children: ReactNode;
+  id?: string;
+  /** Opened from the start: what is inside wants reading today. */
+  open?: boolean;
+}) => (
+  <details className="surface group" id={id} open={open}>
+    <summary className="hover:bg-muted/30 flex cursor-pointer list-none items-start gap-3 rounded-[inherit] p-4 md:p-5 [&::-webkit-details-marker]:hidden">
+      <ChevronRight
+        aria-hidden
+        className="text-muted-foreground mt-1 size-4 shrink-0 transition-transform group-open:rotate-90"
+      />
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className={SECTION_TITLE} data-slot="section-title">
+          {title}
+        </span>
+        {description ? (
+          <span className="text-muted-foreground text-sm">{description}</span>
+        ) : null}
+      </span>
+    </summary>
+    <div className="flex flex-col gap-4 px-4 pb-4 md:px-5 md:pb-5">
+      {children}
+    </div>
+  </details>
 );
 
 /**
