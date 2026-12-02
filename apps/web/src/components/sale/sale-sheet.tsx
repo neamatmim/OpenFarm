@@ -5,10 +5,11 @@ import { formatDate, formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { History } from "lucide-react";
+import { History, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
 
+import { NewPersonDialog } from "@/components/counterparties/new-person-dialog";
 import { useConfirmReady } from "@/components/fattening/confirm-ready";
 import { fitOnFrom } from "@/components/fattening/fattening-types";
 import { Notice, SECTION_TITLE } from "@/components/page";
@@ -366,6 +367,46 @@ const useLastWeighedWords = (
   return shrink ? `${weighed} · ${shrinkWords(shrink)}` : weighed;
 };
 
+/** A buyer written down here, his name spelled once and right: the sale fills itself in with him. */
+const NewBuyer = ({
+  onAdded,
+}: {
+  onAdded: (patch: {
+    buyerName: string;
+    buyerAddress: string;
+    buyerPhone: string;
+  }) => void;
+}) => {
+  const { t } = useLanguage();
+  const [adding, setAdding] = useState(false);
+  return (
+    <>
+      <Button
+        className="self-start"
+        onClick={() => setAdding(true)}
+        size="sm"
+        type="button"
+        variant="outline"
+      >
+        <Plus aria-hidden data-icon="inline-start" />
+        {t("counterparties.newBuyer")}
+      </Button>
+      <NewPersonDialog
+        onAdded={(person) =>
+          onAdded({
+            buyerName: person.name,
+            buyerAddress: person.address ?? "",
+            buyerPhone: person.phone ?? "",
+          })
+        }
+        onOpenChange={setAdding}
+        open={adding}
+        who="buyer"
+      />
+    </>
+  );
+};
+
 /**
  * Selling an animal, on Eid morning, on a phone, in a sheet beside the day's sales.
  *
@@ -499,6 +540,7 @@ export const SaleSheet = ({
               value={answers.buyerName}
             />
             <BuyerOwes name={answers.buyerName} />
+            <NewBuyer onAdded={edit} />
           </div>
           <TextField
             id="sale-address"

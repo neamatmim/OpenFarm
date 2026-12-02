@@ -33,6 +33,8 @@ export const WHOSE_TRAIL = {
   feed_in: "farm",
   feed_making: "farm",
   feed_purchase_order: "farm",
+  // Who the farm buys from, sells to or pays, put right or two of one man made one: the Manager writes them down.
+  counterparty: "farm",
   supplier: "farm",
   supplier_invoice: "farm",
   supplier_payment: "farm",

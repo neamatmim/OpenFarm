@@ -5,8 +5,10 @@ import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, Plus } from "lucide-react";
+import { useState } from "react";
 
 import { BreedField } from "@/components/breed-field";
+import { NewPersonDialog } from "@/components/counterparties/new-person-dialog";
 import { Section } from "@/components/page";
 import {
   FormField,
@@ -243,6 +245,7 @@ export const SellerSection = ({ fields, onEdit }: PartProps) => {
   const regulars = useQuery(orpc.intakes.regulars.queryOptions());
   const sellers = regulars.data?.sellers ?? [];
   const known = regularNamed(fields.sellerName, sellers);
+  const [adding, setAdding] = useState(false);
   return (
     <Section
       description={t("intake.groupSellerHint")}
@@ -250,17 +253,29 @@ export const SellerSection = ({ fields, onEdit }: PartProps) => {
       title={t("intake.groupSeller")}
     >
       <FormField id="intake-seller" label={t("intake.sellerName")}>
-        <Input
-          autoComplete="off"
-          id="intake-seller"
-          list="intake-sellers"
-          maxLength={120}
-          onChange={(event) =>
-            onEdit(sellerTyped(fields, event.target.value, sellers))
-          }
-          required
-          value={fields.sellerName}
-        />
+        <div className="flex gap-2">
+          <Input
+            autoComplete="off"
+            className="min-w-0 flex-1"
+            id="intake-seller"
+            list="intake-sellers"
+            maxLength={120}
+            onChange={(event) =>
+              onEdit(sellerTyped(fields, event.target.value, sellers))
+            }
+            required
+            value={fields.sellerName}
+          />
+          <Button
+            className="h-11 shrink-0 md:h-9"
+            onClick={() => setAdding(true)}
+            type="button"
+            variant="outline"
+          >
+            <Plus aria-hidden data-icon="inline-start" />
+            {t("counterparties.newSeller")}
+          </Button>
+        </div>
         <datalist id="intake-sellers">
           {sellers.map((one) => (
             <option key={one.name} value={one.name}>
@@ -277,6 +292,19 @@ export const SellerSection = ({ fields, onEdit }: PartProps) => {
           })}
         </WorkedOut>
       ) : null}
+      {/* A seller written down here, his name spelled once and right: the sheet fills itself in with him. */}
+      <NewPersonDialog
+        onAdded={(person) =>
+          onEdit({
+            sellerName: person.name,
+            sellerPlace: person.address ?? "",
+            sellerPhone: person.phone ?? "",
+          })
+        }
+        onOpenChange={setAdding}
+        open={adding}
+        who="seller"
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField id="intake-place" label={t("intake.sellerPlace")}>
           <Input

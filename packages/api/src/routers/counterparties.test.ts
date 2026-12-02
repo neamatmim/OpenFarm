@@ -1,0 +1,187 @@
+import { FakeClock, scratchDb } from "@OpenFarm/test-harness";
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { createTestClient } from "../test/client";
+import { appRouter } from "./index";
+
+// A seller is found again by the name he was written under; a name typed wrong once is a second man. The farm puts that
+// right (the Owner, 2026-12-02): a name, place or phone put right, and two records of one man made one.
+
+const suffix = `counterparties-${Date.now()}`;
+const CAME = "2086-03-01T04:00:00.000Z";
+const KARIM = `করিম ব্যাপারী ${suffix}`;
+// The same man, one letter typed wrong.
+const KARIM_TYPO = `করিম ব্যাপারি ${suffix}`;
+const RAHIM = `রহিম ${suffix}`;
+
+const as = (role: "owner" | "manager", instant = CAME) =>
+  createTestClient(appRouter, { as: role, clock: new FakeClock(instant) });
+
+let penId = "";
+
+/** One bull bought from a seller, in cash. */
+const boughtFrom = async (name: string, phone?: string) => {
+  const manager = await as("manager");
+  return await manager.client.intakes.record({
+    penId,
+    sex: "male",
+    seller: { name, ...(phone ? { phone } : {}) },
+    purchasePriceMoney: 50_000,
+    weightKg: 200,
+    estimatedAgeMonths: 20,
+    arrivedAt: new Date(CAME),
+    targetWindowStart: "2086-06-01",
+    targetWindowEnd: "2086-06-03",
+  });
+};
+
+/** Our three, as the list has them. */
+const listed = async () => {
+  const owner = await as("owner");
+  const all = await owner.client.counterparties.list();
+  return all.filter((one) => one.name.endsWith(suffix));
+};
+
+const idOf = async (name: string) => {
+  const people = await listed();
+  return people.find((one) => one.name === name)?.id ?? "";
+};
+
+beforeAll(async () => {
+  const owner = await as("owner", "2086-02-28T04:00:00.000Z");
+  const shed = await owner.client.sheds.create({ name: suffix });
+  const pen = await owner.client.sheds.pens.create({
+    quarantine: true,
+    shedId: shed.id,
+    name: `কোয়ারেন্টাইন ${suffix}`,
+  });
+  penId = pen.id;
+  await boughtFrom(KARIM, "01711000001");
+  await boughtFrom(KARIM);
+  await boughtFrom(KARIM_TYPO);
+  await boughtFrom(RAHIM);
+});
+
+describe("the people the farm has a record of", () => {
+  it("says what each is to the farm, and which names look like whose", async () => {
+    const people = await listed();
+    const karim = people.find((one) => one.name === KARIM);
+    const typo = people.find((one) => one.name === KARIM_TYPO);
+    expect(karim).toMatchObject({ sold: 2, phone: "01711000001" });
+    expect(karim?.lookAlike).toEqual([typo?.id]);
+    expect(people.find((one) => one.name === RAHIM)?.lookAlike).toEqual([]);
+  });
+
+  it("puts a phone right, and refuses a name another record already goes by", async () => {
+    const manager = await as("manager");
+    const rahim = await idOf(RAHIM);
+    await manager.client.counterparties.putRight({
+      id: rahim,
+      name: RAHIM,
+      address: "শাহজাদপুর",
+      phone: "01722000002",
+      reason: `নম্বর বদলেছে ${suffix}`,
+    });
+    const people = await listed();
+    expect(people.find((one) => one.id === rahim)).toMatchObject({
+      address: "শাহজাদপুর",
+      phone: "01722000002",
+    });
+    const karim = await idOf(KARIM);
+    await expect(
+      manager.client.counterparties.putRight({
+        id: rahim,
+        name: ` ${KARIM.toUpperCase()} `,
+        address: null,
+        phone: null,
+        reason: `ভুল ${suffix}`,
+      })
+    ).rejects.toMatchObject({
+      data: { refusal: "name_taken", otherId: karim },
+    });
+  });
+});
+
+describe("a person written down before anything is bought from him", () => {
+  it("is found by the sheets under the name he was added by, his phone with him", async () => {
+    const manager = await as("manager");
+    const name = `নতুন ব্যাপারী ${suffix}`;
+    const added = await manager.client.counterparties.add({
+      name: ` ${name} `,
+      address: "গাবতলী",
+      phone: "01733000003",
+    });
+    expect(added).toMatchObject({ name, phone: "01733000003" });
+    const { sellers } = await manager.client.intakes.regulars();
+    // Not a regular yet: nothing bought from him. But the next Intake under his name is his.
+    expect(sellers.map((one) => one.name)).not.toContain(name);
+    await boughtFrom(name.toUpperCase());
+    const afterwards = await listed();
+    expect(afterwards.find((one) => one.id === added.id)).toMatchObject({
+      sold: 1,
+      address: "গাবতলী",
+    });
+  });
+
+  it("refuses a name another record already goes by", async () => {
+    const manager = await as("manager");
+    await expect(
+      manager.client.counterparties.add({
+        name: RAHIM,
+        address: null,
+        phone: null,
+      })
+    ).rejects.toMatchObject({ data: { refusal: "name_taken" } });
+  });
+});
+
+describe("two records of one man made one", () => {
+  it("is the Owner's alone", async () => {
+    const manager = await as("manager");
+    await expect(
+      manager.client.counterparties.merge({
+        fromId: await idOf(KARIM_TYPO),
+        intoId: await idOf(KARIM),
+        reason: `একই লোক ${suffix}`,
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("moves everything to the one kept, his money too, and the other is gone", async () => {
+    const owner = await as("owner");
+    const typo = await idOf(KARIM_TYPO);
+    const karim = await idOf(KARIM);
+    const { moved } = await owner.client.counterparties.merge({
+      fromId: typo,
+      intoId: karim,
+      reason: `একই লোক ${suffix}`,
+    });
+    // His Intake and its Money Event.
+    expect(moved).toBe(2);
+    const people = await listed();
+    const names = people.map((one) => one.name);
+    expect(names).toContain(KARIM);
+    expect(names).not.toContain(KARIM_TYPO);
+    expect(people.find((one) => one.id === karim)).toMatchObject({
+      sold: 3,
+      lookAlike: [],
+    });
+    const leftOver = await scratchDb().query.moneyEvent.findMany({
+      where: { counterpartyId: typo },
+      columns: { id: true },
+    });
+    expect(leftOver).toEqual([]);
+  });
+
+  it("refuses making one record one with itself", async () => {
+    const owner = await as("owner");
+    const karim = await idOf(KARIM);
+    await expect(
+      owner.client.counterparties.merge({
+        fromId: karim,
+        intoId: karim,
+        reason: `ভুল ${suffix}`,
+      })
+    ).rejects.toMatchObject({ data: { refusal: "merge_into_himself" } });
+  });
+});

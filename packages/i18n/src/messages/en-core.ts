@@ -3587,6 +3587,51 @@ export const enCore = {
   "floatEstimate.overBudget":
     "The venture's cattle budget holds only {most}: no more than that can go.",
   "floatEstimate.use": "Put in {money}",
+  "nav.counterparties": "Buyers and sellers",
+  "counterparties.subtitle":
+    "Everybody the farm buys from, sells to or pays, one record each, found again by name. Put a name, place or phone right here, and make two records of one man one.",
+  "counterparties.search": "Search by name, place or phone",
+  "counterparties.onlyAlike": "Only names that look alike: {count}",
+  "counterparties.none": "Nobody found.",
+  "counterparties.lookAlike": "Looks like another record",
+  "counterparties.col.name": "Name",
+  "counterparties.col.place": "Place",
+  "counterparties.col.phone": "Phone",
+  "counterparties.money": "Money written by hand: {count}",
+  "counterparties.newSeller": "New seller",
+  "counterparties.newBuyer": "New buyer",
+  "counterparties.newPerson": "Add somebody",
+  "counterparties.newHint":
+    "His name spelled once and right, with his place and phone: the sheets find him by it.",
+  "counterparties.add": "Add",
+  "counterparties.added": "Added: {name}",
+  "counterparties.col.what": "With the farm",
+  "counterparties.sold": "Animals bought from him: {count}",
+  "counterparties.bought": "Sold to him: {count}",
+  "counterparties.supplies": "Supplies: {count}",
+  "counterparties.paid": "Wages: {count}",
+  "counterparties.nothingYet": "Nothing written under him yet",
+  "counterparties.edit": "Put right",
+  "counterparties.editTitle": "Put right: {name}",
+  "counterparties.editHint":
+    "His name, place or phone as the farm should know them. Every record under him follows.",
+  "counterparties.reason": "Why",
+  "counterparties.save": "Save",
+  "counterparties.putRight": "Put right",
+  "counterparties.merge": "Make one with another",
+  "counterparties.mergeTitle": "Make one: {name}",
+  "counterparties.mergeHint":
+    "Two records of one man made one: everything written under this one moves to the one chosen, which keeps its name and takes this one's place and phone where it has none. This one is then gone.",
+  "counterparties.mergeInto": "The record to keep",
+  "counterparties.mergeSays": "Moving to {into}: everything under {from}.",
+  "counterparties.merged": "Made one",
+  "refusal.nameTaken":
+    "Somebody else is already written under that name: make the two one instead",
+  "refusal.bothSuppliers":
+    "Both are suppliers with terms of their own: which terms stand is not the app's to choose",
+  "refusal.mergeWouldClash":
+    "Both have a record numbered or dated {clash}: put one right first",
+  "refusal.mergeIntoHimself": "That is one record already",
   "early.title": "Lost soon after buying",
   "early.hint":
     "The last year: animals that died, were culled, fell ill or weighed under what they were bought at within 30 days of arriving, by who sold them and where.",

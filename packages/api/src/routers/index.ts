@@ -9,6 +9,7 @@ import { breedsRouter } from "./breeds";
 import { buyingTripsRouter } from "./buying-trips";
 import { cashRouter } from "./cash";
 import { costsRouter } from "./costs";
+import { counterpartiesRouter } from "./counterparties";
 import { coversRouter } from "./covers";
 import { cullListRouter } from "./cull-list";
 import { devicesRouter } from "./devices";
@@ -105,6 +106,7 @@ type AppRouterShape = {
   push: typeof pushRouter;
   readyForSale: typeof readyForSaleRouter;
   costs: typeof costsRouter;
+  counterparties: typeof counterpartiesRouter;
   cullList: typeof cullListRouter;
   inspectorView: typeof inspectorViewRouter;
   money: typeof moneyRouter;
@@ -169,6 +171,7 @@ export const appRouter: AppRouterShape = {
   push: pushRouter,
   readyForSale: readyForSaleRouter,
   costs: costsRouter,
+  counterparties: counterpartiesRouter,
   cullList: cullListRouter,
   inspectorView: inspectorViewRouter,
   money: moneyRouter,

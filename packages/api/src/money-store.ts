@@ -1310,6 +1310,58 @@ export const putMoneyRight = async (
 };
 
 /**
+ * Every Money Event of one Counterparty's moved to another, when two records of one man are made one: each asked of
+ * its Closed Month first, as any change to whom money was paid or taken from is (ADR 0028). The money is not touched,
+ * only whose name it stands under. How many moved.
+ */
+export const moveMoneyToAnother = async (
+  tx: Tx,
+  by: ChangeBy,
+  { fromId, intoId }: { fromId: string; intoId: string }
+): Promise<number> => {
+  const rows = await tx.query.moneyEvent.findMany({
+    where: { farmId: by.farmId, counterpartyId: fromId },
+    columns: {
+      id: true,
+      source: true,
+      sourceId: true,
+      amountMoney: true,
+      occurredAt: true,
+      purseVentureId: true,
+      categoryId: true,
+      counterpartyId: true,
+      heldBy: true,
+      farmAccountId: true,
+      paymentMethod: true,
+      side: true,
+    },
+  });
+  await answerToClosedMonths(
+    tx,
+    by,
+    rows.map((row) => ({
+      recordId: row.id,
+      source: row.source,
+      before: standsOf(row),
+      after: standsOf({ ...row, counterpartyId: intoId }),
+      about: aboutMoney(by.farmId, row),
+    }))
+  );
+  if (rows.length > 0) {
+    await tx
+      .update(moneyEvent)
+      .set({ counterpartyId: intoId })
+      .where(
+        inArray(
+          moneyEvent.id,
+          rows.map((row) => row.id)
+        )
+      );
+  }
+  return rows.length;
+};
+
+/**
  * Takes Money Events off the books — a record voided, never spent or written twice — with their receipts. One of the
  * Farm's own in a **Closed Month** is the Owner's alone to take off, and is kept for the next month's paper; the months
  * of them all are asked about at once.

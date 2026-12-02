@@ -1,12 +1,14 @@
-import { eq } from "@OpenFarm/db/operators";
+import { and, eq } from "@OpenFarm/db/operators";
 import { receivableWriteOff } from "@OpenFarm/db/schema/money";
 import { z } from "zod";
 
 import type { Tx } from "../audit";
+import type { ChangeBy } from "../closed-month-store";
 import { changeByOf } from "../closed-month-store";
 import { noteInput } from "../money-inputs";
 import {
   answerForWriteOff,
+  answerForWriteOffMoved,
   assertWrittenOffNoMoreThanOwed,
   lockTheBuyer,
   owingOnItem,
@@ -73,4 +75,35 @@ export const writeOffCorrection: CorrectionKind<
         .where(eq(receivableWriteOff.id, row.id));
     }
   },
+};
+
+/**
+ * Every write-off of one Counterparty's moved to another, when two records of one man are made one: each asked of its
+ * Closed Month first (`answerForWriteOffMoved`). Written here, beside the write-off's own Correction, so a write-off
+ * is changed in the two places that answer for it and no other.
+ */
+export const moveWriteOffs = async (
+  tx: Tx,
+  by: ChangeBy,
+  { fromId, intoId }: { fromId: string; intoId: string }
+): Promise<number> => {
+  const rows = await tx.query.receivableWriteOff.findMany({
+    where: { farmId: by.farmId, counterpartyId: fromId },
+  });
+  for (const row of rows) {
+    // oxlint-disable-next-line no-await-in-loop -- one write-off's month at a time
+    await answerForWriteOffMoved(tx, by, row, intoId);
+  }
+  if (rows.length > 0) {
+    await tx
+      .update(receivableWriteOff)
+      .set({ counterpartyId: intoId })
+      .where(
+        and(
+          eq(receivableWriteOff.farmId, by.farmId),
+          eq(receivableWriteOff.counterpartyId, fromId)
+        )
+      );
+  }
+  return rows.length;
 };
