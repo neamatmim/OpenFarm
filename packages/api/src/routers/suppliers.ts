@@ -12,6 +12,7 @@ import {
   supplierPaymentCorrectionInput,
 } from "../corrections/supplier-payment";
 import { farmDay } from "../farm-clock";
+import { lockTheFarm } from "../farm-lock";
 import { protectedProcedure } from "../index";
 import {
   counterpartyInput,
@@ -27,7 +28,6 @@ import {
 } from "../supplier-papers";
 import {
   invoiceDetails,
-  lockSupplierFarm,
   paySupplier,
   saveSupplier,
   suppliersList,
@@ -282,7 +282,7 @@ export const suppliersRouter = {
             invoiceDetails(tx, context.farm.id, input.invoiceId, now),
         },
         async (tx) => {
-          await lockSupplierFarm(tx, context.farm.id);
+          await lockTheFarm(tx, context.farm.id);
           await invoiceDetails(tx, context.farm.id, input.invoiceId, now);
           await tx
             .insert(supplierInvoicePhoto)

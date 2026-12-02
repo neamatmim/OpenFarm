@@ -2,7 +2,7 @@ import type { Database } from "@OpenFarm/db";
 import { uuidv7 } from "@OpenFarm/db/ids";
 import { and, eq, inArray, sql } from "@OpenFarm/db/operators";
 import type { RoleName } from "@OpenFarm/db/schema/farm";
-import { sopInstance } from "@OpenFarm/db/schema/instance";
+import { sopInstance, stepCompletion } from "@OpenFarm/db/schema/instance";
 import type {
   AnimalState,
   CalvingLead,
@@ -875,6 +875,85 @@ export const raiseDueInstances = async (
   return created;
 };
 
+/** A slot as work already raised for it is known: by its cause where it has one, by its Pen and its time where not — the
+ *  two keys `raiseDueInstances` holds it to. */
+const slotKey = (slot: {
+  definitionId: string;
+  cause?: string | null;
+  penId: string | null;
+  dueAt: Date;
+}) =>
+  slot.cause
+    ? `${slot.definitionId}|cause|${slot.cause}`
+    : `${slot.definitionId}|${slot.penId}|${slot.dueAt.getTime()}`;
+
+/** Work raising takes back up, as `CALLED_OFF_BY_A_CHANGE` and its whole-farm rule say it to the database. */
+const isTakenBackUp = (work: {
+  state: string;
+  calledOffBy: string | null;
+  cause: string | null;
+}) =>
+  work.state === "called_off" &&
+  (work.calledOffBy === "version_published" ||
+    work.calledOffBy === "sop_retired") &&
+  (work.cause === null || work.cause.startsWith("whole-farm:"));
+
+/**
+ * The slots with no work raised for them yet, or with work a new Version or a retiring called off, which raising takes
+ * back up. Read before anything is written: the farm turns its day every time anybody opens the app, and offering the
+ * whole day again locked every piece of today's work and counted as a write, throwing away figures that had not moved.
+ * Only a reading — `raiseDueInstances` still decides, so two turns at once raise nothing twice.
+ */
+export const slotsNotYetRaised = async (
+  db: Pick<Database, "query">,
+  farmId: string,
+  slots: DueSlot[]
+): Promise<DueSlot[]> => {
+  const times = new Set(
+    slots.flatMap((slot) => (slot.cause ? [] : [slot.dueAt.getTime()]))
+  );
+  const causes = new Set(
+    slots.flatMap((slot) => (slot.cause ? [slot.cause] : []))
+  );
+  // Named with the procedure, as the two unique keys lead with it.
+  const definitionId = {
+    in: [...new Set(slots.map((slot) => slot.definitionId))],
+  };
+  const columns = {
+    definitionId: true,
+    cause: true,
+    penId: true,
+    dueAt: true,
+    state: true,
+    calledOffBy: true,
+  } as const;
+  const [scheduled, caused] = await Promise.all([
+    times.size === 0
+      ? []
+      : db.query.sopInstance.findMany({
+          where: {
+            farmId,
+            definitionId,
+            cause: { isNull: true },
+            dueAt: { in: [...times].map((time) => new Date(time)) },
+          },
+          columns,
+        }),
+    causes.size === 0
+      ? []
+      : db.query.sopInstance.findMany({
+          where: { farmId, definitionId, cause: { in: [...causes] } },
+          columns,
+        }),
+  ]);
+  const standing = new Set(
+    [...scheduled, ...caused]
+      .filter((work) => !isTakenBackUp(work))
+      .map(slotKey)
+  );
+  return slots.filter((slot) => !standing.has(slotKey(slot)));
+};
+
 /** The animals in a piece of work's Pen, or none for work in no Pen. */
 const penOfWork = (penId: string | null) => (penId === null ? null : { penId });
 
@@ -1280,7 +1359,7 @@ export const raiseLateAlerts = async (
  * accident.
  */
 export const whatChangedFor = async (
-  db: Pick<Database, "query"> | Tx,
+  db: Pick<Database, "query" | "selectDistinct">,
   farmId: string,
   actorId: string,
   instance: { versionId: string; definitionId: string }
@@ -1308,18 +1387,20 @@ export const whatChangedFor = async (
   }
   // The newest Version of this SOP they have actually worked to. Absent — they are new, or
   // were away — the Version before this one is the honest baseline.
-  const theirLast = await db.query.stepCompletion.findMany({
-    where: {
-      farmId,
-      recordedBy: actorId,
-      instance: { definitionId: instance.definitionId },
-    },
-    columns: { id: true },
-    with: { instance: { columns: { versionId: true } } },
-  });
-  const workedVersionIds = new Set(
-    theirLast.map((completion) => completion.instance.versionId)
-  );
+  // Each Version once, rather than every Completion they ever made under it: a milker's year of one SOP is tens of
+  // thousands of rows.
+  const theirs = await db
+    .selectDistinct({ versionId: sopInstance.versionId })
+    .from(stepCompletion)
+    .innerJoin(sopInstance, eq(sopInstance.id, stepCompletion.instanceId))
+    .where(
+      and(
+        eq(stepCompletion.farmId, farmId),
+        eq(stepCompletion.recordedBy, actorId),
+        eq(sopInstance.definitionId, instance.definitionId)
+      )
+    );
+  const workedVersionIds = new Set(theirs.map((one) => one.versionId));
   const earlier = await db.query.sopVersion.findMany({
     where: {
       definitionId: instance.definitionId,

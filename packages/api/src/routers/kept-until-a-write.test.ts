@@ -53,6 +53,40 @@ describe("the farm's costing", () => {
     expect(workedOutAfresh("costs")).toBe(worked + 1);
   });
 
+  it("is kept when somebody opens the app and there is no work to raise", async () => {
+    const manager = await as("manager");
+    const owner = await as("owner");
+    await owner.client.sops.create({
+      content: {
+        name: { bn: `ঝাড়ু ${suffix}`, en: "Sweep" },
+        purpose: { bn: "শেড পরিষ্কার" },
+        triggers: [{ kind: "schedule", times: ["05:00"] }],
+        appliesTo: { side: "dairy", states: ["heifer"] },
+        assignedRole: "staff",
+        checkerRole: null,
+        graceMinutes: 90,
+        steps: [
+          {
+            id: "sweep",
+            text: { bn: "ঝাড়ু দিন" },
+            repeatPerAnimal: false,
+            evidence: [{ type: "tick", required: true }],
+            skipReasons: [],
+          },
+        ],
+      },
+    });
+    // The first opening raises the day's work, which is a write; the second has nothing left to raise.
+    const first = await manager.client.work.ensureDue();
+    expect(first.raised).toBeGreaterThan(0);
+    await manager.client.stock.onHand();
+    const worked = workedOutAfresh("feedStore");
+    const second = await manager.client.work.ensureDue();
+    expect(second.raised).toBe(0);
+    await manager.client.stock.onHand();
+    expect(workedOutAfresh("feedStore")).toBe(worked);
+  });
+
   it("keeps the feed store until a delivery is written, and has the delivery in the next answer", async () => {
     const manager = await as("manager");
     const bran = await manager.client.feed.items.create({

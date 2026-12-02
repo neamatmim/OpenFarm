@@ -1,6 +1,5 @@
 import type { Database } from "@OpenFarm/db";
 import { and, eq } from "@OpenFarm/db/operators";
-import { farm } from "@OpenFarm/db/schema/farm";
 import { feedPurchaseOrder } from "@OpenFarm/db/schema/feed";
 import { farmDayOf } from "@OpenFarm/domain";
 import type { FeedEstimateBasis } from "@OpenFarm/domain/feed-estimate";
@@ -15,6 +14,7 @@ import { ORPCError } from "@orpc/server";
 import type { Tx } from "./audit";
 import { audited } from "./audit";
 import type { Context } from "./context";
+import { lockTheFarm } from "./farm-lock";
 import { monthlyFeedEstimate } from "./feed-estimate-store";
 import { farmFeedingPlan } from "./feeding-plan-store";
 import { supplierNamed } from "./supplier-store";
@@ -256,11 +256,7 @@ export const requestFeedOrder = async (
   return await seenWhenDone(
     context.db.transaction(async (tx) => {
       // Serializes duplicate request ids and supplier creation for this farm.
-      await tx
-        .select({ id: farm.id })
-        .from(farm)
-        .where(eq(farm.id, context.farm.id))
-        .for("update");
+      await lockTheFarm(tx, context.farm.id);
       const existing = await tx.query.feedPurchaseOrder.findFirst({
         where: { id: input.id },
       });
