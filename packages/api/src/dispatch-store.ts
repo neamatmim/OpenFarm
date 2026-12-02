@@ -134,6 +134,8 @@ export const litersToBulkBetween = async (
 };
 
 export const buyerInput = z.object({
+  /** The one chosen from the farm's list, where he was: that man, whatever the name says. */
+  id: z.string().min(1).optional(),
   name: z.string().trim().min(1).max(120),
   address: z.string().trim().max(300).optional(),
   phone: z.string().trim().max(40).optional(),

@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { useState } from "react";
 
+import { PersonPicker } from "@/components/counterparties/person-picker";
 import {
   ChoiceCard,
   FormField,
@@ -21,7 +22,12 @@ import { ReceivableFields, BuyerOwes } from "@/components/receivable-fields";
 import { useLanguage } from "@/i18n/language-provider";
 import { dispatchMoneySent, dispatchProblem } from "@/lib/dispatch-validation";
 import type { BuyerTyping } from "@/lib/milk-buyer-terms";
-import { afterNaming, mayFollow, NOBODY_PICKED } from "@/lib/milk-buyer-terms";
+import {
+  afterChoosing,
+  afterNaming,
+  mayFollow,
+  NOBODY_PICKED,
+} from "@/lib/milk-buyer-terms";
 import { somethingPaid } from "@/lib/receivable";
 import { useRefused } from "@/lib/refused";
 import { toast } from "@/lib/toast";
@@ -33,6 +39,8 @@ const NOTHING_TYPED = {
   dispatchedAt: "",
   liters: "",
   buyerName: "",
+  // The buyer chosen from the farm's list, where he was: that man, whatever the name box says.
+  buyerId: "",
   buyerAddress: "",
   buyerPhone: "",
   deliveryNote: "",
@@ -44,11 +52,20 @@ const NOTHING_TYPED = {
 
 type Typed = typeof NOTHING_TYPED;
 
+/** What is typed in the sheet, what is said of the money, and whose terms are in the boxes. */
+type SheetTyping = BuyerTyping<Typed>;
+
 /** The sheet as it opens: nothing typed, nothing said of the money, nobody's terms in the boxes. */
-const SHEET_OPENS: BuyerTyping<Typed> = {
+const SHEET_OPENS: SheetTyping = {
   ...NOBODY_PICKED,
   form: NOTHING_TYPED,
 };
+
+/** Typed over, the buyer chosen is let go: the name is what stands now. */
+const letGo = (typing: SheetTyping): SheetTyping => ({
+  ...typing,
+  form: { ...typing.form, buyerId: "" },
+});
 
 /** Words typed into a box, or nothing when the box was left empty. */
 const written = (value: string): string | undefined =>
@@ -158,7 +175,7 @@ export const DispatchSheet = ({
   const handleType = (name: keyof Typed, value: string) =>
     setTyping((current) =>
       name === "buyerName"
-        ? afterNaming(current, value, known ?? [])
+        ? letGo(afterNaming(current, value, known ?? []))
         : { ...current, form: { ...current.form, [name]: value } }
     );
   const worthMoney = worthOf(Number(form.liters), Number(form.price));
@@ -178,6 +195,7 @@ export const DispatchSheet = ({
             : new Date(),
           liters: Number(form.liters),
           buyer: {
+            ...(form.buyerId ? { id: form.buyerId } : {}),
             name: form.buyerName,
             address: written(form.buyerAddress),
             phone: written(form.buyerPhone),
@@ -246,21 +264,19 @@ export const DispatchSheet = ({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <DispatchInput
-            {...box}
-            autoComplete="off"
-            label={t("dispatch.buyer")}
-            list="dispatch-buyers"
-            name="buyerName"
-            required
-          />
-          <datalist id="dispatch-buyers">
-            {(buyers.data ?? []).map((one) => (
-              <option key={one.name} value={one.name}>
-                {one.name}
-              </option>
-            ))}
-          </datalist>
+          <FormField id="dispatch-buyerName" label={t("dispatch.buyer")}>
+            <PersonPicker
+              as="buyer"
+              chosenId={form.buyerId}
+              id="dispatch-buyerName"
+              name={form.buyerName}
+              onChoose={(him) =>
+                setTyping((current) => afterChoosing(current, him, known ?? []))
+              }
+              onType={(value) => handleType("buyerName", value)}
+              required
+            />
+          </FormField>
           {filledFrom ? (
             <WorkedOut>
               {t(

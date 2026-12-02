@@ -180,6 +180,25 @@ describe("a seller chosen from the list", () => {
   });
 });
 
+describe("a milk buyer chosen from the list", () => {
+  it("is handed the milk whatever the name box says", async () => {
+    const rahim = await idOf(RAHIM);
+    const already = await listed();
+    const manager = await as("manager");
+    await manager.client.milk.dispatch({
+      dispatchedAt: new Date(CAME),
+      liters: 10,
+      // Chosen, then the box typed over by a slip of the thumb.
+      buyer: { id: rahim, name: `রহিমম ${suffix}` },
+      deliveryNote: `CH-${suffix}`,
+      pricePerLiterMoney: 55,
+    });
+    const after = await listed();
+    expect(after).toHaveLength(already.length);
+    expect(after.find((one) => one.id === rahim)?.bought).toBeGreaterThan(0);
+  });
+});
+
 describe("two records of one man made one", () => {
   it("is the Owner's alone", async () => {
     const manager = await as("manager");
