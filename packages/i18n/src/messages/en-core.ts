@@ -4542,6 +4542,20 @@ export const enCore = {
   "intake.floatLeft": "Left of {venture}'s float on this outing: {left}",
   "intake.floatTooShort":
     "{venture}'s float on this outing has only {left} left: she will be refused until more is sent from the venture's page.",
+  "intake.manyTitle": "The animals off this lorry",
+  "intake.manyHint":
+    "A row for each animal: her sex, price, toll, weight, age and breed. What the lorry shares is asked once, above.",
+  "intake.manyRow": "Row {number}",
+  "intake.manyRemove": "Take row {number} away",
+  "intake.manyAdd": "Another animal",
+  "intake.manyTotal": "Animals: {count} · all together {money}, tolls included",
+  "intake.manyMode": "Several off one lorry",
+  "intake.oneMode": "One at a time",
+  "intake.manyTakeIn": "Take them all in",
+  "intake.manyTaken": "Taken in: {tags}",
+  "intake.manyRowRefused": "Row {row}: {why}",
+  "intake.manyNoAccount":
+    "A venture's animals bought with no outing are each paid by their own transfer: take them in one at a time.",
   "intake.knownSeller":
     "A seller the farm buys from: last sold to it on {date}. Animals bought from him: {count}",
   "intake.sellerName": "Seller's name",

@@ -142,10 +142,14 @@ export const AnimalSection = ({
   pens,
   photoName,
   onPhoto,
+  lorryOnly = false,
 }: PartProps & {
   pens: { id: string; name: string }[];
   photoName: string | null;
   onPhoto: (file: File | null) => void;
+  /** Several off one lorry written up together: only what they share — the pen and when they came — is asked here;
+   *  each one's sex and breed are on her own row, and a photo is taken on her page afterwards. */
+  lorryOnly?: boolean;
 }) => {
   const { t } = useLanguage();
   return (
@@ -186,28 +190,32 @@ export const AnimalSection = ({
           value={fields.arrivedAt}
         />
       </FormField>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField id="intake-sex" label={t("animals.sex")}>
-          <NativeSelect
-            id="intake-sex"
-            onChange={(event) =>
-              onEdit({
-                sex: event.target.value === "female" ? "female" : "male",
-              })
-            }
-            value={fields.sex}
-          >
-            <option value="male">{t("animals.sex.male")}</option>
-            <option value="female">{t("animals.sex.female")}</option>
-          </NativeSelect>
-        </FormField>
-        <BreedField
-          id="intake-breed"
-          onChange={(breedId) => onEdit({ breedId })}
-          value={fields.breedId}
-        />
-      </div>
-      <PhotoField onPhoto={onPhoto} photoName={photoName} />
+      {lorryOnly ? null : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField id="intake-sex" label={t("animals.sex")}>
+            <NativeSelect
+              id="intake-sex"
+              onChange={(event) =>
+                onEdit({
+                  sex: event.target.value === "female" ? "female" : "male",
+                })
+              }
+              value={fields.sex}
+            >
+              <option value="male">{t("animals.sex.male")}</option>
+              <option value="female">{t("animals.sex.female")}</option>
+            </NativeSelect>
+          </FormField>
+          <BreedField
+            id="intake-breed"
+            onChange={(breedId) => onEdit({ breedId })}
+            value={fields.breedId}
+          />
+        </div>
+      )}
+      {lorryOnly ? null : (
+        <PhotoField onPhoto={onPhoto} photoName={photoName} />
+      )}
     </Section>
   );
 };
@@ -514,6 +522,43 @@ const FloatLeft = ({
   );
 };
 
+/** What one animal cost and weighed, and the age the seller gave: hers alone, so asked of each one. */
+const OwnFigures = ({ fields, onEdit }: PartProps) => {
+  const { t } = useLanguage();
+  return (
+    <div className="grid gap-4 sm:grid-cols-3">
+      <NumberField
+        id="intake-price"
+        label={t("intake.price")}
+        onChange={(purchasePriceMoney) => onEdit({ purchasePriceMoney })}
+        required
+        value={fields.purchasePriceMoney}
+      />
+      <NumberField
+        id="intake-market-toll"
+        label={t("intake.market_toll")}
+        onChange={(marketTollMoney) => onEdit({ marketTollMoney })}
+        value={fields.marketTollMoney}
+      />
+      <NumberField
+        decimal
+        id="intake-weight"
+        label={t("intake.weight")}
+        onChange={(weightKg) => onEdit({ weightKg })}
+        required
+        value={fields.weightKg}
+      />
+      <NumberField
+        id="intake-age"
+        label={t("intake.age")}
+        onChange={(estimatedAgeMonths) => onEdit({ estimatedAgeMonths })}
+        required
+        value={fields.estimatedAgeMonths}
+      />
+    </div>
+  );
+};
+
 /** What was paid and how, what the scale read off the lorry, and the age the seller gave — with what that came to a
  *  kilo, worked out as it is typed. */
 export const PriceSection = ({
@@ -523,8 +568,11 @@ export const PriceSection = ({
   ventures,
   isOwner,
   onNewTrip,
+  lorryOnly = false,
 }: PartProps & {
   trips: readonly OutingOffered[];
+  /** Several off one lorry written up together: each one's price, toll, weight and age are on her own row. */
+  lorryOnly?: boolean;
   /** The Ventures that are buying: the only ones that may take an animal in. */
   ventures: { id: string; name: string }[];
   /** The Owner alone buys for a Venture with no outing: it is paid from the Venture Account. */
@@ -543,36 +591,7 @@ export const PriceSection = ({
       id="intake-price-part"
       title={t("intake.groupPrice")}
     >
-      <div className="grid gap-4 sm:grid-cols-3">
-        <NumberField
-          id="intake-price"
-          label={t("intake.price")}
-          onChange={(purchasePriceMoney) => onEdit({ purchasePriceMoney })}
-          required
-          value={fields.purchasePriceMoney}
-        />
-        <NumberField
-          id="intake-market-toll"
-          label={t("intake.market_toll")}
-          onChange={(marketTollMoney) => onEdit({ marketTollMoney })}
-          value={fields.marketTollMoney}
-        />
-        <NumberField
-          decimal
-          id="intake-weight"
-          label={t("intake.weight")}
-          onChange={(weightKg) => onEdit({ weightKg })}
-          required
-          value={fields.weightKg}
-        />
-        <NumberField
-          id="intake-age"
-          label={t("intake.age")}
-          onChange={(estimatedAgeMonths) => onEdit({ estimatedAgeMonths })}
-          required
-          value={fields.estimatedAgeMonths}
-        />
-      </div>
+      {lorryOnly ? null : <OwnFigures fields={fields} onEdit={onEdit} />}
       <FormField id="intake-trip" label={t("intake.trip")}>
         <div className="flex gap-2">
           <NativeSelect
@@ -618,8 +637,8 @@ export const PriceSection = ({
         trips={trips}
         ventures={ventures}
       />
-      <PerKgLine fields={fields} />
-      <FloatLeft fields={fields} trip={trip} />
+      {lorryOnly ? null : <PerKgLine fields={fields} />}
+      {lorryOnly ? null : <FloatLeft fields={fields} trip={trip} />}
       {fromTheAccount ? (
         <PaidFromTheAccount fields={fields} onEdit={onEdit} />
       ) : (
@@ -697,7 +716,12 @@ export const TargetSection = ({
   fields,
   onEdit,
   venture,
-}: PartProps & { venture: OwningVenture | null }) => {
+  lorryOnly = false,
+}: PartProps & {
+  venture: OwningVenture | null;
+  /** Several written up together: each is fed towards what the farm's Rations suggest for her own weight. */
+  lorryOnly?: boolean;
+}) => {
   const { t } = useLanguage();
   return (
     <Section
@@ -705,19 +729,21 @@ export const TargetSection = ({
       id="intake-target-part"
       title={t("intake.groupTarget")}
     >
-      <div className="space-y-1.5">
-        <NumberField
-          decimal
-          id="intake-target"
-          label={t("intake.targetWeight")}
-          onChange={(targetWeightKg) => onEdit({ targetWeightKg })}
-          value={fields.targetWeightKg}
-        />
-        <SuggestedTarget
-          fields={fields}
-          onUse={(targetWeightKg) => onEdit({ targetWeightKg })}
-        />
-      </div>
+      {lorryOnly ? null : (
+        <div className="space-y-1.5">
+          <NumberField
+            decimal
+            id="intake-target"
+            label={t("intake.targetWeight")}
+            onChange={(targetWeightKg) => onEdit({ targetWeightKg })}
+            value={fields.targetWeightKg}
+          />
+          <SuggestedTarget
+            fields={fields}
+            onUse={(targetWeightKg) => onEdit({ targetWeightKg })}
+          />
+        </div>
+      )}
       {venture ? (
         <div className="space-y-1.5">
           <p className="text-sm font-medium">

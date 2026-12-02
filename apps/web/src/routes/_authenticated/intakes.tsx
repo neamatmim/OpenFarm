@@ -1,14 +1,20 @@
+import type { MessageKey } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ClipboardCheck, Rows3 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { FormDraftNotice } from "@/components/form-draft-notice";
 import { BuyingTripSheet } from "@/components/intake/buying-trip";
-import type { IntakeFields } from "@/components/intake/intake-fields";
+import type { IntakeFields, LorryRow } from "@/components/intake/intake-fields";
 import {
   EMPTY,
+  blankRowAfter,
+  rowIsWhole,
+  rowSent,
+  rowsTyped,
   missingFrom,
   nextOffTheLorry,
   typedSince,
@@ -29,6 +35,7 @@ import {
   NEXT_OFF_THE_LORRY,
   TakeInButtons,
 } from "@/components/intake/intake-summary";
+import { LorryRows } from "@/components/intake/lorry-rows";
 import { RecentIntakes } from "@/components/intake/recent-intakes";
 import { useIsOwner } from "@/components/money";
 import { Notice, Page, PageHeader } from "@/components/page";
@@ -41,6 +48,7 @@ import { onlyFor } from "@/lib/guard";
 import { shrinkAnimalPhoto } from "@/lib/photo";
 import { sendOrKeepAnimalPhoto } from "@/lib/record-offline";
 import { useRefused } from "@/lib/refused";
+import { sayWhy } from "@/lib/saying";
 import { toast } from "@/lib/toast";
 import { draftKeyFor, useFormDraft } from "@/lib/use-form-draft";
 import { client, orpc } from "@/utils/orpc";
@@ -135,6 +143,216 @@ const intakeSent = (fields: IntakeFields, sheet: IntakeFields) => ({
     sheet.paymentMethod === "cash" && fields.heldBy ? fields.heldBy : undefined,
 });
 
+/** The animal's own figures, which several written up together each give on their own row. */
+const OWN_FIELDS: ReadonlySet<MessageKey> = new Set([
+  "intake.price",
+  "intake.weight",
+  "intake.age",
+]);
+
+/** Several together are paid for in cash at the lorry, and not from a Venture's account. */
+const paidInCashAtTheLorry = (
+  fields: IntakeFields,
+  sheet: IntakeFields
+): boolean => sheet.paymentMethod === "cash" && !boughtFromTheAccount(fields);
+
+/**
+ * Whether the sheet may be sent: one animal whole, or — several off one lorry — what they share whole, paid in cash at
+ * the lorry (a transfer or a mobile-money payment is one bull's, with its own number), and every row typed whole.
+ */
+const readyToSend = (
+  many: boolean,
+  fields: IntakeFields,
+  sheet: IntakeFields,
+  rows: readonly LorryRow[]
+): boolean => {
+  if (!many) {
+    return missingFrom(sheet).length === 0 && windowIsWhole(sheet);
+  }
+  const typed = rowsTyped(rows);
+  return (
+    missingFrom(sheet).every((one) => OWN_FIELDS.has(one)) &&
+    windowIsWhole(sheet) &&
+    paidInCashAtTheLorry(fields, sheet) &&
+    typed.length > 0 &&
+    typed.every(rowIsWhole)
+  );
+};
+
+/** Several off one lorry as the farm takes them: what the lorry shares, said once, and a row for each animal. */
+const lorrySent = (
+  fields: IntakeFields,
+  sheet: IntakeFields,
+  rows: readonly LorryRow[]
+) => {
+  const {
+    sex: _sex,
+    purchasePriceMoney: _price,
+    marketTollMoney: _toll,
+    weightKg: _weight,
+    estimatedAgeMonths: _age,
+    breedId: _breed,
+    targetWeightKg: _target,
+    reference: _reference,
+    farmAccountId: _account,
+    paidOn: _paidOn,
+    ...lorry
+  } = intakeSent(fields, sheet);
+  return { ...lorry, animals: rowsTyped(rows).map(rowSent) };
+};
+
+/** The row the farm refused, where it said one: several written up together are refused with the row it was. */
+const rowOfTheRefusal = (error: unknown): number | null => {
+  const row = (error as { data?: { row?: unknown } } | null)?.data?.row;
+  return typeof row === "number" ? row : null;
+};
+
+/**
+ * Several off one lorry written up together (the Owner, 2026-12-02): whether the page is in that mode, the rows, the
+ * row the farm refused, and the write that takes them all in — or, refused for one, none, saying which.
+ */
+const useSeveralOffTheLorry = (afterTaking: () => void) => {
+  const t = useT();
+  const [many, setMany] = useState(false);
+  const [rows, setRows] = useState<LorryRow[]>([blankRowAfter()]);
+  const [refusedRow, setRefusedRow] = useState<number | null>(null);
+  const recordMany = useMutation(
+    orpc.intakes.recordMany.mutationOptions({
+      onSuccess: ({ tagNumbers }) => {
+        toast.success(t("intake.manyTaken", { tags: tagNumbers.join(", ") }));
+        setRows([blankRowAfter()]);
+        setRefusedRow(null);
+        afterTaking();
+      },
+      onError: (error) => {
+        const row = rowOfTheRefusal(error);
+        setRefusedRow(row);
+        const why = sayWhy(error, t);
+        toast.error(
+          row === null ? why : t("intake.manyRowRefused", { row, why })
+        );
+      },
+    })
+  );
+  return {
+    many,
+    handleSwitch: () => {
+      setMany(!many);
+      setRefusedRow(null);
+    },
+    rows,
+    handleRows: (next: LorryRow[]) => {
+      setRows(next);
+      setRefusedRow(null);
+    },
+    refusedRow,
+    recordMany,
+  };
+};
+
+/** Whether anything is typed that leaving would lose: a photo, the form, or a row of several. */
+const somethingTyped = (
+  photo: File | null,
+  formTyped: boolean,
+  rows: readonly LorryRow[]
+): boolean => photo !== null || formTyped || rowsTyped(rows).length > 0;
+
+/** What sends the sheet: the two take-in buttons for one animal, or the one that takes several in together. */
+const SendButtons = ({
+  many,
+  ready,
+  pending,
+}: {
+  many: boolean;
+  ready: boolean;
+  pending: boolean;
+}) =>
+  many ? (
+    <TakeThemAllIn pending={pending} ready={ready} />
+  ) : (
+    <TakeInButtons compact pending={pending} ready={ready} />
+  );
+
+/** Beside the form: what one animal will be written as, read back as it is typed — or, for several, the press that
+ *  takes them all in, their own figures being in their rows. */
+const BesideTheForm = ({
+  many,
+  ready,
+  pending,
+  summary,
+}: {
+  many: boolean;
+  ready: boolean;
+  pending: boolean;
+  summary: Omit<Parameters<typeof IntakeSummary>[0], "pending">;
+}) =>
+  many ? (
+    <SendButtons many pending={pending} ready={ready} />
+  ) : (
+    <IntakeSummary {...summary} pending={pending} />
+  );
+
+/** Between taking one in at a time and several off one lorry together. */
+const ModeSwitch = ({
+  many,
+  onSwitch,
+}: {
+  many: boolean;
+  onSwitch: () => void;
+}) => {
+  const t = useT();
+  return (
+    <Button onClick={onSwitch} type="button" variant="outline">
+      {many ? (
+        <ClipboardCheck aria-hidden data-icon="inline-start" />
+      ) : (
+        <Rows3 aria-hidden data-icon="inline-start" />
+      )}
+      {t(many ? "intake.oneMode" : "intake.manyMode")}
+    </Button>
+  );
+};
+
+/** The rows of several off one lorry, and — paid any way but cash at the lorry — why they are taken in one at a time. */
+const SeveralRows = ({
+  inCash,
+  rows,
+  refusedRow,
+  onRows,
+}: {
+  inCash: boolean;
+  rows: readonly LorryRow[];
+  refusedRow: number | null;
+  onRows: (rows: LorryRow[]) => void;
+}) => {
+  const t = useT();
+  return (
+    <>
+      {inCash ? null : (
+        <Notice title={t("intake.manyNoAccount")} tone="warning" />
+      )}
+      <LorryRows onRows={onRows} refusedRow={refusedRow} rows={rows} />
+    </>
+  );
+};
+
+/** The one press that takes every animal off the lorry in, once each row and what they share is whole. */
+const TakeThemAllIn = ({
+  ready,
+  pending,
+}: {
+  ready: boolean;
+  pending: boolean;
+}) => {
+  const t = useT();
+  return (
+    <Button className="w-full" disabled={!ready || pending} type="submit">
+      <ClipboardCheck aria-hidden data-icon="inline-start" />
+      {t("intake.manyTakeIn")}
+    </Button>
+  );
+};
+
 /** The press that sent the form says what comes after it: the second button stays for the next beast; Enter, or the
  *  first, opens her page. */
 const whatComesAfter = (submitted: SubmitEvent): "her" | "next" =>
@@ -228,6 +446,12 @@ const IntakePage = () => {
     })
   );
 
+  const several = useSeveralOffTheLorry(() => {
+    doneWithTheLorry();
+    draft.clear();
+  });
+  const { many, rows, refusedRow, recordMany } = several;
+
   const edit = (patch: Partial<IntakeFields>) =>
     setFields({ ...fields, ...patch });
   /** Once she is on the farm, and her photo gone up or kept: her page, or the form again for the next beast off the
@@ -254,15 +478,19 @@ const IntakePage = () => {
     ...(venture ? { targetWindowStart: "", targetWindowEnd: "" } : {}),
     ...(boughtFromTheAccount(fields) ? { paymentMethod: "bank" as const } : {}),
   };
-  const ready = missingFrom(sheet).length === 0 && windowIsWhole(sheet);
+  const ready = readyToSend(many, fields, sheet, rows);
   // The photograph goes up, or onto the phone, after the animal exists — inside the arrival's own success — so the
   // whole arrival is pending until it has.
-  const pending = record.isPending;
-  const changed = photo !== null || typedSince(fields, startedFrom);
+  const pending = record.isPending || recordMany.isPending;
+  const changed = somethingTyped(photo, typedSince(fields, startedFrom), rows);
 
   return (
     <Page>
-      <PageHeader description={t("intake.subtitle")} title={t("nav.intake")} />
+      <PageHeader
+        actions={<ModeSwitch many={many} onSwitch={several.handleSwitch} />}
+        description={t("intake.subtitle")}
+        title={t("nav.intake")}
+      />
       <FormDraftNotice
         restored={draft.restored}
         failed={draft.failed}
@@ -301,6 +529,10 @@ const IntakePage = () => {
           if (!ready) {
             return;
           }
+          if (many) {
+            recordMany.mutate(lorrySent(fields, sheet, rows));
+            return;
+          }
           const then = whatComesAfter(event.nativeEvent as SubmitEvent);
           record.mutate(
             intakeSent(fields, sheet),
@@ -326,6 +558,7 @@ const IntakePage = () => {
             ) : null}
             <AnimalSection
               fields={fields}
+              lorryOnly={many}
               onEdit={edit}
               onPhoto={setPhoto}
               pens={pens}
@@ -341,23 +574,41 @@ const IntakePage = () => {
                 (one) => one.state === "buying"
               )}
               isOwner={isOwner}
+              lorryOnly={many}
             />
-            <TargetSection fields={fields} onEdit={edit} venture={venture} />
+            {many ? (
+              <SeveralRows
+                inCash={paidInCashAtTheLorry(fields, sheet)}
+                onRows={several.handleRows}
+                refusedRow={refusedRow}
+                rows={rows}
+              />
+            ) : null}
+            <TargetSection
+              fields={fields}
+              lorryOnly={many}
+              onEdit={edit}
+              venture={venture}
+            />
           </div>
         </fieldset>
 
         <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:row-span-2">
-          <IntakeSummary
-            fields={sheet}
+          <BesideTheForm
+            many={many}
             pending={pending}
-            pens={pens}
-            photoName={photo?.name ?? null}
-            venture={venture}
+            ready={ready}
+            summary={{
+              fields: sheet,
+              pens,
+              photoName: photo?.name ?? null,
+              venture,
+            }}
           />
         </aside>
 
         <SubmitBar>
-          <TakeInButtons compact pending={pending} ready={ready} />
+          <SendButtons many={many} pending={pending} ready={ready} />
         </SubmitBar>
       </form>
 
