@@ -2177,6 +2177,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "common.messages": "বার্তা",
   "nav.signOff": "যা দেখতে হবে",
   "nav.backups": "খামারের কপি",
+  "explanations.show": "ব্যাখ্যা দেখান",
+  "explanations.why": "এটা কী",
   "nav.settings": "আপনার সেটিংস",
   "feed.subtitle": "গুদামে কী আছে, কী এসেছে, আর কোন পেনে কোন রেশন চলছে।",
   "feed.group.store": "গুদাম",

@@ -2364,6 +2364,8 @@ export const enCore = {
   "common.messages": "Messages",
   "nav.signOff": "To check",
   "nav.backups": "Backups",
+  "explanations.show": "Show explanations",
+  "explanations.why": "What this is",
   "nav.settings": "Your settings",
   "feed.subtitle":
     "What is in the store, what came in, and which ration each pen is on.",
