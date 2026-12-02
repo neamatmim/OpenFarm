@@ -3335,7 +3335,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "counterparties.subtitle":
     "খামার যাদের কাছ থেকে কেনে, যাদের কাছে বিক্রি করে বা যাদের টাকা দেয় — প্রত্যেকের একটি রেকর্ড, নাম দিয়ে খোঁজা হয়। এখানে নাম, এলাকা বা মোবাইল ঠিক করুন, আর একই লোকের দুটি রেকর্ড এক করুন।",
   "counterparties.search": "নাম, এলাকা বা মোবাইল দিয়ে খুঁজুন",
-  "counterparties.onlyAlike": "শুধু যাদের নাম মেলে: {count}",
+  "counterparties.onlyAlike": "শুধু যাদের নাম বা মোবাইল মেলে: {count}",
   "counterparties.none": "কাউকে পাওয়া যায়নি।",
   "counterparties.lookAlike": "আরেকটি রেকর্ডের মতো",
   "counterparties.col.name": "নাম",
@@ -3349,6 +3349,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "নামটি একবারই ঠিকঠাক বানানে, সাথে এলাকা আর মোবাইল: পরে সব ফর্মে এই নামেই তাঁকে পাওয়া যাবে।",
   "counterparties.add": "যোগ করুন",
   "counterparties.added": "যোগ হলো: {name}",
+  "counterparties.samePhone": "আরেকটি রেকর্ডের একই মোবাইল",
+  "counterparties.phoneIsHis": "এই নম্বর খামারের কাছে {name}-এর নামে আছে: তিনিই কি?",
+  "counterparties.useHim": "হ্যাঁ, {name}",
   "counterparties.col.what": "খামারের সাথে",
   "counterparties.sold": "তাঁর কাছ থেকে কেনা পশু: {count}",
   "counterparties.bought": "তাঁর কাছে বিক্রি: {count}",

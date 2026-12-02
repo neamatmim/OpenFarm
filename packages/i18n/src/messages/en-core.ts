@@ -3591,7 +3591,7 @@ export const enCore = {
   "counterparties.subtitle":
     "Everybody the farm buys from, sells to or pays, one record each, found again by name. Put a name, place or phone right here, and make two records of one man one.",
   "counterparties.search": "Search by name, place or phone",
-  "counterparties.onlyAlike": "Only names that look alike: {count}",
+  "counterparties.onlyAlike": "Only names or phones that match: {count}",
   "counterparties.none": "Nobody found.",
   "counterparties.lookAlike": "Looks like another record",
   "counterparties.col.name": "Name",
@@ -3605,6 +3605,10 @@ export const enCore = {
     "His name spelled once and right, with his place and phone: the sheets find him by it.",
   "counterparties.add": "Add",
   "counterparties.added": "Added: {name}",
+  "counterparties.samePhone": "Same phone as another record",
+  "counterparties.phoneIsHis":
+    "The farm has this number under {name}: is it him?",
+  "counterparties.useHim": "It is {name}",
   "counterparties.col.what": "With the farm",
   "counterparties.sold": "Animals bought from him: {count}",
   "counterparties.bought": "Sold to him: {count}",

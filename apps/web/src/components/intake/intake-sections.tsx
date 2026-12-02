@@ -9,6 +9,7 @@ import { useState } from "react";
 
 import { BreedField } from "@/components/breed-field";
 import { NewPersonDialog } from "@/components/counterparties/new-person-dialog";
+import { PhoneBelongsTo } from "@/components/counterparties/phone-belongs-to";
 import { Section } from "@/components/page";
 import {
   FormField,
@@ -334,6 +335,16 @@ export const SellerSection = ({ fields, onEdit }: PartProps) => {
           />
         </FormField>
       </div>
+      <PhoneBelongsTo
+        name={fields.sellerName}
+        onUse={(him) =>
+          onEdit({
+            sellerName: him.name,
+            sellerPlace: fields.sellerPlace || (him.address ?? ""),
+          })
+        }
+        phone={fields.sellerPhone}
+      />
     </Section>
   );
 };
