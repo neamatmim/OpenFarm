@@ -1,4 +1,6 @@
+import { sql } from "drizzle-orm";
 import {
+  check,
   index,
   integer,
   numeric,
@@ -60,12 +62,16 @@ export const service = pgTable(
     recordedBy: text("recorded_by").references(() => user.id),
     /** The Role the Service belongs to — always the Manager's — kept on the record because the
      *  Step it came through may have run under another Role the same person holds. */
-    recordedByRole: text("recorded_by_role").notNull(),
+    recordedByRole: text("recorded_by_role", { enum: ROLES }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
   },
   (table) => [
+    check(
+      "service_recorded_by_role_known",
+      sql`${table.recordedByRole} IN ('owner', 'manager', 'staff', 'vet')`
+    ),
     uniqueIndex("service_completion_uidx").on(table.completionId),
     index("service_animal_idx").on(table.animalId, table.servedAt),
   ]

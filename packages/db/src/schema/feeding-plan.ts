@@ -1,3 +1,4 @@
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {
   index,
   integer,
@@ -25,7 +26,10 @@ export const animalFeedPlan = pgTable(
     animalId: text("animal_id")
       .notNull()
       .references(() => animal.id),
-    supersedesId: text("supersedes_id"),
+    /** The revision this one takes the place of; nothing for the first. */
+    supersedesId: text("supersedes_id").references(
+      (): AnyPgColumn => animalFeedPlan.id
+    ),
     snapshot: jsonb("snapshot").notNull(),
     createdBy: text("created_by").references(() => user.id),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),

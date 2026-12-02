@@ -10,6 +10,7 @@ import { buildContext } from "../context";
 import { hashToken, requireDevice, stretchSwitch } from "../device";
 import { protectedProcedure, publicProcedure } from "../index";
 import { lateEntry } from "../late";
+import { isPassingFault } from "../passing-fault";
 import { pushRaised } from "../push-send";
 import { pickRoleUsed, requireRole } from "../roles";
 import { workingAs } from "../scope";
@@ -276,7 +277,11 @@ export const syncRouter = {
           // oxlint-disable-next-line no-await-in-loop
           sender = await recorderFor(entry);
           break;
-        } catch {
+        } catch (error) {
+          // The database faltered: nothing was asked of this Entry, and the phone must not be told it needs a PIN.
+          if (isPassingFault(error)) {
+            throw error;
+          }
           // Not proved: the next one may be.
         }
       }

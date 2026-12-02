@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  check,
   index,
   integer,
   jsonb,
@@ -27,6 +28,29 @@ export const INSTANCE_STATES = [
   "missed",
   "called_off",
 ] as const;
+
+/**
+ * What called work off: named in each piece's trail, so a board that no longer shows the morning's dose can say why.
+ */
+export const CALLED_OFF_BY = [
+  "animal_left",
+  "heat_withdrawn",
+  "observation_withdrawn",
+  "diagnosed",
+  "attempt_no_longer_standing",
+  "calving_no_longer_expected",
+  "report_withdrawn",
+  "sop_retired",
+  "version_published",
+  "course_stopped",
+  "exit_voided",
+  "released",
+  "excused",
+  "license_retired",
+  "renewal_not_due",
+  "held_for_sale",
+] as const;
+export type CalledOffBy = (typeof CALLED_OFF_BY)[number];
 
 /**
  * One occurrence of an SOP falling due — "morning milking, Pen 1, 11 September". It pins the
@@ -64,7 +88,7 @@ export const sopInstance = pgTable(
     cause: text("cause"),
     /** What called this work off, where it was: a new Version or a retiring brings back the slots it called off when
      *  the day's work is raised again, and nothing else does. Null for work never called off. */
-    calledOffBy: text("called_off_by"),
+    calledOffBy: text("called_off_by", { enum: CALLED_OFF_BY }),
     /** The animal this work is about, for work something happened to one animal raised. Null
      *  for work that concerns the whole Pen. */
     animalId: text("animal_id").references(() => animal.id),
@@ -90,6 +114,10 @@ export const sopInstance = pgTable(
     index("sop_instance_open_idx").on(table.farmId, table.state, table.dueAt),
     index("sop_instance_pen_idx").on(table.farmId, table.penId, table.dueAt),
     index("sop_instance_animal_idx").on(table.animalId),
+    check(
+      "sop_instance_called_off_by_known",
+      sql`${table.calledOffBy} IN ('animal_left', 'heat_withdrawn', 'observation_withdrawn', 'diagnosed', 'attempt_no_longer_standing', 'calving_no_longer_expected', 'report_withdrawn', 'sop_retired', 'version_published', 'course_stopped', 'exit_voided', 'released', 'excused', 'license_retired', 'renewal_not_due', 'held_for_sale')`
+    ),
   ]
 );
 
@@ -174,7 +202,7 @@ export const completionPhoto = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },
   (table) => [
+    // A Completion's photos are read by the key's leading column.
     primaryKey({ columns: [table.completionId, table.slot] }),
-    index("completion_photo_idx").on(table.completionId),
   ]
 );

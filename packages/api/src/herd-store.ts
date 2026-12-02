@@ -12,6 +12,7 @@ import {
 } from "@OpenFarm/db/operators";
 import { dryOff } from "@OpenFarm/db/schema/breeding";
 import { animal, animalMove, tagSequence } from "@OpenFarm/db/schema/herd";
+import type { CalledOffBy } from "@OpenFarm/db/schema/instance";
 import { sopInstance } from "@OpenFarm/db/schema/instance";
 import { missing } from "@OpenFarm/db/schema/missing";
 import type {
@@ -48,7 +49,6 @@ import {
   holdPutOffDoses,
   raiseHeldDoses,
 } from "./put-off-store";
-import type { CalledOffBy } from "./work-transitions";
 import { callOffWork } from "./work-transitions";
 
 /** What every way of arriving has to say about the Animal it makes. */

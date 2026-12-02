@@ -5,6 +5,7 @@ import { ORPCError } from "@orpc/server";
 
 import { audited } from "./audit";
 import type { Context } from "./context";
+import { lockTheFarm } from "./farm-lock";
 import {
   lockFeedOrder,
   validateOrderedDelivery,
@@ -18,7 +19,6 @@ import {
 } from "./stock-store";
 import {
   deliveryInvoice,
-  lockSupplierFarm,
   supplierNamed,
   verifyDeliveryInvoice,
 } from "./supplier-store";
@@ -86,7 +86,7 @@ export const recordFeedIn = async (
 ) => {
   await seenWhenDone(
     context.db.transaction(async (tx) => {
-      await lockSupplierFarm(tx, context.farm.id);
+      await lockTheFarm(tx, context.farm.id);
       const order = input.purchaseOrderId
         ? await lockFeedOrder(tx, context.farm.id, input.purchaseOrderId)
         : null;

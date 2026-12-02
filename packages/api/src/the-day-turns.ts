@@ -40,6 +40,7 @@ import {
   minuteOfFarmDay,
   postDueAt,
   raiseDueInstances,
+  slotsNotYetRaised,
   raiseLateAlerts,
   recentHappenings,
   renewalSlotsFor,
@@ -325,12 +326,12 @@ export const theDaysWork = async (context: Turning) => {
     ),
   ]);
   const forTheCampaigns = campaignSlotsFor(now, campaigns, owed, open);
-  const slots = [
+  const slots = await slotsNotYetRaised(context.db, context.farm.id, [
     ...onTheSchedule,
     ...byWhatHappened,
     ...forTheRenewal,
     ...forTheCampaigns,
-  ];
+  ]);
   if (slots.length === 0) {
     await rememberTheDayRaised(context, today);
     return { raised: 0 };

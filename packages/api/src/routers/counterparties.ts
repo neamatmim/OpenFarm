@@ -13,6 +13,7 @@ import {
   readCounterparty,
 } from "../counterparty-merge";
 import { addPhone } from "../counterparty-phones";
+import { lockTheFarm } from "../farm-lock";
 import { protectedProcedure } from "../index";
 import {
   OWNER_ONLY,
@@ -155,6 +156,8 @@ export const counterpartiesRouter = {
           after: (tx) => readCounterparty(tx, context.farm.id, input.id),
         },
         async (tx) => {
+          // Before he is read: two sheets telling the farm the same number at once keep it once.
+          await lockTheFarm(tx, context.farm.id);
           const him = await readCounterparty(tx, context.farm.id, input.id);
           if (!him) {
             throw new ORPCError("NOT_FOUND", { message: "No such person" });

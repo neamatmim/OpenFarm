@@ -1,7 +1,6 @@
 import type { Database } from "@OpenFarm/db";
 import { uuidv7 } from "@OpenFarm/db/ids";
 import { and, eq, sql } from "@OpenFarm/db/operators";
-import { farm } from "@OpenFarm/db/schema/farm";
 import { counterparty } from "@OpenFarm/db/schema/fattening";
 import type { PaymentMethod } from "@OpenFarm/db/schema/money";
 import {
@@ -21,18 +20,12 @@ import type { Tx } from "./audit";
 import { audited } from "./audit";
 import type { Context } from "./context";
 import { counterpartyNamed, knownAs } from "./counterparty-store";
+import { lockTheFarm } from "./farm-lock";
 import { accountSaid, bookingOf, bookMoney } from "./money-store";
 import { seenWhenDone } from "./writes-seen";
 
 export const supplierRefused: (refusal: string) => never = (refusal) => {
   throw new ORPCError("BAD_REQUEST", { data: { refusal } });
-};
-export const lockSupplierFarm = async (tx: Tx, farmId: string) => {
-  await tx
-    .select({ id: farm.id })
-    .from(farm)
-    .where(eq(farm.id, farmId))
-    .for("update");
 };
 
 /** Called under the farm lock. Supplier roles extend the existing trader identity, preserving every old purchase. */
@@ -489,7 +482,7 @@ export const saveSupplier = async (context: Keeping, input: SupplierSaid) => {
   const now = context.clock.now();
   return await seenWhenDone(
     context.db.transaction(async (tx) => {
-      await lockSupplierFarm(tx, context.farm.id);
+      await lockTheFarm(tx, context.farm.id);
       const existing = await tx.query.supplierProfile.findFirst({
         where: { farmId: context.farm.id, counterpartyId: input.id },
       });
@@ -590,7 +583,7 @@ export const paySupplier = async (
   const now = context.clock.now();
   return await seenWhenDone(
     context.db.transaction(async (tx) => {
-      await lockSupplierFarm(tx, context.farm.id);
+      await lockTheFarm(tx, context.farm.id);
       const existing = await tx.query.supplierPayment.findFirst({
         where: { id: input.id },
       });

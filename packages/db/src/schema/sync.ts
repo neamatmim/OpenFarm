@@ -115,8 +115,5 @@ export const syncEntry = pgTable(
     recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
     receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
   },
-  (table) => [
-    uniqueIndex("sync_entry_seq_uidx").on(table.sourceKey, table.seq),
-    index("sync_entry_source_idx").on(table.farmId, table.sourceKey, table.seq),
-  ]
+  (table) => [uniqueIndex("sync_entry_seq_uidx").on(table.sourceKey, table.seq)]
 );
