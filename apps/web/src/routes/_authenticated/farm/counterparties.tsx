@@ -1,9 +1,9 @@
-import { Button } from "@OpenFarm/ui/components/button";
+import { Button, buttonVariants } from "@OpenFarm/ui/components/button";
 import { Checkbox } from "@OpenFarm/ui/components/checkbox";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { Merge, Pencil, Plus, Search, Users } from "lucide-react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { Merge, Pencil, Plus, Search, Truck, Users } from "lucide-react";
 import { useState } from "react";
 
 import type { Person } from "@/components/counterparties/counterparty-sheets";
@@ -212,10 +212,21 @@ const CounterpartiesPage = () => {
     <Page>
       <PageHeader
         actions={
-          <Button onClick={() => setAdding(true)} type="button">
-            <Plus aria-hidden data-icon="inline-start" />
-            {t("counterparties.newPerson")}
-          </Button>
+          <>
+            {/* A supplier's terms, invoices and what he is owed are kept with the feed: one press there (the
+                Owner, 2026-12-02), the list here being everybody the farm deals with. */}
+            <Link
+              className={buttonVariants({ variant: "outline" })}
+              to="/feed/suppliers"
+            >
+              <Truck aria-hidden data-icon="inline-start" />
+              {t("counterparties.suppliersLink")}
+            </Link>
+            <Button onClick={() => setAdding(true)} type="button">
+              <Plus aria-hidden data-icon="inline-start" />
+              {t("counterparties.newPerson")}
+            </Button>
+          </>
         }
         description={t("counterparties.subtitle")}
         title={t("nav.counterparties")}

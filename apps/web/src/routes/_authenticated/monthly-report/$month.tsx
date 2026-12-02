@@ -21,6 +21,7 @@ import {
 import type { KeptFigures, OneMonth } from "@/components/months/one-month";
 import {
   BackLink,
+  FoldedSection,
   Notice,
   Page,
   PageHeader,
@@ -57,7 +58,7 @@ const TheMonth = ({ one }: { one: OneMonth }) => {
           <MonthPart {...at} lines={lines.glance} />
         </Section>
       ) : null}
-      <Section
+      <FoldedSection
         description={t("months.one.moneyHint")}
         title={t("months.one.money")}
       >
@@ -97,25 +98,25 @@ const TheMonth = ({ one }: { one: OneMonth }) => {
             />
           ) : null}
         </div>
-      </Section>
-      <Section
+      </FoldedSection>
+      <FoldedSection
         description={t("months.one.dairyHint")}
         title={t("months.one.dairy")}
       >
         <MonthPart {...at} lines={lines.dairy} />
-      </Section>
-      <Section
+      </FoldedSection>
+      <FoldedSection
         description={t("months.one.fatteningHint")}
         title={t("months.one.fattening")}
       >
         <MonthPart {...at} lines={lines.fattening} />
-      </Section>
-      <Section
+      </FoldedSection>
+      <FoldedSection
         description={t("months.one.overheadsHint")}
         title={t("months.one.overheads")}
       >
         <MonthPart {...at} lines={lines.overheads} />
-      </Section>
+      </FoldedSection>
       {kept.results ? (
         <Section
           description={t("months.one.resultsHint")}
@@ -125,12 +126,12 @@ const TheMonth = ({ one }: { one: OneMonth }) => {
         </Section>
       ) : null}
       {kept.cashFlow ? (
-        <Section
+        <FoldedSection
           description={t("months.one.cashFlowHint")}
           title={t("months.one.cashFlow")}
         >
           <MonthPart {...at} lines={lines.cashFlow} />
-        </Section>
+        </FoldedSection>
       ) : null}
       {kept.atEnd ? (
         <Section
@@ -141,51 +142,51 @@ const TheMonth = ({ one }: { one: OneMonth }) => {
         </Section>
       ) : null}
       {kept.atEnd ? (
-        <Section
+        <FoldedSection
           description={t("months.one.receivablesHint")}
           title={t("months.one.receivables")}
         >
           <MonthPart {...at} lines={lines.receivables} />
-        </Section>
+        </FoldedSection>
       ) : null}
       {lines.owedToSuppliers.length > 0 ? (
-        <Section
+        <FoldedSection
           description={t("months.one.owedToSuppliersHint")}
           title={t("months.one.owedToSuppliersByAge")}
         >
           <MonthPart {...at} lines={lines.owedToSuppliers} />
-        </Section>
+        </FoldedSection>
       ) : null}
       {kept.atEnd ? (
-        <Section
+        <FoldedSection
           description={t("months.one.storeHint")}
           title={t("months.one.store")}
         >
           <MonthPart {...at} lines={lines.store} />
-        </Section>
+        </FoldedSection>
       ) : null}
       {kept.atEnd ? (
-        <Section
+        <FoldedSection
           description={t("months.one.capitalHint")}
           title={t("months.one.capital")}
         >
           <MonthPart {...at} lines={lines.capital} />
-        </Section>
+        </FoldedSection>
       ) : null}
       {kept.monthsReturn ? (
-        <Section
+        <FoldedSection
           description={t("months.one.monthsReturnHint")}
           title={t("months.one.monthsReturn")}
         >
           <MonthPart {...at} lines={lines.monthsReturn} />
-        </Section>
+        </FoldedSection>
       ) : null}
       <LeftOut figures={one.figures} />
       {/* An answer kept on the phone from before months were closed says nothing of it: nothing drawn. */}
       <ChangedAfterClosing changes={one.changedAfterClosing ?? []} />
-      <Section title={t("months.one.venturesTitle")}>
+      <FoldedSection title={t("months.one.venturesTitle")}>
         <VenturesThatRan month={one.month} ventures={one.ventures} />
-      </Section>
+      </FoldedSection>
     </>
   );
 };

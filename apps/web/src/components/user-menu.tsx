@@ -12,6 +12,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, Lock, LogOut, Settings } from "lucide-react";
 
+import { ExplanationsItem } from "@/components/shell/explanations-item";
 import { PhonePreferences } from "@/components/shell/phone-preferences";
 import { useT } from "@/i18n/language-provider";
 import { authClient } from "@/lib/auth-client";
@@ -97,6 +98,7 @@ const UserMenu = () => {
             <Lock aria-hidden />
             {t("device.switchPerson")}
           </DropdownMenuItem>
+          <ExplanationsItem />
           <PhonePreferences />
         </DropdownMenuContent>
       </DropdownMenu>
@@ -152,6 +154,7 @@ const UserMenu = () => {
             <Settings aria-hidden />
             {t("nav.settings")}
           </DropdownMenuItem>
+          <ExplanationsItem />
         </DropdownMenuGroup>
         <PhonePreferences />
         <DropdownMenuSeparator />

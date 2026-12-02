@@ -15,6 +15,7 @@ import type { LinkComponent } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import {
   ChevronLeft,
+  ChevronRight,
   CircleAlert,
   CircleCheck,
   CircleDot,
@@ -24,8 +25,10 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import type { AnchorHTMLAttributes, ReactNode, Ref } from "react";
+import { useState } from "react";
 
 import { useT } from "@/i18n/language-provider";
+import { useExplanationsShown } from "@/lib/explanations";
 import { initialsOf } from "@/lib/initials";
 
 /** How loud a thing is: the farm's semantic colors, always with a word and an icon beside them. */
@@ -239,6 +242,94 @@ export const PageHeader = ({
 );
 
 /**
+ * A section read now and then rather than every time (the Owner, 2026-12-02): the same card as `Section`, folded to its
+ * title and what it is for, opening in place with a press. What is inside is drawn either way, so nothing in it is
+ * further than that press — and a fold opened stays open while the page is.
+ */
+export const FoldedSection = ({
+  title,
+  description,
+  children,
+  id,
+  open = false,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  children: ReactNode;
+  id?: string;
+  /** Opened from the start: what is inside wants reading today. */
+  open?: boolean;
+}) => (
+  <details className="surface group" id={id} open={open}>
+    <summary className="hover:bg-muted/30 flex cursor-pointer list-none items-start gap-3 rounded-[inherit] p-4 md:p-5 [&::-webkit-details-marker]:hidden">
+      <ChevronRight
+        aria-hidden
+        className="text-muted-foreground mt-1 size-4 shrink-0 transition-transform group-open:rotate-90"
+      />
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className={SECTION_TITLE} data-slot="section-title">
+          {title}
+        </span>
+        {description ? (
+          <span className="text-muted-foreground text-sm">{description}</span>
+        ) : null}
+      </span>
+    </summary>
+    <div className="flex flex-col gap-4 px-4 pb-4 md:px-5 md:pb-5">
+      {children}
+    </div>
+  </details>
+);
+
+/**
+ * A section's title and what it is for: the explanation in full, or — where this device has them folded (the Owner,
+ * 2026-12-02) — an ⓘ beside the title that says it when pressed. Nothing is taken away either way.
+ */
+const TitleAndWhy = ({
+  title,
+  description,
+  id,
+}: {
+  title?: ReactNode;
+  description?: ReactNode;
+  id?: string;
+}) => {
+  const t = useT();
+  const shown = useExplanationsShown();
+  const [asked, setAsked] = useState(false);
+  const folded = Boolean(description) && !shown;
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      {title ? (
+        <div className="flex items-center gap-1.5">
+          <h2
+            className={SECTION_TITLE}
+            data-slot="section-title"
+            id={id ? `${id}-title` : undefined}
+          >
+            {title}
+          </h2>
+          {folded ? (
+            <button
+              aria-expanded={asked}
+              aria-label={t("explanations.why")}
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring -m-1 rounded-full p-1 outline-none focus-visible:ring-2"
+              onClick={() => setAsked((was) => !was)}
+              type="button"
+            >
+              <Info aria-hidden className="size-4" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {description && (!folded || asked || !title) ? (
+        <p className="text-muted-foreground text-sm">{description}</p>
+      ) : null}
+    </div>
+  );
+};
+
+/**
  * A part of a page with a name. On a card by default; `plain` for a part that is already a list or a grid of its
  * own cards, where a card around cards is noise.
  */
@@ -270,20 +361,7 @@ export const Section = ({
   >
     {title || action ? (
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          {title ? (
-            <h2
-              className={SECTION_TITLE}
-              data-slot="section-title"
-              id={id ? `${id}-title` : undefined}
-            >
-              {title}
-            </h2>
-          ) : null}
-          {description ? (
-            <p className="text-muted-foreground text-sm">{description}</p>
-          ) : null}
-        </div>
+        <TitleAndWhy description={description} id={id} title={title} />
         {action ? (
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {action}

@@ -19,7 +19,7 @@ import { Wordmark } from "@/components/wordmark";
 import { useT } from "@/i18n/language-provider";
 
 import type { Role } from "./navigation";
-import { navFor } from "./navigation";
+import { litFor, sidebarFor } from "./navigation";
 
 /** Whether a destination is the page being shown, or a page inside it (an animal inside Animals). */
 const isHere = (to: string, pathname: string) =>
@@ -45,6 +45,7 @@ export const AppSidebar = ({
     }
   };
 
+  const lit = litFor(roles, pathname);
   return (
     <Sidebar collapsible="icon" data-app-chrome mobileTitle={t("nav.menu")}>
       {/* The top bar's height and hairline, so the line under it runs on across the sidebar and the farm's name sits
@@ -67,7 +68,7 @@ export const AppSidebar = ({
         </Link>
       </SidebarHeader>
       <SidebarContent className="gap-0 pb-2">
-        {navFor(roles).map((group) => (
+        {sidebarFor(roles).map((group) => (
           <SidebarGroup
             className="py-1.5 group-data-[collapsible=icon]:px-2.5"
             key={group.label}
@@ -78,7 +79,8 @@ export const AppSidebar = ({
             <SidebarGroupContent>
               <SidebarMenu className="gap-0.5">
                 {group.items.map((item) => {
-                  const here = isHere(item.to, pathname);
+                  // Its own page, or one tucked under it.
+                  const here = lit.includes(item.to);
                   return (
                     <SidebarMenuItem key={item.to}>
                       <SidebarMenuButton

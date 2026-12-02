@@ -1,7 +1,9 @@
 import { Badge } from "@OpenFarm/ui/components/badge";
-import { Button } from "@OpenFarm/ui/components/button";
+import { Button, buttonVariants } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { Contact } from "lucide-react";
 import { useId, useState } from "react";
 
 import { SaidDate } from "@/components/list-cells";
@@ -300,7 +302,20 @@ export const SuppliersTab = () => {
   }
   return (
     <div className="flex flex-col gap-6">
-      <Section title={t("suppliers.title")} description={t("suppliers.hint")}>
+      <Section
+        action={
+          // Everybody the farm deals with, suppliers among them, is one list in the farm's settings.
+          <Link
+            className={buttonVariants({ size: "sm", variant: "outline" })}
+            to="/farm/counterparties"
+          >
+            <Contact aria-hidden data-icon="inline-start" />
+            {t("suppliers.everyoneLink")}
+          </Link>
+        }
+        description={t("suppliers.hint")}
+        title={t("suppliers.title")}
+      >
         <div className="flex flex-col gap-4">
           <SummaryFigures
             figures={[

@@ -1,9 +1,11 @@
 import { farmDayOf } from "@OpenFarm/domain";
+import type { MessageKey } from "@OpenFarm/i18n";
 import { formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Skeleton } from "@OpenFarm/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import type { LucideIcon } from "lucide-react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -33,8 +35,8 @@ import { SupplierPaymentPlanner } from "@/components/money/supplier-payment-plan
 import { WageDrawsTab } from "@/components/money/wage-draws";
 import { WageRunSheet } from "@/components/money/wage-run-sheet";
 import { Notice, Page, PageHeader } from "@/components/page";
-import type { Figure } from "@/components/page-kit";
-import { PageTabs, SummaryFigures } from "@/components/page-kit";
+import type { Figure, PageTab, TabGroup } from "@/components/page-kit";
+import { GroupedTabs, SummaryFigures } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { wordedRefusal } from "@/lib/correction-refusal";
 import { useMoney } from "@/lib/money";
@@ -54,6 +56,54 @@ const TAB_PATHS = {
   costs: "/money/costs",
   accountant: "/money/accountant",
 } as const satisfies Record<Tab, string>;
+
+/** Which group each tab is in (the Owner, 2026-12-02): the book of what moved, what is owed either way, and the
+ *  reports drawn from it. Every tab keeps its own address. */
+const GROUPS = [
+  {
+    value: "book",
+    label: "money.group.book",
+    icon: BookOpen,
+    tabs: ["register", "cash", "draws"],
+  },
+  {
+    value: "owed",
+    label: "money.group.owed",
+    icon: HandCoins,
+    tabs: ["receivable", "supplierPayments"],
+  },
+  {
+    value: "reports",
+    label: "money.group.reports",
+    icon: PieChart,
+    tabs: ["costs", "accountant"],
+  },
+] as const satisfies readonly {
+  value: string;
+  label: MessageKey;
+  icon: LucideIcon;
+  tabs: readonly Tab[];
+}[];
+
+type Group = (typeof GROUPS)[number]["value"];
+
+/** One of the page's tabs, and one of its groups. */
+type MoneyPageTab = PageTab<Tab>;
+type MoneyGroup = TabGroup<Group, Tab>;
+
+/** The page's tabs in their groups, each group holding those of its tabs this reader is shown. */
+const moneyGroups = (
+  t: (key: MessageKey) => string,
+  tabs: MoneyPageTab[]
+): MoneyGroup[] =>
+  GROUPS.map((group) => ({
+    value: group.value,
+    label: t(group.label),
+    icon: group.icon,
+    tabs: group.tabs.flatMap((value) =>
+      tabs.filter((one) => one.value === value)
+    ),
+  }));
 
 /** The first of this month on the farm's clock, which is where an Owner starts reading money. */
 const firstOfTheMonth = () =>
@@ -183,9 +233,8 @@ const MoneyPage = () => {
         </div>
       ) : null}
 
-      <PageTabs
-        onChange={(value) => navigate({ ...TAB_SWITCH, to: TAB_PATHS[value] })}
-        tabs={[
+      <GroupedTabs
+        groups={moneyGroups(t, [
           {
             value: "register",
             label: t("money.register"),
@@ -236,7 +285,8 @@ const MoneyPage = () => {
             icon: Calculator,
             content: <AccountantExport from={from} to={to} />,
           },
-        ]}
+        ])}
+        onChange={(value) => navigate({ ...TAB_SWITCH, to: TAB_PATHS[value] })}
         value={tab}
       />
 

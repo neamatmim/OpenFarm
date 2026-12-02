@@ -52,6 +52,9 @@ export interface NavItem {
   audience: Audience;
   /** How many wait there, in the reader's own digits, drawn on the phone's bar; nothing for none. */
   count?: string;
+  /** Kept off the sidebar (the Owner, 2026-12-02), reached from the page it belongs with and through Go to: the
+   *  sidebar entry it belongs under, which is lit while it is open. */
+  tucked?: string;
   /** Whether any of them is new to the reader, which sets the count in the brand's color. */
   fresh?: boolean;
 }
@@ -88,12 +91,6 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "nav.today",
         icon: ClipboardList,
         audience: "anyone",
-      },
-      {
-        to: "/observations",
-        label: "nav.observations",
-        icon: Eye,
-        audience: "runsTheFarm",
       },
       {
         to: "/review-queue",
@@ -142,6 +139,8 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "nav.ready",
         icon: Activity,
         audience: "runsTheFarm",
+        // Its animals are the Sales page's first tab; its own page is a press away from there.
+        tucked: "/sales",
       },
       { to: "/sales", label: "nav.sale", icon: Store, audience: "runsTheFarm" },
       {
@@ -161,6 +160,8 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "nav.culling",
         icon: ListX,
         audience: "owner",
+        // Reached from Fertility and from the overview's herd.
+        tucked: "/fertility",
       },
     ],
   },
@@ -168,6 +169,12 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "nav.group.health",
     items: [
       { to: "/vet", label: "nav.vet", icon: Stethoscope, audience: "vet" },
+      {
+        to: "/observations",
+        label: "nav.observations",
+        icon: Eye,
+        audience: "runsTheFarm",
+      },
       {
         to: "/drugs",
         label: "nav.drugs",
@@ -208,6 +215,8 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "nav.returns",
         icon: TrendingUp,
         audience: "owner",
+        // Reached from the monthly report, where its figures are summed up.
+        tucked: "/monthly-report",
       },
       {
         to: "/ventures",
@@ -301,6 +310,25 @@ export const navFor = (roles: readonly Role[]): NavGroup[] =>
         items: group.items.filter((item) => isFor(item.audience, roles)),
       })).filter((group) => group.items.length > 0);
 
+/** The sidebar's groups for these Roles: every destination they are offered but those tucked under another. */
+export const sidebarFor = (roles: readonly Role[]): NavGroup[] =>
+  navFor(roles)
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => item.tucked === undefined),
+    }))
+    .filter((group) => group.items.length > 0);
+
+/** The sidebar entries lit for a page: its own, and the one a tucked page belongs under. */
+export const litFor = (roles: readonly Role[], pathname: string): string[] => {
+  const here = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
+  return navFor(roles).flatMap((group) =>
+    group.items
+      .filter((item) => here(item.to))
+      .map((item) => item.tucked ?? item.to)
+  );
+};
+
 /** The one Role a person holding several lands as: the widest view of the farm they have. */
 export const primaryRole = (roles: readonly Role[]): Role => {
   if (roles.includes("owner")) {
@@ -317,7 +345,8 @@ export const BOTTOM_BAR: Record<Role, NavItem[]> = {
   owner: [
     {
       to: "/overview",
-      label: "nav.overview",
+      // The page's own name, as the sidebar and its title say it: one name for one page (the Owner, 2026-12-02).
+      label: "nav.farm",
       icon: LayoutDashboard,
       audience: "owner",
     },
