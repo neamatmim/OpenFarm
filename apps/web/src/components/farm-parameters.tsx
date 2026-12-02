@@ -6,6 +6,7 @@ import { Skeleton } from "@OpenFarm/ui/components/skeleton";
 import { Spinner } from "@OpenFarm/ui/components/spinner";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
@@ -103,6 +104,7 @@ export const SettingsSection = ({
   onSubmit,
   onReset,
   children,
+  folded = false,
 }: {
   id: string;
   title: ReactNode;
@@ -113,40 +115,47 @@ export const SettingsSection = ({
   onSubmit: () => void;
   onReset: () => void;
   children: ReactNode;
+  /** Drawn inside an Advanced rule's fold, which says its title and what it is for already: the form alone. */
+  folded?: boolean;
 }) => {
   const t = useT();
-  return (
+  const form = (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+    >
+      {children}
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
+        {changed ? (
+          <p className="text-muted-foreground mr-auto text-sm">
+            {t("identity.unsaved")}
+          </p>
+        ) : null}
+        {changed ? (
+          <Button onClick={onReset} type="button" variant="ghost">
+            {t("common.cancel")}
+          </Button>
+        ) : null}
+        <Button disabled={pending || !changed} type="submit">
+          {pending ? <Spinner /> : null}
+          {saveLabel}
+        </Button>
+      </div>
+    </form>
+  );
+  return folded ? (
+    form
+  ) : (
     <Section
       className="scroll-mt-6"
       description={description}
       id={id}
       title={title}
     >
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSubmit();
-        }}
-      >
-        {children}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
-          {changed ? (
-            <p className="text-muted-foreground mr-auto text-sm">
-              {t("identity.unsaved")}
-            </p>
-          ) : null}
-          {changed ? (
-            <Button onClick={onReset} type="button" variant="ghost">
-              {t("common.cancel")}
-            </Button>
-          ) : null}
-          <Button disabled={pending || !changed} type="submit">
-            {pending ? <Spinner /> : null}
-            {saveLabel}
-          </Button>
-        </div>
-      </form>
+      {form}
     </Section>
   );
 };
@@ -155,9 +164,11 @@ export const SettingsSection = ({
 const ParameterGroup = ({
   group,
   saved,
+  folded = false,
 }: {
   group: (typeof PARAMETER_GROUPS)[number];
   saved: Values;
+  folded?: boolean;
 }) => {
   const { t, language } = useLanguage();
   const refused = useRefused();
@@ -184,6 +195,7 @@ const ParameterGroup = ({
   return (
     <SettingsSection
       changed={changed}
+      folded={folded}
       description={
         group.sourced ? (
           <>
@@ -253,6 +265,54 @@ const ParameterGroup = ({
 };
 
 /**
+ * The rules set once and seldom turned again (the Owner, 2026-12-02): each a row saying what it is and what it is for,
+ * opened in place to its boxes and its own Save. Folded, a group keeps what was typed in it; nothing on the farm is
+ * further away than one press.
+ */
+const AdvancedRules = ({
+  groups,
+  saved,
+}: {
+  groups: (typeof PARAMETER_GROUPS)[number][];
+  saved: Values;
+}) => {
+  const t = useT();
+  if (groups.length === 0) {
+    return null;
+  }
+  return (
+    <Section
+      className="scroll-mt-6"
+      description={t("params.advancedHint")}
+      id="params-advanced"
+      title={t("params.advanced")}
+    >
+      <div className="flex flex-col divide-y rounded-lg border">
+        {groups.map((group) => (
+          <details className="group scroll-mt-6" id={group.id} key={group.id}>
+            <summary className="hover:bg-muted/40 flex cursor-pointer list-none items-start gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+              <ChevronRight
+                aria-hidden
+                className="text-muted-foreground mt-0.5 size-4 shrink-0 transition-transform group-open:rotate-90"
+              />
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-sm font-medium">{t(group.title)}</span>
+                <span className="text-muted-foreground text-xs">
+                  {t(group.hint)}
+                </span>
+              </span>
+            </summary>
+            <div className="px-4 pt-1 pb-4">
+              <ParameterGroup folded group={group} saved={saved} />
+            </div>
+          </details>
+        ))}
+      </div>
+    </Section>
+  );
+};
+
+/**
  * How the farm is tuned: when people are told, how far a reading may drift, how long a record stays open to
  * correction, and the breeding calendar the Playbook times its work from — a group at a time, each saved on its own.
  * The Owner's or the Manager's to turn.
@@ -279,13 +339,18 @@ export const FarmParameters = () => {
     ])
   ) as Values;
 
+  const theirs = PARAMETER_GROUPS.filter((group) => !group.owner || isOwner);
   return (
     <div className="flex flex-col gap-6">
-      {PARAMETER_GROUPS.filter((group) => !group.owner || isOwner).map(
-        (group) => (
+      {theirs
+        .filter((group) => group.everyday)
+        .map((group) => (
           <ParameterGroup group={group} key={group.id} saved={saved} />
-        )
-      )}
+        ))}
+      <AdvancedRules
+        groups={theirs.filter((group) => !group.everyday)}
+        saved={saved}
+      />
     </div>
   );
 };

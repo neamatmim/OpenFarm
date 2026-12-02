@@ -759,6 +759,9 @@ export const enCore = {
   "common.error": "Something went wrong",
   "common.loading": "Loading…",
   "common.loadFailed": "Could not load this — check the connection",
+  "params.advanced": "Advanced rules",
+  "params.advancedHint":
+    "Set once and seldom changed. Open one to see or change it.",
   "params.alerts": "Alerts and quiet hours",
   "params.records": "Records",
   "params.pinAutoLock": "Shed phone locks after",

@@ -711,6 +711,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "common.error": "কিছু একটা ভুল হয়েছে",
   "common.loading": "আনা হচ্ছে…",
   "common.loadFailed": "এটি আনা যায়নি — সংযোগ দেখুন",
+  "params.advanced": "অন্যান্য নিয়ম",
+  "params.advancedHint":
+    "একবার ঠিক করলে সাধারণত আর বদলাতে হয় না। দেখতে বা বদলাতে যেটা দরকার সেটা খুলুন।",
   "params.alerts": "সতর্কবার্তা ও নীরব সময়",
   "params.records": "রেকর্ড",
   "params.pinAutoLock": "শেডের ফোন লক হবে",
