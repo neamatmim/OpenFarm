@@ -1205,6 +1205,7 @@ const assertTheAccountEnds = async (
 const depositSaleCash = async (
   tx: Tx,
   input: {
+    id: string;
     farmId: string;
     fromUserId: string | null;
     into: IntoAVenture;
@@ -1217,7 +1218,7 @@ const depositSaleCash = async (
     now: Date;
     by: ChangeBy;
   }
-): Promise<{ id: string }> => {
+): Promise<void> => {
   if (!input.fromUserId) {
     throw new ORPCError("BAD_REQUEST", {
       message: "A Venture's sale cash is deposited from the hand that took it",
@@ -1268,9 +1269,8 @@ const depositSaleCash = async (
       data: { refusal: "amount_changed", totalMoney },
     });
   }
-  const id = uuidv7(input.now);
   await writeHandover(tx, input.by, {
-    id,
+    id: input.id,
     farmId: input.farmId,
     fromUserId: input.fromUserId,
     toUserId: null,
@@ -1291,7 +1291,7 @@ const depositSaleCash = async (
       ventureId: one.ventureId,
       kind: "sale_in",
       saleId: one.saleId,
-      handoverId: id,
+      handoverId: input.id,
       amountMoney: one.amount,
       movedOn: farmDayOf(input.handedAt),
       reference: input.reference,
@@ -1299,7 +1299,6 @@ const depositSaleCash = async (
       createdAt: input.now,
     });
   }
-  return { id };
 };
 
 /**
@@ -1311,6 +1310,7 @@ const depositSaleCash = async (
 export const recordHandover = async (
   tx: Tx,
   input: {
+    id: string;
     farmId: string;
     from: HandEnd;
     to: HandEnd | IntoAVenture;
@@ -1325,13 +1325,14 @@ export const recordHandover = async (
     now: Date;
     by: ChangeBy;
   }
-): Promise<{ id: string }> => {
+): Promise<void> => {
   if ("ventureId" in input.to) {
-    return await depositSaleCash(tx, {
+    await depositSaleCash(tx, {
       ...input,
       fromUserId: userOf(input.from),
       into: input.to,
     });
+    return;
   }
   if (input.buyingTripId) {
     // Behind the Farm lock, as counting the float home is: a float given while it is counted home would land on an
@@ -1374,9 +1375,8 @@ export const recordHandover = async (
       data: { refusal: "holds_no_cash" },
     });
   }
-  const id = uuidv7(input.now);
   await writeHandover(tx, input.by, {
-    id,
+    id: input.id,
     farmId: input.farmId,
     fromUserId,
     toUserId,
@@ -1392,7 +1392,6 @@ export const recordHandover = async (
     recordedByRole: input.recordedByRole,
     recordedAt: input.now,
   });
-  return { id };
 };
 
 /** A Handover as the trail records it. */

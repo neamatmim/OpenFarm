@@ -13,7 +13,7 @@ import {
 } from "@/components/payment-method";
 import { WhoseHandField } from "@/components/whose-hand";
 import { useLanguage } from "@/i18n/language-provider";
-import { useRefused } from "@/lib/refused";
+import { useSaveKey } from "@/lib/save-key";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
@@ -35,7 +35,7 @@ export const ReceivablePaymentSheet = ({
   onClose: () => void;
 }) => {
   const { t } = useLanguage();
-  const refused = useRefused();
+  const once = useSaveKey();
   const [kind, setKind] = useState<ReceivableKind>(paying?.kind ?? "cattle");
   const [amount, setAmount] = useState("");
   const [paidOn, setPaidOn] = useState(() => farmDayOf(new Date()));
@@ -46,12 +46,13 @@ export const ReceivablePaymentSheet = ({
   const pay = useMutation(
     orpc.receivables.pay.mutationOptions({
       onSuccess: () => {
+        once.saved();
         toast.success(t("receivable.recorded"));
         setAmount("");
         setNote("");
         onClose();
       },
-      onError: refused,
+      onError: once.refused,
     })
   );
   const figure = Number(amount);
@@ -67,6 +68,7 @@ export const ReceivablePaymentSheet = ({
       onSubmit={() => {
         if (paying) {
           pay.mutate({
+            key: once.key,
             buyer: paying.buyer,
             kind,
             amountMoney: figure,

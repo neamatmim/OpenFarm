@@ -1168,6 +1168,8 @@ export const enCore = {
   "refusal.reviewClosed": "Somebody has already looked at this",
   "refusal.notHeldWork":
     "Only work a phone sent and the farm held can be taken in",
+  "refusal.savedOtherwise":
+    "This was already saved, with other details. Look in the list first; if this is another one, press save again",
   "refusal.stillApplying":
     "The farm is still writing this down. It will be tried again",
   "refusal.pinNotProved":
@@ -2350,6 +2352,8 @@ export const enCore = {
   "passwordAgain.slowed":
     "Too many wrong passwords. Wait a minute and try again.",
   "passwordAgain.notGiven": "Not done: it needs your password.",
+  "common.noAnswer":
+    "No answer came back, so this may or may not have been saved. What you wrote is still here. Look in the list; if it is not there, save again.",
   "common.noSignalNotSaved":
     "No signal: this was not saved. It is still here — save again when the phone has signal.",
   "common.figureRefused":

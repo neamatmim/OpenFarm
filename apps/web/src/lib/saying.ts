@@ -18,10 +18,14 @@ const refusalIn = (error: unknown): unknown =>
 const NO_CONNECTION =
   /failed to fetch|networkerror|load failed|network request failed/iu;
 
-/** Whether a save failed for want of a connection rather than being refused: the farm never heard it. */
+/** Whether a save failed for want of a connection rather than being refused: no answer came back from the farm. */
 export const neverReachedTheFarm = (error: unknown): boolean =>
   (error instanceof TypeError && NO_CONNECTION.test(error.message)) ||
   (error as { name?: unknown } | null)?.name === "AbortError";
+
+/** Whether the phone knows it has no network: what it was asked to send never left it. */
+const hasNoNetwork = (): boolean =>
+  typeof navigator !== "undefined" && navigator.onLine === false;
 
 /** Everything the farm said beside its refusal — the word, and whatever the refusal names. */
 const dataOf = (error: unknown): Record<string, unknown> =>
@@ -88,7 +92,9 @@ export const sayWhy = (
     return t(own, figuresOf(dataOf(error)));
   }
   if (neverReachedTheFarm(error)) {
-    return t("common.noSignalNotSaved");
+    // With no network it was not saved. With one, the save may have gone in and only its answer been lost: told it was
+    // not saved, somebody saved it twice.
+    return t(hasNoNetwork() ? "common.noSignalNotSaved" : "common.noAnswer");
   }
   return (
     correctionRefusalMessage(error, t) ??

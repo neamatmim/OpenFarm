@@ -30,7 +30,7 @@ import {
   NOBODY_PICKED,
 } from "@/lib/milk-buyer-terms";
 import { somethingPaid } from "@/lib/receivable";
-import { useRefused } from "@/lib/refused";
+import { useSaveKey } from "@/lib/save-key";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
@@ -140,7 +140,7 @@ export const DispatchSheet = ({
   onOpenChange: (open: boolean) => void;
 }) => {
   const { t } = useLanguage();
-  const refused = useRefused();
+  const once = useSaveKey();
   // What is typed, what is said of the money, and whose terms are in the boxes: one state, so naming a buyer changes
   // all three together.
   const [typing, setTyping] = useState(SHEET_OPENS);
@@ -166,11 +166,12 @@ export const DispatchSheet = ({
   const record = useMutation(
     orpc.milk.dispatch.mutationOptions({
       onSuccess: () => {
+        once.saved();
         setTyping(SHEET_OPENS);
         toast.success(t("dispatch.recorded"));
         onOpenChange(false);
       },
-      onError: refused,
+      onError: once.refused,
     })
   );
   const handleType = (name: keyof Typed, value: string) =>
@@ -190,10 +191,11 @@ export const DispatchSheet = ({
       onOpenChange={onOpenChange}
       onSubmit={() =>
         record.mutate({
-          // Left empty, the milk is leaving now.
-          dispatchedAt: form.dispatchedAt
-            ? new Date(form.dispatchedAt)
-            : new Date(),
+          key: once.key,
+          // Left empty, the milk is leaving now, by the farm's own clock.
+          ...(form.dispatchedAt
+            ? { dispatchedAt: new Date(form.dispatchedAt) }
+            : {}),
           liters: Number(form.liters),
           buyer: {
             ...(form.buyerId ? { id: form.buyerId } : {}),

@@ -499,7 +499,7 @@ One still gathering capital comes from its plan alone: every band bought at its 
 
 **Waiting for a PIN**: A frozen Batch cannot be formed while a tab on the phone still holds a PIN entered offline: the work is that person's, and until the farm has seen the PIN there is nothing to prove it with. The Batch waits and is offered again — waiting is not a failed attempt, and no work is ever handed back for it. A PIN the farm refused, or one no tab holds any more, is not waited for: the entry goes unproved, and the farm keeps it for a person like any Entry it cannot take. _Avoid_: Blocked, stalled, retrying
 
-**Idempotency Key**: The client's own name for a Batch. The same key arriving again is answered from what was stored, never applied twice; the same key carrying different entries is refused. _Avoid_: Request id, transaction id, nonce
+**Idempotency Key**: The client's own name for a Batch, or for one save from a form whose record could otherwise be made twice — a **Dispatch**, a **Handover**, a buyer's payment, medicine bought. The same key arriving again is answered from what was stored, never applied twice; the same key carrying different entries, or other figures, is refused. _Avoid_: Request id, transaction id, nonce
 
 **Sequence Number**: The position an entry has in its own phone's Outbox. Gaps in it are entries the farm has never read — worth saying out loud, never a reason to refuse what did arrive. _Avoid_: Index, offset, counter
 

@@ -1,6 +1,6 @@
 import type { MessageKey, MessageParams } from "@OpenFarm/i18n";
 import { translate } from "@OpenFarm/i18n";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { sayWhy } from "./saying";
 
@@ -14,7 +14,7 @@ const refused = (refusal: unknown, message = "server's English") =>
   Object.assign(new Error(message), { data: { refusal } });
 
 describe("saying why the farm refused", () => {
-  it("says a save that never reached the farm was not saved, in words, never the browser's", () => {
+  it("says a save whose answer was lost may have gone in, and one with no network did not, never the browser's words", () => {
     for (const lost of [
       new TypeError("Failed to fetch"),
       new TypeError("NetworkError when attempting to fetch resource."),
@@ -23,12 +23,16 @@ describe("saying why the farm refused", () => {
         name: "AbortError",
       }),
     ]) {
+      vi.stubGlobal("navigator", { onLine: true });
+      expect(sayWhy(lost, t)).toBe(t("common.noAnswer"));
+      vi.stubGlobal("navigator", { onLine: false });
       expect(sayWhy(lost, t)).toBe(t("common.noSignalNotSaved"));
     }
     // A mistake in the screen's own code is no lost connection.
     expect(sayWhy(new TypeError("x is undefined"), t)).not.toBe(
       t("common.noSignalNotSaved")
     );
+    vi.unstubAllGlobals();
   });
 
   it("says a refusal the farm has its own word for", () => {

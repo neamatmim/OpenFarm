@@ -1063,6 +1063,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.workClosed": "কাজটি আগেই বন্ধ হয়ে গেছে",
   "refusal.reviewClosed": "এটা আগেই কেউ দেখে ফেলেছেন",
   "refusal.notHeldWork": "শুধু ফোন থেকে পাঠানো এবং খামারে রাখা কাজই রেকর্ডে নেওয়া যায়",
+  "refusal.savedOtherwise":
+    "এটি আগেই রাখা হয়েছে, তবে অন্য তথ্য দিয়ে। আগে তালিকায় দেখে নিন; এটি আলাদা আরেকটি হলে আবার রাখার বোতাম চাপুন",
   "refusal.stillApplying": "খামার এখনো এটা লিখছে। আবার চেষ্টা করা হবে",
   "refusal.pinNotProved":
     "এটা করার সময় এই ফোনে কে ঢুকেছিলেন, খামার তা নিশ্চিত হতে পারেনি। ম্যানেজারের জন্য রাখা আছে",
@@ -2164,6 +2166,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "passwordAgain.slowed":
     "অনেকবার ভুল পাসওয়ার্ড দেওয়া হয়েছে। এক মিনিট পর আবার চেষ্টা করুন।",
   "passwordAgain.notGiven": "হয়নি: এতে আপনার পাসওয়ার্ড লাগে।",
+  "common.noAnswer":
+    "উত্তর আসেনি, তাই এটি রাখা হয়েছে কি না জানা যায়নি। লেখা যা ছিল তা আছে। তালিকায় দেখুন; না থাকলে আবার রাখুন।",
   "common.noSignalNotSaved":
     "নেটওয়ার্ক নেই: এটি সেভ হয়নি। লেখা যা ছিল তা আছে — নেটওয়ার্ক পেলে আবার সেভ করুন।",
   "common.figureRefused":
