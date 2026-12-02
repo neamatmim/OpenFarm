@@ -83,6 +83,35 @@ const isRefusedRights = (error: unknown): boolean => {
   return false;
 };
 
+/** What a server started with a login that could undo what the farm keeps says before it stops, and which tables. */
+export const THE_APP_COULD_UNDO_WHAT_IS_KEPT =
+  "The app's database login could change or remove what the farm keeps as it was written. Sign the app in as its own login, openfarm_app, never the database's owner; and where it is, give it its rights again: PRODUCTION_DATABASE_URL=<the farm's owner URL> pnpm --filter @OpenFarm/db db:grant-app-login (deploy runbook, \"The app's own login\"). The tables:";
+
+/**
+ * The tables the database keeps as they were written that this login could still get round: its owner, or a login as
+ * powerful, lifts the guard and writes what it likes; one left a right the grants take back is a step nearer to it.
+ * None for the app's own login. A table whose guard lets one thing be added — a paper's review — keeps its UPDATE.
+ */
+export const couldUndo = async (
+  db: Pick<Database, "execute">
+): Promise<string[]> => {
+  const found = await db.execute<{ name: string }>(sql`
+    select guarded.relname as name
+    from pg_trigger guard
+    join pg_class guarded on guarded.oid = guard.tgrelid
+    join pg_proc rule on rule.oid = guard.tgfoid
+    where not guard.tgisinternal
+      and guard.tgname = guarded.relname || '_kept'
+      and (
+        pg_has_role(current_user, guarded.relowner, 'MEMBER')
+        or has_table_privilege(guarded.oid, 'DELETE')
+        or has_table_privilege(guarded.oid, 'TRUNCATE')
+        or (rule.proname = 'kept_as_written' and has_table_privilege(guarded.oid, 'UPDATE'))
+      )
+    order by 1`);
+  return found.rows.map((row) => row.name);
+};
+
 export const THE_LOCALE_CHANGED =
   "This server is set up to say the farm is somewhere other than its records were kept: every sum, day and ended year would read anew. Put it back, or start once with OPENFARM_LOCALE_CHANGED=yes if the change is meant:";
 
@@ -125,19 +154,26 @@ const whyTheLocaleWillNotDo = async (
 };
 
 /**
- * Why a built server may not start on this database, or nothing: behind the code, or reached with a login that may not
- * read it — which used to pass as "not behind", so the server came up and failed every turn and every request.
+ * Why a built server may not start on this database, or nothing: behind the code; reached with a login that may not
+ * read it — which used to pass as "not behind", so the server came up and failed every turn and every request; or, in
+ * production, with one that could undo what the farm keeps as it was written.
  */
 export const whyTheDatabaseWillNotDo = async (
   url: string,
   /** Where the farm is as this server is set up to say, and whether the Owner has said plainly a change is meant. */
-  locale?: { now: LocaleAsSetUp; changeMeant: boolean }
+  locale?: { now: LocaleAsSetUp; changeMeant: boolean },
+  /** Whether the farm's own records are on it, and the app must be its own login: a development server is its owner. */
+  inProduction: boolean = env.NODE_ENV === "production"
 ): Promise<string | null> => {
   const db = createDb(url, { allowExitOnIdle: true });
   try {
     try {
       if (!(await schemaIsCurrent(db))) {
         return DATABASE_IS_BEHIND;
+      }
+      const undone = inProduction ? await couldUndo(db) : [];
+      if (undone.length > 0) {
+        return `${THE_APP_COULD_UNDO_WHAT_IS_KEPT} ${undone.join(", ")}`;
       }
       return await whyTheLocaleWillNotDo(
         db,

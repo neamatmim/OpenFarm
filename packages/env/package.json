@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./database-link": "./src/database-link.ts",
     "./server": "./src/server.ts",
     "./web": "./src/web.ts"
   },

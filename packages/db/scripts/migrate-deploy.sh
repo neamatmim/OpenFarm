@@ -15,6 +15,9 @@ case "$url" in
     ;;
 esac
 
+# Encrypted unless the address says otherwise itself: the owner's password and every change to the farm's tables cross it.
+export PGSSLMODE="${PGSSLMODE:-require}"
+
 # Every migration not yet applied runs in one transaction. Waiting behind the app's work for a lock, it would hold every
 # request queued behind it in turn; five seconds, and it gives up instead — nothing applied, run it again.
 separator="?"

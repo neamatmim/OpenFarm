@@ -61,6 +61,17 @@ if ! pnpm --filter @OpenFarm/db db:migrate:deploy; then
   exit 1
 fi
 
+echo "== giving the app's own login its rights, as the database now stands"
+# A migration may guard another table, and the new release will not start while its login could still change one.
+if ! pnpm --filter @OpenFarm/db db:grant-app-login; then
+  if [ "$stopped" = "yes" ]; then
+    echo "The grants failed: starting the old release again." >&2
+    ssh "$host" 'sudo systemctl start openfarm'
+  fi
+  echo "The grants failed after the migration was applied; the farm is on the release it was on." >&2
+  exit 1
+fi
+
 echo "== switching and restarting"
 ssh "$host" "ln -sfn releases/$release /srv/openfarm/current.next \
   && mv -T /srv/openfarm/current.next /srv/openfarm/current \
