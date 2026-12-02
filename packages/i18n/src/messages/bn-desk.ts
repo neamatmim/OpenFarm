@@ -70,6 +70,10 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "portal.activity.read": "যে কাগজ পড়েছেন, সর্বশেষটি আগে",
   "portal.activity.readNothing": "এখনো কোনো কাগজ পড়েননি",
   "portal.activity.requested": "যোগ দেওয়ার অনুরোধ",
+  "portal.adviserSwitchesOn": "চালু আছে: {count}টি",
+  "portal.adviserSwitches": "উপদেষ্টাদের দেখার অপেক্ষায়",
+  "portal.adviserSwitchesHint":
+    "আইনজীবী ও শরিয়াহ বিশেষজ্ঞ দেখার পর চালু করার মতো: আনুমানিক হিসাব, মূলধনে লাভ, অ্যাপেই চুক্তিতে সম্মতি, জমার খবর আর লিংকে আবেদন।",
   "portal.askTheFarm": "প্রশ্ন আছে? {farm}-কে ফোন করুন {phone} নম্বরে।",
   "portal.noConnection": "সংযোগ নেই",
   "portal.noConnectionHint":

@@ -78,6 +78,10 @@ export const enDesk = {
   "portal.activity.read": "Papers they read, the latest first",
   "portal.activity.readNothing": "No paper read yet",
   "portal.activity.requested": "Their requests to join",
+  "portal.adviserSwitchesOn": "On: {count}",
+  "portal.adviserSwitches": "Waiting on the advisers",
+  "portal.adviserSwitchesHint":
+    "To turn on once the lawyer and the Shariah scholar have seen them: projections, return on capital, agreeing in the app, Pay-in Notes and applications by link.",
   "portal.askTheFarm": "Questions? Call {farm} on {phone}.",
   "portal.noConnection": "No connection",
   "portal.noConnectionHint":
