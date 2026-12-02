@@ -69,9 +69,20 @@ const NameCell = ({ row }: PersonCell) => {
 const PlaceCell = ({ row }: PersonCell) =>
   row.original.address ? <span>{row.original.address}</span> : <Nothing />;
 
+/** His other numbers, missing from a list a phone kept from before a man could have more than one: none. */
+const othersOf = (person: Person) => person.otherPhones ?? [];
+
+/** His main number, and his others under it. */
 const PhoneCell = ({ row }: PersonCell) =>
   row.original.phone ? (
-    <span className="tabular-nums">{row.original.phone}</span>
+    <span className="flex flex-col tabular-nums">
+      <span>{row.original.phone}</span>
+      {othersOf(row.original).map((one) => (
+        <span className="text-muted-foreground text-xs" key={one}>
+          {one}
+        </span>
+      ))}
+    </span>
   ) : (
     <Nothing />
   );
@@ -158,7 +169,9 @@ const PersonCard = ({ person }: { person: Row }) => {
         <NameCell row={row} />
         <WhatCell row={row} />
         <span className="text-muted-foreground text-xs">
-          {[person.address, person.phone].filter(Boolean).join(" · ")}
+          {[person.address, person.phone, ...othersOf(person)]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
       </span>
       <ActsCell row={row} />
@@ -172,14 +185,17 @@ const personCard = (person: Row) => <PersonCard person={person} />;
 const mayBeOneMan = (one: Person): boolean =>
   one.lookAlike.length > 0 || (one.samePhone ?? []).length > 0;
 
-/** Whether a person is found by what was typed: his name, place or phone. */
+/** Whether a person is found by what was typed: his name, place or any of his numbers. */
 const isFound = (person: Person, typed: string): boolean => {
   const sought = typed.trim().toLowerCase();
   return (
     sought === "" ||
-    [person.name, person.address ?? "", person.phone ?? ""].some((one) =>
-      one.toLowerCase().includes(sought)
-    )
+    [
+      person.name,
+      person.address ?? "",
+      person.phone ?? "",
+      ...othersOf(person),
+    ].some((one) => one.toLowerCase().includes(sought))
   );
 };
 

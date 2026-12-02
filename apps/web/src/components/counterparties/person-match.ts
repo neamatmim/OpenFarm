@@ -37,6 +37,8 @@ export interface Searchable {
   name: string;
   address: string | null;
   phone: string | null;
+  /** His other numbers, where the list says them. */
+  otherPhones?: readonly string[];
 }
 
 /**
@@ -50,7 +52,10 @@ export const matchesTyped = (one: Searchable, typed: string): boolean => {
     words === "" ||
     nameAsCompared(one.name).includes(words) ||
     nameAsCompared(one.address ?? "").includes(words) ||
-    (digits.length >= 4 && digitsOf(one.phone ?? "").includes(digits))
+    (digits.length >= 4 &&
+      [one.phone ?? "", ...(one.otherPhones ?? [])].some((number) =>
+        digitsOf(number).includes(digits)
+      ))
   );
 };
 

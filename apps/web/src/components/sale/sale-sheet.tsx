@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { useId, useState } from "react";
 
 import { NewPersonDialog } from "@/components/counterparties/new-person-dialog";
+import { NumberNotHis } from "@/components/counterparties/number-not-his";
 import { PersonPicker } from "@/components/counterparties/person-picker";
 import { PhoneBelongsTo } from "@/components/counterparties/phone-belongs-to";
 import { useConfirmReady } from "@/components/fattening/confirm-ready";
@@ -589,6 +590,7 @@ export const SaleSheet = ({
           }
           phone={answers.buyerPhone}
         />
+        <NumberNotHis chosenId={answers.buyerId} phone={answers.buyerPhone} />
       </SheetPart>
 
       <SheetPart title={t("sale.groupPrice")}>

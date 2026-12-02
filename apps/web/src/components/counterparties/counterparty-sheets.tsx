@@ -1,7 +1,9 @@
 import { formatNumber } from "@OpenFarm/i18n";
+import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { Plus, X } from "lucide-react";
+import { useRef, useState } from "react";
 
 import {
   FormField,
@@ -42,6 +44,80 @@ export const WhatHeIs = ({ person }: { person: Person }) => {
   );
 };
 
+/**
+ * His other numbers beside the main one (the Owner, 2026-12-02): a box each, taken away with its ×, and another added
+ * at the foot. Blank boxes are let go when he is saved.
+ */
+const OtherPhones = ({
+  phones,
+  onChange,
+}: {
+  phones: string[];
+  onChange: (phones: string[]) => void;
+}) => {
+  const { t, language } = useLanguage();
+  // A box added is the box typed into next: the newest one takes the cursor as it is drawn.
+  const added = useRef(false);
+  const takeTheCursor = (box: HTMLInputElement | null) => {
+    if (box && added.current) {
+      added.current = false;
+      box.focus();
+    }
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-sm font-medium">
+        {t("counterparties.otherPhones")}
+      </span>
+      {phones.map((one, index) => (
+        // oxlint-disable-next-line react/no-array-index-key -- boxes being typed into have nothing else to go by
+        <div className="flex gap-2" key={index}>
+          <Input
+            aria-label={t("counterparties.otherPhone", {
+              count: formatNumber(index + 1, language),
+            })}
+            autoComplete="off"
+            className="min-w-0 flex-1"
+            inputMode="tel"
+            maxLength={20}
+            ref={index === phones.length - 1 ? takeTheCursor : undefined}
+            onChange={(event) =>
+              onChange(
+                phones.map((was, at) =>
+                  at === index ? event.target.value : was
+                )
+              )
+            }
+            value={one}
+          />
+          <Button
+            aria-label={t("counterparties.removePhone")}
+            onClick={() => onChange(phones.filter((_, at) => at !== index))}
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
+            <X aria-hidden />
+          </Button>
+        </div>
+      ))}
+      <Button
+        className="self-start"
+        onClick={() => {
+          added.current = true;
+          onChange([...phones, ""]);
+        }}
+        size="sm"
+        type="button"
+        variant="outline"
+      >
+        <Plus aria-hidden data-icon="inline-start" />
+        {t("counterparties.addPhone")}
+      </Button>
+    </div>
+  );
+};
+
 /** His name, place and phone put right, with why. */
 export const EditPersonSheet = ({
   person,
@@ -58,6 +134,8 @@ export const EditPersonSheet = ({
   const [name, setName] = useState(person?.name ?? "");
   const [address, setAddress] = useState(person?.address ?? "");
   const [phone, setPhone] = useState(person?.phone ?? "");
+  // Missing from a list a phone kept from before a man could have more than one number: none.
+  const [others, setOthers] = useState<string[]>(person?.otherPhones ?? []);
   const [reason, setReason] = useState("");
   const putRight = useMutation(
     orpc.counterparties.putRight.mutationOptions({
@@ -92,6 +170,7 @@ export const EditPersonSheet = ({
           name,
           address: address.trim() || null,
           phone: phone.trim() || null,
+          otherPhones: others.map((one) => one.trim()).filter(Boolean),
           reason,
         })
       }
@@ -129,6 +208,7 @@ export const EditPersonSheet = ({
           value={phone}
         />
       </FormField>
+      <OtherPhones onChange={setOthers} phones={others} />
       <FormField id="person-reason" label={t("counterparties.reason")}>
         <Input
           autoComplete="off"

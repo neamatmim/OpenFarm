@@ -3374,6 +3374,14 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "counterparties.supplies": "সরবরাহ: {count}",
   "counterparties.paid": "মজুরি: {count}",
   "counterparties.nothingYet": "এখনো তাঁর নামে কিছু লেখা হয়নি",
+  "counterparties.otherPhones": "আরও মোবাইল নম্বর",
+  "counterparties.otherPhone": "আরেকটি নম্বর {count}",
+  "counterparties.removePhone": "এই নম্বর বাদ দিন",
+  "counterparties.addPhone": "আরেকটি নম্বর যোগ করুন",
+  "counterparties.notHisNumber":
+    "এই নম্বর {name}-এর নম্বরের তালিকায় নেই। তাঁর আরেকটি নম্বর হিসেবে রাখবেন?",
+  "counterparties.keepNumber": "হ্যাঁ, রাখুন",
+  "counterparties.phoneKept": "নম্বর রাখা হলো",
   "counterparties.edit": "ঠিক করুন",
   "counterparties.editTitle": "ঠিক করুন: {name}",
   "counterparties.editHint":

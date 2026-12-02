@@ -16,6 +16,11 @@ import { ORPCError } from "@orpc/server";
 import type { Tx } from "./audit";
 import type { ChangeBy } from "./closed-month-store";
 import { moveWriteOffs } from "./corrections/receivable-write-off";
+import {
+  movePhones,
+  otherPhonesOf,
+  setOtherPhones,
+} from "./counterparty-phones";
 import { lockTheFarm } from "./farm-lock";
 import { moveMoneyToAnother } from "./money-store";
 
@@ -47,8 +52,10 @@ export interface CounterpartyListed {
   money: number;
   /** Others on the list whose names look like his: the same letters, give or take a space, a dot or a letter. */
   lookAlike: string[];
-  /** Others on the list under his phone number, however it was typed: often the same man under another name. */
+  /** Others on the list under one of his phone numbers, however it was typed: often the same man under another name. */
   samePhone: string[];
+  /** His other numbers, beside the main one, the earliest added first. */
+  otherPhones: string[];
 }
 
 /** A name as two typings of one man are compared for looking alike: no spaces, dots or dashes. */
@@ -124,56 +131,76 @@ export const counterpartiesListed = async (
   db: Pick<Database, "select" | "query">,
   farmId: string
 ): Promise<CounterpartyListed[]> => {
-  const [people, intakes, sales, dispatches, feeds, medicines, wages, byHand] =
-    await Promise.all([
-      db.query.counterparty.findMany({
-        where: { farmId },
-        columns: { id: true, name: true, address: true, phone: true },
-      }),
-      countedBy(db, intake, farmId),
-      countedBy(db, sale, farmId),
-      // A Dispatch names its buyer under its own word.
-      db
-        .select({ id: dispatch.buyerId, many: sql<number>`count(*)::int` })
-        .from(dispatch)
-        .where(eq(dispatch.farmId, farmId))
-        .groupBy(dispatch.buyerId)
-        .then((rows) => new Map(rows.map((one) => [one.id, one.many]))),
-      countedBy(db, feedIn, farmId),
-      countedBy(db, medicinePurchase, farmId),
-      countedBy(db, wageDraw, farmId),
-      // Money written by hand under his name: a month's wage, or anything else.
-      db
-        .select({
-          id: moneyEvent.counterpartyId,
-          wage: sql<boolean>`${moneyEvent.wageMonth} is not null`,
-          many: sql<number>`count(*)::int`,
-        })
-        .from(moneyEvent)
-        .where(
-          and(eq(moneyEvent.farmId, farmId), eq(moneyEvent.source, "by_hand"))
-        )
-        .groupBy(
-          moneyEvent.counterpartyId,
-          sql`${moneyEvent.wageMonth} is not null`
-        ),
-    ]);
+  const [
+    people,
+    intakes,
+    sales,
+    dispatches,
+    feeds,
+    medicines,
+    wages,
+    byHand,
+    otherPhones,
+  ] = await Promise.all([
+    db.query.counterparty.findMany({
+      where: { farmId },
+      columns: { id: true, name: true, address: true, phone: true },
+    }),
+    countedBy(db, intake, farmId),
+    countedBy(db, sale, farmId),
+    // A Dispatch names its buyer under its own word.
+    db
+      .select({ id: dispatch.buyerId, many: sql<number>`count(*)::int` })
+      .from(dispatch)
+      .where(eq(dispatch.farmId, farmId))
+      .groupBy(dispatch.buyerId)
+      .then((rows) => new Map(rows.map((one) => [one.id, one.many]))),
+    countedBy(db, feedIn, farmId),
+    countedBy(db, medicinePurchase, farmId),
+    countedBy(db, wageDraw, farmId),
+    // Money written by hand under his name: a month's wage, or anything else.
+    db
+      .select({
+        id: moneyEvent.counterpartyId,
+        wage: sql<boolean>`${moneyEvent.wageMonth} is not null`,
+        many: sql<number>`count(*)::int`,
+      })
+      .from(moneyEvent)
+      .where(
+        and(eq(moneyEvent.farmId, farmId), eq(moneyEvent.source, "by_hand"))
+      )
+      .groupBy(
+        moneyEvent.counterpartyId,
+        sql`${moneyEvent.wageMonth} is not null`
+      ),
+    otherPhonesOf(db, farmId),
+  ]);
   const handOf = (id: string, wage: boolean) =>
     byHand.find((one) => one.id === id && one.wage === wage)?.many ?? 0;
   const alike = lookAlikesOf(people);
-  const byPhone = new Map<string, string[]>();
+  // Every number of every man, his main one and his others, so a number shared under two names is seen either way.
+  const numbersOf = (one: { id: string; phone: string | null }) => [
+    one.phone,
+    ...(otherPhones.get(one.id) ?? []),
+  ];
+  const byPhone = new Map<string, Set<string>>();
   for (const one of people) {
-    const key = phoneKey(one.phone);
-    if (key) {
-      byPhone.set(key, [...(byPhone.get(key) ?? []), one.id]);
+    for (const number of numbersOf(one)) {
+      const key = phoneKey(number);
+      if (key) {
+        byPhone.set(key, new Set([...(byPhone.get(key) ?? []), one.id]));
+      }
     }
   }
-  const sharingHisPhone = (one: { id: string; phone: string | null }) => {
-    const key = phoneKey(one.phone);
-    return key
-      ? (byPhone.get(key) ?? []).filter((other) => other !== one.id)
-      : [];
-  };
+  const sharingHisPhone = (one: { id: string; phone: string | null }) =>
+    [
+      ...new Set(
+        numbersOf(one).flatMap((number) => {
+          const key = phoneKey(number);
+          return key ? [...(byPhone.get(key) ?? [])] : [];
+        })
+      ),
+    ].filter((other) => other !== one.id);
   return people
     .map((one) => ({
       ...one,
@@ -184,6 +211,7 @@ export const counterpartiesListed = async (
       money: handOf(one.id, false),
       lookAlike: alike.get(one.id) ?? [],
       samePhone: sharingHisPhone(one),
+      otherPhones: otherPhones.get(one.id) ?? [],
     }))
     .toSorted((a, b) => a.name.localeCompare(b.name));
 };
@@ -207,11 +235,21 @@ export const knownByPhone = async (
     return null;
   }
   const people = await db.query.counterparty.findMany({
-    where: { farmId, phone: { isNotNull: true } },
+    where: { farmId },
     columns: { id: true, name: true, address: true, phone: true },
     orderBy: { createdAt: "asc", id: "asc" },
   });
-  return people.find((one) => phoneKey(one.phone) === key) ?? null;
+  // His main number first; failing that, one of the others somebody said was his.
+  const byMain = people.find((one) => phoneKey(one.phone) === key);
+  if (byMain) {
+    return byMain;
+  }
+  const others = await otherPhonesOf(db, farmId);
+  return (
+    people.find((one) =>
+      (others.get(one.id) ?? []).some((number) => phoneKey(number) === key)
+    ) ?? null
+  );
 };
 
 /** The Counterparty, as an edit or a merge reads him: refused where he is not this farm's. */
@@ -227,11 +265,17 @@ const theirs = async (tx: Tx, farmId: string, id: string) => {
 };
 
 /** A Counterparty as his trail shows him. */
-export const readCounterparty = async (tx: Tx, farmId: string, id: string) =>
-  (await tx.query.counterparty.findFirst({
+export const readCounterparty = async (tx: Tx, farmId: string, id: string) => {
+  const him = await tx.query.counterparty.findFirst({
     where: { id, farmId },
     columns: { name: true, address: true, phone: true },
-  })) ?? null;
+  });
+  if (!him) {
+    return null;
+  }
+  const others = await otherPhonesOf(tx, farmId, [id]);
+  return { ...him, otherPhones: others.get(id) ?? [] };
+};
 
 /**
  * His name, place or phone put right. A name another record already goes by — however its capitals or spaces were
@@ -245,7 +289,10 @@ export const putCounterpartyRight = async (
     name: string;
     address: string | null;
     phone: string | null;
-  }
+    /** His other numbers as they now stand; left as they were where not said. */
+    otherPhones?: readonly string[];
+  },
+  now: Date
 ): Promise<void> => {
   await lockTheFarm(tx, farmId);
   const him = await theirs(tx, farmId, input.id);
@@ -271,6 +318,14 @@ export const putCounterpartyRight = async (
     .update(counterparty)
     .set({ name, address: input.address, phone: input.phone })
     .where(and(eq(counterparty.id, him.id), eq(counterparty.farmId, farmId)));
+  if (input.otherPhones) {
+    await setOtherPhones(
+      tx,
+      farmId,
+      { id: him.id, main: input.phone, phones: input.otherPhones },
+      now
+    );
+  }
 };
 
 /**
@@ -449,6 +504,13 @@ export const mergeCounterparties = async (
       phone: into.phone ?? from.phone,
     })
     .where(eq(counterparty.id, intoId));
+  // Before the record goes, or its numbers go with it.
+  await movePhones(
+    tx,
+    by.farmId,
+    { fromId, intoId, fromMain: from.phone, intoMain: into.phone },
+    by.now
+  );
   await tx.delete(counterparty).where(eq(counterparty.id, fromId));
   return { moved };
 };

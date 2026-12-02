@@ -57,6 +57,22 @@ describe("the people a picker offers", () => {
     ).toBe("pharmacy");
   });
 
+  it("finds a man by any of his numbers, not only his main one", () => {
+    const withAnother = [
+      person("rahim", "Rahim", {
+        address: "Shahjadpur",
+        sold: 5,
+      }),
+    ].map((one) => ({ ...one, otherPhones: ["01933-445566"] }));
+    expect(
+      peopleMatching(
+        [...withAnother, ...PEOPLE.slice(0, 2)],
+        "৪৪৫৫৬৬",
+        "seller"
+      ).map((one) => one.id)
+    ).toEqual(["rahim"]);
+  });
+
   it("offers the most dealt with when nothing is typed", () => {
     expect(peopleMatching(PEOPLE, "", "seller").map((one) => one.id)).toEqual([
       "karim",

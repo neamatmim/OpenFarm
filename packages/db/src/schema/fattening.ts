@@ -49,6 +49,30 @@ export const counterparty = pgTable(
 );
 
 /**
+ * A Counterparty's other mobile numbers, beside the main one on his record (the Owner, 2026-12-02): a trader with one
+ * number for the hat and another at home is one man under both. The main number stays on his record, where receipts
+ * and papers print it; these are found by, matched on and kept through a merge. Added where somebody chose to —
+ * on his record, or when a form asked whether a number typed for him is his.
+ */
+export const counterpartyPhone = pgTable(
+  "counterparty_phone",
+  {
+    id: text("id").primaryKey(),
+    farmId: text("farm_id")
+      .notNull()
+      .references(() => farm.id, { onDelete: "cascade" }),
+    counterpartyId: text("counterparty_id")
+      .notNull()
+      .references(() => counterparty.id, { onDelete: "cascade" }),
+    phone: text("phone").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("counterparty_phone_owner_idx").on(table.counterpartyId)]
+);
+
+/**
  * The recorded arrival of a bought-in Animal on the Fattening side.
  *
  * One per Animal: an animal arrives once. What it cost and what it weighed on the day are facts

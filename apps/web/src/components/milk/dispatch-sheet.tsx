@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { useState } from "react";
 
+import { NumberNotHis } from "@/components/counterparties/number-not-his";
 import { PersonPicker } from "@/components/counterparties/person-picker";
 import {
   ChoiceCard,
@@ -300,6 +301,7 @@ export const DispatchSheet = ({
         label={t("dispatch.buyerAddress")}
         name="buyerAddress"
       />
+      <NumberNotHis chosenId={form.buyerId} phone={form.buyerPhone} />
       <BuyerOwes name={form.buyerName} />
 
       {priceToFollow ? null : (
