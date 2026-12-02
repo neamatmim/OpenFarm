@@ -4225,6 +4225,20 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "intake.floatLeft": "এই যাত্রায় {venture}-এর {currencySum} থেকে বাকি: {left}",
   "intake.floatTooShort":
     "এই যাত্রায় {venture}-এর {currencySum} থেকে বাকি মাত্র {left}: ভেঞ্চারের পাতা থেকে আরও {currencySum} না পাঠানো পর্যন্ত এই পশু তোলা যাবে না।",
+  "intake.manyTitle": "এই লরির পশুগুলো",
+  "intake.manyHint":
+    "প্রতিটি পশুর একটি সারি: লিঙ্গ, দাম, হাসিল, ওজন, বয়স আর জাত। লরির সবার যা এক, তা ওপরে একবারই লিখুন।",
+  "intake.manyRow": "সারি {number}",
+  "intake.manyRemove": "সারি {number} বাদ দিন",
+  "intake.manyAdd": "আরেকটি পশু",
+  "intake.manyTotal": "পশু: {count}টি · সব মিলিয়ে {money}, হাসিলসহ",
+  "intake.manyMode": "একসাথে কয়েকটি",
+  "intake.oneMode": "একটি একটি করে",
+  "intake.manyTakeIn": "সবগুলো তুলুন",
+  "intake.manyTaken": "তোলা হলো: {tags}",
+  "intake.manyRowRefused": "সারি {row}: {why}",
+  "intake.manyNoAccount":
+    "যাত্রা ছাড়া ভেঞ্চারের প্রতিটি গরুর দাম আলাদা ট্রান্সফারে যায়: এগুলো একটি একটি করে তুলুন।",
   "intake.knownSeller":
     "চেনা বিক্রেতা: শেষবার কেনা {date}। এ পর্যন্ত তাঁর কাছ থেকে কেনা পশু: {count}টি",
   "intake.sellerName": "বিক্রেতার নাম",

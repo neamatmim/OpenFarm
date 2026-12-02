@@ -292,3 +292,61 @@ export const windowIsWhole = (fields: IntakeFields): boolean =>
   (fields.targetWindowStart === "") === (fields.targetWindowEnd === "") &&
   (fields.targetWindowStart === "" ||
     fields.targetWindowStart <= fields.targetWindowEnd);
+
+/** One animal's own row, when several off one lorry are written up together: as typed. */
+export interface LorryRow {
+  sex: "male" | "female";
+  purchasePriceMoney: string;
+  marketTollMoney: string;
+  weightKg: string;
+  estimatedAgeMonths: string;
+  breedId: string;
+}
+
+/** A row nothing has been typed in yet: a bull, as most off a lorry are, or as the row above was. */
+export const blankRowAfter = (above?: LorryRow): LorryRow => ({
+  sex: above?.sex ?? "male",
+  purchasePriceMoney: "",
+  marketTollMoney: "",
+  weightKg: "",
+  estimatedAgeMonths: "",
+  breedId: above?.breedId ?? "",
+});
+
+/** Whether a row has all an animal needs: her price, her weight and her age, each a figure. */
+export const rowIsWhole = (row: LorryRow): boolean =>
+  Number(row.purchasePriceMoney) > 0 &&
+  Number(row.weightKg) > 0 &&
+  row.estimatedAgeMonths.trim() !== "" &&
+  Number(row.estimatedAgeMonths) >= 0;
+
+/** A row left wholly blank: the spare one at the foot of the table, never sent. */
+export const rowIsBlank = (row: LorryRow): boolean =>
+  row.purchasePriceMoney.trim() === "" &&
+  row.marketTollMoney.trim() === "" &&
+  row.weightKg.trim() === "" &&
+  row.estimatedAgeMonths.trim() === "";
+
+/** The rows that are animals: every one with something typed in it. */
+export const rowsTyped = (rows: readonly LorryRow[]): LorryRow[] =>
+  rows.filter((row) => !rowIsBlank(row));
+
+/** One row as the farm takes it. */
+export const rowSent = (row: LorryRow) => ({
+  sex: row.sex,
+  purchasePriceMoney: Number(row.purchasePriceMoney),
+  marketTollMoney: orNothing(row.marketTollMoney),
+  weightKg: Number(row.weightKg),
+  estimatedAgeMonths: Number(row.estimatedAgeMonths),
+  breedId: row.breedId || undefined,
+});
+
+/** What the lorry's animals cost all together, with their tolls: the figure the seller's slip is checked against. */
+export const lorryMoneyOf = (rows: readonly LorryRow[]): number =>
+  rowsTyped(rows).reduce(
+    (sum, row) =>
+      sum +
+      (Number(row.purchasePriceMoney) || 0) +
+      (Number(row.marketTollMoney) || 0),
+    0
+  );

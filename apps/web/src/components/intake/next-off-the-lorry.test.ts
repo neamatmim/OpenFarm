@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import type { IntakeFields } from "./intake-fields";
 import {
   EMPTY,
+  blankRowAfter,
+  lorryMoneyOf,
+  rowIsWhole,
+  rowsTyped,
   missingFrom,
   nextOffTheLorry,
   regularNamed,
@@ -117,5 +121,47 @@ describe("a seller the farm keeps buying from", () => {
       sellerTyped({ sellerPlace: "", sellerPhone: "" }, "Rahim", [karim])
     ).toEqual({ sellerName: "Rahim" });
     expect(regularNamed("  ", [karim])).toBeUndefined();
+  });
+});
+
+/** One row off a lorry, as typed. */
+const row = (price: string, weight: string, age: string, toll = "") => ({
+  ...blankRowAfter(),
+  purchasePriceMoney: price,
+  weightKg: weight,
+  estimatedAgeMonths: age,
+  marketTollMoney: toll,
+});
+
+describe("several off one lorry, written up together", () => {
+  it("sends only the rows with something in them, and asks each for its price, weight and age", () => {
+    const rows = [
+      row("92000", "212", "22"),
+      row("", "", ""),
+      row("80000", "", "20"),
+    ];
+    expect(rowsTyped(rows)).toHaveLength(2);
+    expect(rowsTyped(rows).map(rowIsWhole)).toEqual([true, false]);
+    // An age of nothing is a calf's, and still a figure.
+    expect(rowIsWhole(row("5000", "40", "0"))).toBe(true);
+  });
+
+  it("adds up what the lorry cost, tolls and all", () => {
+    expect(
+      lorryMoneyOf([
+        row("92000", "212", "22", "1500"),
+        row("80000", "200", "20"),
+      ])
+    ).toBe(173_500);
+  });
+
+  it("starts a new row as the one above it was: the same sex and breed, nothing else", () => {
+    expect(
+      blankRowAfter({
+        ...row("92000", "212", "22"),
+        sex: "female",
+        breedId: "pabna",
+      })
+    ).toEqual({ ...blankRowAfter(), sex: "female", breedId: "pabna" });
   });
 });
