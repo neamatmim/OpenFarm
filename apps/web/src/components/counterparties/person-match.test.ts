@@ -10,13 +10,15 @@ const person = (
     phone = null,
     sold = 0,
     bought = 0,
+    supplies = 0,
   }: {
     address?: string | null;
     phone?: string | null;
     sold?: number;
     bought?: number;
+    supplies?: number;
   } = {}
-) => ({ id, name, address, phone, sold, bought });
+) => ({ id, name, address, phone, sold, bought, supplies });
 
 const PEOPLE = [
   person("karim", "Karim Bepari", {
@@ -26,16 +28,17 @@ const PEOPLE = [
   }),
   person("karim-2", "Karim (Hili)", { sold: 2, bought: 30 }),
   person("rahim", "Rahim", { address: "Shahjadpur", sold: 5 }),
+  person("pharmacy", "Karim Pharmacy", { supplies: 9 }),
 ];
 
 describe("the people a picker offers", () => {
   it("finds by name or place however it was typed, the most dealt with first", () => {
     expect(
       peopleMatching(PEOPLE, "  karim ", "seller").map((one) => one.id)
-    ).toEqual(["karim", "karim-2"]);
+    ).toEqual(["karim", "karim-2", "pharmacy"]);
     expect(
       peopleMatching(PEOPLE, "karim", "buyer").map((one) => one.id)
-    ).toEqual(["karim-2", "karim"]);
+    ).toEqual(["karim-2", "karim", "pharmacy"]);
     expect(
       peopleMatching(PEOPLE, "shahjad", "seller").map((one) => one.id)
     ).toEqual(["rahim"]);
@@ -48,11 +51,18 @@ describe("the people a picker offers", () => {
     expect(peopleMatching(PEOPLE, "017", "seller")).toHaveLength(0);
   });
 
+  it("puts the medicine and feed sellers first when a supplier is chosen", () => {
+    expect(
+      peopleMatching(PEOPLE, "karim", "supplier").map((one) => one.id)[0]
+    ).toBe("pharmacy");
+  });
+
   it("offers the most dealt with when nothing is typed", () => {
     expect(peopleMatching(PEOPLE, "", "seller").map((one) => one.id)).toEqual([
       "karim",
       "rahim",
       "karim-2",
+      "pharmacy",
     ]);
   });
 });

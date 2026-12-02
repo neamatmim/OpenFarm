@@ -5,6 +5,7 @@ import { Input } from "@OpenFarm/ui/components/input";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { PersonPicker } from "@/components/counterparties/person-picker";
 import {
   FormField,
   FormSheet,
@@ -30,6 +31,8 @@ const NOTHING_BOUGHT = {
   doses: "",
   price: "",
   seller: "",
+  // The seller chosen from the farm's list, where he was: that man, whatever the name box says.
+  sellerId: "",
   lotNumber: "",
   expiresOn: "",
 };
@@ -118,7 +121,10 @@ export const BuyMedicineSheet = ({
           quantity: typed.quantity.trim(),
           doses: Number(typed.doses),
           priceMoney: Number(typed.price),
-          seller: { name: typed.seller.trim() },
+          seller: {
+            ...(typed.sellerId ? { id: typed.sellerId } : {}),
+            name: typed.seller.trim(),
+          },
           purchasedOn,
           paymentMethod,
           ...accountSent(paymentMethod, account),
@@ -192,11 +198,22 @@ export const BuyMedicineSheet = ({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField id="buy-seller" label={t("drugs.seller")}>
-              <Input
-                autoComplete="off"
+              <PersonPicker
+                as="supplier"
+                chosenId={typed.sellerId}
                 id="buy-seller"
-                onChange={(event) => set("seller")(event.target.value)}
-                value={typed.seller}
+                name={typed.seller}
+                onChoose={(him) =>
+                  setTyped((current) => ({
+                    ...current,
+                    seller: him.name,
+                    sellerId: him.id,
+                  }))
+                }
+                // Typed over, the man chosen is let go: the name is what stands now.
+                onType={(seller) =>
+                  setTyped((current) => ({ ...current, seller, sellerId: "" }))
+                }
               />
             </FormField>
             <FormField id="buy-on" label={t("drugs.boughtOn")}>
