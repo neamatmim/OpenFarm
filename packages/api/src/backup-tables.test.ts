@@ -32,4 +32,18 @@ describe("the tables the nightly copy counts", () => {
     const tables = new Set(found.rows.map((row) => row.name));
     expect(counted.filter((name) => !tables.has(name))).toEqual([]);
   });
+
+  it("hold the farm's money and what its Investors signed, which nothing else could bring back", () => {
+    expect(countedBy(readFileSync(BACKUP_SCRIPT, "utf-8"))).toEqual(
+      expect.arrayContaining([
+        "money_event",
+        "investor",
+        "investment_agreement",
+        "venture_movement",
+        "venture_settlement",
+        "signing_proof",
+        "paper_template_version",
+      ])
+    );
+  });
 });

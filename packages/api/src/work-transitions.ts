@@ -1,4 +1,5 @@
 import { and, eq, inArray } from "@OpenFarm/db/operators";
+import type { CalledOffBy } from "@OpenFarm/db/schema/instance";
 import { sopInstance } from "@OpenFarm/db/schema/instance";
 import type { InstanceState, WorkTransition } from "@OpenFarm/domain";
 import { WORK_TRANSITIONS, mayTransition } from "@OpenFarm/domain";
@@ -80,29 +81,6 @@ export const requireTransition = async (
     throw lateEntry("This work changed while you were on it");
   }
 };
-
-/**
- * What called work off: named in each piece's trail, so a board that no longer shows the morning's dose can say why.
- */
-export const CALLED_OFF_BY = [
-  "animal_left",
-  "heat_withdrawn",
-  "observation_withdrawn",
-  "diagnosed",
-  "attempt_no_longer_standing",
-  "calving_no_longer_expected",
-  "report_withdrawn",
-  "sop_retired",
-  "version_published",
-  "course_stopped",
-  "exit_voided",
-  "released",
-  "excused",
-  "license_retired",
-  "renewal_not_due",
-  "held_for_sale",
-] as const;
-export type CalledOffBy = (typeof CALLED_OFF_BY)[number];
 
 /** What raised called-off work again. */
 export const RAISED_AGAIN_BY = ["calving_expected_again"] as const;

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { eq, sql } from "@OpenFarm/db/operators";
 import { auditEvent } from "@OpenFarm/db/schema/audit";
 import { rationVersion } from "@OpenFarm/db/schema/feed";
@@ -6,8 +8,14 @@ import {
   paperTemplateVersion,
 } from "@OpenFarm/db/schema/paper-template";
 import { sopVersion } from "@OpenFarm/db/schema/sop";
+import { SIGNED_OFFER_KINDS, signingProof } from "@OpenFarm/db/schema/venture";
 import type { SopContent } from "@OpenFarm/domain";
-import { FakeClock, scratchDb, theFarm } from "@OpenFarm/test-harness";
+import {
+  FakeClock,
+  asTheFarmHeldItBefore,
+  scratchDb,
+  theFarm,
+} from "@OpenFarm/test-harness";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { appRouter } from "./routers/index";
@@ -167,6 +175,7 @@ describe("what the farm keeps as it was written", () => {
       "sop_version",
       "ration_version",
       "paper_template_version",
+      "signing_proof",
     ]) {
       expect(
         // oxlint-disable-next-line no-await-in-loop -- one table at a time, each refused on its own
@@ -175,6 +184,60 @@ describe("what the farm keeps as it was written", () => {
         )
       ).toBe(RESTRICTED);
     }
+  });
+
+  it("refuses a change to the proof of an agreement, and takes its confirmation and its withdrawal", async () => {
+    const db = scratchDb();
+    const id = `proof-${suffix}`;
+    // Only the proof itself is tried here, so it stands without the Investor and the paper it would name.
+    await asTheFarmHeldItBefore((tx) =>
+      tx.insert(signingProof).values({
+        id,
+        farmId: theFarm().id,
+        investorId: `nobody-${suffix}`,
+        offerKind: SIGNED_OFFER_KINDS[0],
+        offerId: `paper-${suffix}`,
+        agreedBy: `nobody-${suffix}`,
+        agreedAt: new Date(NOW),
+        paperHash: "what they agreed to",
+        channel: "sms",
+        sentTo: "017••••001",
+        codeSentAt: new Date(NOW),
+      })
+    );
+    const change = (set: Partial<typeof signingProof.$inferInsert>) =>
+      refusedCode(
+        db.update(signingProof).set(set).where(eq(signingProof.id, id))
+      );
+    expect(await change({ paperHash: "another paper" })).toBe(RESTRICTED);
+    expect(await change({ agreedAt: new Date("2093-01-01") })).toBe(RESTRICTED);
+    expect(
+      await change({ confirmedAt: new Date(NOW), confirmedBySms: true })
+    ).toBe("written");
+    expect(await change({ withdrawnAt: new Date(NOW) })).toBe("written");
+    // Withdrawn is withdrawn: it is not made to stand again.
+    expect(await change({ withdrawnAt: null })).toBe(RESTRICTED);
+    expect(
+      await refusedCode(db.delete(signingProof).where(eq(signingProof.id, id)))
+    ).toBe(RESTRICTED);
+  });
+
+  it("is kept from the app's own login too, table for table", async () => {
+    const grants = readFileSync(
+      new URL("../../../scripts/app-login-grants.sql", import.meta.url),
+      "utf-8"
+    );
+    const withheld = [
+      ...grants.matchAll(/^REVOKE [^;]*? ON (?<tables>[^;]+?) FROM/gmu),
+    ]
+      .flatMap((one) => (one.groups?.tables ?? "").split(","))
+      .map((name) => name.trim())
+      .toSorted();
+    const guarded = await scratchDb().execute<{ name: string }>(
+      sql`select distinct c.relname as name from pg_trigger t join pg_class c on c.oid = t.tgrelid
+          where not t.tgisinternal and t.tgname like '%_not_emptied' order by 1`
+    );
+    expect(withheld).toEqual(guarded.rows.map((row) => row.name));
   });
 
   it("refuses a change to a paper's wording, and takes its review once", async () => {

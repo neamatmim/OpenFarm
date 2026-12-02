@@ -1,4 +1,7 @@
-import { INSTANCE_STATES as COLUMN_STATES } from "@OpenFarm/db/schema/instance";
+import {
+  CALLED_OFF_BY,
+  INSTANCE_STATES as COLUMN_STATES,
+} from "@OpenFarm/db/schema/instance";
 import type { InstanceState, WorkTransition } from "@OpenFarm/domain";
 import {
   INSTANCE_STATES,
@@ -14,7 +17,7 @@ import { translate } from "@OpenFarm/i18n";
 import type { MessageKey } from "@OpenFarm/i18n";
 import { describe, expect, it } from "vitest";
 
-import { CALLED_OFF_BY, RAISED_AGAIN_BY } from "./work-transitions";
+import { RAISED_AGAIN_BY } from "./work-transitions";
 
 // What can happen to an SOP Instance from each state it can be in, written out transition by transition so the rule reads at a
 // glance. No database: the rule is about states, and the gaps were where one path allowed what another refused.

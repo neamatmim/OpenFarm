@@ -10,10 +10,11 @@
 SELECT format('GRANT CONNECT ON DATABASE %I TO %I', current_database(), :'app_role') \gexec
 GRANT USAGE ON SCHEMA public TO :"app_role";
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO :"app_role";
--- What is kept as written: read and added to, never changed or taken away. A paper's Version takes its review once,
--- so it keeps UPDATE; the database's own guard lets nothing else through.
-REVOKE UPDATE, DELETE, TRUNCATE ON audit_event, sop_version, ration_version FROM :"app_role";
-REVOKE DELETE, TRUNCATE ON paper_template_version FROM :"app_role";
+-- What is kept as written: read and added to, never changed or taken away. A paper's Version takes its review once, and
+-- a signing proof its confirmation and its withdrawal, so they keep UPDATE; the database's own guard lets nothing else
+-- through. Every table the database guards is named here, and a test says so when one is not.
+REVOKE UPDATE, DELETE, TRUNCATE ON audit_event, sop_version, ration_version, animal_feed_plan FROM :"app_role";
+REVOKE DELETE, TRUNCATE ON paper_template_version, signing_proof FROM :"app_role";
 -- Readiness asks which migration the database has applied.
 GRANT USAGE ON SCHEMA drizzle TO :"app_role";
 GRANT SELECT ON drizzle.__drizzle_migrations TO :"app_role";

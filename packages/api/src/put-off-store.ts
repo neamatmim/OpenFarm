@@ -1,6 +1,7 @@
 import { uuidv7 } from "@OpenFarm/db/ids";
 import { and, eq, like, ne } from "@OpenFarm/db/operators";
 import { excusedDose } from "@OpenFarm/db/schema/health";
+import type { CalledOffBy } from "@OpenFarm/db/schema/instance";
 import { sopInstance } from "@OpenFarm/db/schema/instance";
 import type { SopContent } from "@OpenFarm/domain";
 import {
@@ -20,7 +21,6 @@ import {
   putOffCauseOf,
   putOffOf,
 } from "./work-cause";
-import type { CalledOffBy } from "./work-transitions";
 import { callOffWork } from "./work-transitions";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

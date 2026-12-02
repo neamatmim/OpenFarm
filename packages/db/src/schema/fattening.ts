@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
-import { farm } from "./farm";
+import { ROLES, farm } from "./farm";
 import { ANIMAL_STATES, animal, animalMove } from "./herd";
 import { stepCompletion } from "./instance";
 import { numericMoney } from "./numeric-columns";
@@ -313,12 +313,16 @@ export const sale = pgTable(
      *  voids this Sale and no other of its animals is sold. Null for every other Sale. */
     ventureStateBefore: text("venture_state_before", { enum: VENTURE_STATES }),
     recordedBy: text("recorded_by").references(() => user.id),
-    recordedByRole: text("recorded_by_role"),
+    recordedByRole: text("recorded_by_role", { enum: ROLES }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
   },
   (table) => [
+    check(
+      "sale_recorded_by_role_known",
+      sql`${table.recordedByRole} IN ('owner', 'manager', 'staff', 'vet')`
+    ),
     uniqueIndex("sale_animal_uidx").on(table.animalId),
     index("sale_day_idx").on(table.farmId, table.soldAt),
   ]

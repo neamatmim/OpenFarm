@@ -1,0 +1,6 @@
+DROP INDEX "completion_photo_idx";--> statement-breakpoint
+DROP INDEX "sync_entry_source_idx";--> statement-breakpoint
+ALTER TABLE "animal_feed_plan" ADD CONSTRAINT "animal_feed_plan_supersedes_id_animal_feed_plan_id_fkey" FOREIGN KEY ("supersedes_id") REFERENCES "animal_feed_plan"("id");--> statement-breakpoint
+ALTER TABLE "service" ADD CONSTRAINT "service_recorded_by_role_known" CHECK ("recorded_by_role" IN ('owner', 'manager', 'staff', 'vet'));--> statement-breakpoint
+ALTER TABLE "sale" ADD CONSTRAINT "sale_recorded_by_role_known" CHECK ("recorded_by_role" IN ('owner', 'manager', 'staff', 'vet'));--> statement-breakpoint
+ALTER TABLE "sop_instance" ADD CONSTRAINT "sop_instance_called_off_by_known" CHECK ("called_off_by" IN ('animal_left', 'heat_withdrawn', 'observation_withdrawn', 'diagnosed', 'attempt_no_longer_standing', 'calving_no_longer_expected', 'report_withdrawn', 'sop_retired', 'version_published', 'course_stopped', 'exit_voided', 'released', 'excused', 'license_retired', 'renewal_not_due', 'held_for_sale'));
