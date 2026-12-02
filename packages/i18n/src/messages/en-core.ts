@@ -2366,6 +2366,10 @@ export const enCore = {
   "nav.settings": "Your settings",
   "feed.subtitle":
     "What is in the store, what came in, and which ration each pen is on.",
+  "feed.group.store": "Store",
+  "feed.group.buying": "Buying",
+  "feed.group.planning": "Planning",
+  "feed.group.rations": "Rations and items",
   "feed.tab.stock": "Store",
   "feed.tab.estimate": "Monthly estimate",
   "feed.estimate.title": "Feed for a month",

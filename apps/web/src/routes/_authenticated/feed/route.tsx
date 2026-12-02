@@ -1,8 +1,10 @@
 import { farmDayOf } from "@OpenFarm/domain";
+import type { MessageKey } from "@OpenFarm/i18n";
 import { formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import type { LucideIcon } from "lucide-react";
 import {
   Blend,
   ClipboardList,
@@ -38,8 +40,8 @@ import { MonthlyEstimateTab } from "@/components/feed/monthly-estimate";
 import { ReceiveFeedEntry } from "@/components/feed/receive-feed-entry";
 import { SuppliersTab } from "@/components/feed/suppliers";
 import { Loaded, Page, PageHeader } from "@/components/page";
-import type { Figure } from "@/components/page-kit";
-import { PageTabs, SummaryFigures } from "@/components/page-kit";
+import type { Figure, PageTab, TabGroup } from "@/components/page-kit";
+import { GroupedTabs, SummaryFigures } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { feedsInUse, shortFeedLines } from "@/lib/feed-shortages";
 import { onlyFor } from "@/lib/guard";
@@ -77,6 +79,60 @@ const TAB_PATHS = {
   rations: "/feed/rations",
   items: "/feed/items",
 } as const satisfies Record<Tab, string>;
+
+/** Which group each tab is in, by what somebody came to do (the Owner, 2026-12-02): the store as it stands, buying
+ *  feed in, planning what is fed, and the rations and what they are made of. Every tab keeps its own address. */
+const GROUPS = [
+  {
+    value: "store",
+    label: "feed.group.store",
+    icon: Warehouse,
+    tabs: ["stock", "counts", "leftovers"],
+  },
+  {
+    value: "buying",
+    label: "feed.group.buying",
+    icon: ShoppingCart,
+    tabs: ["purchases", "feedIn", "suppliers"],
+  },
+  {
+    value: "planning",
+    label: "feed.group.planning",
+    icon: CalendarDays,
+    tabs: ["estimate", "planning"],
+  },
+  {
+    value: "rations",
+    label: "feed.group.rations",
+    icon: Utensils,
+    tabs: ["rations", "made", "items"],
+  },
+] as const satisfies readonly {
+  value: string;
+  label: MessageKey;
+  icon: LucideIcon;
+  tabs: readonly Tab[];
+}[];
+
+type Group = (typeof GROUPS)[number]["value"];
+
+/** One of the page's tabs, and one of its groups. */
+type FeedTab = PageTab<Tab>;
+type FeedGroup = TabGroup<Group, Tab>;
+
+/** The page's tabs in their groups, each group holding those of its tabs this reader is shown. */
+const feedGroups = (
+  t: (key: MessageKey) => string,
+  tabs: FeedTab[]
+): FeedGroup[] =>
+  GROUPS.map((group) => ({
+    value: group.value,
+    label: t(group.label),
+    icon: group.icon,
+    tabs: group.tabs.flatMap((value) =>
+      tabs.filter((one) => one.value === value)
+    ),
+  }));
 
 /** The four figures the store is judged by: how many Feed Items it holds, how many are Running Low, what it is worth,
  *  and what feed was bought this month. */
@@ -192,7 +248,7 @@ const FeedPage = () => {
         </Loaded>
       </Loaded>
 
-      <PageTabs
+      <GroupedTabs
         onChange={(value) =>
           navigate({
             ...TAB_SWITCH,
@@ -200,7 +256,7 @@ const FeedPage = () => {
             search: (previous) => previous,
           })
         }
-        tabs={[
+        groups={feedGroups(t, [
           {
             value: "stock",
             label: t("feed.tab.stock"),
@@ -358,7 +414,7 @@ const FeedPage = () => {
               </Loaded>
             ),
           },
-        ]}
+        ])}
         value={tab}
       />
 
