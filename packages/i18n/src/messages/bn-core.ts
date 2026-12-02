@@ -3342,6 +3342,13 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "counterparties.col.place": "এলাকা",
   "counterparties.col.phone": "মোবাইল",
   "counterparties.money": "হাতে লেখা টাকার হিসাব: {count}",
+  "counterparties.newSeller": "নতুন বিক্রেতা",
+  "counterparties.newBuyer": "নতুন ক্রেতা",
+  "counterparties.newPerson": "নতুন যোগ করুন",
+  "counterparties.newHint":
+    "নামটি একবারই ঠিকঠাক বানানে, সাথে এলাকা আর মোবাইল: পরে সব ফর্মে এই নামেই তাঁকে পাওয়া যাবে।",
+  "counterparties.add": "যোগ করুন",
+  "counterparties.added": "যোগ হলো: {name}",
   "counterparties.col.what": "খামারের সাথে",
   "counterparties.sold": "তাঁর কাছ থেকে কেনা পশু: {count}",
   "counterparties.bought": "তাঁর কাছে বিক্রি: {count}",

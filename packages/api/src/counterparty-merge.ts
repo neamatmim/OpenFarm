@@ -231,6 +231,43 @@ export const putCounterpartyRight = async (
     .where(and(eq(counterparty.id, him.id), eq(counterparty.farmId, farmId)));
 };
 
+/**
+ * A person written down before anything is bought from or sold to him — a seller met at the livestock market, a buyer
+ * who rang — so the sheets find him by his name, spelled once and right, with his place and phone (the Owner,
+ * 2026-12-02). A name another record already goes by is refused, naming him.
+ */
+export const addCounterparty = async (
+  tx: Tx,
+  farmId: string,
+  input: { name: string; address: string | null; phone: string | null },
+  { id, now }: { id: string; now: Date }
+): Promise<void> => {
+  await lockTheFarm(tx, farmId);
+  const name = input.name.normalize("NFC").trim();
+  const others = await tx.query.counterparty.findMany({
+    where: { farmId },
+    columns: { id: true, name: true },
+  });
+  const taken = others.find(
+    (one) => nameAsCompared(one.name) === nameAsCompared(name)
+  );
+  if (taken) {
+    throw refused(
+      "name_taken",
+      "Somebody else is already written under that name",
+      { otherId: taken.id }
+    );
+  }
+  await tx.insert(counterparty).values({
+    id,
+    farmId,
+    name,
+    address: input.address,
+    phone: input.phone,
+    createdAt: now,
+  });
+};
+
 /** What a merge would leave two of, where only one may be: refused before anything moves, saying which. */
 const assertNothingClashes = async (
   tx: Tx,

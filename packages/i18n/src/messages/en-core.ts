@@ -3598,6 +3598,13 @@ export const enCore = {
   "counterparties.col.place": "Place",
   "counterparties.col.phone": "Phone",
   "counterparties.money": "Money written by hand: {count}",
+  "counterparties.newSeller": "New seller",
+  "counterparties.newBuyer": "New buyer",
+  "counterparties.newPerson": "Add somebody",
+  "counterparties.newHint":
+    "His name spelled once and right, with his place and phone: the sheets find him by it.",
+  "counterparties.add": "Add",
+  "counterparties.added": "Added: {name}",
   "counterparties.col.what": "With the farm",
   "counterparties.sold": "Animals bought from him: {count}",
   "counterparties.bought": "Sold to him: {count}",

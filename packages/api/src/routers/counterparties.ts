@@ -1,8 +1,10 @@
+import { uuidv7 } from "@OpenFarm/db/ids";
 import { z } from "zod";
 
 import { audited } from "../audit";
 import { changeByOf } from "../closed-month-store";
 import {
+  addCounterparty,
   counterpartiesListed,
   mergeCounterparties,
   putCounterpartyRight,
@@ -30,6 +32,50 @@ export const counterpartiesRouter = {
     .handler(({ context }) =>
       counterpartiesListed(context.db, context.farm.id)
     ),
+
+  /**
+   * A person written down before anything is bought from or sold to him, his name spelled once and right, with his
+   * place and phone. The Owner's and the Manager's, who meet him. Him as the sheets will find him.
+   */
+  add: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .use(requirePersonalSession())
+    .input(
+      z.object({
+        name: z.string().trim().min(1).max(120),
+        address: z.string().trim().max(200).nullable(),
+        phone: z.string().trim().max(20).nullable(),
+      })
+    )
+    .handler(async ({ context, input }) => {
+      const now = context.clock.now();
+      const id = uuidv7(now);
+      await audited(context).write(
+        {
+          entity: "counterparty",
+          entityId: id,
+          action: "create",
+          after: (tx) => readCounterparty(tx, context.farm.id, id),
+        },
+        (tx) =>
+          addCounterparty(
+            tx,
+            context.farm.id,
+            {
+              name: input.name,
+              address: input.address || null,
+              phone: input.phone || null,
+            },
+            { id, now }
+          )
+      );
+      return {
+        id,
+        name: input.name.normalize("NFC").trim(),
+        address: input.address || null,
+        phone: input.phone || null,
+      };
+    }),
 
   /** His name, place or phone put right, with why. The Owner's and the Manager's, who write him down. */
   putRight: protectedProcedure

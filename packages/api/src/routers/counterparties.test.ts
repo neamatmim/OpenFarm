@@ -102,6 +102,39 @@ describe("the people the farm has a record of", () => {
   });
 });
 
+describe("a person written down before anything is bought from him", () => {
+  it("is found by the sheets under the name he was added by, his phone with him", async () => {
+    const manager = await as("manager");
+    const name = `নতুন ব্যাপারী ${suffix}`;
+    const added = await manager.client.counterparties.add({
+      name: ` ${name} `,
+      address: "গাবতলী",
+      phone: "01733000003",
+    });
+    expect(added).toMatchObject({ name, phone: "01733000003" });
+    const { sellers } = await manager.client.intakes.regulars();
+    // Not a regular yet: nothing bought from him. But the next Intake under his name is his.
+    expect(sellers.map((one) => one.name)).not.toContain(name);
+    await boughtFrom(name.toUpperCase());
+    const afterwards = await listed();
+    expect(afterwards.find((one) => one.id === added.id)).toMatchObject({
+      sold: 1,
+      address: "গাবতলী",
+    });
+  });
+
+  it("refuses a name another record already goes by", async () => {
+    const manager = await as("manager");
+    await expect(
+      manager.client.counterparties.add({
+        name: RAHIM,
+        address: null,
+        phone: null,
+      })
+    ).rejects.toMatchObject({ data: { refusal: "name_taken" } });
+  });
+});
+
 describe("two records of one man made one", () => {
   it("is the Owner's alone", async () => {
     const manager = await as("manager");
@@ -126,9 +159,9 @@ describe("two records of one man made one", () => {
     // His Intake and its Money Event.
     expect(moved).toBe(2);
     const people = await listed();
-    expect(people.map((one) => one.name).toSorted()).toEqual(
-      [KARIM, RAHIM].toSorted()
-    );
+    const names = people.map((one) => one.name);
+    expect(names).toContain(KARIM);
+    expect(names).not.toContain(KARIM_TYPO);
     expect(people.find((one) => one.id === karim)).toMatchObject({
       sold: 3,
       lookAlike: [],

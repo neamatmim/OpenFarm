@@ -1,8 +1,9 @@
+import { Button } from "@OpenFarm/ui/components/button";
 import { Checkbox } from "@OpenFarm/ui/components/checkbox";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Merge, Pencil, Search, Users } from "lucide-react";
+import { Merge, Pencil, Plus, Search, Users } from "lucide-react";
 import { useState } from "react";
 
 import type { Person } from "@/components/counterparties/counterparty-sheets";
@@ -11,6 +12,7 @@ import {
   MergePeopleSheet,
   WhatHeIs,
 } from "@/components/counterparties/counterparty-sheets";
+import { NewPersonDialog } from "@/components/counterparties/new-person-dialog";
 import {
   ActionsHeader,
   DataTable,
@@ -181,6 +183,7 @@ const CounterpartiesPage = () => {
   const [typed, setTyped] = useState("");
   const [onlyAlike, setOnlyAlike] = useState(false);
   const [act, setAct] = useState<Act | null>(null);
+  const [adding, setAdding] = useState(false);
   const all = people.data ?? [];
   const shown = all
     .filter((one) => isFound(one, typed))
@@ -195,9 +198,16 @@ const CounterpartiesPage = () => {
   return (
     <Page>
       <PageHeader
+        actions={
+          <Button onClick={() => setAdding(true)} type="button">
+            <Plus aria-hidden data-icon="inline-start" />
+            {t("counterparties.newPerson")}
+          </Button>
+        }
         description={t("counterparties.subtitle")}
         title={t("nav.counterparties")}
       />
+      <NewPersonDialog onOpenChange={setAdding} open={adding} who="person" />
       <Section>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative min-w-0 flex-1">
