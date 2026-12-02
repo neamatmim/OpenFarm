@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { useId, useState } from "react";
 
 import { NewPersonDialog } from "@/components/counterparties/new-person-dialog";
+import { PhoneBelongsTo } from "@/components/counterparties/phone-belongs-to";
 import { useConfirmReady } from "@/components/fattening/confirm-ready";
 import { fitOnFrom } from "@/components/fattening/fattening-types";
 import { Notice, SECTION_TITLE } from "@/components/page";
@@ -558,6 +559,16 @@ export const SaleSheet = ({
             value={answers.buyerPhone}
           />
         </div>
+        <PhoneBelongsTo
+          name={answers.buyerName}
+          onUse={(him) =>
+            edit({
+              buyerName: him.name,
+              buyerAddress: answers.buyerAddress || (him.address ?? ""),
+            })
+          }
+          phone={answers.buyerPhone}
+        />
       </SheetPart>
 
       <SheetPart title={t("sale.groupPrice")}>

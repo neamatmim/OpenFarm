@@ -10,7 +10,7 @@ import {
   wageDraw,
 } from "@OpenFarm/db/schema/money";
 import { supplierInvoice, supplierProfile } from "@OpenFarm/db/schema/supplier";
-import { nameAsCompared } from "@OpenFarm/domain";
+import { nameAsCompared, phoneKey } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
 import type { Tx } from "./audit";
@@ -47,6 +47,8 @@ export interface CounterpartyListed {
   money: number;
   /** Others on the list whose names look like his: the same letters, give or take a space, a dot or a letter. */
   lookAlike: string[];
+  /** Others on the list under his phone number, however it was typed: often the same man under another name. */
+  samePhone: string[];
 }
 
 /** A name as two typings of one man are compared for looking alike: no spaces, dots or dashes. */
@@ -159,6 +161,19 @@ export const counterpartiesListed = async (
   const handOf = (id: string, wage: boolean) =>
     byHand.find((one) => one.id === id && one.wage === wage)?.many ?? 0;
   const alike = lookAlikesOf(people);
+  const byPhone = new Map<string, string[]>();
+  for (const one of people) {
+    const key = phoneKey(one.phone);
+    if (key) {
+      byPhone.set(key, [...(byPhone.get(key) ?? []), one.id]);
+    }
+  }
+  const sharingHisPhone = (one: { id: string; phone: string | null }) => {
+    const key = phoneKey(one.phone);
+    return key
+      ? (byPhone.get(key) ?? []).filter((other) => other !== one.id)
+      : [];
+  };
   return people
     .map((one) => ({
       ...one,
@@ -168,8 +183,35 @@ export const counterpartiesListed = async (
       paid: (wages.get(one.id) ?? 0) + handOf(one.id, true),
       money: handOf(one.id, false),
       lookAlike: alike.get(one.id) ?? [],
+      samePhone: sharingHisPhone(one),
     }))
     .toSorted((a, b) => a.name.localeCompare(b.name));
+};
+
+/**
+ * Whom the farm already has under this phone number, however it was typed — so a sheet can ask whether the man at the
+ * lorry is him, before a second record is made of one man under another name. Nothing where nobody has it.
+ */
+export const knownByPhone = async (
+  db: Pick<Database, "query">,
+  farmId: string,
+  phone: string
+): Promise<{
+  id: string;
+  name: string;
+  address: string | null;
+  phone: string | null;
+} | null> => {
+  const key = phoneKey(phone);
+  if (!key) {
+    return null;
+  }
+  const people = await db.query.counterparty.findMany({
+    where: { farmId, phone: { isNotNull: true } },
+    columns: { id: true, name: true, address: true, phone: true },
+    orderBy: { createdAt: "asc", id: "asc" },
+  });
+  return people.find((one) => phoneKey(one.phone) === key) ?? null;
 };
 
 /** The Counterparty, as an edit or a merge reads him: refused where he is not this farm's. */

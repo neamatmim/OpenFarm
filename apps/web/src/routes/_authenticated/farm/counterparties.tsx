@@ -48,9 +48,15 @@ interface PersonCell {
 const NameCell = ({ row }: PersonCell) => {
   const { t } = useLanguage();
   const alike = row.original.lookAlike.length > 0;
+  const sharesAPhone = (row.original.samePhone ?? []).length > 0;
   return (
-    <span className="flex flex-col gap-1">
+    <span className="flex flex-col items-start gap-1">
       <span className="font-medium">{row.original.name}</span>
+      {sharesAPhone ? (
+        <StatusBadge tone="warning">
+          {t("counterparties.samePhone")}
+        </StatusBadge>
+      ) : null}
       {alike ? (
         <StatusBadge tone="warning">
           {t("counterparties.lookAlike")}
@@ -93,7 +99,10 @@ const ActsCell = ({ row }: PersonCell) => {
                   person.handleAct({
                     kind: "merge",
                     person,
-                    firstChoice: person.lookAlike[0] ?? null,
+                    firstChoice:
+                      (person.samePhone ?? [])[0] ??
+                      person.lookAlike[0] ??
+                      null,
                   }),
               },
             ]
@@ -159,6 +168,10 @@ const PersonCard = ({ person }: { person: Row }) => {
 
 const personCard = (person: Row) => <PersonCard person={person} />;
 
+/** Whether another record may be the same man: a name like his, or his phone number. */
+const mayBeOneMan = (one: Person): boolean =>
+  one.lookAlike.length > 0 || (one.samePhone ?? []).length > 0;
+
 /** Whether a person is found by what was typed: his name, place or phone. */
 const isFound = (person: Person, typed: string): boolean => {
   const sought = typed.trim().toLowerCase();
@@ -187,14 +200,14 @@ const CounterpartiesPage = () => {
   const all = people.data ?? [];
   const shown = all
     .filter((one) => isFound(one, typed))
-    .filter((one) => !onlyAlike || one.lookAlike.length > 0)
+    .filter((one) => !onlyAlike || mayBeOneMan(one))
     .map((one) => ({ ...one, handleAct: setAct, owner }));
   const table = useListTable({
     columns: personColumns,
     data: shown,
     getRowId: (one) => one.id,
   });
-  const alikeCount = all.filter((one) => one.lookAlike.length > 0).length;
+  const alikeCount = all.filter(mayBeOneMan).length;
   return (
     <Page>
       <PageHeader

@@ -6,6 +6,7 @@ import { changeByOf } from "../closed-month-store";
 import {
   addCounterparty,
   counterpartiesListed,
+  knownByPhone,
   mergeCounterparties,
   putCounterpartyRight,
   readCounterparty,
@@ -31,6 +32,17 @@ export const counterpartiesRouter = {
     .use(requireRole("owner", "manager"))
     .handler(({ context }) =>
       counterpartiesListed(context.db, context.farm.id)
+    ),
+
+  /**
+   * Whom the farm already has under a phone number, however it was typed: what the Intake and Sale sheets ask as a
+   * phone is typed, so the man at the lorry is offered as the one he may already be. The Owner's and the Manager's.
+   */
+  byPhone: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .input(z.object({ phone: z.string().trim().max(20) }))
+    .handler(({ context, input }) =>
+      knownByPhone(context.db, context.farm.id, input.phone)
     ),
 
   /**

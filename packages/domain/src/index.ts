@@ -1092,6 +1092,7 @@ export { farmsOwnPayout } from "./farm-capital";
 export { OWNERS_TRAIL, WHOSE_TRAIL } from "./whose-trail";
 export type { AuditEntity } from "./whose-trail";
 export { nameAsCompared, sameName } from "./names";
+export { phoneKey, samePhone } from "./phone-key";
 export {
   PAY_IN_ANCHOR,
   REQUESTS_ANCHOR,

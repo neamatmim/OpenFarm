@@ -135,6 +135,27 @@ describe("a person written down before anything is bought from him", () => {
   });
 });
 
+describe("a phone number the farm already has", () => {
+  it("finds whose it is however it was typed, and marks two records sharing it", async () => {
+    const manager = await as("manager");
+    const other = `অন্য নামে করিম ${suffix}`;
+    await boughtFrom(other, "+880 1711-000001");
+    const known = await manager.client.counterparties.byPhone({
+      phone: "০১৭১১০০০০০১",
+    });
+    // The first written under it.
+    expect(known?.name).toBe(KARIM);
+    const people = await listed();
+    const karim = people.find((one) => one.name === KARIM);
+    const him = people.find((one) => one.name === other);
+    expect(karim?.samePhone).toEqual([him?.id]);
+    expect(him?.samePhone).toEqual([karim?.id]);
+    await expect(
+      manager.client.counterparties.byPhone({ phone: "123" })
+    ).resolves.toBeNull();
+  });
+});
+
 describe("two records of one man made one", () => {
   it("is the Owner's alone", async () => {
     const manager = await as("manager");

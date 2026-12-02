@@ -160,7 +160,9 @@ export const MergePeopleSheet = ({
 }) => {
   const { t } = useLanguage();
   const refused = useRefused();
-  const alike = new Set(from ? from.lookAlike : undefined);
+  const alike = new Set(
+    from ? [...from.lookAlike, ...(from.samePhone ?? [])] : undefined
+  );
   const others = people
     .filter((one) => one.id !== from?.id)
     .toSorted(
@@ -168,7 +170,9 @@ export const MergePeopleSheet = ({
         Number(alike.has(b.id)) - Number(alike.has(a.id)) ||
         a.name.localeCompare(b.name)
     );
-  const [intoId, setIntoId] = useState(firstChoice ?? from?.lookAlike[0] ?? "");
+  const [intoId, setIntoId] = useState(
+    firstChoice ?? from?.samePhone?.[0] ?? from?.lookAlike[0] ?? ""
+  );
   const [reason, setReason] = useState("");
   const into = others.find((one) => one.id === intoId);
   const merge = useMutation(
