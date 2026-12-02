@@ -41,6 +41,7 @@ import {
   requirePersonalSession,
   requireRole,
 } from "../roles";
+import { saveKeyInput, saveOnce } from "../saved-once";
 import { addStandardDrugs, drugsNotHad } from "../standard-store";
 
 const name = z.object({
@@ -195,6 +196,7 @@ export const drugsRouter = {
     .use(requireRole("owner", "manager"))
     .input(
       z.object({
+        key: saveKeyInput,
         drugProductId: z.string(),
         quantity: z.string().trim().min(1).max(60),
         doses: z.number().int().positive().max(100_000),
@@ -215,7 +217,7 @@ export const drugsRouter = {
         ...lotFields,
       })
     )
-    .handler(async ({ context, input }) => {
+    .handler(async ({ context, input: { key, ...input } }) => {
       const now = context.clock.now();
       const purchasedOn = startOfFarmDay(input.purchasedOn);
       assertNotExpiredWhenBought(input.expiresOn, input.purchasedOn);
@@ -241,58 +243,64 @@ export const drugsRouter = {
         });
       }
       const id = uuidv7(now);
-      await audited(context).write(
-        {
-          entity: "medicine_purchase",
-          reachesMoney: true,
-          entityId: id,
-          action: "create",
-          after: async (tx) =>
-            (await tx.query.medicinePurchase.findFirst({ where: { id } })) ??
-            null,
-        },
-        async (tx) => {
-          const sellerId = await counterpartyNamed(
-            tx,
-            context.farm.id,
-            input.seller,
-            now
-          );
-          await tx.insert(medicinePurchase).values({
-            id,
-            farmId: context.farm.id,
-            drugProductId: product.id,
-            quantity: input.quantity,
-            doses: input.doses,
-            priceMoney: input.priceMoney,
-            counterpartyId: sellerId,
-            purchasedOn,
-            lotNumber: input.lotNumber ?? null,
-            expiresOn: input.expiresOn ?? null,
-            recordedBy: context.actor.id,
-            recordedByRole: context.roleUsed,
-            recordedAt: now,
-          });
-          await bookMoney(
-            tx,
-            bookingOf(
-              context,
-              context.roleUsed,
-              now,
-              accountSaid(["medicine_purchase"], input)
-            ),
+      return await saveOnce(
+        context,
+        { key, entity: "medicine_purchase", id, said: input },
+        (claim) =>
+          audited(context).write(
             {
-              source: "medicine_purchase",
-              sourceId: id,
-              amountMoney: input.priceMoney,
-              occurredAt: purchasedOn,
-              counterpartyId: sellerId,
-              paymentMethod: input.paymentMethod,
+              entity: "medicine_purchase",
+              reachesMoney: true,
+              entityId: id,
+              action: "create",
+              after: async (tx) =>
+                (await tx.query.medicinePurchase.findFirst({
+                  where: { id },
+                })) ?? null,
+            },
+            async (tx) => {
+              await claim(tx);
+              const sellerId = await counterpartyNamed(
+                tx,
+                context.farm.id,
+                input.seller,
+                now
+              );
+              await tx.insert(medicinePurchase).values({
+                id,
+                farmId: context.farm.id,
+                drugProductId: product.id,
+                quantity: input.quantity,
+                doses: input.doses,
+                priceMoney: input.priceMoney,
+                counterpartyId: sellerId,
+                purchasedOn,
+                lotNumber: input.lotNumber ?? null,
+                expiresOn: input.expiresOn ?? null,
+                recordedBy: context.actor.id,
+                recordedByRole: context.roleUsed,
+                recordedAt: now,
+              });
+              await bookMoney(
+                tx,
+                bookingOf(
+                  context,
+                  context.roleUsed,
+                  now,
+                  accountSaid(["medicine_purchase"], input)
+                ),
+                {
+                  source: "medicine_purchase",
+                  sourceId: id,
+                  amountMoney: input.priceMoney,
+                  occurredAt: purchasedOn,
+                  counterpartyId: sellerId,
+                  paymentMethod: input.paymentMethod,
+                }
+              );
             }
-          );
-        }
+          )
       );
-      return { id };
     }),
 
   /**

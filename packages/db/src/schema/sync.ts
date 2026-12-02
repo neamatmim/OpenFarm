@@ -76,6 +76,28 @@ export const syncBatch = pgTable(
 );
 
 /**
+ * One save from a form, under the Idempotency Key the form gave it: what it made, and a digest of what was sent. A form
+ * whose answer was lost on a weak signal is pressed again by whoever is holding it, and the same key finds the record
+ * already made rather than making a second — milk handed over twice, a buyer's payment taken twice.
+ */
+export const savedOnce = pgTable("saved_once", {
+  /** The form's own key for this save, not ours. */
+  key: text("key").primaryKey(),
+  farmId: text("farm_id")
+    .notNull()
+    .references(() => farm.id, { onDelete: "cascade" }),
+  savedBy: text("saved_by")
+    .notNull()
+    .references(() => user.id),
+  /** The record it made, as its trail names it. */
+  entity: text("entity").notNull(),
+  recordId: text("record_id").notNull(),
+  /** A digest of what was sent, so the same key carrying other figures is refused rather than answered as saved. */
+  requestHash: text("request_hash").notNull(),
+  savedAt: timestamp("saved_at", { withTimezone: true }).notNull(),
+});
+
+/**
  * One entry a phone has sent, by the sequence number it gave it. The sequence is what makes
  * a gap visible: entry 7 arriving when the farm has only ever seen up to 5 says two entries
  * are somewhere they cannot be read, which is worth telling someone about — and never worth

@@ -1,3 +1,4 @@
+import { uuidv7 } from "@OpenFarm/db/ids";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -30,6 +31,7 @@ import {
   requirePersonalSession,
   requireRole,
 } from "../roles";
+import { saveKeyInput, saveOnce } from "../saved-once";
 import { bookTripMoney } from "../trip-store";
 
 // Who holds the farm's cash. The Owner reads every hand; a Manager reads their own and hands over from it.
@@ -117,6 +119,7 @@ export const cashRouter = {
     .use(requirePersonalSession())
     .input(
       z.object({
+        key: saveKeyInput,
         from: handEnd,
         to: handTo,
         amountMoney: amountInput,
@@ -129,7 +132,7 @@ export const cashRouter = {
         buyingTripId: z.string().optional(),
       })
     )
-    .handler(async ({ context, input }) => {
+    .handler(async ({ context, input: { key, ...input } }) => {
       const now = context.clock.now();
       const role = context.roleUsed;
       if (!role) {
@@ -147,41 +150,47 @@ export const cashRouter = {
           data: { refusal: "handed_later_than_now" },
         });
       }
-      let id = "";
-      await audited(context).write(
-        {
-          entity: "handover",
-          reachesMoney: true,
-          entityId: () => id,
-          action: "create",
-          after: (tx) => readHandover(tx, id),
-        },
-        async (tx) => {
-          ({ id } = await recordHandover(tx, {
-            farmId: context.farm.id,
-            from,
-            to: input.to,
-            amountMoney: input.amountMoney,
-            handedAt,
-            reference: input.reference ?? null,
-            note: input.note ?? null,
-            buyingTripId: input.buyingTripId,
-            recordedBy: context.actor.id,
-            recordedByRole: role,
-            now,
-            by: changeByOf(context, now),
-          }));
-          // The Farm's Float on an outing nobody came home on yet makes it one of the purses that share its cost.
-          if (input.buyingTripId) {
-            await bookTripMoney(
-              tx,
-              bookingOf(context, role, now),
-              input.buyingTripId
-            );
-          }
-        }
+      const id = uuidv7(now);
+      return await saveOnce(
+        context,
+        { key, entity: "handover", id, said: input },
+        (claim) =>
+          audited(context).write(
+            {
+              entity: "handover",
+              reachesMoney: true,
+              entityId: id,
+              action: "create",
+              after: (tx) => readHandover(tx, id),
+            },
+            async (tx) => {
+              await claim(tx);
+              await recordHandover(tx, {
+                id,
+                farmId: context.farm.id,
+                from,
+                to: input.to,
+                amountMoney: input.amountMoney,
+                handedAt,
+                reference: input.reference ?? null,
+                note: input.note ?? null,
+                buyingTripId: input.buyingTripId,
+                recordedBy: context.actor.id,
+                recordedByRole: role,
+                now,
+                by: changeByOf(context, now),
+              });
+              // The Farm's Float on an outing nobody came home on yet makes it one of the purses that share its cost.
+              if (input.buyingTripId) {
+                await bookTripMoney(
+                  tx,
+                  bookingOf(context, role, now),
+                  input.buyingTripId
+                );
+              }
+            }
+          )
       );
-      return { id };
     }),
 
   /** A Handover voided: written twice, or to the wrong hand (`handoverCorrection`). */

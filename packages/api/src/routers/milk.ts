@@ -70,6 +70,7 @@ import {
   requirePersonalSession,
   requireRole,
 } from "../roles";
+import { saveKeyInput, saveOnce } from "../saved-once";
 import { isPenInScope, requireLookUp } from "../scope";
 
 /** How many of a cow's recent milkings to hand back; enough for a fortnight of two-a-day
@@ -110,7 +111,10 @@ export const milkRouter = {
     .input(
       z
         .object({
+          key: saveKeyInput,
           ...dispatchFields,
+          /** Left out, the milk is leaving now — by the farm's clock, so the same save sent twice says the same thing. */
+          dispatchedAt: dispatchFields.dispatchedAt.optional(),
           /** Left out only where its price is to follow. */
           pricePerLiterMoney: dispatchFields.pricePerLiterMoney.optional(),
           /** Sent with its price to follow, for the buyer's statement to set: liters and no money until it does. */
@@ -143,13 +147,14 @@ export const milkRouter = {
           }
         )
     )
-    .handler(async ({ context, input }) => {
+    .handler(async ({ context, input: { key, ...input } }) => {
       const now = context.clock.now();
       const recordedByRole = context.roleUsed;
       if (!recordedByRole) {
         throw new ORPCError("FORBIDDEN");
       }
-      assertNotLater(input.dispatchedAt, now);
+      const dispatchedAt = input.dispatchedAt ?? now;
+      assertNotLater(dispatchedAt, now);
       const price = input.pricePerLiterMoney;
       // Milk whose price is to follow was paid nothing at the gate and is owed nothing yet: its statement sets both.
       if (price === undefined) {
@@ -166,83 +171,88 @@ export const milkRouter = {
                 }),
                 paidNowMoney: input.paidNowMoney,
                 promisedBy: input.promisedBy,
-                leftOn: farmDayOf(input.dispatchedAt),
+                leftOn: farmDayOf(dispatchedAt),
                 promiseRequired: false,
               })
             );
       const id = newId(now);
-      await audited(context).write(
-        {
-          entity: "dispatch",
-          reachesMoney: true,
-          entityId: id,
-          action: "create",
-          after: (tx) => readDispatch(tx, id),
-        },
-        async (tx) => {
-          const buyer = await buyerOnTheDay(
-            tx,
-            context.farm.id,
-            input.buyer,
-            now
-          );
-          if (price === undefined) {
-            await assertMayFollow(tx, context.farm.id, buyer.buyerId, now);
-            await assertNoStatementCovers(
-              tx,
-              context.farm.id,
-              buyer.buyerId,
-              input.dispatchedAt
-            );
-          }
-          await tx.insert(dispatch).values({
-            id,
-            farmId: context.farm.id,
-            dispatchedAt: input.dispatchedAt,
-            liters: input.liters.toFixed(2),
-            ...buyer,
-            deliveryNote: input.deliveryNote ?? null,
-            pricePerLiterMoney: twoPlaces(price),
-            fatPercent: twoPlaces(input.fatPercent),
-            snfPercent: twoPlaces(input.snfPercent),
-            ...receivable,
-            note: input.note ?? null,
-            recordedBy: context.actor.id,
-            recordedByRole,
-            recordedAt: now,
-          });
-          await bookDispatchMoney(
-            tx,
-            bookingOf(
-              context,
-              recordedByRole,
-              now,
-              accountSaid(["dispatch"], input)
-            ),
-            id,
-            input.paymentMethod
-          );
-          // What he left owing is the month's too: into a closed month, the Owner's alone.
-          await answerForCredit(
-            tx,
-            changeByOf(context, now),
-            "dispatch",
-            id,
-            null
-          );
-          await tellIfLentAfterWriteOff(
-            tx,
-            context.farm.id,
+      return await saveOnce(
+        context,
+        { key, entity: "dispatch", id, said: input },
+        (claim) =>
+          audited(context).write(
             {
-              id,
-              counterpartyId: buyer.buyerId,
-              receivableMoney: receivable.receivableMoney,
+              entity: "dispatch",
+              reachesMoney: true,
+              entityId: id,
+              action: "create",
+              after: (tx) => readDispatch(tx, id),
             },
-            now
-          );
-        }
+            async (tx) => {
+              await claim(tx);
+              const buyer = await buyerOnTheDay(
+                tx,
+                context.farm.id,
+                input.buyer,
+                now
+              );
+              if (price === undefined) {
+                await assertMayFollow(tx, context.farm.id, buyer.buyerId, now);
+                await assertNoStatementCovers(
+                  tx,
+                  context.farm.id,
+                  buyer.buyerId,
+                  dispatchedAt
+                );
+              }
+              await tx.insert(dispatch).values({
+                id,
+                farmId: context.farm.id,
+                dispatchedAt,
+                liters: input.liters.toFixed(2),
+                ...buyer,
+                deliveryNote: input.deliveryNote ?? null,
+                pricePerLiterMoney: twoPlaces(price),
+                fatPercent: twoPlaces(input.fatPercent),
+                snfPercent: twoPlaces(input.snfPercent),
+                ...receivable,
+                note: input.note ?? null,
+                recordedBy: context.actor.id,
+                recordedByRole,
+                recordedAt: now,
+              });
+              await bookDispatchMoney(
+                tx,
+                bookingOf(
+                  context,
+                  recordedByRole,
+                  now,
+                  accountSaid(["dispatch"], input)
+                ),
+                id,
+                input.paymentMethod
+              );
+              // What he left owing is the month's too: into a closed month, the Owner's alone.
+              await answerForCredit(
+                tx,
+                changeByOf(context, now),
+                "dispatch",
+                id,
+                null
+              );
+              await tellIfLentAfterWriteOff(
+                tx,
+                context.farm.id,
+                {
+                  id,
+                  counterpartyId: buyer.buyerId,
+                  receivableMoney: receivable.receivableMoney,
+                },
+                now
+              );
+            }
+          )
       );
-      return { id };
     }),
 
   /**

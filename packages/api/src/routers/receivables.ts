@@ -55,6 +55,7 @@ import {
   requirePersonalSession,
   requireRole,
 } from "../roles";
+import { saveKeyInput, saveOnce } from "../saved-once";
 
 const buyerNameInput = z.string().trim().min(1).max(120);
 
@@ -108,6 +109,7 @@ export const receivablesRouter = {
     .use(requirePersonalSession())
     .input(
       z.object({
+        key: saveKeyInput,
         buyer: buyerNameInput,
         kind: z.enum(KINDS),
         amountMoney: amountInput,
@@ -122,7 +124,7 @@ export const receivablesRouter = {
         heldBy: z.string().optional(),
       })
     )
-    .handler(async ({ context, input }) => {
+    .handler(async ({ context, input: { key, ...input } }) => {
       const now = context.clock.now();
       const occurredAt = enteredOn(input.paidOn, now);
       const known = await buyerNamed(context.db, context.farm.id, input.buyer);
@@ -133,70 +135,75 @@ export const receivablesRouter = {
         });
       }
       const id = newId(now);
-      await audited(context).write(
-        {
-          entity: "receivable_payment",
-          reachesMoney: true,
-          entityId: id,
-          action: "create",
-          after: (tx) => readReceivablePayment(tx, id),
-        },
-        async (tx) => {
-          // Held while his Receivable is read, so two phones taking his money at once each see the other's.
-          await lockTheBuyer(tx, known.id);
-          assertPaidNoMoreThanOwed({
-            amountMoney: input.amountMoney,
-            owingMoney: await owingOf(
-              tx,
-              context.farm.id,
-              known.id,
-              input.kind
-            ),
-            note: input.note ?? null,
-          });
-          await tx.insert(receivablePayment).values({
-            id,
-            farmId: context.farm.id,
-            counterpartyId: known.id,
-            kind: input.kind,
-            amountMoney: input.amountMoney,
-            paidOn: input.paidOn,
-            note: input.note ?? null,
-            recordedBy: context.actor.id,
-            recordedByRole: context.roleUsed,
-            recordedAt: now,
-          });
-          await bookMoney(
-            tx,
-            bookingOf(
-              context,
-              context.roleUsed,
-              now,
-              accountSaid(["receivable_payment"], input)
-            ),
+      return await saveOnce(
+        context,
+        { key, entity: "receivable_payment", id, said: input },
+        (claim) =>
+          audited(context).write(
             {
-              source: "receivable_payment",
-              sourceId: id,
-              amountMoney: input.amountMoney,
-              occurredAt,
-              counterpartyId: known.id,
-              paymentMethod: input.paymentMethod,
-              ...(input.heldBy === undefined
-                ? {}
-                : {
-                    heldBy: await assertTheHand(
-                      tx,
-                      context.farm.id,
-                      { id: context.actor.id, roles: context.roles },
-                      input.heldBy
-                    ),
-                  }),
-              categoryKey: CATEGORY_OF_RECEIVABLE[input.kind],
+              entity: "receivable_payment",
+              reachesMoney: true,
+              entityId: id,
+              action: "create",
+              after: (tx) => readReceivablePayment(tx, id),
+            },
+            async (tx) => {
+              await claim(tx);
+              // Held while his Receivable is read, so two phones taking his money at once each see the other's.
+              await lockTheBuyer(tx, known.id);
+              assertPaidNoMoreThanOwed({
+                amountMoney: input.amountMoney,
+                owingMoney: await owingOf(
+                  tx,
+                  context.farm.id,
+                  known.id,
+                  input.kind
+                ),
+                note: input.note ?? null,
+              });
+              await tx.insert(receivablePayment).values({
+                id,
+                farmId: context.farm.id,
+                counterpartyId: known.id,
+                kind: input.kind,
+                amountMoney: input.amountMoney,
+                paidOn: input.paidOn,
+                note: input.note ?? null,
+                recordedBy: context.actor.id,
+                recordedByRole: context.roleUsed,
+                recordedAt: now,
+              });
+              await bookMoney(
+                tx,
+                bookingOf(
+                  context,
+                  context.roleUsed,
+                  now,
+                  accountSaid(["receivable_payment"], input)
+                ),
+                {
+                  source: "receivable_payment",
+                  sourceId: id,
+                  amountMoney: input.amountMoney,
+                  occurredAt,
+                  counterpartyId: known.id,
+                  paymentMethod: input.paymentMethod,
+                  ...(input.heldBy === undefined
+                    ? {}
+                    : {
+                        heldBy: await assertTheHand(
+                          tx,
+                          context.farm.id,
+                          { id: context.actor.id, roles: context.roles },
+                          input.heldBy
+                        ),
+                      }),
+                  categoryKey: CATEGORY_OF_RECEIVABLE[input.kind],
+                }
+              );
             }
-          );
-        }
+          )
       );
-      return { id };
     }),
 
   /**

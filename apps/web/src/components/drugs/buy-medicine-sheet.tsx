@@ -19,7 +19,7 @@ import {
   PaymentMethodField,
 } from "@/components/payment-method";
 import { useLanguage } from "@/i18n/language-provider";
-import { useRefused } from "@/lib/refused";
+import { useSaveKey } from "@/lib/save-key";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
@@ -75,7 +75,7 @@ export const BuyMedicineSheet = ({
   onOpenChange: (open: boolean) => void;
 }) => {
   const { t, language } = useLanguage();
-  const refused = useRefused();
+  const once = useSaveKey();
   const [chosenId, setChosenId] = useState(productId ?? "");
   const [typed, setTyped] = useState(NOTHING_BOUGHT);
   const [purchasedOn, setPurchasedOn] = useState(() => farmDayOf(new Date()));
@@ -86,11 +86,12 @@ export const BuyMedicineSheet = ({
   const buy = useMutation(
     orpc.drugs.purchase.mutationOptions({
       onSuccess: () => {
+        once.saved();
         setTyped(NOTHING_BOUGHT);
         toast.success(t("drugs.bought"));
         onOpenChange(false);
       },
-      onError: refused,
+      onError: once.refused,
     })
   );
   const set = (key: keyof Typed) => (value: string) =>
@@ -117,6 +118,7 @@ export const BuyMedicineSheet = ({
           return;
         }
         buy.mutate({
+          key: once.key,
           drugProductId: chosen.id,
           quantity: typed.quantity.trim(),
           doses: Number(typed.doses),

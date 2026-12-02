@@ -36,6 +36,7 @@ import { FloatEstimate } from "@/components/trips/float-estimate";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
 import { useRefused } from "@/lib/refused";
+import { useSaveKey } from "@/lib/save-key";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
@@ -69,7 +70,7 @@ const HandOverSheet = ({
   onOpenChange: (open: boolean) => void;
 }) => {
   const { t, language } = useLanguage();
-  const onError = useRefused();
+  const once = useSaveKey();
   // Whom it may go to: every hand holding the farm's cash, by name — a Manager hands their takings to the Owner.
   const holders = useQuery(orpc.cash.holders.queryOptions());
   const others = (holders.data ?? []).filter(
@@ -102,6 +103,7 @@ const HandOverSheet = ({
   const handOver = useMutation(
     orpc.cash.handOver.mutationOptions({
       onSuccess: () => {
+        once.saved();
         toast.success(t("cash.handedOver"));
         setAmount("");
         setReference("");
@@ -109,7 +111,7 @@ const HandOverSheet = ({
         setTripId("");
         onOpenChange(false);
       },
-      onError,
+      onError: once.refused,
     })
   );
   const slipSaid = reference.trim() !== "";
@@ -119,6 +121,7 @@ const HandOverSheet = ({
       onOpenChange={onOpenChange}
       onSubmit={() =>
         handOver.mutate({
+          key: once.key,
           from: { userId: from.userId },
           to: endChosen(to),
           amountMoney: Number(amount),
@@ -250,7 +253,7 @@ const DepositSheet = ({
 }) => {
   const { t } = useLanguage();
   const asMoney = useMoney();
-  const onError = useRefused();
+  const once = useSaveKey();
   const [ticked, setTicked] = useState<readonly string[]>(() =>
     sales.map((one) => one.saleId)
   );
@@ -261,12 +264,13 @@ const DepositSheet = ({
   const deposit = useMutation(
     orpc.cash.handOver.mutationOptions({
       onSuccess: () => {
+        once.saved();
         toast.success(t("cash.deposited"));
         setReference("");
         setDay("");
         onOpenChange(false);
       },
-      onError,
+      onError: once.refused,
     })
   );
   return (
@@ -275,6 +279,7 @@ const DepositSheet = ({
       onOpenChange={onOpenChange}
       onSubmit={() =>
         deposit.mutate({
+          key: once.key,
           from: { userId: from.userId },
           to: { ventureId, saleIds: going.map((one) => one.saleId) },
           amountMoney: totalMoney,
