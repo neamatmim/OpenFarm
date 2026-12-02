@@ -301,6 +301,8 @@ export interface LorryRow {
   weightKg: string;
   estimatedAgeMonths: string;
   breedId: string;
+  /** What she is fed towards, where somebody has a figure for her; blank for what the farm's Rations suggest. */
+  targetWeightKg: string;
 }
 
 /** A row nothing has been typed in yet: a bull, as most off a lorry are, or as the row above was. */
@@ -311,6 +313,7 @@ export const blankRowAfter = (above?: LorryRow): LorryRow => ({
   weightKg: "",
   estimatedAgeMonths: "",
   breedId: above?.breedId ?? "",
+  targetWeightKg: "",
 });
 
 /** Whether a row has all an animal needs: her price, her weight and her age, each a figure. */
@@ -325,7 +328,8 @@ export const rowIsBlank = (row: LorryRow): boolean =>
   row.purchasePriceMoney.trim() === "" &&
   row.marketTollMoney.trim() === "" &&
   row.weightKg.trim() === "" &&
-  row.estimatedAgeMonths.trim() === "";
+  row.estimatedAgeMonths.trim() === "" &&
+  row.targetWeightKg.trim() === "";
 
 /** The rows that are animals: every one with something typed in it. */
 export const rowsTyped = (rows: readonly LorryRow[]): LorryRow[] =>
@@ -339,6 +343,7 @@ export const rowSent = (row: LorryRow) => ({
   weightKg: Number(row.weightKg),
   estimatedAgeMonths: Number(row.estimatedAgeMonths),
   breedId: row.breedId || undefined,
+  targetWeightKg: orNothing(row.targetWeightKg),
 });
 
 /** What the lorry's animals cost all together, with their tolls: the figure the seller's slip is checked against. */

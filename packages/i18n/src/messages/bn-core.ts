@@ -4225,9 +4225,13 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "intake.floatLeft": "এই যাত্রায় {venture}-এর {currencySum} থেকে বাকি: {left}",
   "intake.floatTooShort":
     "এই যাত্রায় {venture}-এর {currencySum} থেকে বাকি মাত্র {left}: ভেঞ্চারের পাতা থেকে আরও {currencySum} না পাঠানো পর্যন্ত এই পশু তোলা যাবে না।",
+  "intake.manyTargetFarms": "খামারের লক্ষ্য",
+  "intake.manyTargetNote":
+    "প্রতিটির লক্ষ্য ওজন তার নিজের সারিতে। খালি রাখলে তার ওজন অনুযায়ী খামারের রেশন যা বলে সেটাই ধরা হবে — খালি ঘরে সেটি দেখা যায়।",
+  "intake.manyRowHeading": "সারি",
   "intake.manyTitle": "এই লরির পশুগুলো",
   "intake.manyHint":
-    "প্রতিটি পশুর একটি সারি: লিঙ্গ, দাম, হাসিল, ওজন, বয়স আর জাত। লরির সবার যা এক, তা ওপরে একবারই লিখুন।",
+    "প্রতিটি পশুর একটি সারি: লিঙ্গ, দাম, হাসিল, ওজন, বয়স, জাত আর লক্ষ্য ওজন। লরির সবার যা এক, তা ওপরে একবারই লিখুন।",
   "intake.manyRow": "সারি {number}",
   "intake.manyRemove": "সারি {number} বাদ দিন",
   "intake.manyAdd": "আরেকটি পশু",
