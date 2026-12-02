@@ -55,6 +55,10 @@ function AutocompleteContent({
 
 const AutocompleteList = AutocompletePrimitive.List;
 
+/** One suggestion in the list, highlighted as the arrows or the pointer reach it; shared with the Combobox's. */
+export const SUGGESTION =
+  "data-highlighted:bg-accent data-highlighted:text-accent-foreground relative flex w-full cursor-default flex-col items-start gap-0.5 rounded-md px-2 py-1.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50";
+
 function AutocompleteItem({
   className,
   ...props
@@ -62,10 +66,7 @@ function AutocompleteItem({
   return (
     <AutocompletePrimitive.Item
       data-slot="autocomplete-item"
-      className={cn(
-        "data-highlighted:bg-accent data-highlighted:text-accent-foreground relative flex w-full cursor-default flex-col items-start gap-0.5 rounded-md px-2 py-1.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50",
-        className
-      )}
+      className={cn(SUGGESTION, className)}
       {...props}
     />
   );
