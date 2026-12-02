@@ -1,11 +1,8 @@
 import { nameAsCompared } from "@OpenFarm/domain";
 
 /** A person as the picker reads him: who, where, how to reach him, and how often the farm dealt with him. */
-export interface Pickable {
+export interface Pickable extends Searchable {
   id: string;
-  name: string;
-  address: string | null;
-  phone: string | null;
   /** Animals bought from him. */
   sold: number;
   /** Animals and milk sold to him. */
@@ -35,6 +32,28 @@ const digitsOf = (text: string): string =>
     .join("")
     .replaceAll(/\D/gu, "");
 
+/** Who can be searched for: a name, and where he is and his phone where the farm has them. */
+export interface Searchable {
+  name: string;
+  address: string | null;
+  phone: string | null;
+}
+
+/**
+ * Whether he is who was typed: his name or place has it in it, however it was spaced or capitalised, or his phone has
+ * its digits — four at least, so two digits do not find half the book. Nothing typed finds everybody.
+ */
+export const matchesTyped = (one: Searchable, typed: string): boolean => {
+  const words = nameAsCompared(typed);
+  const digits = digitsOf(typed);
+  return (
+    words === "" ||
+    nameAsCompared(one.name).includes(words) ||
+    nameAsCompared(one.address ?? "").includes(words) ||
+    (digits.length >= 4 && digitsOf(one.phone ?? "").includes(digits))
+  );
+};
+
 /** How many a picker shows at once: a list to choose from, not the whole book. */
 const SHOWN = 8;
 
@@ -47,19 +66,10 @@ export const peopleMatching = <P extends Pickable>(
   people: readonly P[],
   typed: string,
   as: DealtAs
-): P[] => {
-  const words = nameAsCompared(typed);
-  const digits = digitsOf(typed);
-  return people
-    .filter(
-      (one) =>
-        words === "" ||
-        nameAsCompared(one.name).includes(words) ||
-        nameAsCompared(one.address ?? "").includes(words) ||
-        (digits.length >= 4 && digitsOf(one.phone ?? "").includes(digits))
-    )
+): P[] =>
+  people
+    .filter((one) => matchesTyped(one, typed))
     .toSorted(
       (a, b) => oftenAs(b, as) - oftenAs(a, as) || a.name.localeCompare(b.name)
     )
     .slice(0, SHOWN);
-};
