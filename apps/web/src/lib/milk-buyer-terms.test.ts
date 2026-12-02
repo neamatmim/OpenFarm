@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  afterChoosing,
   afterNaming,
   buyerCalled,
   mayFollow,
@@ -162,5 +163,47 @@ describe("a milk buyer named on the Dispatch sheet", () => {
     expect(afterNaming(opened, kept.name, [kept]).receivable).toBe(
       NO_RECEIVABLE
     );
+  });
+});
+
+describe("a milk buyer chosen from the farm's list", () => {
+  const withId = { ...opened, form: { ...blank, buyerId: "" } };
+
+  it("puts his milk terms in as naming him would, and holds the sheet to him", () => {
+    const chosen = afterChoosing(
+      withId,
+      { id: "center", name: center.name, address: null, phone: null },
+      buyers
+    );
+    expect(chosen.form).toEqual({
+      buyerName: center.name,
+      buyerId: "center",
+      buyerAddress: "চৌরাস্তা",
+      buyerPhone: "01711000000",
+      price: "55",
+    });
+    expect(chosen.receivable).toEqual(ALL_ON_CREDIT);
+  });
+
+  it("fills a new milk buyer's place and phone from the farm's list, and never over what was typed", () => {
+    const typed = { ...withId, form: { ...withId.form, buyerPhone: "01999" } };
+    expect(
+      afterChoosing(
+        typed,
+        {
+          id: "trader",
+          name: "Hanif Bepari",
+          address: "Gabtoli",
+          phone: "01819224571",
+        },
+        buyers
+      ).form
+    ).toEqual({
+      buyerName: "Hanif Bepari",
+      buyerId: "trader",
+      buyerAddress: "Gabtoli",
+      buyerPhone: "01999",
+      price: "",
+    });
   });
 });

@@ -129,3 +129,35 @@ export const afterNaming = <Form extends TermsTyped>(
       (moneyFree ? toFollowOf(picked) : typing.priceToFollow),
   };
 };
+
+/** A person chosen from the farm's list for the Dispatch: who he is, and his place and phone as the farm has them. */
+export interface ChosenBuyer {
+  id: string;
+  name: string;
+  address: string | null;
+  phone: string | null;
+}
+
+/**
+ * The sheet once a buyer is chosen from the farm's list (the Owner, 2026-12-02): named as he is, so his milk terms go
+ * in as naming him would put them; held to him by his id, so the milk is his whatever the name box says after; and his
+ * place and phone, where the farm has them and his milk did not say, in the boxes still empty — a trader buying the
+ * farm's milk for the first time is still known by where he lives.
+ */
+export const afterChoosing = <Form extends TermsTyped & { buyerId: string }>(
+  typing: BuyerTyping<Form>,
+  him: ChosenBuyer,
+  buyers: readonly MilkBuyerTerms[]
+): BuyerTyping<Form> => {
+  const named = afterNaming(typing, him.name, buyers);
+  const { form } = named;
+  return {
+    ...named,
+    form: {
+      ...form,
+      buyerId: him.id,
+      buyerAddress: form.buyerAddress || (him.address ?? ""),
+      buyerPhone: form.buyerPhone || (him.phone ?? ""),
+    },
+  };
+};
