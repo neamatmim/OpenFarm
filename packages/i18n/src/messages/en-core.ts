@@ -55,6 +55,7 @@ export const enCore = {
   "feedPlan.invalid.stageIncomplete":
     "A selected ration needs feed quantities and an expected gain. Update it in rations first.",
 
+  "suppliers.everyoneLink": "Everyone the farm deals with",
   "suppliers.show": "Show suppliers",
   "suppliers.all": "All suppliers",
   "suppliers.title": "Suppliers",
@@ -3598,6 +3599,7 @@ export const enCore = {
     "The venture's cattle budget holds only {most}: no more than that can go.",
   "floatEstimate.use": "Put in {money}",
   "nav.counterparties": "Buyers and sellers",
+  "counterparties.suppliersLink": "Suppliers' terms and bills",
   "counterparties.subtitle":
     "Everybody the farm buys from, sells to or pays, one record each, found again by name. Put a name, place or phone right here, and make two records of one man one.",
   "counterparties.search": "Search by name, place or phone",

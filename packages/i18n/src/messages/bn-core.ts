@@ -46,6 +46,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "feedPlan.invalid.stageIncomplete":
     "বাছা একটি রেশনে খাদ্যের পরিমাণ বা প্রত্যাশিত ওজন বৃদ্ধি নেই। আগে রেশনের পাতায় সেটি পূরণ করুন।",
 
+  "suppliers.everyoneLink": "খামারের সব ক্রেতা ও বিক্রেতা",
   "suppliers.show": "সরবরাহকারী দেখুন",
   "suppliers.all": "সব সরবরাহকারী",
   "suppliers.title": "সরবরাহকারী",
@@ -3342,6 +3343,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "ভেঞ্চারের গরুর বাজেটে আছে মাত্র {most}: এর বেশি পাঠানো যাবে না।",
   "floatEstimate.use": "{money} বসান",
   "nav.counterparties": "ক্রেতা ও বিক্রেতা",
+  "counterparties.suppliersLink": "সরবরাহকারীর শর্ত ও বিল",
   "counterparties.subtitle":
     "খামার যাদের কাছ থেকে কেনে, যাদের কাছে বিক্রি করে বা যাদের টাকা দেয় — প্রত্যেকের একটি রেকর্ড, নাম দিয়ে খোঁজা হয়। এখানে নাম, এলাকা বা মোবাইল ঠিক করুন, আর একই লোকের দুটি রেকর্ড এক করুন।",
   "counterparties.search": "নাম, এলাকা বা মোবাইল দিয়ে খুঁজুন",
