@@ -345,7 +345,8 @@ export const BOTTOM_BAR: Record<Role, NavItem[]> = {
   owner: [
     {
       to: "/overview",
-      label: "nav.overview",
+      // The page's own name, as the sidebar and its title say it: one name for one page (the Owner, 2026-12-02).
+      label: "nav.farm",
       icon: LayoutDashboard,
       audience: "owner",
     },

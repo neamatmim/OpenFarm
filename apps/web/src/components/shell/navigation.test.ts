@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   BOTTOM_BAR,
+  NAV_GROUPS,
   barWithCounts,
   litFor,
   navFor,
@@ -85,5 +86,20 @@ describe("pages tucked off the sidebar", () => {
         .find((group) => group.label === "nav.group.health")
         ?.items.map((item) => item.to)
     ).toContain("/observations");
+  });
+});
+
+describe("one name for one page", () => {
+  it("is what the phone's bar calls a page, as the sidebar calls it", () => {
+    const named = new Map(
+      NAV_GROUPS.flatMap((group) =>
+        group.items.map((item) => [item.to, item.label] as const)
+      )
+    );
+    for (const bar of Object.values(BOTTOM_BAR)) {
+      for (const item of bar) {
+        expect([item.to, item.label]).toEqual([item.to, named.get(item.to)]);
+      }
+    }
   });
 });

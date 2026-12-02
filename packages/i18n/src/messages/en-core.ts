@@ -4264,7 +4264,6 @@ export const enCore = {
   "nav.group.money": "Money and investment",
   "nav.group.compliance": "Compliance",
   "nav.group.admin": "Administration",
-  "nav.overview": "Overview",
   "nav.more": "More",
   "nav.menu": "Menu",
   "theme.label": "Appearance",

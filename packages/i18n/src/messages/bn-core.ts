@@ -3970,7 +3970,6 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "nav.group.money": "অর্থ ও বিনিয়োগ",
   "nav.group.compliance": "নিয়মকানুন",
   "nav.group.admin": "পরিচালনা",
-  "nav.overview": "সারসংক্ষেপ",
   "nav.more": "আরও",
   "nav.menu": "মেনু",
   "theme.label": "চেহারা",
