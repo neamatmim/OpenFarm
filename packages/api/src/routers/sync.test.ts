@@ -1,4 +1,4 @@
-import { eq } from "@OpenFarm/db/operators";
+import { eq, sql } from "@OpenFarm/db/operators";
 import { auditEvent } from "@OpenFarm/db/schema/audit";
 import { penAssignment } from "@OpenFarm/db/schema/herd";
 import { syncEntry } from "@OpenFarm/db/schema/sync";
@@ -13,6 +13,9 @@ import {
 } from "@OpenFarm/test-harness";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import type { RecorderFor } from "../batch-store";
+import { applyBatch } from "../batch-store";
+import type { Recorder } from "../completion-store";
 import { aMonthOn } from "../test/carrying";
 import { createTestClient } from "../test/client";
 import { appRouter } from "./index";
@@ -176,6 +179,43 @@ describe("a batch arriving", () => {
     expect(board.completions.map((row) => row.id).toSorted()).toEqual(
       sent.results.map((row) => row.id).toSorted()
     );
+  });
+
+  it("is not answered at all when the database falters, and is taken when it is sent again", async () => {
+    const { instance, clock } = await session("2027-01-28");
+    const at = clock.now();
+    const staff = await createTestClient(appRouter, { as: "staff", clock });
+    const sender = staff.context as Recorder;
+    const input = {
+      key: key(),
+      entries: [milkEntry(instance.id, tagOf(0), 11, at)],
+    };
+    const send = (recorderFor: RecorderFor) =>
+      applyBatch(scratchDb(), sender, input, {
+        receivedAt: at,
+        sourceKey: `falters-${suffix}`,
+        requestHash: "the same both times",
+        recorderFor,
+      });
+
+    // The database's own deadlock, as it throws one: nothing about the milk is wrong.
+    await expect(
+      send(async () => {
+        await scratchDb().execute(
+          sql`do $$ begin raise exception 'deadlock' using errcode = '40P01'; end $$`
+        );
+        return sender;
+      })
+    ).rejects.toThrow();
+    // Nothing kept of it: not the entry as refused, and not the key, or the phone would be told so for ever.
+    await expect(
+      scratchDb().query.syncEntry.findFirst({
+        where: { id: input.entries[0]?.id ?? "" },
+      })
+    ).resolves.toBeUndefined();
+
+    const again = await send(() => Promise.resolve(sender));
+    expect(again.results.map((row) => row.outcome)).toEqual(["applied"]);
   });
 
   it("applies whole or not at all", async () => {

@@ -21,6 +21,7 @@ import { stepPhotoEntry } from "./entries/step-photo";
 import { lockTheFarm } from "./farm-lock";
 import type { RaisedAlert } from "./instances-store";
 import { tell } from "./notice";
+import { isPassingFault } from "./passing-fault";
 import { workingAs } from "./scope";
 import type { Entry, EntryResult } from "./sync-entries";
 import { entryInput } from "./sync-entries";
@@ -381,6 +382,11 @@ const applyEntries = async (
         applyEntry(entryTx, recorder, entry, receivedAt, eventId, phoneBehindMs)
       );
     } catch (error) {
+      // The database faltered, not the Entry: the whole Batch is let go unanswered and the phone offers it again under
+      // the same key. Answered here, it was kept as refused, and every offering after was told so for good.
+      if (isPassingFault(error)) {
+        throw error;
+      }
       refusal = refusalOf(error);
       outcome = refusal.category === "late" ? "kept" : "rejected";
       reason = message(error);
