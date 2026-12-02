@@ -55,6 +55,8 @@ export const readIntake = async (tx: Tx, animalId: string) => {
 
 /** The seller as an Intake names them. */
 export const sellerInput = z.object({
+  /** The one chosen from the farm's list, where he was: that man, whatever the name says. */
+  id: z.string().min(1).optional(),
   name: z.string().trim().min(1).max(120),
   address: z.string().trim().max(200).optional(),
   phone: z.string().trim().max(20).optional(),

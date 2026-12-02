@@ -79,10 +79,19 @@ export const sameBuyerIds = async (
 export const counterpartyNamed = async (
   tx: Tx,
   farmId: string,
-  said: { name: string; address?: string; phone?: string },
+  said: { id?: string; name: string; address?: string; phone?: string },
   now: Date
 ): Promise<string> => {
-  const known = await knownAs(tx, farmId, said.name);
+  // Chosen from the farm's list (the Owner, 2026-12-02): that man and no other, whatever his name was typed as — a
+  // name put right since, or two that look alike, never sends the record to somebody else. One that is not this
+  // farm's falls back to the name, as a sheet with nothing chosen does.
+  const chosen = said.id
+    ? await tx.query.counterparty.findFirst({
+        where: { id: said.id, farmId },
+        columns: { id: true, name: true, address: true, phone: true },
+      })
+    : undefined;
+  const known = chosen ?? (await knownAs(tx, farmId, said.name));
   if (known) {
     // An address or a phone the farm did not have before is worth keeping; one it already has
     // is not overwritten, because the man standing at the lorry today may not be the one who

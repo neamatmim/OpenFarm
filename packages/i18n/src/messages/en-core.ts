@@ -3609,6 +3609,8 @@ export const enCore = {
   "counterparties.phoneIsHis":
     "The farm has this number under {name}: is it him?",
   "counterparties.useHim": "It is {name}",
+  "counterparties.chosen": "Chosen from the list",
+  "counterparties.unchoose": "Let go",
   "counterparties.col.what": "With the farm",
   "counterparties.sold": "Animals bought from him: {count}",
   "counterparties.bought": "Sold to him: {count}",

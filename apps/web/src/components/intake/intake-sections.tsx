@@ -9,6 +9,7 @@ import { useState } from "react";
 
 import { BreedField } from "@/components/breed-field";
 import { NewPersonDialog } from "@/components/counterparties/new-person-dialog";
+import { PersonPicker } from "@/components/counterparties/person-picker";
 import { PhoneBelongsTo } from "@/components/counterparties/phone-belongs-to";
 import { Section } from "@/components/page";
 import {
@@ -255,18 +256,24 @@ export const SellerSection = ({ fields, onEdit }: PartProps) => {
     >
       <FormField id="intake-seller" label={t("intake.sellerName")}>
         <div className="flex gap-2">
-          <Input
-            autoComplete="off"
-            className="min-w-0 flex-1"
-            id="intake-seller"
-            list="intake-sellers"
-            maxLength={120}
-            onChange={(event) =>
-              onEdit(sellerTyped(fields, event.target.value, sellers))
-            }
-            required
-            value={fields.sellerName}
-          />
+          <div className="min-w-0 flex-1">
+            <PersonPicker
+              as="seller"
+              chosenId={fields.sellerId ?? ""}
+              id="intake-seller"
+              name={fields.sellerName}
+              onChoose={(him) =>
+                onEdit({
+                  sellerName: him.name,
+                  sellerId: him.id,
+                  sellerPlace: fields.sellerPlace || (him.address ?? ""),
+                  sellerPhone: fields.sellerPhone || (him.phone ?? ""),
+                })
+              }
+              onType={(name) => onEdit(sellerTyped(fields, name, sellers))}
+              required
+            />
+          </div>
           <Button
             className="h-11 shrink-0 md:h-9"
             onClick={() => setAdding(true)}
@@ -277,13 +284,6 @@ export const SellerSection = ({ fields, onEdit }: PartProps) => {
             {t("counterparties.newSeller")}
           </Button>
         </div>
-        <datalist id="intake-sellers">
-          {sellers.map((one) => (
-            <option key={one.name} value={one.name}>
-              {one.address ?? ""}
-            </option>
-          ))}
-        </datalist>
       </FormField>
       {known ? (
         <WorkedOut>
@@ -298,6 +298,7 @@ export const SellerSection = ({ fields, onEdit }: PartProps) => {
         onAdded={(person) =>
           onEdit({
             sellerName: person.name,
+            sellerId: person.id,
             sellerPlace: person.address ?? "",
             sellerPhone: person.phone ?? "",
           })
@@ -340,6 +341,7 @@ export const SellerSection = ({ fields, onEdit }: PartProps) => {
         onUse={(him) =>
           onEdit({
             sellerName: him.name,
+            sellerId: him.id,
             sellerPlace: fields.sellerPlace || (him.address ?? ""),
           })
         }

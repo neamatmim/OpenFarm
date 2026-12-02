@@ -45,6 +45,8 @@ export const readSale = async (tx: Tx, id: string) => {
 
 /** The buyer as a Sale names them. */
 export const buyerInput = z.object({
+  /** The one chosen from the farm's list, where he was: that man, whatever the name says. */
+  id: z.string().min(1).optional(),
   name: z.string().trim().min(1).max(120),
   address: z.string().trim().max(200).optional(),
   phone: z.string().trim().max(20).optional(),

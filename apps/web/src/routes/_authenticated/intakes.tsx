@@ -113,6 +113,7 @@ const intakeSent = (fields: IntakeFields, sheet: IntakeFields) => ({
     ? { arrivedAt: new Date(momentOfField(fields.arrivedAt)) }
     : {}),
   seller: {
+    ...(fields.sellerId ? { id: fields.sellerId } : {}),
     name: fields.sellerName,
     address: fields.sellerPlace || undefined,
     phone: fields.sellerPhone || undefined,
@@ -381,10 +382,18 @@ const whatComesAfter = (submitted: SubmitEvent): "her" | "next" =>
  * under the other, what will be written read back beside them — with the farm's own answers filled in for what was
  * left blank — and the newest arrivals beneath, so a beast is not written up twice.
  */
-const isIntakeDraft = (value: unknown): value is IntakeFields =>
-  matchesFormFields(value, EMPTY) &&
-  ["male", "female"].includes(value.sex) &&
-  ["cash", "bank", "mobile_money"].includes(value.paymentMethod);
+const isIntakeDraft = (value: unknown): value is IntakeFields => {
+  // A draft kept from before a seller could be chosen has no chosen seller: blank, as a name typed is.
+  const filled =
+    typeof value === "object" && value !== null
+      ? { sellerId: "", ...value }
+      : value;
+  return (
+    matchesFormFields(filled, EMPTY) &&
+    ["male", "female"].includes(filled.sex) &&
+    ["cash", "bank", "mobile_money"].includes(filled.paymentMethod)
+  );
+};
 
 const IntakePage = () => {
   const t = useT();

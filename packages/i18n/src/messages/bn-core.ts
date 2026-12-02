@@ -3352,6 +3352,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "counterparties.samePhone": "আরেকটি রেকর্ডের একই মোবাইল",
   "counterparties.phoneIsHis": "এই নম্বর খামারের কাছে {name}-এর নামে আছে: তিনিই কি?",
   "counterparties.useHim": "হ্যাঁ, {name}",
+  "counterparties.chosen": "তালিকা থেকে বাছাই করা",
+  "counterparties.unchoose": "বাছাই বাদ দিন",
   "counterparties.col.what": "খামারের সাথে",
   "counterparties.sold": "তাঁর কাছ থেকে কেনা পশু: {count}",
   "counterparties.bought": "তাঁর কাছে বিক্রি: {count}",
