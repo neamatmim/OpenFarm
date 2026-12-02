@@ -407,6 +407,110 @@ export const PageTabs = <T extends string>({
   );
 };
 
+/** A group of a page's tabs: one tab on the top row, standing for the tabs under it. */
+export interface TabGroup<G extends string, T extends string> {
+  value: G;
+  label: string;
+  icon?: LucideIcon;
+  tabs: PageTab<T>[];
+}
+
+/** The tabs of one group, as a small row of their own under the page's tabs, and the one chosen beneath it. */
+const TabsOfAGroup = <T extends string>({
+  tabs,
+  value,
+  onChange,
+}: {
+  tabs: PageTab<T>[];
+  value: T;
+  onChange: (value: T) => void;
+}) => {
+  const { language } = useLanguage();
+  const [only] = tabs;
+  if (tabs.length === 1 && only) {
+    return only.content;
+  }
+  return (
+    <Tabs
+      className="gap-4"
+      onValueChange={(next) => onChange(next as T)}
+      value={value}
+    >
+      <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <TabsList className="group-data-horizontal/tabs:h-auto">
+          {tabs.map((tab) => (
+            <TabsTrigger
+              className="h-9 flex-none px-3 md:h-7"
+              key={tab.value}
+              value={tab.value}
+            >
+              {tab.label}
+              {tab.count ? (
+                <span className="bg-warning/15 text-warning rounded-full px-1.5 text-xs font-semibold tabular-nums">
+                  {formatNumber(tab.count, language)}
+                </span>
+              ) : null}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
+      {tabs.map((tab) => (
+        <TabsContent key={tab.value} value={tab.value}>
+          {tab.content}
+        </TabsContent>
+      ))}
+    </Tabs>
+  );
+};
+
+/**
+ * A page with more tabs than a row holds, put in a few groups by what somebody came to do (the Owner, 2026-12-02):
+ * the groups on the page's own row, the tabs of the chosen one in a small row under it. Every tab keeps its own
+ * address — the page still says which tab it is on, and a group opens on its first. A group's count is its tabs'.
+ */
+export const GroupedTabs = <G extends string, T extends string>({
+  groups,
+  value,
+  onChange,
+}: {
+  groups: TabGroup<G, T>[];
+  /** The tab the page is on; its group is the one shown. */
+  value: T;
+  onChange: (value: T) => void;
+}) => {
+  const shown = groups.filter((group) => group.tabs.length > 0);
+  const current =
+    shown.find((group) => group.tabs.some((tab) => tab.value === value)) ??
+    shown[0];
+  if (!current) {
+    return null;
+  }
+  return (
+    <PageTabs
+      onChange={(next) => {
+        const first = shown.find((group) => group.value === next)?.tabs[0];
+        if (first) {
+          onChange(first.value);
+        }
+      }}
+      tabs={shown.map((group) => ({
+        value: group.value,
+        label: group.label,
+        icon: group.icon,
+        count: group.tabs.reduce((sum, tab) => sum + (tab.count ?? 0), 0),
+        content: (
+          <TabsOfAGroup
+            onChange={onChange}
+            tabs={group.tabs}
+            value={group === current ? value : (group.tabs[0]?.value ?? value)}
+          />
+        ),
+      }))}
+      value={current.value}
+    />
+  );
+};
+
 /**
  * A page's views as a menu down its side, the way an account or settings page is laid out: the menu on the left and
  * the chosen view beside it on a desk, the menu stacked above the view on a phone. The same tabs `PageTabs` takes, so

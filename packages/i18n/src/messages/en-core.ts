@@ -759,6 +759,9 @@ export const enCore = {
   "common.error": "Something went wrong",
   "common.loading": "Loading…",
   "common.loadFailed": "Could not load this — check the connection",
+  "params.advanced": "Advanced rules",
+  "params.advancedHint":
+    "Set once and seldom changed. Open one to see or change it.",
   "params.alerts": "Alerts and quiet hours",
   "params.records": "Records",
   "params.pinAutoLock": "Shed phone locks after",
@@ -2363,6 +2366,10 @@ export const enCore = {
   "nav.settings": "Your settings",
   "feed.subtitle":
     "What is in the store, what came in, and which ration each pen is on.",
+  "feed.group.store": "Store",
+  "feed.group.buying": "Buying",
+  "feed.group.planning": "Planning",
+  "feed.group.rations": "Rations and items",
   "feed.tab.stock": "Store",
   "feed.tab.estimate": "Monthly estimate",
   "feed.estimate.title": "Feed for a month",
@@ -5167,6 +5174,11 @@ export const enCore = {
   "sale.shrinkStale":
     "(that weighing was {days, plural, one {# day} other {# days}} before)",
   /** Receivable at the gate: a buyer who paid part of it, or none, now. */
+  "losses.calves": "Calves",
+  "losses.grown": "Grown animals",
+  "losses.herd": "Dairy herd",
+  "losses.early": "Soon after buying",
+  "losses.title": "Losses this year",
   "calves.title": "Calves in the last 12 months",
   "calves.hint":
     "DLS counts more than one in ten lost before weaning as too many.",

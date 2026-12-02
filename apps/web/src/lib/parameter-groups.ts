@@ -23,10 +23,14 @@ const LAID_OUT: {
   hint: MessageKey;
   /** A group whose figures the Standards and sources page explains, linked beneath what it is for. */
   sourced?: boolean;
+  /** One the farm turns often enough to be open on the page; the rest are set once and folded under Advanced rules
+   *  (the Owner, 2026-12-02), each still a press away. */
+  everyday?: true;
   fields: FieldSpec[];
 }[] = [
   {
     id: "params-alerts",
+    everyday: true,
     title: "params.alerts",
     hint: "params.alertsHint",
     fields: [
@@ -42,6 +46,7 @@ const LAID_OUT: {
   },
   {
     id: "params-records",
+    everyday: true,
     title: "params.records",
     hint: "params.recordsHint",
     fields: [
@@ -69,6 +74,7 @@ const LAID_OUT: {
   },
   {
     id: "params-checks",
+    everyday: true,
     title: "params.checks",
     hint: "params.checksHint",
     // The checks on the Manager himself are the Owner's to set (the Owner's decision of 2026-10-04).
@@ -92,6 +98,7 @@ const LAID_OUT: {
   },
   {
     id: "params-keep-and-cull",
+    everyday: true,
     title: "params.keepAndCull",
     hint: "params.keepAndCullHint",
     fields: [
@@ -422,6 +429,7 @@ const LAID_OUT: {
   },
   {
     id: "params-breeding",
+    everyday: true,
     title: "params.breeding",
     hint: "params.breedingHint",
     fields: [
@@ -464,6 +472,7 @@ const LAID_OUT: {
   },
   {
     id: "params-fattening",
+    everyday: true,
     title: "params.fatteningAndPapers",
     hint: "params.fatteningAndPapersHint",
     sourced: true,
@@ -534,5 +543,10 @@ export const PARAMETER_GROUPS = LAID_OUT.map((group) => ({
 /** The parts of the Parameters, for a page that lists what is on it — and which are the Owner's, so the list does not
  *  offer the Manager a jump to a part that is not drawn for them. */
 export const PARAMETER_SECTIONS = PARAMETER_GROUPS.map(
-  ({ id, title, owner }) => ({ id, title, owner })
+  ({ id, title, owner, everyday }) => ({
+    id,
+    title,
+    owner,
+    everyday: everyday === true,
+  })
 );

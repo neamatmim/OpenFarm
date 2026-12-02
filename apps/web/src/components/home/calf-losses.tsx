@@ -10,18 +10,18 @@ import { orpc } from "@/utils/orpc";
 /** More than one in ten lost before weaning is too many (DLS NG-GLPP §11.5(a)). */
 const TOO_MANY_LOST = 0.1;
 
-/**
- * What the farm lost in calves over the last year — the figure that says whether its calf care works: born alive, born
- * dead, and lost before weaning, loud when more than one in ten, with what they died of. Nothing at all on a farm that
- * has recorded no calving in the year.
- */
-export const CalfLossesSection = () => {
-  const { t, language } = useLanguage();
+/** The year's calves as the farm counts them, or nothing while it has recorded no calving in the year. */
+export const useCalfLosses = () => {
   const losses = useQuery(orpc.animals.calfLosses.queryOptions());
   const figure = losses.data;
-  if (!figure || figure.bornAlive + figure.stillborn === 0) {
-    return null;
-  }
+  return figure && figure.bornAlive + figure.stillborn > 0 ? figure : null;
+};
+
+type CalfLosses = NonNullable<ReturnType<typeof useCalfLosses>>;
+
+/** The calves' figures themselves, for the section above or the Owner's losses panel. */
+export const CalfLossFigures = ({ figure }: { figure: CalfLosses }) => {
+  const { t, language } = useLanguage();
   const share = figure.lostShare ?? 0;
   // The year's losses over every calf born alive can only rise as the young ones live through their weeks of risk, so
   // past one in ten on that count is too many already, whatever the calves old enough say yet.
@@ -29,7 +29,7 @@ export const CalfLossesSection = () => {
     figure.bornAlive === 0 ? 0 : figure.diedBeforeWeaning / figure.bornAlive;
   const tooMany = share > TOO_MANY_LOST || lostSoFar > TOO_MANY_LOST;
   return (
-    <Section description={t("calves.hint")} title={t("calves.title")}>
+    <>
       <dl className="grid grid-cols-3 gap-4">
         <FigureTerm label={t("calves.bornAlive")} size="panel">
           {formatNumber(figure.bornAlive, language)}
@@ -70,6 +70,21 @@ export const CalfLossesSection = () => {
           })}
         </p>
       ) : null}
-    </Section>
+    </>
   );
+};
+
+/**
+ * What the farm lost in calves over the last year — the figure that says whether its calf care works: born alive, born
+ * dead, and lost before weaning, loud when more than one in ten, with what they died of. Nothing at all on a farm that
+ * has recorded no calving in the year.
+ */
+export const CalfLossesSection = () => {
+  const { t } = useLanguage();
+  const figure = useCalfLosses();
+  return figure ? (
+    <Section description={t("calves.hint")} title={t("calves.title")}>
+      <CalfLossFigures figure={figure} />
+    </Section>
+  ) : null;
 };
