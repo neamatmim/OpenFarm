@@ -199,6 +199,36 @@ describe("a milk buyer chosen from the list", () => {
   });
 });
 
+describe("a medicine seller chosen from the list", () => {
+  it("is who the medicine was bought from whatever the name box says", async () => {
+    const vet = await createTestClient(appRouter, {
+      as: "vet",
+      clock: new FakeClock(CAME),
+    });
+    const product = await vet.client.drugs.create({
+      name: { bn: `ওষুধ ${suffix}` },
+      milkWithdrawalDays: 0,
+      meatWithdrawalDays: 0,
+    });
+    const rahim = await idOf(RAHIM);
+    const already = await listed();
+    const manager = await as("manager");
+    await manager.client.drugs.purchase({
+      drugProductId: product.id,
+      quantity: "১০ ডোজ",
+      doses: 10,
+      priceMoney: 1000,
+      // Chosen, then the box typed over by a slip of the thumb.
+      seller: { id: rahim, name: `রহিমম ${suffix}` },
+      purchasedOn: "2086-03-01",
+      paymentMethod: "cash",
+    });
+    const after = await listed();
+    expect(after).toHaveLength(already.length);
+    expect(after.find((one) => one.id === rahim)?.supplies).toBe(1);
+  });
+});
+
 describe("two records of one man made one", () => {
   it("is the Owner's alone", async () => {
     const manager = await as("manager");

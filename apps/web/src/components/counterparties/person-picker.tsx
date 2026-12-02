@@ -13,21 +13,24 @@ import { CircleCheck } from "lucide-react";
 import { useLanguage } from "@/i18n/language-provider";
 import { orpc } from "@/utils/orpc";
 
-import type { Pickable } from "./person-match";
-import { peopleMatching } from "./person-match";
+import type { DealtAs, Pickable } from "./person-match";
+import { oftenAs, peopleMatching } from "./person-match";
+
+/** What the count under his name says, on each side of the farm. */
+const OFTEN = {
+  seller: "counterparties.sold",
+  buyer: "counterparties.bought",
+  supplier: "counterparties.supplies",
+} as const;
 
 /** What one offered person says under his name: where he is, his phone, and how often the farm dealt with him. */
-const AboutHim = ({ one, as }: { one: Pickable; as: "seller" | "buyer" }) => {
+const AboutHim = ({ one, as }: { one: Pickable; as: DealtAs }) => {
   const { t, language } = useLanguage();
-  const often = as === "seller" ? one.sold : one.bought;
+  const often = oftenAs(one, as);
   const said = [
     one.address,
     one.phone,
-    often > 0
-      ? t(as === "seller" ? "counterparties.sold" : "counterparties.bought", {
-          count: formatNumber(often, language),
-        })
-      : null,
+    often > 0 ? t(OFTEN[as], { count: formatNumber(often, language) }) : null,
   ].filter(Boolean);
   return said.length > 0 ? (
     <span className="text-muted-foreground block w-full truncate text-xs">
@@ -70,7 +73,7 @@ export const PersonPicker = ({
   onChoose,
 }: {
   id: string;
-  as: "seller" | "buyer";
+  as: DealtAs;
   name: string;
   /** The man chosen, while he is. */
   chosenId: string;
