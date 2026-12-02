@@ -156,6 +156,30 @@ describe("a phone number the farm already has", () => {
   });
 });
 
+describe("a seller chosen from the list", () => {
+  it("is that man whatever the name box says, and never a new record", async () => {
+    const rahim = await idOf(RAHIM);
+    const already = await listed();
+    const before = already.length;
+    const manager = await as("manager");
+    await manager.client.intakes.record({
+      penId,
+      sex: "male",
+      // Chosen, then the box typed over by a slip of the thumb.
+      seller: { id: rahim, name: `রহিমম ${suffix}` },
+      purchasePriceMoney: 50_000,
+      weightKg: 200,
+      estimatedAgeMonths: 20,
+      arrivedAt: new Date(CAME),
+      targetWindowStart: "2086-06-01",
+      targetWindowEnd: "2086-06-03",
+    });
+    const after = await listed();
+    expect(after).toHaveLength(before);
+    expect(after.find((one) => one.id === rahim)?.sold).toBe(2);
+  });
+});
+
 describe("two records of one man made one", () => {
   it("is the Owner's alone", async () => {
     const manager = await as("manager");

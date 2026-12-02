@@ -107,6 +107,7 @@ describe("a seller the farm keeps buying from", () => {
       ])
     ).toEqual({
       sellerName: "karim  bepari",
+      sellerId: "",
       sellerPlace: "Gabtoli",
       sellerPhone: "01711000000",
     });
@@ -117,10 +118,14 @@ describe("a seller the farm keeps buying from", () => {
       sellerTyped({ sellerPlace: "Hili", sellerPhone: "" }, "Karim Bepari", [
         karim,
       ])
-    ).toEqual({ sellerName: "Karim Bepari", sellerPhone: "01711000000" });
+    ).toEqual({
+      sellerName: "Karim Bepari",
+      sellerId: "",
+      sellerPhone: "01711000000",
+    });
     expect(
       sellerTyped({ sellerPlace: "", sellerPhone: "" }, "Rahim", [karim])
-    ).toEqual({ sellerName: "Rahim" });
+    ).toEqual({ sellerName: "Rahim", sellerId: "" });
     expect(regularNamed("  ", [karim])).toBeUndefined();
   });
 });

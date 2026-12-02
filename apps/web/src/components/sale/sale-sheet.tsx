@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { useId, useState } from "react";
 
 import { NewPersonDialog } from "@/components/counterparties/new-person-dialog";
+import { PersonPicker } from "@/components/counterparties/person-picker";
 import { PhoneBelongsTo } from "@/components/counterparties/phone-belongs-to";
 import { useConfirmReady } from "@/components/fattening/confirm-ready";
 import { fitOnFrom } from "@/components/fattening/fattening-types";
@@ -52,6 +53,8 @@ const brokerSent = (answers: SaleAnswers): { brokerMoney?: number } => {
 export interface SaleAnswers {
   tagNumber: string;
   buyerName: string;
+  /** The buyer chosen from the farm's list, where he was: that man, whatever the name box says. */
+  buyerId: string;
   buyerAddress: string;
   buyerPhone: string;
   priceMoney: string;
@@ -76,6 +79,7 @@ export interface SaleAnswers {
 export const NOTHING_TYPED: SaleAnswers = {
   tagNumber: "",
   buyerName: "",
+  buyerId: "",
   buyerAddress: "",
   buyerPhone: "",
   priceMoney: "",
@@ -137,6 +141,7 @@ const LastBuyerOfTheDay = ({
       onClick={() =>
         onUse({
           buyerName: sale.buyerName,
+          buyerId: "",
           buyerAddress: sale.buyerAddress ?? "",
           buyerPhone: sale.buyerPhone ?? "",
           destination: sale.destination,
@@ -374,6 +379,7 @@ const NewBuyer = ({
 }: {
   onAdded: (patch: {
     buyerName: string;
+    buyerId: string;
     buyerAddress: string;
     buyerPhone: string;
   }) => void;
@@ -396,6 +402,7 @@ const NewBuyer = ({
         onAdded={(person) =>
           onAdded({
             buyerName: person.name,
+            buyerId: person.id,
             buyerAddress: person.address ?? "",
             buyerPhone: person.phone ?? "",
           })
@@ -493,6 +500,7 @@ export const SaleSheet = ({
         record.mutate({
           tagNumber: answers.tagNumber,
           buyer: {
+            ...(answers.buyerId ? { id: answers.buyerId } : {}),
             name: answers.buyerName,
             address: answers.buyerAddress || undefined,
             phone: answers.buyerPhone || undefined,
@@ -532,14 +540,25 @@ export const SaleSheet = ({
       >
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="flex flex-col gap-2">
-            <TextField
-              id="sale-buyer"
-              label={t("sale.buyerName")}
-              maxLength={120}
-              onChange={(buyerName) => edit({ buyerName })}
-              required
-              value={answers.buyerName}
-            />
+            <FormField id="sale-buyer" label={t("sale.buyerName")}>
+              <PersonPicker
+                as="buyer"
+                chosenId={answers.buyerId}
+                id="sale-buyer"
+                name={answers.buyerName}
+                onChoose={(him) =>
+                  edit({
+                    buyerName: him.name,
+                    buyerId: him.id,
+                    buyerAddress: answers.buyerAddress || (him.address ?? ""),
+                    buyerPhone: answers.buyerPhone || (him.phone ?? ""),
+                  })
+                }
+                // Typed over, the man chosen is let go: the name is what stands now.
+                onType={(buyerName) => edit({ buyerName, buyerId: "" })}
+                required
+              />
+            </FormField>
             <BuyerOwes name={answers.buyerName} />
             <NewBuyer onAdded={edit} />
           </div>
@@ -564,6 +583,7 @@ export const SaleSheet = ({
           onUse={(him) =>
             edit({
               buyerName: him.name,
+              buyerId: him.id,
               buyerAddress: answers.buyerAddress || (him.address ?? ""),
             })
           }

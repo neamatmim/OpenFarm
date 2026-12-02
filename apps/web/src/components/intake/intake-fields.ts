@@ -9,6 +9,9 @@ export interface IntakeFields {
   sellerName: string;
   sellerPlace: string;
   sellerPhone: string;
+  /** The seller chosen from the farm's list, where he was: that man, whatever the name box says. Blank for a name
+   *  typed and not chosen, which the farm finds by its spelling. */
+  sellerId: string;
   purchasePriceMoney: string;
   /** The livestock market's toll on this beast, as its slip gives it. Blank at a farm-gate sale. */
   marketTollMoney: string;
@@ -161,6 +164,7 @@ export const EMPTY: IntakeFields = {
   sellerName: "",
   sellerPlace: "",
   sellerPhone: "",
+  sellerId: "",
   purchasePriceMoney: "",
   marketTollMoney: "",
   buyingTripId: "",
@@ -241,6 +245,8 @@ export const sellerTyped = (
   const known = regularNamed(name, sellers);
   return {
     sellerName: name,
+    // Typed over, the man chosen is let go: the name is what stands now.
+    sellerId: "",
     ...(known?.address && fields.sellerPlace.trim() === ""
       ? { sellerPlace: known.address }
       : {}),
