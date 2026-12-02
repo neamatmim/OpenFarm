@@ -2,6 +2,8 @@ import "dotenv/config";
 import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod";
 
+import { THE_LINK_IS_OPEN, linkIsOpen } from "./database-link";
+
 export const env = createEnv({
   server: {
     DATABASE_URL: z.string().min(1),
@@ -69,6 +71,10 @@ if (
   !env.BETTER_AUTH_URL.startsWith("https://")
 ) {
   throw new Error("BETTER_AUTH_URL must use HTTPS in production");
+}
+
+if (env.NODE_ENV === "production" && linkIsOpen(env.DATABASE_URL)) {
+  throw new Error(THE_LINK_IS_OPEN);
 }
 
 if (

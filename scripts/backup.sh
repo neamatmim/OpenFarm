@@ -42,6 +42,13 @@ fi
 : "${DATABASE_URL:?DATABASE_URL is required}"
 : "${BACKUP_AGE_RECIPIENT:?BACKUP_AGE_RECIPIENT is required (an age public key)}"
 : "${BACKUP_DESTINATION:?BACKUP_DESTINATION is required (an rclone remote, e.g. offsite:openfarm)}"
+
+# The whole farm crosses this link. Encrypted unless the address says otherwise itself, or the database is on this machine:
+# left unsaid, PostgreSQL's tools settle for whatever the other end offers.
+case "$DATABASE_URL" in
+  *@localhost[:/]* | *@127.0.0.1[:/]* | *@\[::1\][:/]* | *:///*) ;;
+  *) export PGSSLMODE="${PGSSLMODE:-require}" ;;
+esac
 NIGHTLIES_KEPT="${BACKUP_NIGHTLIES_KEPT:-90}"
 # Monthlies are kept as long as the farm's privacy notice says it keeps a person's records, and no longer (the Owner,
 # 2026-10-07): twelve years.

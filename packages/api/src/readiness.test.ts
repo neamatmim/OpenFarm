@@ -1,12 +1,14 @@
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import { grantAppLogin } from "@OpenFarm/db/app-login-grants";
 import { LATEST_MIGRATION } from "@OpenFarm/db/latest-migration";
 import { sql } from "@OpenFarm/db/operators";
 import { scratchDb } from "@OpenFarm/test-harness";
 import { describe, expect, it } from "vitest";
 
 import {
+  THE_APP_COULD_UNDO_WHAT_IS_KEPT,
   THE_APP_HAS_NO_RIGHTS,
   databaseIsBehind,
   isBehind,
@@ -117,6 +119,59 @@ describe("why a built server will not start on its database", () => {
     expect(await whyTheDatabaseWillNotDo(address.toString())).toBe(
       THE_APP_HAS_NO_RIGHTS
     );
+  });
+
+  it("starts in production as the app's own login, with the rights the deploy gives it", async () => {
+    const role = `its_own_login_${Date.now()}`;
+    await scratchDb().execute(
+      sql.raw(`create role ${role} login password 'not-a-real-secret'`)
+    );
+    const grants = readFileSync(
+      new URL("../../../scripts/app-login-grants.sql", import.meta.url),
+      "utf-8"
+    );
+    const owner = await scratchDb().$client.connect();
+    try {
+      await grantAppLogin(owner, role, grants);
+    } finally {
+      owner.release();
+    }
+    const address = new URL(process.env.DATABASE_URL ?? "");
+    address.username = role;
+    address.password = "not-a-real-secret";
+    expect(
+      await whyTheDatabaseWillNotDo(address.toString(), undefined, true)
+    ).toBeNull();
+
+    // Guarded since the grants were last given: the login still has the right, and the start says which table.
+    await scratchDb().execute(
+      sql.raw(`grant update on audit_event to ${role}`)
+    );
+    const said = await whyTheDatabaseWillNotDo(
+      address.toString(),
+      undefined,
+      true
+    );
+    expect(said).toBe(`${THE_APP_COULD_UNDO_WHAT_IS_KEPT} audit_event`);
+  });
+
+  it("will not start in production as the database's owner, who could lift every guard", async () => {
+    const said = await whyTheDatabaseWillNotDo(
+      process.env.DATABASE_URL ?? "",
+      undefined,
+      true
+    );
+    expect(said).toContain(THE_APP_COULD_UNDO_WHAT_IS_KEPT);
+    for (const kept of [
+      "animal_feed_plan",
+      "audit_event",
+      "paper_template_version",
+      "ration_version",
+      "signing_proof",
+      "sop_version",
+    ]) {
+      expect(said).toContain(kept);
+    }
   });
 
   it("starts on a database it may read that has every migration", async () => {

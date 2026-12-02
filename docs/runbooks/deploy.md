@@ -44,6 +44,13 @@ is the part that is easy to believe was done and was not:
       [The app's own login](#the-apps-own-login), done after the first migration. `/etc/openfarm/app.env` names it;
       `/etc/openfarm/backup.env` and `PRODUCTION_DATABASE_URL` keep the owner's, which migrations and
       copies need.
+- [ ] **The link to the database is encrypted.** Every password, NID and taka crosses it. `DATABASE_URL`
+      in `/etc/openfarm/app.env` ends `?sslmode=verify-full`, which encrypts and checks it is the
+      database that answered; a production server refuses to start on another machine's database
+      without it. The copies, restores and migrations ask for an encrypted link by themselves. A
+      provider that signs its own certificates gives a CA file to download: put it on the server and
+      add `&sslrootcert=/etc/openfarm/database-ca.pem`. Check too, in the provider's console, that the
+      database is **encrypted at rest**, and write down that you saw it.
 - [ ] **The database itself runs at UTC**: `ALTER DATABASE <name> SET timezone = 'UTC';` in the
       provider's console, then `SHOW timezone;` in a new session says `UTC`. Every moment the farm keeps
       carries its zone, so any session reads the same instant; but the app works in UTC days, and the
@@ -117,9 +124,18 @@ psql "<the owner's database url>" -v ON_ERROR_STOP=1 -v app_role=openfarm_app \
   -f scripts/app-login-grants.sql
 ```
 
-Then put `postgresql://openfarm_app:…@…` in `/etc/openfarm/app.env` as `DATABASE_URL`, restart,
-and check `/api/ready`. A login with no rights is refused as the server starts, and says so. If a migration ever adds a table the app is refused, its grant was made by a
-login other than the owner's: run `scripts/app-login-grants.sql` again.
+Then put `postgresql://openfarm_app:…@…?sslmode=verify-full` in `/etc/openfarm/app.env` as
+`DATABASE_URL`, restart, and check `/api/ready`. A login with no rights is refused as the server
+starts, and says so. So is one with too many: in production the server will not start as the
+database's owner, or as any login that could still change or remove what the database keeps, and it
+names the tables.
+
+Every deploy gives the login its rights again after migrating, from the same file. Where a server was
+set up or migrated by hand, or a restored database is to be used, do it yourself — it needs no `psql`:
+
+```sh
+PRODUCTION_DATABASE_URL='postgresql://…' pnpm --filter @OpenFarm/db db:grant-app-login
+```
 
 ## Every deploy
 

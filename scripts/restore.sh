@@ -38,6 +38,13 @@ TARGET_URL="${2:?usage: restore.sh <backup-file-name> <scratch database url>}"
 : "${BACKUP_AGE_IDENTITY:?BACKUP_AGE_IDENTITY is required (path to the age private key)}"
 : "${BACKUP_DESTINATION:?BACKUP_DESTINATION is required (an rclone remote)}"
 
+# The whole farm crosses this link. Encrypted unless the address says otherwise itself, or the database is on this machine:
+# left unsaid, PostgreSQL's tools settle for whatever the other end offers.
+case "$TARGET_URL" in
+  *@localhost[:/]* | *@127.0.0.1[:/]* | *@\[::1\][:/]* | *:///*) ;;
+  *) export PGSSLMODE="${PGSSLMODE:-require}" ;;
+esac
+
 # The database's name as the database itself says it, not as the URL reads: a password that happens to contain
 # "scratch", a host called scratch-01, or a ?dbname= that overrides the path would otherwise wave through a drop of the
 # live farm's schema.
