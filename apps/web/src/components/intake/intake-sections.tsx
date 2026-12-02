@@ -4,7 +4,8 @@ import { formatDate, formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
-import { CircleCheck, Plus } from "lucide-react";
+import { ChevronRight, CircleCheck, Plus } from "lucide-react";
+import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { BreedField } from "@/components/breed-field";
@@ -118,6 +119,42 @@ const PhotoField = ({
         </p>
       </div>
     </div>
+  );
+};
+
+/**
+ * Boxes most animals leave empty, folded under one line until somebody wants them (the Owner, 2026-12-02): open by
+ * itself whenever they hold anything — typed, kept from a draft, or filled by a seller chosen — so nothing written in
+ * them is ever out of sight.
+ */
+const MoreDetails = ({
+  label,
+  filled,
+  children,
+}: {
+  label: string;
+  filled: boolean;
+  children: ReactNode;
+}) => {
+  const [open, setOpen] = useState(filled);
+  if (filled && !open) {
+    setOpen(true);
+  }
+  return (
+    <details
+      className="group"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      open={open}
+    >
+      <summary className="text-primary flex cursor-pointer list-none items-center gap-1 text-sm font-medium [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden
+          className="size-4 transition-transform group-open:rotate-90"
+        />
+        {label}
+      </summary>
+      <div className="mt-3 flex flex-col gap-1.5">{children}</div>
+    </details>
   );
 };
 
@@ -307,35 +344,40 @@ export const SellerSection = ({ fields, onEdit }: PartProps) => {
         open={adding}
         who="seller"
       />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField id="intake-place" label={t("intake.sellerPlace")}>
-          <Input
-            autoComplete="off"
-            id="intake-place"
-            list="intake-places"
-            maxLength={200}
-            onChange={(event) => onEdit({ sellerPlace: event.target.value })}
-            value={fields.sellerPlace}
-          />
-          <datalist id="intake-places">
-            {placesOffered(regulars.data).map((one) => (
-              <option key={one} value={one}>
-                {one}
-              </option>
-            ))}
-          </datalist>
-        </FormField>
-        <FormField id="intake-phone" label={t("intake.sellerPhone")}>
-          <Input
-            autoComplete="off"
-            id="intake-phone"
-            inputMode="tel"
-            maxLength={20}
-            onChange={(event) => onEdit({ sellerPhone: event.target.value })}
-            value={fields.sellerPhone}
-          />
-        </FormField>
-      </div>
+      <MoreDetails
+        filled={fields.sellerPlace !== "" || fields.sellerPhone !== ""}
+        label={t("intake.moreAboutSeller")}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField id="intake-place" label={t("intake.sellerPlace")}>
+            <Input
+              autoComplete="off"
+              id="intake-place"
+              list="intake-places"
+              maxLength={200}
+              onChange={(event) => onEdit({ sellerPlace: event.target.value })}
+              value={fields.sellerPlace}
+            />
+            <datalist id="intake-places">
+              {placesOffered(regulars.data).map((one) => (
+                <option key={one} value={one}>
+                  {one}
+                </option>
+              ))}
+            </datalist>
+          </FormField>
+          <FormField id="intake-phone" label={t("intake.sellerPhone")}>
+            <Input
+              autoComplete="off"
+              id="intake-phone"
+              inputMode="tel"
+              maxLength={20}
+              onChange={(event) => onEdit({ sellerPhone: event.target.value })}
+              value={fields.sellerPhone}
+            />
+          </FormField>
+        </div>
+      </MoreDetails>
       <PhoneBelongsTo
         name={fields.sellerName}
         onUse={(him) =>
@@ -716,11 +758,15 @@ export const PriceSection = ({
   );
 };
 
-/** The days the farm means to sell its own animal in: blank for the next Eid-ul-Adha. */
+/** The days the farm means to sell its own animal in: blank for the next Eid-ul-Adha, so folded until somebody means
+ *  other days. */
 const WindowFields = ({ fields, onEdit }: PartProps) => {
   const { t } = useLanguage();
   return (
-    <>
+    <MoreDetails
+      filled={fields.targetWindowStart !== "" || fields.targetWindowEnd !== ""}
+      label={t("intake.changeWindow")}
+    >
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField id="intake-from" label={t("intake.windowStart")}>
           <Input
@@ -745,7 +791,7 @@ const WindowFields = ({ fields, onEdit }: PartProps) => {
         </FormField>
       </div>
       <p className="text-muted-foreground text-xs">{t("intake.windowNote")}</p>
-    </>
+    </MoreDetails>
   );
 };
 

@@ -4624,6 +4624,8 @@ export const enCore = {
   "intake.knownSeller":
     "A seller the farm buys from: last sold to it on {date}. Animals bought from him: {count}",
   "intake.sellerName": "Seller's name",
+  "intake.moreAboutSeller": "Seller's place and mobile",
+  "intake.changeWindow": "Sell on other days than the next Eid",
   "intake.sellerPlace": "Seller's market or place",
   "intake.sellerPhone": "Seller's phone",
   "intake.windowStart": "Target window from",

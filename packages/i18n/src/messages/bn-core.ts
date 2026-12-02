@@ -4305,6 +4305,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "intake.knownSeller":
     "চেনা বিক্রেতা: শেষবার কেনা {date}। এ পর্যন্ত তাঁর কাছ থেকে কেনা পশু: {count}টি",
   "intake.sellerName": "বিক্রেতার নাম",
+  "intake.moreAboutSeller": "বিক্রেতার এলাকা ও মোবাইল",
+  "intake.changeWindow": "আগামী ঈদ ছাড়া অন্য সময়ে বিক্রি",
   "intake.sellerPlace": "বিক্রেতার হাট বা এলাকা",
   "intake.sellerPhone": "বিক্রেতার মোবাইল",
   "intake.windowStart": "বিক্রির সময় শুরু",
