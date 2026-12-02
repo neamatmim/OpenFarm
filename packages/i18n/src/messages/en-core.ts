@@ -4542,9 +4542,13 @@ export const enCore = {
   "intake.floatLeft": "Left of {venture}'s float on this outing: {left}",
   "intake.floatTooShort":
     "{venture}'s float on this outing has only {left} left: she will be refused until more is sent from the venture's page.",
+  "intake.manyTargetFarms": "Farm's target",
+  "intake.manyTargetNote":
+    "Each animal's target weight is on her own row. Left blank, she is fed towards what the farm's rations suggest for her weight, shown in the empty box.",
+  "intake.manyRowHeading": "Row",
   "intake.manyTitle": "The animals off this lorry",
   "intake.manyHint":
-    "A row for each animal: her sex, price, toll, weight, age and breed. What the lorry shares is asked once, above.",
+    "A row for each animal: her sex, price, toll, weight, age, breed and target weight. What the lorry shares is asked once, above.",
   "intake.manyRow": "Row {number}",
   "intake.manyRemove": "Take row {number} away",
   "intake.manyAdd": "Another animal",

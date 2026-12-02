@@ -316,11 +316,14 @@ const ModeSwitch = ({
 /** The rows of several off one lorry, and — paid any way but cash at the lorry — why they are taken in one at a time. */
 const SeveralRows = ({
   inCash,
+  lorry,
   rows,
   refusedRow,
   onRows,
 }: {
   inCash: boolean;
+  /** What the lorry shares, as the sheet reads it. */
+  lorry: IntakeFields;
   rows: readonly LorryRow[];
   refusedRow: number | null;
   onRows: (rows: LorryRow[]) => void;
@@ -331,7 +334,12 @@ const SeveralRows = ({
       {inCash ? null : (
         <Notice title={t("intake.manyNoAccount")} tone="warning" />
       )}
-      <LorryRows onRows={onRows} refusedRow={refusedRow} rows={rows} />
+      <LorryRows
+        lorry={lorry}
+        onRows={onRows}
+        refusedRow={refusedRow}
+        rows={rows}
+      />
     </>
   );
 };
@@ -579,6 +587,7 @@ const IntakePage = () => {
             {many ? (
               <SeveralRows
                 inCash={paidInCashAtTheLorry(fields, sheet)}
+                lorry={sheet}
                 onRows={several.handleRows}
                 refusedRow={refusedRow}
                 rows={rows}

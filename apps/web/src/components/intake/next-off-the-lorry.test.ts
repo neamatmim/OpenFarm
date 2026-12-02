@@ -6,6 +6,7 @@ import {
   blankRowAfter,
   lorryMoneyOf,
   rowIsWhole,
+  rowSent,
   rowsTyped,
   missingFrom,
   nextOffTheLorry,
@@ -144,6 +145,19 @@ describe("several off one lorry, written up together", () => {
     expect(rowsTyped(rows).map(rowIsWhole)).toEqual([true, false]);
     // An age of nothing is a calf's, and still a figure.
     expect(rowIsWhole(row("5000", "40", "0"))).toBe(true);
+  });
+
+  it("sends her own target where one is typed, and nothing for the Rations' suggestion where it is blank", () => {
+    expect(
+      rowSent({ ...row("92000", "212", "22"), targetWeightKg: "380" })
+    ).toMatchObject({
+      targetWeightKg: 380,
+    });
+    expect(rowSent(row("92000", "212", "22")).targetWeightKg).toBeUndefined();
+    // A target typed alone is a row somebody started, never the spare one at the foot.
+    expect(
+      rowsTyped([{ ...blankRowAfter(), targetWeightKg: "380" }])
+    ).toHaveLength(1);
   });
 
   it("adds up what the lorry cost, tolls and all", () => {

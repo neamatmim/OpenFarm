@@ -729,7 +729,11 @@ export const TargetSection = ({
       id="intake-target-part"
       title={t("intake.groupTarget")}
     >
-      {lorryOnly ? null : (
+      {lorryOnly ? (
+        <p className="text-muted-foreground text-sm">
+          {t("intake.manyTargetNote")}
+        </p>
+      ) : (
         <div className="space-y-1.5">
           <NumberField
             decimal
