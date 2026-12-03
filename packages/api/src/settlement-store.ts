@@ -28,6 +28,7 @@ import type { CarriedLine, FarmCosts } from "./cost-store";
 import { chargedTo, farmCosts, owedByMonth } from "./cost-store";
 import { farmsOwnOf } from "./farm-capital-store";
 import { STILL_BOUND } from "./investor-store";
+import { holdsAnyAhead } from "./prepayment-store";
 import {
   adjustmentsOf,
   whatAnAdjustmentSends,
@@ -105,6 +106,8 @@ export type Block =
   | { word: "an_animal_is_missing"; tagNumbers: string[] }
   | { word: "a_price_is_missing"; unpricedKg: number; uncostedDoses: number }
   | { word: "a_float_is_open"; openFloatMoney: number }
+  /** The Farm still holds some of its money ahead: to be used by a Reimbursement or sent back (ADR 0040). */
+  | { word: "a_prepayment_is_out"; prepaidMoney: number }
   /** A Venture's animals sold for cash whose price is still in the hand that took it, not yet deposited. */
   | { word: "sale_cash_in_a_hand"; tagNumbers: string[]; hands: string[] }
   | {
@@ -188,7 +191,7 @@ interface Grounds {
   agreements: readonly { investorsPercent: number }[];
   charged: { unpricedKg: number; uncostedDoses: number };
   costs: Awaited<ReturnType<typeof farmCosts>>;
-  held: { openFloatMoney: number } | undefined;
+  held: { openFloatMoney: number; prepaidMoney: number } | undefined;
   ownedThenBy: (animalId: string, at: Date) => string | null;
   paidIn: readonly {
     kind: string;
@@ -315,6 +318,10 @@ const whatBlocksIt = ({
   const openFloatMoney = roundMoney(held?.openFloatMoney ?? 0);
   if (openFloatMoney !== 0) {
     blocks.push({ word: "a_float_is_open", openFloatMoney });
+  }
+  const prepaidMoney = roundMoney(held?.prepaidMoney ?? 0);
+  if (holdsAnyAhead(prepaidMoney)) {
+    blocks.push({ word: "a_prepayment_is_out", prepaidMoney });
   }
   const ran = monthsRan(venture, today);
   const owed = owedOf({ costs, ownedThenBy, paidIn, today, venture });
@@ -450,7 +457,7 @@ export const settlementOf = async (
   const held = await heldByEach(db, farmId, [venture.id]);
   const bank = await bankStandingOf(db, farmId, [venture.id]);
   const standing = await stillHersOf(db, farmId, venture.id);
-  const what = held.get(venture.id);
+  const what = held.get(venture.id) ?? NOTHING_HELD;
   const signed = await db.query.investmentAgreement.findMany({
     where: { farmId, ventureId: venture.id, ...STILL_BOUND },
     orderBy: { createdAt: "asc", id: "asc" },
@@ -494,8 +501,7 @@ export const settlementOf = async (
   // ---- what the run made ----
   // What the account took, and what its Sales say since the account closed: a Sale put right after settling is late news.
   const proceedsMoney = roundMoney(
-    (what?.proceedsMoney ?? 0) +
-      (await saleNewsSinceClosing(db, farmId, venture.id))
+    what.proceedsMoney + (await saleNewsSinceClosing(db, farmId, venture.id))
   );
   const { charged, charges } = whatItWasCharged(
     costs,
@@ -553,8 +559,8 @@ export const settlementOf = async (
   // What the account would still be holding once the Owner's own money and every payout had left it. It
   // is the paisa the two roundings differ by, and it goes where the other remainder already goes: to the
   // Farm, on its own line, so that a settled account reads nothing.
-  const advanceMoney = roundMoney(what?.advancedMoney ?? 0);
-  const balanceMoney = roundMoney(balanceOf(what ?? NOTHING_HELD));
+  const advanceMoney = roundMoney(what.advancedMoney);
+  const balanceMoney = roundMoney(balanceOf(what));
   const overMoney = roundMoney(
     balanceMoney -
       advanceMoney -
@@ -607,10 +613,12 @@ export const settlementOf = async (
   const theSumIsAGuess = blocks.some((one) =>
     A_GUESS_BEFORE_THE_SUM.has(one.word)
   );
-  // What the account holds for months still owed is the Farm's, and its own block says so.
+  // What the account holds for months still owed is the Farm's, and what the Farm holds ahead is the account's: each has
+  // a block of its own that says so.
   const unexplainedMoney = roundMoney(
     overMoney -
-      owedOf({ costs, ownedThenBy, paidIn, today, venture }).totalMoney
+      owedOf({ costs, ownedThenBy, paidIn, today, venture }).totalMoney +
+      what.prepaidMoney
   );
   if (!theSumIsAGuess && Math.abs(unexplainedMoney) >= A_ROUNDING_MONEY) {
     blocks.push({
@@ -633,9 +641,7 @@ export const settlementOf = async (
      *  money: the Owner's own taka went in to feed their animals, and it is not a charge — what it paid
      *  for is already among the charges. */
     advanceMoney,
-    capitalMoney: roundMoney(
-      (what?.capitalInMoney ?? 0) - (what?.refundedMoney ?? 0)
-    ),
+    capitalMoney: roundMoney(what.capitalInMoney - what.refundedMoney),
     /** What the account holds, which is what everything above has to add up to. */
     balanceMoney,
     payouts,

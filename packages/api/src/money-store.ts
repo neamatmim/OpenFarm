@@ -124,6 +124,21 @@ const CATEGORIES: Record<
     nameEn: "The Farm's return on its own capital",
     direction: "in",
   },
+  venture_prepaid: {
+    nameBn: "ভেঞ্চার থেকে অগ্রিম",
+    nameEn: "Paid ahead by a Venture",
+    direction: "in",
+  },
+  venture_prepaid_used: {
+    nameBn: "ভেঞ্চারের অগ্রিম থেকে কাটা",
+    nameEn: "Taken from a Venture's prepayment",
+    direction: "out",
+  },
+  venture_prepaid_back: {
+    nameBn: "ভেঞ্চারকে অগ্রিম ফেরত",
+    nameEn: "Prepayment sent back to a Venture",
+    direction: "out",
+  },
   feed_in: { nameBn: "খাদ্য কেনা", nameEn: "Feed", direction: "out" },
   medicine_purchase: {
     nameBn: "ওষুধ কেনা",
@@ -186,8 +201,8 @@ const CATEGORIES: Record<
 
 /**
  * The standard Categories whose money moves the cash and is never the Farm's income or its cost (ADR 0027; CONTEXT.md:
- * **Outside the Results**): the Owner's own money in and out, a loan and its principal paid back, and a machine or a
- * building that lasts years. The cash figures count them; no Overhead, Side Result, Cost by Side or income and expense
+ * **Outside the Results**): the Owner's own money in and out, a loan and its principal paid back, a machine or a
+ * building that lasts years, and a Venture's Prepayment held, used and sent back (ADR 0040). The cash figures count them; no Overhead, Side Result, Cost by Side or income and expense
  * does. A loan's interest is a cost, and is not among them.
  */
 export const OUTSIDE_THE_RESULTS: ReadonlySet<CategoryKey> =
@@ -197,6 +212,10 @@ export const OUTSIDE_THE_RESULTS: ReadonlySet<CategoryKey> =
     "loan_received",
     "loan_repaid",
     "machine_bought",
+    // A Venture's money held ahead of its animals' keep: what they ate is the Reimbursement's income (ADR 0040).
+    "venture_prepaid",
+    "venture_prepaid_used",
+    "venture_prepaid_back",
   ]);
 
 /** Whether money under this Category stays out of every result (ADR 0027). */

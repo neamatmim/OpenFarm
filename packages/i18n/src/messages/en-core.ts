@@ -1336,6 +1336,20 @@ export const enCore = {
   "refusal.aPriceIsMissing":
     "Feed was given or a dose used that nothing can put a price on",
   "refusal.aFloatIsOpen": "A buying float has not been counted home",
+  "refusal.aPrepaymentIsOut":
+    "The farm still holds some of the venture's money ahead: take a month from it, or send it back",
+  "refusal.prepaymentOverKeepMoney":
+    "That is more than the venture has left to keep its animals with",
+  "refusal.prepaymentBackOver":
+    "That is more than the farm holds of the venture's money",
+  "refusal.prepaymentUsedAlready":
+    "More than that of the venture's money has been used or sent back already",
+  "refusal.prepaymentComesFirst":
+    "The farm already holds some of this ahead, so there is less to send: look at the figures again",
+  "refusal.transferNeedsReference": "Give the bank transfer's reference",
+  "refusal.noSuchPrepayment": "The farm holds nothing of this venture's ahead",
+  "refusal.madeByTheReimbursement":
+    "A month's reimbursement took that: put the reimbursement right instead",
   "refusal.aReimbursementIsOwed":
     "A month's reimbursement has not been transferred",
   "refusal.theAccountDoesNotAddUp": "The account does not add up",
@@ -3149,6 +3163,9 @@ export const enCore = {
   "money.from.ventureCapitalOut": "The farm's capital into a venture",
   "money.from.ventureCapitalBack": "The farm's capital back from a venture",
   "money.from.ventureCapitalReturn": "The farm's return on its own capital",
+  "money.from.venturePrepaid": "Paid ahead by a venture",
+  "money.from.venturePrepaidUsed": "Taken from a venture's prepayment",
+  "money.from.venturePrepaidBack": "A prepayment sent back to a venture",
   "money.from.settlementAdjustment": "A settlement adjustment",
   "owner.enteredBy": "entered by {name}",
   "owner.inPieces":

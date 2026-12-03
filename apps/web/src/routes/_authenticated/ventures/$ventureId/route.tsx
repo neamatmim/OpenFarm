@@ -179,8 +179,13 @@ const useFiguresOf = (venture: Venture): Figure[] => {
           icon: PiggyBank,
         }
       : {
-          label: t("ventures.owedTheFarm"),
-          value: asMoney(money.owedTheFarmMoney),
+          // Below nothing, the Farm holds more of its money ahead than it is owed.
+          label: t(
+            Math.round(money.owedTheFarmMoney) < 0
+              ? "ventures.prepay.heldOver"
+              : "ventures.owedTheFarm"
+          ),
+          value: asMoney(Math.abs(money.owedTheFarmMoney)),
           icon: Receipt,
           tone: money.owedTheFarmMoney > 0 ? "warning" : "neutral",
         },

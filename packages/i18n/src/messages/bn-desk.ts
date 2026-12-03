@@ -1531,6 +1531,9 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.kind.farmShare": "খামারের লাভের ভাগ",
   "ventures.kind.farmLossIn": "লোকসানে খামারের ভাগ, জমা",
   "ventures.kind.madeGood": "হারানো পশুর ক্ষতিপূরণ, খামার থেকে জমা",
+  "ventures.kind.prepayment": "খামারকে অগ্রিম",
+  "ventures.kind.prepaymentUsed": "খামারের হাতের অগ্রিম থেকে কাটা",
+  "ventures.kind.prepaymentBack": "খামার থেকে অগ্রিম ফেরত",
   "ventures.kind.reimbursement": "খামারকে ফেরত",
   "ventures.kind.advance": "আপনার নিজের {currencySum}",
   "ventures.correctInternalSale": "ভেতরের বিক্রি ঠিক করুন",
@@ -1568,6 +1571,25 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.advanceEarnsNothing":
     "এতে কোনো লাভ নেই, ভেঞ্চারেরও খরচ নেই; যা দিয়েছেন তা-ই সবার আগে ফেরত",
   "ventures.owedToYou": "আপনার পাওনা",
+  "ventures.prepay.act": "খাবার-ওষুধের অগ্রিম নিন",
+  "ventures.prepay.hint":
+    "{venture}-এর হিসাব থেকে খামারের হিসাবে {currencySum}, এর পশুর খাবার ও ওষুধের খরচের আগেই।",
+  "ventures.prepay.rule":
+    "খরচ না হওয়া পর্যন্ত এটি ভেঞ্চারেরই {currencySum}: খামারের আয় নয়, ভেঞ্চারের খরচও নয়। প্রতি মাসের খরচ আগে এখান থেকে কাটা হবে, আর যা বাঁচবে তা হিসাব নিকাশের আগে ফেরত যাবে।",
+  "ventures.prepay.mostLeft": "খাওয়ানোর {currencySum} বাকি",
+  "ventures.prepay.lastMonth": "গত মাসের খরচ",
+  "ventures.prepay.held": "খামারের হাতে অগ্রিম",
+  "ventures.prepay.heldOver": "পাওনার ওপরে খামারের হাতে অগ্রিম",
+  "ventures.prepay.tooMuch": "খাওয়ানোর {currencySum} এত নেই",
+  "ventures.prepay.done": "অগ্রিম লেখা হয়েছে",
+  "ventures.prepayBack.act": "অগ্রিম ফেরত দিন",
+  "ventures.prepayBack.hint":
+    "{venture}-এর যে অগ্রিম খামারের হাতে আছে আর লাগবে না, তা খামারের হিসাব থেকে ভেঞ্চারের হিসাবে।",
+  "ventures.prepayBack.tooMuch": "খামারের হাতে এত অগ্রিম নেই",
+  "ventures.prepayBack.done": "অগ্রিম ফেরত লেখা হয়েছে",
+  "ventures.prepay.takenFirst": "খামারের হাতের অগ্রিম থেকে কাটা হবে",
+  "ventures.prepay.nothingToSend":
+    "এর পুরোটাই অগ্রিম হিসেবে খামারের হাতে আছে: কিছু পাঠাতে হবে না, মাসের খরচ সেখান থেকেই কাটা হবে।",
   "ventures.runningLow": "চলতি বাজেট কমে এসেছে",
   "ventures.reimburse": "মাসের খরচ ফেরত",
   "ventures.reimburseHint":

@@ -9,6 +9,7 @@ import {
   farmDayOf,
   hasEnded,
   monthOf,
+  PREPAYS_IN,
   roundMoney,
   RUNNING_STATES,
   startOfFarmDay,
@@ -36,6 +37,14 @@ import { tagsOfHerRecords } from "../../herd-store";
 import { protectedProcedure } from "../../index";
 import { farmAccountIdInput, monthInput } from "../../money-inputs";
 import { accountSaid, bookMoney, bookingOf } from "../../money-store";
+import {
+  assertKeepMoneyHolds,
+  assertTheFarmHolds,
+  prepaidOf,
+  splitOfPrepaid,
+  takenSaid,
+  writePrepaid,
+} from "../../prepayment-store";
 import { aMonthsReimbursement } from "../../reimbursement-store";
 import {
   OWNER_ONLY,
@@ -43,6 +52,7 @@ import {
   requirePersonalSession,
   requireRole,
 } from "../../roles";
+import { saveKeyInput, saveOnce } from "../../saved-once";
 import { actOnVenture, assertNotSettledUp, ours } from "../../venture-act";
 import { theirProgress } from "../../venture-herd-store";
 import { ventureMonth, ventureMonthFacts } from "../../venture-month-store";
@@ -56,6 +66,20 @@ import {
 } from "../../venture-store";
 import type { Context } from "./shared";
 import { assertByBank, money, named } from "./shared";
+
+/** A transfer between a Venture's account and the Farm's, of keep money held ahead. */
+const prepaidInput = z.object({
+  ventureId: z.string(),
+  amountMoney: money.refine((amount) => amount > 0, {
+    message: "A transfer is of something",
+  }),
+  movedOn: farmDay,
+  paymentMethod: z.enum(PAYMENT_METHODS),
+  reference: z.string().trim().min(1).max(120),
+  /** The Farm Account it came into or went out of. */
+  farmAccountId: farmAccountIdInput,
+  saveKey: saveKeyInput,
+});
 
 /** A Venture whose run is over — settled or called off — pays for nothing more. */
 const assertStillRunning = (row: { state: VentureRow["state"] }) => {
@@ -104,8 +128,12 @@ const whatItsAnimalsConsumed = async (
       columns: { id: true, nameBn: true, nameEn: true },
     }),
   ]);
+  const prepaidMoney = await prepaidOf(context.db, context.farm.id, ventureId);
   return {
     ...consumed,
+    /** What the Farm holds of the Venture's money ahead; what of the month it takes; and what is left to send. */
+    prepaidMoney,
+    ...splitOfPrepaid(totalMoney, prepaidMoney),
     /** The month's own figure, before what it carries. */
     ownMoney: consumed.totalMoney,
     carried,
@@ -601,12 +629,16 @@ export const booksProcedures = {
         month: monthInput,
         movedOn: farmDay,
         paymentMethod: z.enum(PAYMENT_METHODS),
-        reference: z.string().trim().min(1).max(120),
+        /** The transfer's. Left out only where the Farm's Prepayment met the whole month and nothing was sent. */
+        reference: z.string().trim().max(120).default(""),
         /** The Farm Account the Farm's side of it went into or came out of: the transfer is the same one. */
         farmAccountId: farmAccountIdInput,
         /** The figure the Owner read before she committed. Refused when it is not what the farm works
          *  out now — a Feeding entered late, or a Category re-marked, moves the sum she was shown. */
         amountMoney: money,
+        /** What she was told to send, once the Farm's Prepayment had met its part. Left out by a screen from before
+         *  there were any: refused where one would have met some of it, since she was told to send it all. */
+        sentMoney: money.optional(),
       })
     )
     .handler(async ({ context, input }) => {
@@ -694,6 +726,42 @@ export const booksProcedures = {
               data: { refusal: "month_already_reimbursed" },
             });
           }
+          // What the Farm already holds of its money goes first, read behind the lock: a Prepayment taken while the
+          // sheet stood open changes what there is to send.
+          const { usedMoney, sentMoney } = splitOfPrepaid(
+            consumed.totalMoney,
+            await prepaidOf(tx, context.farm.id, row.id)
+          );
+          if ((input.sentMoney ?? consumed.totalMoney) !== sentMoney) {
+            throw new ORPCError("BAD_REQUEST", {
+              message: `The Farm holds ${usedMoney} of that already: ${sentMoney} is to be sent`,
+              data: { refusal: "prepayment_comes_first", usedMoney, sentMoney },
+            });
+          }
+          if (sentMoney > 0 && input.reference === "") {
+            throw new ORPCError("BAD_REQUEST", {
+              message: "The transfer's reference is needed",
+              data: { refusal: "transfer_needs_reference" },
+            });
+          }
+          const taken =
+            usedMoney > 0
+              ? await takenSaid(tx, context.farm.id, row.id, input.month)
+              : undefined;
+          const said =
+            taken && sentMoney === 0
+              ? { ...taken, reference: taken.own }
+              : input;
+          const bookingAs = (
+            source: "reimbursement" | "venture_prepaid_used",
+            reference: string
+          ) =>
+            bookingOf(
+              context,
+              context.roleUsed,
+              now,
+              accountSaid([source], { ...said, reference })
+            );
           await tx.insert(ventureMovement).values({
             id,
             farmId: context.farm.id,
@@ -703,32 +771,145 @@ export const booksProcedures = {
             amountMoney: consumed.totalMoney,
             carried: consumed.carried,
             movedOn: input.movedOn,
-            reference: input.reference,
+            reference: said.reference,
             recordedBy: context.actor.id,
             createdAt: now,
           });
           // The Farm's side, on the Farm's purse: it bought the feed and is being paid for it.
-          await bookMoney(
-            tx,
-            bookingOf(
-              context,
-              context.roleUsed,
-              now,
-              accountSaid(["reimbursement"], input)
-            ),
-            {
-              source: "reimbursement",
-              sourceId: id,
-              amountMoney: consumed.totalMoney,
-              occurredAt: startOfFarmDay(input.movedOn),
-              counterpartyId: null,
-              paymentMethod: input.paymentMethod,
-            }
-          );
+          await bookMoney(tx, bookingAs("reimbursement", said.reference), {
+            source: "reimbursement",
+            sourceId: id,
+            amountMoney: consumed.totalMoney,
+            occurredAt: startOfFarmDay(input.movedOn),
+            counterpartyId: null,
+            paymentMethod: input.paymentMethod,
+          });
+          // The part no transfer carried: off what the Farm holds ahead, in the Venture's account and the Farm's books,
+          // so the month's whole figure stands on both and each account moves by what was sent.
+          if (taken) {
+            await writePrepaid(
+              tx,
+              bookingAs("venture_prepaid_used", taken.used),
+              "prepayment_used",
+              {
+                id: uuidv7(now),
+                ventureId: row.id,
+                amountMoney: usedMoney,
+                movedOn: input.movedOn,
+                reference: taken.used,
+              },
+              id
+            );
+          }
         }
       );
       return { id, ...consumed };
     }),
+
+  /** Keep money the Farm holds ahead of what it is for (ADR 0040). */
+  prepayments: {
+    /**
+     * A **Prepayment**: what a Venture sends the Farm ahead of the feed and medicine its animals will need, by bank. No
+     * more than it has left to keep them with, and only while it buys or fattens. Its Reimbursements take it before
+     * anything is sent, so it is never the Farm's income and never a charge on the Venture.
+     */
+    take: protectedProcedure
+      .use(requireOnly("owner", OWNER_ONLY))
+      .use(requirePersonalSession())
+      .input(prepaidInput)
+      .handler(async ({ context, input }) => {
+        const now = context.clock.now();
+        assertByBank(input.paymentMethod);
+        const { saveKey, ...said } = input;
+        const id = uuidv7(now);
+        return await saveOnce(
+          context,
+          { key: saveKey, entity: "venture_movement", id, said },
+          (claim) =>
+            actOnVenture(context, {
+              ventureId: input.ventureId,
+              from: PREPAYS_IN,
+              wrongState:
+                "A Venture pays the Farm ahead only while it buys or fattens",
+              refusedOnceSettled: true,
+              trail: {
+                entity: "venture_movement",
+                entityId: id,
+                action: "create",
+                after: (tx) => readMovement(tx, context.farm.id, id),
+              },
+              apply: async (tx, standing) => {
+                await claim(tx);
+                await assertKeepMoneyHolds(
+                  tx,
+                  context.farm.id,
+                  standing,
+                  input.amountMoney
+                );
+                await writePrepaid(
+                  tx,
+                  bookingOf(
+                    context,
+                    context.roleUsed,
+                    now,
+                    accountSaid(["venture_prepaid"], input)
+                  ),
+                  "prepayment",
+                  { ...input, id }
+                );
+              },
+            })
+        );
+      }),
+
+    /** What the Farm holds of a Venture's money and will not need, sent back by bank: all of it before the Settlement. */
+    giveBack: protectedProcedure
+      .use(requireOnly("owner", OWNER_ONLY))
+      .use(requirePersonalSession())
+      .input(prepaidInput)
+      .handler(async ({ context, input }) => {
+        const now = context.clock.now();
+        assertByBank(input.paymentMethod);
+        const { saveKey, ...said } = input;
+        const id = uuidv7(now);
+        return await saveOnce(
+          context,
+          { key: saveKey, entity: "venture_movement", id, said },
+          (claim) =>
+            actOnVenture(context, {
+              ventureId: input.ventureId,
+              from: RUNNING_STATES,
+              wrongState:
+                "A Venture is sent money back only while it is running",
+              refusedOnceSettled: true,
+              trail: {
+                entity: "venture_movement",
+                entityId: id,
+                action: "create",
+                after: (tx) => readMovement(tx, context.farm.id, id),
+              },
+              apply: async (tx, standing) => {
+                await claim(tx);
+                assertTheFarmHolds(
+                  await prepaidOf(tx, context.farm.id, standing.id),
+                  input.amountMoney
+                );
+                await writePrepaid(
+                  tx,
+                  bookingOf(
+                    context,
+                    context.roleUsed,
+                    now,
+                    accountSaid(["venture_prepaid_back"], input)
+                  ),
+                  "prepayment_back",
+                  { ...input, id }
+                );
+              },
+            })
+        );
+      }),
+  },
 
   /** Money moved in and out of the Venture Account. */
   movements: {

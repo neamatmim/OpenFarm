@@ -69,6 +69,11 @@ export const RECORD_SOURCES = [
   "venture_capital_out",
   "venture_capital_back",
   "venture_capital_return",
+  // A Prepayment (ADR 0040): a Venture's keep money in the Farm's account ahead of what it is for, what each
+  // Reimbursement took of it, and what was left sent back. The Venture's money held, never the Farm's income or cost.
+  "venture_prepaid",
+  "venture_prepaid_used",
+  "venture_prepaid_back",
 ] as const;
 export type RecordSource = (typeof RECORD_SOURCES)[number];
 

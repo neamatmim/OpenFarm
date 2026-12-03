@@ -1639,6 +1639,9 @@ export const enDesk = {
   "ventures.kind.farmShare": "The farm's share of the profit",
   "ventures.kind.farmLossIn": "The farm's share of the loss, paid in",
   "ventures.kind.madeGood": "A lost animal made good by the farm",
+  "ventures.kind.prepayment": "Paid to the farm ahead",
+  "ventures.kind.prepaymentUsed": "Taken from what the farm held ahead",
+  "ventures.kind.prepaymentBack": "Sent back by the farm",
   "ventures.kind.reimbursement": "Reimbursed the farm",
   "ventures.kind.advance": "Your own money in",
   "ventures.correctInternalSale": "Put the internal sale right",
@@ -1676,6 +1679,27 @@ export const enDesk = {
   "ventures.advanceEarnsNothing":
     "It earns nothing and costs the venture nothing; it comes back first, at what you put in",
   "ventures.owedToYou": "Owed to you",
+  /** Keep money the Farm takes ahead of the feed and medicine it is for (ADR 0040). */
+  "ventures.prepay.act": "Take feed and medicine money ahead",
+  "ventures.prepay.hint":
+    "Money from {venture}'s account to the farm's, ahead of the feed and medicine its animals will need.",
+  "ventures.prepay.rule":
+    "It stays the venture's money until it is used: not the farm's income, and not a cost. Each month's cost is taken from it first, and what is left goes back before the settlement.",
+  "ventures.prepay.mostLeft": "Left to keep its animals with",
+  "ventures.prepay.lastMonth": "Last month's cost",
+  "ventures.prepay.held": "Held ahead by the farm",
+  "ventures.prepay.heldOver": "Held ahead by the farm, above what it is owed",
+  "ventures.prepay.tooMuch":
+    "More than the venture has left to keep its animals with",
+  "ventures.prepay.done": "The money ahead is written",
+  "ventures.prepayBack.act": "Send the money ahead back",
+  "ventures.prepayBack.hint":
+    "What the farm holds of {venture}'s money and will not need, from the farm's account to the venture's.",
+  "ventures.prepayBack.tooMuch": "More than the farm holds",
+  "ventures.prepayBack.done": "The money sent back is written",
+  "ventures.prepay.takenFirst": "Taken from what the farm holds ahead",
+  "ventures.prepay.nothingToSend":
+    "The farm already holds all of this ahead: nothing is sent, and the month is taken from it.",
   "ventures.runningLow": "The running budget is low",
   "ventures.reimburse": "Reimburse the month",
   /** Not "consumed" any more: a lorry to the livestock market is on this now, and a lorry is not eaten. */

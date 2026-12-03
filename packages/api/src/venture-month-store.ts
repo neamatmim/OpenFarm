@@ -449,6 +449,9 @@ const KIND_KEY = {
   farm_share: "ventures.kind.farmShare",
   farm_loss_in: "ventures.kind.farmLossIn",
   made_good: "ventures.kind.madeGood",
+  prepayment: "ventures.kind.prepayment",
+  prepayment_used: "ventures.kind.prepaymentUsed",
+  prepayment_back: "ventures.kind.prepaymentBack",
 } as const satisfies Record<VentureMovementKind, MessageKey>;
 
 /** Each of the Settlement's lines by the word the Owner's screens call it — not an Investor's paper's — named

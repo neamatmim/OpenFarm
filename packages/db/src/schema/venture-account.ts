@@ -60,6 +60,11 @@ export const VENTURE_MOVEMENT_KINDS = [
   // A Venture's animal written off as lost, made good by the Farm at what she had cost the Venture: the Farm's own
   // money in, so a theft or a stray costs the Investors nothing.
   "made_good",
+  // A Prepayment (ADR 0040): keep money sent to the Farm ahead of the feed and medicine it is for; what of it each
+  // Reimbursement takes instead of a transfer, which moves no bank account; and what is left of it sent back.
+  "prepayment",
+  "prepayment_used",
+  "prepayment_back",
 ] as const;
 export type VentureMovementKind = (typeof VENTURE_MOVEMENT_KINDS)[number];
 
@@ -113,7 +118,8 @@ export const ventureMovement = pgTable(
     /** Bank channels only: the transfer, the check or the deposit slip, and what it is numbered. */
     reference: text("reference").notNull(),
     /** The movement this one sends back: a refund is tied to the capital it returns, and the cash off a
-     *  Buying Float to the Float that took it to the livestock market. */
+     *  Buying Float to the Float that took it to the livestock market. What a Reimbursement took of a Prepayment is tied
+     *  to that Reimbursement. */
     refundsId: text("refunds_id").references(
       (): AnyPgColumn => ventureMovement.id
     ),

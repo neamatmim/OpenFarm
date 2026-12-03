@@ -7,12 +7,18 @@ import { z } from "zod";
 
 import type { Tx } from "../audit";
 import { audited } from "../audit";
+import type { ChangeBy } from "../closed-month-store";
 import { changeByOf } from "../closed-month-store";
 import { farmsOwnOf } from "../farm-capital-store";
 import { farmDay } from "../farm-clock";
 import { amountInput } from "../money-inputs";
 import { forgetTheMoneyOf, putMoneyRight } from "../money-store";
 import { closePayInNotes } from "../pay-in-notes";
+import {
+  assertKeepMoneyHolds,
+  PREPAID_ROUNDING_MONEY,
+  prepaidOf,
+} from "../prepayment-store";
 import { readMovement } from "../venture-store";
 import type { CorrectionKind } from "./correction";
 import { changeOf, correctionInput, somethingChanged } from "./correction";
@@ -112,6 +118,13 @@ export const whyItStands = (
       message:
         "That made a lost animal good from the Farm's own money; it is not put right on the Venture's side alone",
       refusal: "made_good_with_the_farms_money",
+    };
+  }
+  if (row.kind === "prepayment_used") {
+    // What a Reimbursement took of a Prepayment is that Reimbursement's sum, and moves with it.
+    return {
+      message: "That is what a Reimbursement took; put the Reimbursement right",
+      refusal: "made_by_the_reimbursement",
     };
   }
   if (row.intakeId) {
@@ -247,6 +260,65 @@ const assertTheFigureIsHersToChange = (row: MovementRow) => {
 };
 
 /**
+ * That a Prepayment put right is still one the farm could have written: the Farm left holding no less than nothing once
+ * what Reimbursements took and what went back is off it, and no more sent than the Venture has to keep its animals with.
+ */
+const assertThePrepaymentHolds = async (
+  tx: Tx,
+  row: MovementRow,
+  amountMoney: number
+) => {
+  if (row.kind !== "prepayment" && row.kind !== "prepayment_back") {
+    return;
+  }
+  const more = roundMoney(amountMoney - row.amountMoney);
+  const held = await prepaidOf(tx, row.farmId, row.ventureId);
+  const left = held + (row.kind === "prepayment" ? more : -more);
+  if (left <= -PREPAID_ROUNDING_MONEY) {
+    throw refuse(
+      "More than that of the Venture's money has been used or sent back already",
+      "prepayment_used_already"
+    );
+  }
+  const venture = await tx.query.venture.findFirst({
+    where: { id: row.ventureId, farmId: row.farmId },
+  });
+  if (venture && row.kind === "prepayment" && more > 0) {
+    await assertKeepMoneyHolds(tx, row.farmId, venture, more);
+  }
+};
+
+/** What a Reimbursement took of a Prepayment is on its day, in the Venture's account and the Farm's books: moved with it,
+ *  or a month's end would count one and not the other. Its reference is its own: no transfer carried it. */
+const moveWhatItTook = async (
+  tx: Tx,
+  row: MovementRow,
+  by: ChangeBy,
+  movedOn: string | undefined
+) => {
+  if (row.kind !== "reimbursement" || movedOn === undefined) {
+    return;
+  }
+  const took = await tx.query.ventureMovement.findFirst({
+    where: { farmId: row.farmId, refundsId: row.id, kind: "prepayment_used" },
+    columns: { id: true },
+  });
+  if (!took) {
+    return;
+  }
+  await tx
+    .update(ventureMovement)
+    .set({ movedOn })
+    .where(eq(ventureMovement.id, took.id));
+  await putMoneyRight(
+    tx,
+    by,
+    { sourceId: took.id },
+    { occurredAt: startOfFarmDay(movedOn) }
+  );
+};
+
+/**
  * That the Agreement is still only paid for the Units it holds. The same door the payment came through: an
  * Investor pays for his Units and no more, because a Unit paid for twice would take twice its share of the
  * profit while holding one share — and a Correction may not walk round a rule the payment was refused by.
@@ -346,6 +418,7 @@ export const ventureMovementCorrection: CorrectionKind<
     if (to.amountMoney !== undefined) {
       assertNotASettlementFigure(row);
       assertTheFigureIsHersToChange(row);
+      await assertThePrepaymentHolds(tx, row, to.amountMoney);
       const { filled } = await assertWithinItsUnits(tx, row, to.amountMoney);
       // Nothing left owing on its paper now, as when the money was first taken: a note still waiting is for money the
       // paper cannot take.
@@ -371,6 +444,7 @@ export const ventureMovementCorrection: CorrectionKind<
         .set(putRight)
         .where(eq(ventureMovement.id, row.id));
     }
+    await moveWhatItTook(tx, row, changeByOf(context, now), to.movedOn);
     // The Farm's own side of it — its share, its loss, its own capital — is a Money Event named by this movement: its
     // day and reference move with it, and for the Farm's own capital its amount too, so the Farm's books and the
     // Venture's say the same transfer. (A Settlement's figures never reach here with an amount: refused above.)
