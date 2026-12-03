@@ -1370,6 +1370,17 @@ export const enDesk = {
   "ventures.nobodyLeftToSign":
     "Everybody on file has signed this venture already: add the next investor on the Investors page first",
   "ventures.buyingStarted": "The venture is buying",
+  /** Asking before buying starts. */
+  "ventures.startAsk.title": "Start buying?",
+  "ventures.startAsk.hint":
+    "This takes {venture} from gathering money to buying cattle.",
+  "ventures.startAsk.forGood":
+    "This cannot be undone, and the venture can no longer be called off.",
+  "ventures.startAsk.notIn":
+    "Signed for and not in, cannot be taken after this",
+  "ventures.startAsk.notes": "Money reported sent, not checked: closed by this",
+  "ventures.startAsk.requests": "Requests to join, closed by this",
+  "ventures.startAsk.act": "Yes, start buying",
   "ventures.startFattening": "Buying is done",
   "ventures.floatStillOut":
     "Bring the livestock market money home first — a float still out cannot be counted afterwards.",

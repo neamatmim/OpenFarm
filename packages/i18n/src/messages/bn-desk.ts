@@ -1282,6 +1282,14 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.nobodyLeftToSign":
     "খাতার সবাই এই ভেঞ্চারে আগেই সই করেছেন — আগে বিনিয়োগকারী পাতায় নতুন বিনিয়োগকারী যোগ করুন",
   "ventures.buyingStarted": "ভেঞ্চারে গরু কেনা শুরু হলো",
+  "ventures.startAsk.title": "গরু কেনা শুরু করবেন?",
+  "ventures.startAsk.hint": "{venture} এখন গরু কেনায় যাবে।",
+  "ventures.startAsk.forGood":
+    "এটি আর ফেরানো যায় না, আর এরপর ভেঞ্চারটি বাতিলও করা যায় না।",
+  "ventures.startAsk.notIn": "সই হয়েছে কিন্তু আসেনি, এরপর আর জমা নেওয়া যাবে না",
+  "ventures.startAsk.notes": "জমার খবর যা এখনো মেলানো হয়নি, বন্ধ হয়ে যাবে",
+  "ventures.startAsk.requests": "যোগ দেওয়ার অনুরোধ, বন্ধ হয়ে যাবে",
+  "ventures.startAsk.act": "হ্যাঁ, কেনা শুরু করুন",
   "ventures.startFattening": "কেনা শেষ",
   "ventures.floatStillOut":
     "আগে হাটের {currencySum} ফেরত এনে হিসাব মেলান — {currencySum} বাইরে থাকলে পরে আর মেলানো যাবে না।",

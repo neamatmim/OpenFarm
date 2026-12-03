@@ -3,6 +3,8 @@ import { formatNumber } from "@OpenFarm/i18n";
 import { useMutation } from "@tanstack/react-query";
 
 import { FormSheet, InsetPanel } from "@/components/page-kit";
+import type { SaidFirst } from "@/components/ventures/said-first";
+import { SaidFirstList } from "@/components/ventures/said-first";
 import { moneyOf } from "@/components/ventures/venture-card";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
@@ -11,14 +13,6 @@ import { toast } from "@/lib/toast";
 import type { Venture } from "@/lib/ventures";
 import { cattleMoneyShort } from "@/lib/ventures";
 import { orpc } from "@/utils/orpc";
-
-/** One thing the Owner is shown before buying closes. */
-interface Said {
-  key: string;
-  label: string;
-  value: string;
-  warns?: boolean;
-}
 
 /**
  * Asking before buying closes, which nothing undoes: how many animals the Venture stands on, what its Cattle Budget did
@@ -51,7 +45,7 @@ export const BuyingDoneSheet = ({
   // Only a Venture still signing as it buys loses anything by its empty Units: any other stopped when buying began.
   const unitsShut =
     venture && takesSignatures(venture) ? moneyOf(venture).unitsLeft : 0;
-  const said: Said[] = [
+  const said: SaidFirst[] = [
     {
       key: "standing",
       label: t("ventures.page.animalsStanding"),
@@ -106,20 +100,7 @@ export const BuyingDoneSheet = ({
           )}
         </p>
       </InsetPanel>
-      <dl className="divide-border flex flex-col divide-y text-sm">
-        {said.map((one) => (
-          <div className="flex justify-between gap-3 py-2" key={one.key}>
-            <dt>{one.label}</dt>
-            <dd
-              className={
-                one.warns ? "text-warning tabular-nums" : "tabular-nums"
-              }
-            >
-              {one.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <SaidFirstList said={said} />
       <p className="text-muted-foreground text-sm">
         {t("ventures.buyingDone.closes")}
       </p>

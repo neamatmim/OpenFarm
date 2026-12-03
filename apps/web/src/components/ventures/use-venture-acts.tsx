@@ -1,4 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
@@ -14,27 +13,16 @@ import { DrawFloatSheet } from "@/components/ventures/draw-float-sheet";
 import { ReimburseSheet } from "@/components/ventures/reimburse-sheet";
 import { SettlementSheet } from "@/components/ventures/settlement-sheet";
 import { SignAgreementSheet } from "@/components/ventures/sign-agreement-sheet";
-import { StartShortSheet } from "@/components/ventures/start-short-sheet";
+import { StartBuyingSheet } from "@/components/ventures/start-buying-sheet";
 import { TakeCapitalSheet } from "@/components/ventures/take-capital-sheet";
 import type { VentureActs } from "@/components/ventures/venture-card";
-import { useLanguage } from "@/i18n/language-provider";
-import { useRefused } from "@/lib/refused";
-import { toast } from "@/lib/toast";
 import type { Venture } from "@/lib/ventures";
-import { cattleMoneyShort } from "@/lib/ventures";
-import { orpc } from "@/utils/orpc";
 
 /**
- * The acts that open a sheet about one Venture — which is every act but starting to buy, a single mutation said and
- * done with no form to fill.
- *
- * Taken from `VentureActs` rather than listed again, so a new act is a compiler error here until it is either
- * given a sheet or named as one that needs none.
+ * The acts that open a sheet about one Venture, which is every one of them. Taken from `VentureActs` rather than listed
+ * again, so a new act is a compiler error here until it is given a sheet.
  */
-type ActOnOneVenture =
-  | Exclude<keyof VentureActs, "startBuying">
-  // Starting to buy short of the Cattle Parts: the one way starting to buy opens a sheet, to say how much (ADR 0036).
-  | "startShort";
+type ActOnOneVenture = keyof VentureActs;
 
 /**
  * Everything that can be done to one Venture, and the sheets it is done in — one of them, the list and a
@@ -47,22 +35,12 @@ type ActOnOneVenture =
  * Capital is the one act that may be staged on one Investor's paper as well as the Venture: taken from his row.
  */
 export const useVentureActs = (): { acts: VentureActs; sheets: ReactNode } => {
-  const { t } = useLanguage();
-  const refused = useRefused();
   const [staged, setStaged] = useState<{
     act: ActOnOneVenture;
     venture: Venture;
     agreementId?: string;
     month?: string;
   } | null>(null);
-  const moving = useMutation(
-    orpc.ventures.startBuying.mutationOptions({
-      onError: refused,
-      onSuccess: () => {
-        toast.success(t("ventures.buyingStarted"));
-      },
-    })
-  );
   const opens = (act: ActOnOneVenture) => (venture: Venture) =>
     setStaged({ act, venture });
   const acts: VentureActs = {
@@ -80,19 +58,8 @@ export const useVentureActs = (): { acts: VentureActs; sheets: ReactNode } => {
     checkTheBank: opens("checkTheBank"),
     amend: opens("amend"),
     changeTerms: opens("changeTerms"),
-    // Once, however often it is pressed while the first is on its way: a second press lands on a Venture that
-    // has already moved and comes back refused, straight after the toast saying it worked.
-    startBuying: (one) => {
-      // Short of the signed Cattle Parts, the Owner is shown how much and whose before it starts (ADR 0036).
-      if (cattleMoneyShort(one) > 0) {
-        setStaged({ act: "startShort", venture: one });
-        return;
-      }
-      if (!moving.isPending) {
-        moving.mutate({ id: one.id });
-      }
-    },
-    // Nothing undoes it, so it is asked about first, with what closes and what its money becomes.
+    // Nothing undoes either, so each is asked about first, with what it closes.
+    startBuying: opens("startBuying"),
     startFattening: opens("startFattening"),
   };
   /** The Venture a sheet is showing, which is a Venture only while that sheet is the one on show. */
@@ -132,7 +99,7 @@ export const useVentureActs = (): { acts: VentureActs; sheets: ReactNode } => {
       <AmendSheet {...staging("amend")} />
       <ChangeTermsSheet {...staging("changeTerms")} />
       <SignAgreementSheet {...staging("sign")} />
-      <StartShortSheet {...staging("startShort")} />
+      <StartBuyingSheet {...staging("startBuying")} />
       <BuyingDoneSheet {...staging("startFattening")} />
     </>
   );
