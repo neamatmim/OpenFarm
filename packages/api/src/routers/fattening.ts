@@ -1,5 +1,4 @@
-import { eq } from "@OpenFarm/db/operators";
-import { farm } from "@OpenFarm/db/schema/farm";
+import { MOST_MARKET_BANDS } from "@OpenFarm/domain";
 import { z } from "zod";
 
 import { pricesOnTheSide } from "../animal-price-store";
@@ -11,6 +10,7 @@ import {
   underExpectedGains,
 } from "../expected-gain-store";
 import { protectedProcedure } from "../index";
+import { marketPriceKept, setTheMarketPrice } from "../market-price-store";
 import { fatteningRows } from "../ready-store";
 import {
   OWNER_ONLY,
@@ -18,6 +18,18 @@ import {
   requirePersonalSession,
   requireRole,
 } from "../roles";
+
+/** A low and a high price a kilo of live weight, as a screen sends them. */
+const aPriceRange = z.object({
+  lowMoneyPerKg: z.number().positive().max(100_000),
+  highMoneyPerKg: z.number().positive().max(100_000),
+});
+const inOrder = (one: z.infer<typeof aPriceRange>) =>
+  one.lowMoneyPerKg <= one.highMoneyPerKg;
+const LOW_ABOVE_HIGH = {
+  message: "The low price is above the high one",
+  path: ["lowMoneyPerKg"],
+};
 
 export const fatteningRouter = {
   /**
@@ -95,21 +107,32 @@ export const fatteningRouter = {
 
   /**
    * What a kilo of live weight is fetching, low and high, as the Owner judges the market: what the farm's own animals
-   * are priced at. The Owner's guess, changed as the market moves, each change an Audit Event.
+   * are priced at — and, where a heavy animal's kilo fetches another price than a light one's, the weights from which it
+   * is another. The Owner's guess, changed as the market moves, each change an Audit Event.
    */
   setMarketPrice: protectedProcedure
     .use(requireOnly("owner", OWNER_ONLY))
     .use(requirePersonalSession())
     .input(
-      z
-        .object({
-          lowMoneyPerKg: z.number().positive().max(100_000),
-          highMoneyPerKg: z.number().positive().max(100_000),
+      aPriceRange
+        .extend({
+          /** Left out, they stay as they are. */
+          bands: z
+            .array(
+              aPriceRange
+                .extend({ fromKg: z.number().positive().max(2000) })
+                .refine(inOrder, LOW_ABOVE_HIGH)
+            )
+            .max(MOST_MARKET_BANDS)
+            .refine(
+              (bands) =>
+                new Set(bands.map((one) => one.fromKg.toFixed(2))).size ===
+                bands.length,
+              { message: "Two prices start at one weight" }
+            )
+            .optional(),
         })
-        .refine((one) => one.lowMoneyPerKg <= one.highMoneyPerKg, {
-          message: "The low price is above the high one",
-          path: ["lowMoneyPerKg"],
-        })
+        .refine(inOrder, LOW_ABOVE_HIGH)
     )
     .handler(async ({ context, input }) => {
       const setAt = context.clock.now();
@@ -118,24 +141,10 @@ export const fatteningRouter = {
           entity: "farm",
           entityId: context.farm.id,
           action: "update",
-          before: {
-            marketLowMoneyPerKg: context.farm.marketLowMoneyPerKg,
-            marketHighMoneyPerKg: context.farm.marketHighMoneyPerKg,
-          },
-          after: {
-            marketLowMoneyPerKg: input.lowMoneyPerKg,
-            marketHighMoneyPerKg: input.highMoneyPerKg,
-          },
+          before: (tx) => marketPriceKept(tx, context.farm.id),
+          after: (tx) => marketPriceKept(tx, context.farm.id),
         },
-        (tx) =>
-          tx
-            .update(farm)
-            .set({
-              marketLowMoneyPerKg: input.lowMoneyPerKg,
-              marketHighMoneyPerKg: input.highMoneyPerKg,
-              marketPriceSetAt: setAt,
-            })
-            .where(eq(farm.id, context.farm.id))
+        (tx) => setTheMarketPrice(tx, context.farm.id, input, setAt)
       );
       return { setAt };
     }),

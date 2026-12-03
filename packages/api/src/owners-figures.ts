@@ -24,8 +24,13 @@ export const THE_OWNERS_FIGURES: readonly OwnersFigure[] = [
   ...THE_MARKET_PRICE,
 ];
 
+/** The weights the market price changes at, as the trail keeps them (`market-price-store.ts`): a list of its own beside
+ *  the Farm, so only ever in a snapshot and never one of the Farm's settings. */
+const IN_THE_TRAIL_ALONE = new Set(["marketPriceBands"]);
+
 const isTheOwners = (key: string): boolean =>
-  (THE_OWNERS_FIGURES as readonly string[]).includes(key);
+  (THE_OWNERS_FIGURES as readonly string[]).includes(key) ||
+  IN_THE_TRAIL_ALONE.has(key);
 
 /** The Farm's settings, or a snapshot of some of them, less what is the Owner's alone to read. */
 export const withoutTheOwnersFigures = <

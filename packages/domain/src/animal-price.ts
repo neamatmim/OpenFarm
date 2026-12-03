@@ -13,6 +13,54 @@ export interface PriceRange {
   highMoneyPerKg: number;
 }
 
+/** From this weight up to the next band's, another price a kilo. */
+export interface MarketPriceBand extends PriceRange {
+  fromKg: number;
+}
+
+/**
+ * The farm's **Market Price**: what a kilo of live weight is fetching, low and high, and — where a heavy animal's kilo
+ * fetches another price than a light one's — the weights from which it is another. Its own low and high are those of an
+ * animal under the lightest band, and of every animal where there are none.
+ */
+export interface MarketPrice extends PriceRange {
+  bands: readonly MarketPriceBand[];
+}
+
+/** The most weights a Market Price may change at: a market has a handful of sizes, not a price list. */
+export const MOST_MARKET_BANDS = 8;
+
+/** The band an animal's weight falls in: the heaviest she has reached, or nothing while she is under them all. */
+export const marketBandAt = <Band extends { fromKg: number }>(
+  bands: readonly Band[],
+  kg: number
+): Band | null => {
+  let reached: Band | null = null;
+  for (const band of bands) {
+    if (
+      band.fromKg <= kg &&
+      (reached === null || reached.fromKg < band.fromKg)
+    ) {
+      reached = band;
+    }
+  }
+  return reached;
+};
+
+/** What a kilo of an animal this heavy is fetching. Nothing while no price is set, or while one set by weight is asked
+ *  about an animal nobody has weighed. */
+export const marketPriceAt = (
+  market: MarketPrice | null,
+  kg: number | null
+): PriceRange | null => {
+  if (market === null || (kg === null && market.bands.length > 0)) {
+    return null;
+  }
+  const { lowMoneyPerKg, highMoneyPerKg } =
+    marketBandAt(market.bands, kg ?? 0) ?? market;
+  return { lowMoneyPerKg, highMoneyPerKg };
+};
+
 /** One end of an animal's price: what she fetches at it, and what that leaves over her cost (negative short). */
 export interface PriceEnd {
   priceMoney: number;
@@ -52,7 +100,7 @@ export const priceOfAnimal = ({
 
 /**
  * The prices a kilo she is priced at: a Venture's animal at the prices its Venture is projected at, the farm's own at
- * the farm's market price. A Venture's animal is never priced at the farm's market price — what her Venture expects is
+ * the farm's market price for her weight (`marketPriceAt`). A Venture's animal is never priced at the farm's market price — what her Venture expects is
  * the Owner's to set on the Venture — so she has none until it is.
  */
 export const priceRangeFor = ({

@@ -8,7 +8,6 @@ import { Beef, CircleCheck, Lock, Sparkles, Store } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
-import { MarketPrice } from "@/components/fattening/animal-prices";
 import {
   useConfirmReady,
   useReadyRefused,
@@ -18,6 +17,7 @@ import type {
   Suggestion,
 } from "@/components/fattening/fattening-types";
 import { KeepLongerDialog } from "@/components/fattening/keep-longer-dialog";
+import { MarketPrice } from "@/components/fattening/market-price";
 import { NextEid } from "@/components/fattening/next-eid";
 import { ReadySuggestions } from "@/components/fattening/ready-suggestions";
 import { EmptyState, Notice, Page, PageHeader } from "@/components/page";

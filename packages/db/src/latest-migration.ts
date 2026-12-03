@@ -3,4 +3,4 @@
  * database whether it has applied this one: an app built for a table the database does not have yet is not ready,
  * however well the database answers. A test fails when a new migration is generated and this is not moved on.
  */
-export const LATEST_MIGRATION = "20261202102038_saved_once";
+export const LATEST_MIGRATION = "20261203091648_market_price_by_weight";

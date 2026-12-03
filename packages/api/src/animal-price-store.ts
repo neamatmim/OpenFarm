@@ -7,6 +7,8 @@ import {
   keepOrSell,
   keepRateOf,
   keptOver,
+  marketBandAt,
+  marketPriceAt,
   perKgOfSales,
   priceOfAnimal,
   priceRangeFor,
@@ -27,6 +29,7 @@ import {
   farmCosts,
   keepChargesOf,
 } from "./cost-store";
+import { marketPriceOf } from "./market-price-store";
 import { tell } from "./notice";
 import { projectionBasisOf } from "./projection-store";
 import { fatteningRows } from "./ready-store";
@@ -67,7 +70,7 @@ const costToHerOwner = (
  * Every animal on the fattening side priced for the Owner: what she has cost the farm so far — bought for, and every
  * charge the farm's costing puts on her — what she weighs, the price a kilo at which she pays for herself, and what she
  * might fetch at the low and the high price a kilo, with what each leaves over her cost. A Venture's animal is priced
- * at her Venture's plan's sale prices, the farm's own at its market price; either may not be set yet.
+ * at her Venture's plan's sale prices, the farm's own at its market price for her weight; either may not be set yet.
  *
  * The same costing the Venture's economics reads, narrowed to what she cost her owner now: what they paid to take her
  * on and her charges since, as their Settlement or books count her — never what her first buyer paid for one bought
@@ -124,13 +127,7 @@ export const pricesOnTheSide = async (
         : []
     )
   );
-  const market =
-    farm.marketLowMoneyPerKg !== null && farm.marketHighMoneyPerKg !== null
-      ? {
-          lowMoneyPerKg: farm.marketLowMoneyPerKg,
-          highMoneyPerKg: farm.marketHighMoneyPerKg,
-        }
-      : null;
+  const market = await marketPriceOf(db, farm);
   const costed = new Map(costs.animals.map((one) => [one.id, one]));
   const stoodBy = groupedBy(costs.history, (line) => line.animalId);
   // Sales to a buyer only — an Internal Sale is a price the Owner set between purses, not one the market paid — and
@@ -141,16 +138,35 @@ export const pricesOnTheSide = async (
     columns: { priceMoney: true, weightKg: true },
     with: { animal: { columns: { side: true } } },
   });
-  const recent = perKgOfSales(
-    sold
-      .filter((one) => one.animal?.side === "fattening")
-      .map((one) => ({
-        priceMoney: one.priceMoney,
-        weightKg: Number(one.weightKg),
-      }))
-  );
+  const fattened = sold
+    .filter((one) => one.animal?.side === "fattening")
+    .map((one) => ({
+      priceMoney: one.priceMoney,
+      weightKg: Number(one.weightKg),
+    }));
+  const recent = perKgOfSales(fattened);
+  /** What a kilo fetched in the sales of animals whose weight falls where this price stands: one band, or under all. */
+  const recentAt = (fromKg: number | null) =>
+    perKgOfSales(
+      fattened.filter(
+        (one) =>
+          (marketBandAt(market?.bands ?? [], one.weightKg)?.fromKg ?? null) ===
+          fromKg
+      )
+    );
   return {
-    market: market ? { ...market, setAt: farm.marketPriceSetAt } : null,
+    market: market
+      ? {
+          ...market,
+          setAt: farm.marketPriceSetAt,
+          /** What the farm's own sales of those under the lightest band fetched lately: every one where there is none. */
+          recent: recentAt(null),
+          bands: market.bands.map((band) => ({
+            ...band,
+            recent: recentAt(band.fromKg),
+          })),
+        }
+      : null,
     /** The Farm Parameter each animal's keep was read back over, in days. */
     keepReadDays: farm.keepReadDays,
     /** The Farm Parameter keeping each animal was worked ahead over, in days. */
@@ -173,7 +189,7 @@ export const pricesOnTheSide = async (
       );
       const range = priceRangeFor({
         ofHerVenture: venture ? (ventureRange.get(venture) ?? null) : null,
-        market,
+        market: marketPriceAt(market, row.view.latestKg),
         inAVenture: venture !== null,
       });
       return [
@@ -299,6 +315,12 @@ export const tellIfSoldUnderCost = async (
   const basis = animal.ownerVentureId
     ? await projectionBasisOf(tx, farm.id, animal.ownerVentureId)
     : null;
+  const floor = floorWeightOf({
+    saleKg: Number(sold.weightKg),
+    last: await lastTrustedWeighIn(tx, farm.id, animal.id, sold.soldAt),
+    soldAt: sold.soldAt,
+    allowPercent: farm.shrinkTellPercent,
+  });
   const range = priceRangeFor({
     ofHerVenture: basis
       ? {
@@ -306,20 +328,9 @@ export const tellIfSoldUnderCost = async (
           highMoneyPerKg: basis.saleHighMoneyPerKg,
         }
       : null,
-    market:
-      farm.marketLowMoneyPerKg !== null && farm.marketHighMoneyPerKg !== null
-        ? {
-            lowMoneyPerKg: farm.marketLowMoneyPerKg,
-            highMoneyPerKg: farm.marketHighMoneyPerKg,
-          }
-        : null,
+    // At the weight the floor is worked on: a weight typed low must not choose its own price either.
+    market: marketPriceAt(await marketPriceOf(tx, farm), floor.weightKg),
     inAVenture: animal.ownerVentureId !== null,
-  });
-  const floor = floorWeightOf({
-    saleKg: Number(sold.weightKg),
-    last: await lastTrustedWeighIn(tx, farm.id, animal.id, sold.soldAt),
-    soldAt: sold.soldAt,
-    allowPercent: farm.shrinkTellPercent,
   });
   const under = soldUnder({
     priceMoney: sold.priceMoney,

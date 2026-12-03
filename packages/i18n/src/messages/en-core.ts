@@ -558,8 +558,25 @@ export const enCore = {
   "market.line": "{low} to {high} a kg, set on {day}",
   "market.set": "Set market price",
   "market.change": "Change market price",
-  "market.low": "Low ({currencySign} a kg, live)",
-  "market.high": "High ({currencySign} a kg, live)",
+  "market.lowShort": "Low price",
+  "market.highShort": "High price",
+  "market.unitKg": "kg",
+  "market.unitPerKg": "{currencySign}/kg",
+  /** The price by weight: a heavy animal's kilo may fetch another price than a light one's. */
+  "market.everyWeight": "Every animal",
+  "market.under": "Under {to} kg",
+  "market.between": "{from} kg to under {to} kg",
+  "market.andOver": "{from} kg and over",
+  "market.band": "From another weight",
+  "market.fromKg": "From what weight",
+  "market.addBand": "Add a price for another weight",
+  "market.removeBand": "Remove this price",
+  "market.byWeightHint":
+    "Where heavier or lighter animals fetch another price a kg. Each animal is priced by her latest weight.",
+  "market.sameWeight": "Two prices start from the same weight",
+  "market.recentHere":
+    "sold at {perKg}, {animals, plural, one {# animal} other {# animals}}",
+  "market.setOn": "Set on {day}.",
   "market.saved": "The market price is saved",
   "projection.title": "Projected profit",
   "projection.hint":
