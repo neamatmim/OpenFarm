@@ -1,6 +1,8 @@
 import { formatNumber } from "@OpenFarm/i18n";
+import { buttonVariants } from "@OpenFarm/ui/components/button";
 import { cn } from "@OpenFarm/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
+import { BookOpen } from "lucide-react";
 
 import { COLUMN_HEADING } from "@/components/data-table";
 import { SUBHEADING, Section, StatusBadge } from "@/components/page";
@@ -142,27 +144,74 @@ const GuidePart = ({ part }: { part: GuideSection }) => {
   );
 };
 
+/** Where a guide is read. */
+type GuideAddress = "/fattening/guide" | "/ventures/guide";
+
+/** A way to each part of a guide: on the page open, or on the guide's own. */
+const PartLinks = ({
+  parts,
+  label,
+  to,
+}: {
+  parts: readonly GuideSection[];
+  label: string;
+  to: GuideAddress | ".";
+}) => {
+  const said = useSaid();
+  return (
+    <nav aria-label={label}>
+      <ul className="flex flex-wrap gap-2">
+        {parts.map((part) => (
+          <li key={part.id}>
+            <Link
+              className="hover:bg-muted flex min-h-9 items-center rounded-full border px-3 text-sm"
+              hash={part.id}
+              to={to}
+            >
+              {said(part.title)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+};
+
+/** One guide among them all: what it is about, a way to open it, and a way straight to each of its parts. */
+export const GuideDoor = ({
+  title,
+  description,
+  parts,
+  to,
+}: {
+  title: string;
+  description: string;
+  parts: readonly GuideSection[];
+  to: GuideAddress;
+}) => {
+  const { t } = useLanguage();
+  return (
+    <Section
+      action={
+        <Link className={buttonVariants({ variant: "outline" })} to={to}>
+          <BookOpen aria-hidden data-icon="inline-start" />
+          {t("guides.read")}
+        </Link>
+      }
+      description={description}
+      title={title}
+    >
+      <PartLinks label={title} parts={parts} to={to} />
+    </Section>
+  );
+};
+
 /** A guide in the app, part by part, with a way to each from the top. */
 export const Guide = ({ parts }: { parts: readonly GuideSection[] }) => {
   const { t } = useLanguage();
-  const said = useSaid();
   return (
     <>
-      <nav aria-label={t("identity.onThisPage")}>
-        <ul className="flex flex-wrap gap-2">
-          {parts.map((part) => (
-            <li key={part.id}>
-              <Link
-                className="hover:bg-muted flex min-h-9 items-center rounded-full border px-3 text-sm"
-                hash={part.id}
-                to="."
-              >
-                {said(part.title)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <PartLinks label={t("identity.onThisPage")} parts={parts} to="." />
       {parts.map((part) => (
         <GuidePart key={part.id} part={part} />
       ))}

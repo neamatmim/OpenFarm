@@ -3040,6 +3040,10 @@ export const enCore = {
   "refusal.periodTooLong":
     "One report covers two years at most: the longest year the farm can have",
   "nav.ventures": "Ventures",
+  "nav.guides": "Guides",
+  "guides.subtitle":
+    "How to do the farm's work with the app, step by step. Go straight to the part you need.",
+  "guides.read": "Read the guide",
   "nav.ventureGuide": "Running a venture",
   "nav.money": "Income and expenses",
   "money.subtitle":

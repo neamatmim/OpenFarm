@@ -11,7 +11,7 @@ const FatteningGuidePage = () => {
   const { t } = useLanguage();
   return (
     <Page>
-      <BackLink to="/fattening">{t("nav.fattening")}</BackLink>
+      <BackLink to="/guides">{t("nav.guides")}</BackLink>
       <PageHeader
         description={t("gain.guide.subtitle")}
         title={t("nav.fatteningGuide")}

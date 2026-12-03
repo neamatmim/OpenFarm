@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Guide } from "@/components/guide";
-import { Page, PageHeader } from "@/components/page";
+import { BackLink, Page, PageHeader } from "@/components/page";
 import { useLanguage } from "@/i18n/language-provider";
 import { onlyFor } from "@/lib/guard";
 import { VENTURE_GUIDE } from "@/lib/venture-guide";
@@ -11,6 +11,7 @@ const VentureGuidePage = () => {
   const { t } = useLanguage();
   return (
     <Page>
+      <BackLink to="/guides">{t("nav.guides")}</BackLink>
       <PageHeader
         description={t("ventures.guide.subtitle")}
         title={t("nav.ventureGuide")}
