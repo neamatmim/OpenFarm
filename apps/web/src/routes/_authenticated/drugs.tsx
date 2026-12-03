@@ -1,7 +1,12 @@
 import { formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import {
+  Link,
+  createFileRoute,
+  redirect,
+  useNavigate,
+} from "@tanstack/react-router";
 import {
   CircleCheck,
   Hourglass,
@@ -143,7 +148,18 @@ const DrugsPage = () => {
             </Button>
           ) : null
         }
-        description={t("drugs.subtitle")}
+        description={
+          <>
+            {t("drugs.subtitle")}{" "}
+            <Link
+              className="text-primary underline-offset-4 hover:underline"
+              hash="withdrawal"
+              to="/standards"
+            >
+              {t("drugs.formulary.link")}
+            </Link>
+          </>
+        }
         title={t("nav.drugs")}
       />
 

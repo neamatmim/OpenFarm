@@ -29,6 +29,7 @@ import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { COLUMN_HEADING } from "@/components/data-table";
+import { FormularySection } from "@/components/drugs/formulary";
 import { bandSaid, expectedGainSaid } from "@/components/feed/band-words";
 import type { Tone } from "@/components/page";
 import { Page, PageHeader, Section, StatusBadge } from "@/components/page";
@@ -211,7 +212,7 @@ const Reference = ({ one }: { one: StandardReference }) => {
 /**
  * Where the farm's standard figures come from: what each standard Ration should put on a bull, the days and shares a
  * gain is judged by, and the published guides and trials behind them — free to open, for the day a figure is
- * questioned. For the Owner, the Manager and the Vet.
+ * questioned; and the withdrawal days the Veterinary Formulary gives. For the Owner, the Manager and the Vet.
  */
 const StandardsPage = () => {
   const { t, language } = useLanguage();
@@ -228,6 +229,7 @@ const StandardsPage = () => {
         <RationsTable />
         <Rules />
       </Section>
+      <FormularySection />
       {REFERENCE_GROUPS.map((group) => (
         <Section key={group} title={t(GROUP_WORD[group])}>
           <ul className="divide-y">

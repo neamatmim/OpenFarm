@@ -41,6 +41,7 @@ import { orpc } from "@/utils/orpc";
 
 import type { DrugProduct } from "./drug-types";
 import { STANDING_TONE, productName, standingOf } from "./drug-types";
+import { FormularyBeside } from "./formulary";
 
 /** Days as a box holds them: blank for days nobody has written. */
 const daysTyped = (days: number | null): string =>
@@ -544,6 +545,7 @@ const DaysDialog = ({
           />
         </FormField>
       </div>
+      {product ? <FormularyBeside product={product} /> : null}
       {product?.daysSetByName && product.daysSetAt ? (
         <p className="text-muted-foreground text-xs">
           {t("drugs.setBy", {
