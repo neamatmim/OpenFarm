@@ -1,0 +1,1 @@
+ALTER TABLE "intake" ADD COLUMN "paid_before_the_books" boolean DEFAULT false NOT NULL;

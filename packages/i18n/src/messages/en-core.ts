@@ -1072,6 +1072,8 @@ export const enCore = {
   "refusal.beforeSheWasHere":
     "She wasn't here yet then, or was moved after that time. Check the day and time",
   "refusal.movedInTheFuture": "That day has not come yet",
+  "refusal.paidBeforeTheBooks":
+    "The farm paid for her before the app. To make her a venture's, record an internal sale.",
   "refusal.moveDayIsFixed":
     "That move's day is not put right here: how she came is on her intake, and a move made by work is on that work.",
   "refusal.moveOutOfOrder":
@@ -1718,7 +1720,7 @@ export const enCore = {
     "After this move {head} will stand in {pen}, which is built for {capacity}.",
   "herd.import": "Opening register",
   "herd.importHelp":
-    "Paste the CSV, or cells copied from a spreadsheet, with the template's columns: tag, sex, side, state, pen, source, breed, birth_date, calved_at, expected_calving, official_tag, alias, lactation. sex, side, state and source may be written in Bangla or English, as the screens say them. Dates are written year-month-day, like 2025-03-15. tag is the number on her ear tag, like D-0001; left blank, she is given the next number. lactation is the one a cow in milk or dry is in; left blank, her first. A row beginning # is passed over.",
+    "Paste the CSV, or cells copied from a spreadsheet, with the template's columns: tag, sex, side, state, pen, source, breed, birth_date, calved_at, expected_calving, official_tag, alias, lactation, bought_on, price, buying_weight, seller. sex, side, state and source may be written in Bangla or English, as the screens say them. Dates are written year-month-day, like 2025-03-15. tag is the number on her ear tag, like D-0001; left blank, she is given the next number. lactation is the one a cow in milk or dry is in; left blank, her first. bought_on, price, buying_weight and seller are for a fattening animal of the farm's own: when, for how much and at what weight she was bought. No expense is booked for it. A row beginning # is passed over.",
   "herd.importRun": "Import",
   "herd.importCheck": "Check without importing",
   "herd.templateDownload": "Download the template",
@@ -1752,6 +1754,12 @@ export const enCore = {
   "herd.row.notATagNumber":
     "“{value}” is not a tag number — write it like D-0001",
   "herd.row.registerNotTaken": "the farm could not take this row",
+  "herd.row.registerPriceNotOfRow":
+    "A price is kept only for a bought fattening animal: source bought, and side fattening",
+  "herd.row.registerPurchaseIncomplete":
+    "{column} is needed: the day she was bought, her price, her weight then and her birth date go together",
+  "herd.row.arrivedInTheFuture":
+    "The day she was bought, “{value}”, has not come yet",
   "herd.row.penInTwoSheds":
     "two sheds have a pen by this name: write it as shed/pen",
   "herd.row.registerAlreadyOnTheFarm":

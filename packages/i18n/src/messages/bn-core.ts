@@ -985,6 +985,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.beforeSheWasHere":
     "তখন সে এখানে ছিল না, বা তার পরে তাকে সরানো হয়েছে। দিন ও সময় দেখে নিন",
   "refusal.movedInTheFuture": "সামনের কোনো দিন দেওয়া যায় না",
+  "refusal.paidBeforeTheBooks":
+    "অ্যাপের আগে খামারের টাকায় কেনা। ভেঞ্চারকে দিতে হলে ভেতরের বিক্রি লিখুন।",
   "refusal.moveDayIsFixed":
     "এই বদলের দিন এখান থেকে ঠিক করা যায় না: পশু আসার দিন পশু তোলায়, আর কাজ থেকে হওয়া বদল সেই কাজে ঠিক হয়।",
   "refusal.moveOutOfOrder":
@@ -1572,7 +1574,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "{pen}-এ {capacity}টি ধরে; এই স্থানান্তরের পরে সেখানে থাকবে {head}টি।",
   "herd.import": "প্রারম্ভিক তালিকা",
   "herd.importHelp":
-    "নমুনার কলামগুলোসহ CSV পেস্ট করুন, বা স্প্রেডশিট থেকে কপি করা ঘর: tag, sex, side, state, pen, source, breed, birth_date, calved_at, expected_calving, official_tag, alias, lactation। sex, side, state ও source বাংলায় বা ইংরেজিতে লেখা যায়, পর্দায় যেভাবে লেখা থাকে। তারিখ লিখুন বছর-মাস-দিন, যেমন 2025-03-15। tag হলো কানের ট্যাগে লেখা নম্বর, যেমন D-0001; খালি রাখলে পরের নম্বরটি দেওয়া হবে। lactation হলো দোহনে বা শুকনো গাভী কোন দুগ্ধকালে আছে; খালি রাখলে প্রথমটি। # দিয়ে শুরু হওয়া সারি বাদ পড়ে।",
+    "নমুনার কলামগুলোসহ CSV পেস্ট করুন, বা স্প্রেডশিট থেকে কপি করা ঘর: tag, sex, side, state, pen, source, breed, birth_date, calved_at, expected_calving, official_tag, alias, lactation, bought_on, price, buying_weight, seller। sex, side, state ও source বাংলায় বা ইংরেজিতে লেখা যায়, পর্দায় যেভাবে লেখা থাকে। তারিখ লিখুন বছর-মাস-দিন, যেমন 2025-03-15। tag হলো কানের ট্যাগে লেখা নম্বর, যেমন D-0001; খালি রাখলে পরের নম্বরটি দেওয়া হবে। lactation হলো দোহনে বা শুকনো গাভী কোন দুগ্ধকালে আছে; খালি রাখলে প্রথমটি। bought_on, price, buying_weight আর seller শুধু খামারের নিজের কেনা মোটাতাজা গরুর জন্য: কবে, কত দামে, কত কেজিতে কেনা। এতে টাকার হিসাবে কোনো খরচ ওঠে না। # দিয়ে শুরু হওয়া সারি বাদ পড়ে।",
   "herd.importRun": "আমদানি",
   "herd.importCheck": "আমদানি না করে যাচাই করুন",
   "herd.templateDownload": "নমুনা ফাইল নামান",
@@ -1601,6 +1603,11 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "{value} অন্য বিভাগের নম্বর — দুগ্ধের নম্বর D- দিয়ে, মোটাতাজাকরণের F- দিয়ে শুরু",
   "herd.row.notATagNumber": "«{value}» ট্যাগ নম্বর নয় — D-0001 এর মতো লিখুন",
   "herd.row.registerNotTaken": "খামার এই সারিটি নিতে পারেনি",
+  "herd.row.registerPriceNotOfRow":
+    "কেনার দাম শুধু কেনা মোটাতাজাকরণের পশুর জন্য: source কেনা আর side মোটাতাজাকরণ হতে হবে",
+  "herd.row.registerPurchaseIncomplete":
+    "{column} লাগবে: কেনার দিন, দাম, কেনার ওজন আর জন্ম তারিখ একসঙ্গে দিন",
+  "herd.row.arrivedInTheFuture": "কেনার দিন «{value}» এখনো আসেনি",
   "herd.row.penInTwoSheds": "দুটি শেডে এই নামে পেন আছে: শেড/পেন লিখুন",
   "herd.row.registerAlreadyOnTheFarm":
     "{column} কলামে «{value}» লেখা একটি পশু খামারে আগে থেকেই আছে — সারিটি মনে হয় আগেই আমদানি হয়েছে; একই চিহ্নের অন্য পশু আনতে তার কানের ট্যাগের নম্বর লিখুন",

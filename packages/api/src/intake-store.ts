@@ -173,7 +173,8 @@ export const bookIntakeMoney = async (
   heldBy?: string
 ) => {
   const row = await tx.query.intake.findFirst({ where: { id: intakeId } });
-  if (!row) {
+  // Paid for before these books began: nothing left a hand of theirs, whatever is put right of her since.
+  if (!row || row.paidBeforeTheBooks) {
     return;
   }
   // What the farm handed over for her: the price and the livestock market's toll on her, which is not a second
