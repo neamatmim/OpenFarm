@@ -136,6 +136,14 @@ export const NAV_GROUPS: NavGroup[] = [
         audience: "runsTheFarm",
       },
       {
+        to: "/fattening/guide",
+        label: "nav.fatteningGuide",
+        icon: BookOpen,
+        audience: "runsTheFarm",
+        // Reached from the Fattening page.
+        tucked: "/fattening",
+      },
+      {
         to: "/ready-for-sale",
         label: "nav.ready",
         icon: Activity,

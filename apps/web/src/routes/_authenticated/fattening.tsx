@@ -151,6 +151,13 @@ const FatteningPage = () => {
           >
             {t("standards.link")}
           </Link>
+          {" · "}
+          <Link
+            className="text-primary underline-offset-4 hover:underline"
+            to="/fattening/guide"
+          >
+            {t("gain.guide.link")}
+          </Link>
         </>
       }
       title={t("nav.fattening")}

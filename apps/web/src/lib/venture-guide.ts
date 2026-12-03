@@ -1,47 +1,10 @@
-import type { RoleName } from "@OpenFarm/domain";
-import type { Language, MessageKey, MessageParams } from "@OpenFarm/i18n";
-import { currencyWords } from "@OpenFarm/i18n";
+import type { GuideSection, Said } from "@/lib/guide";
+import { ROLE_SAID } from "@/lib/guide";
 
-// How a Venture is run from opening it to its last payout, as the farm reads it in the app (the Owner, 2026-12-03). Its
-// own words in both languages rather than the catalogs': a page of prose nobody else says. What the app calls a button, a
-// page or a paper is never written here — `[[a.message.key]]` is that word as the screen says it, so renaming a button
-// renames it in the guide, and the test beside this file refuses a key that is gone.
-
-/** One thing said in both languages. */
-export interface Said {
-  bn: string;
-  en: string;
-}
-
-/** One step: what it is, what is done, and whose it is where it is not the section's own. */
-export interface GuideStep {
-  title: Said;
-  text: Said;
-  who?: RoleName;
-}
-
-/** A table of the guide: its heads, and a row for each thing. */
-export interface GuideTable {
-  heads: Said[];
-  rows: Said[][];
-}
-
-export interface GuideSection {
-  id: string;
-  title: Said;
-  lead: Said;
-  /** Things to have ready, or to have settled, before going on. */
-  checks?: { title?: Said; items: Said[] };
-  steps?: GuideStep[];
-  table?: GuideTable;
-  notes?: { title: Said; text: Said }[];
-}
+// How a Venture is run from opening it to its last payout, as the farm reads it in the app (the Owner, 2026-12-03).
 
 const DASH: Said = { bn: "–", en: "–" };
 
-const OWNER: Said = { bn: "[[role.owner]]", en: "[[role.owner]]" };
-const MANAGER: Said = { bn: "[[role.manager]]", en: "[[role.manager]]" };
-const STAFF: Said = { bn: "[[role.staff]]", en: "[[role.staff]]" };
 const EVERY_DAY: Said = { bn: "প্রতিদিন", en: "Every day" };
 const FORTNIGHTLY: Said = { bn: "১৫ দিনে একবার", en: "Every 15 days" };
 const MONTH_START: Said = { bn: "মাসের শুরুতে", en: "Start of the month" };
@@ -375,7 +338,7 @@ export const VENTURE_GUIDE: readonly GuideSection[] = [
       rows: [
         [
           EVERY_DAY,
-          STAFF,
+          ROLE_SAID.staff,
           {
             bn: "“[[nav.today]]” থেকে পেনে দেওয়া খাবারের কেজি, পানি আর কেউ অসুস্থ কি না লেখা",
             en: "From “[[nav.today]]”: the feed given to each pen, water, and whether any animal is sick",
@@ -383,7 +346,7 @@ export const VENTURE_GUIDE: readonly GuideSection[] = [
         ],
         [
           EVERY_DAY,
-          MANAGER,
+          ROLE_SAID.manager,
           {
             bn: "বাকি থাকা কাজ, অসুস্থ আর না পাওয়া গরু দেখা",
             en: "Work not done, sick animals, and any not found",
@@ -391,10 +354,7 @@ export const VENTURE_GUIDE: readonly GuideSection[] = [
         ],
         [
           { bn: "প্রথম ৩০ দিন", en: "First 30 days" },
-          {
-            bn: "[[role.manager]], [[role.vet]]",
-            en: "[[role.manager]], [[role.vet]]",
-          },
+          ROLE_SAID.managerAndVet,
           {
             bn: "কোয়ারেন্টাইনে রাখা, কৃমির ওষুধ আর টিকা শেষ করে মোটাতাজার পেনে ছাড়া",
             en: "Quarantine, deworming and vaccines, then out to a fattening pen",
@@ -402,12 +362,12 @@ export const VENTURE_GUIDE: readonly GuideSection[] = [
         ],
         [
           FORTNIGHTLY,
-          MANAGER,
+          ROLE_SAID.staffAndManager,
           { bn: "প্রতিটি গরুর ওজন নেওয়া", en: "Weigh every animal" },
         ],
         [
           FORTNIGHTLY,
-          MANAGER,
+          ROLE_SAID.manager,
           {
             bn: "“[[nav.fattening]]” পাতায় কম বাড়া আর ভুল পেনের গরু দেখে ব্যবস্থা নেওয়া",
             en: "On the “[[nav.fattening]]” page, act on animals gaining too little or in the wrong pen",
@@ -415,7 +375,7 @@ export const VENTURE_GUIDE: readonly GuideSection[] = [
         ],
         [
           MONTH_START,
-          OWNER,
+          ROLE_SAID.owner,
           {
             bn: "“[[ventures.reimburse]]”: খামার যা খাইয়েছে আর চিকিৎসা করেছে, তার খরচ ভেঞ্চারের হিসাব থেকে",
             en: "“[[ventures.reimburse]]”: what the farm fed and treated them with, from the venture's account",
@@ -423,7 +383,7 @@ export const VENTURE_GUIDE: readonly GuideSection[] = [
         ],
         [
           MONTH_START,
-          OWNER,
+          ROLE_SAID.owner,
           {
             bn: "“[[ventures.checkTheBank]]”: মাসের শেষে স্টেটমেন্টে কত ছিল তা লেখা",
             en: "“[[ventures.checkTheBank]]”: what the statement said at the month's end",
@@ -431,7 +391,7 @@ export const VENTURE_GUIDE: readonly GuideSection[] = [
         ],
         [
           MONTH_START,
-          OWNER,
+          ROLE_SAID.owner,
           {
             bn: "প্রত্যেক বিনিয়োগকারীকে “[[statements.progress]]” কাগজ দেওয়া",
             en: "Give every investor the “[[statements.progress]]” paper",
@@ -439,7 +399,7 @@ export const VENTURE_GUIDE: readonly GuideSection[] = [
         ],
         [
           { bn: "মাসের ১০ তারিখের পর", en: "After the 10th" },
-          OWNER,
+          ROLE_SAID.owner,
           {
             bn: "মাসে মাসে দেওয়ার ভেঞ্চারে “[[ventures.monthGrid]]” লেখা, আর যাঁর বাকি তাঁকে ফোন করা",
             en: "Where units are paid by the month, “[[ventures.monthGrid]]”, and ring whoever is behind",
@@ -848,29 +808,3 @@ export const GUIDE_OF_STATE = {
   settled: "settled",
   canceled: "open",
 } as const;
-
-/** A word of the app's own, by its message key. */
-const APP_WORD = /\[\[(?<key>[\w.]+)\]\]/gu;
-
-/** The message keys a text names. */
-export const wordsNamedIn = (text: string): string[] =>
-  [...text.matchAll(APP_WORD)].map((found) => found.groups?.key ?? "");
-
-/** A text of the guide as it is read: the app's own words in their places, and the farm's money by its name. */
-export const guideSaid = (
-  said: Said,
-  {
-    t,
-    language,
-  }: {
-    t: (key: MessageKey, params?: MessageParams) => string;
-    language: Language;
-  }
-): string => {
-  const money = currencyWords(language);
-  return said[language]
-    .replace(APP_WORD, (_match, key: string) => t(key as MessageKey))
-    .replaceAll("{currencySum}", money.sum)
-    .replaceAll("{currencyOf}", money.of)
-    .replaceAll("{currencyIn}", money.in);
-};

@@ -3,17 +3,19 @@ import type { MessageKey } from "@OpenFarm/i18n";
 import { translate } from "@OpenFarm/i18n";
 import { describe, expect, it } from "vitest";
 
-import type { Said } from "./venture-guide";
-import {
-  GUIDE_OF_STATE,
-  VENTURE_GUIDE,
-  guideSaid,
-  wordsNamedIn,
-} from "./venture-guide";
+import { FATTENING_GUIDE } from "./fattening-guide";
+import type { GuideSection, Said } from "./guide";
+import { guideSaid, wordsNamedIn } from "./guide";
+import { GUIDE_OF_STATE, VENTURE_GUIDE } from "./venture-guide";
 
-/** Every text of the guide, in both languages. */
+const GUIDES: readonly (readonly GuideSection[])[] = [
+  VENTURE_GUIDE,
+  FATTENING_GUIDE,
+];
+
+/** Every text of every guide, in both languages. */
 const allSaid = (): Said[] =>
-  VENTURE_GUIDE.flatMap((part) => [
+  GUIDES.flat().flatMap((part) => [
     part.title,
     part.lead,
     ...(part.checks?.title ? [part.checks.title] : []),
@@ -28,7 +30,7 @@ const inLanguage = (language: "bn" | "en") => ({
   t: (key: MessageKey) => translate(language, key),
 });
 
-describe("the Venture guide", () => {
+describe("the guides in the app", () => {
   it("names only buttons, pages and papers the app has", () => {
     const gone = allSaid()
       .flatMap((said) => [...wordsNamedIn(said.bn), ...wordsNamedIn(said.en)])
@@ -55,15 +57,21 @@ describe("the Venture guide", () => {
     }
   });
 
-  it("has a part for where every Venture is, and a head for every cell", () => {
+  it("has a head for every cell, and no two parts at one address", () => {
+    for (const guide of GUIDES) {
+      expect(new Set(guide.map((part) => part.id)).size).toBe(guide.length);
+      for (const { table } of guide) {
+        expect(
+          table?.rows.every((row) => row.length === table.heads.length) ?? true
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("has a part for where every Venture is", () => {
     const ids = new Set(VENTURE_GUIDE.map((part) => part.id));
     for (const state of VENTURE_STATES) {
       expect(ids).toContain(GUIDE_OF_STATE[state]);
-    }
-    for (const { table } of VENTURE_GUIDE) {
-      expect(
-        table?.rows.every((row) => row.length === table.heads.length) ?? true
-      ).toBe(true);
     }
   });
 });

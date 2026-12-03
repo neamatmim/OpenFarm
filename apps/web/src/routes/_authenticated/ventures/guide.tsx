@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { Guide } from "@/components/guide";
 import { Page, PageHeader } from "@/components/page";
-import { VentureGuide } from "@/components/ventures/venture-guide";
 import { useLanguage } from "@/i18n/language-provider";
 import { onlyFor } from "@/lib/guard";
+import { VENTURE_GUIDE } from "@/lib/venture-guide";
 
 /** How a Venture is run from opening it to its last payout (the Owner, 2026-12-03). It says nothing of any one Venture. */
 const VentureGuidePage = () => {
@@ -14,7 +15,7 @@ const VentureGuidePage = () => {
         description={t("ventures.guide.subtitle")}
         title={t("nav.ventureGuide")}
       />
-      <VentureGuide />
+      <Guide parts={VENTURE_GUIDE} />
     </Page>
   );
 };
