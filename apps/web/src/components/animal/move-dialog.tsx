@@ -1,5 +1,5 @@
 import { Input } from "@OpenFarm/ui/components/input";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import type { PenChoice } from "@/components/animal/animal-types";
@@ -11,6 +11,7 @@ import {
 import { FormDialog, FormField, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { keptOnThePhone, queueMove, sendOrKeep } from "@/lib/record-offline";
+import { refreshTheScreen } from "@/lib/refresh";
 import { useRefused } from "@/lib/refused";
 import { toast } from "@/lib/toast";
 import { client } from "@/utils/orpc";
@@ -36,6 +37,7 @@ export const MoveDialog = ({
 }) => {
   const { t } = useLanguage();
   const onError = useRefused();
+  const queryClient = useQueryClient();
   const penLabel = usePenChoiceLabel();
   const [toPenId, setToPenId] = useState(chosenPenId);
   const [reason, setReason] = useState("");
@@ -62,6 +64,11 @@ export const MoveDialog = ({
       }),
     onSuccess: (how) => {
       toast.success(t(how === "sent" ? "animals.moved" : "animals.moveQueued"));
+      // Sent as no procedure of its own, so no save's hook reads her page again: the next Move would start from a Pen
+      // she has left.
+      if (how === "sent") {
+        refreshTheScreen(queryClient);
+      }
       finished();
     },
     onError,

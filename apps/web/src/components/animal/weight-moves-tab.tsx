@@ -2,7 +2,7 @@ import { formatDate } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { Label } from "@OpenFarm/ui/components/label";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Scale, Tag } from "lucide-react";
 import { useState } from "react";
 
@@ -21,6 +21,7 @@ import { FormDialog, FormField, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { momentOfField } from "@/lib/farm-moment";
 import { keptOnThePhone, queueMove, sendOrKeep } from "@/lib/record-offline";
+import { refreshTheScreen } from "@/lib/refresh";
 import { useRefused } from "@/lib/refused";
 import { toast } from "@/lib/toast";
 import { client, orpc } from "@/utils/orpc";
@@ -39,6 +40,7 @@ const ChangeSide = ({
 }) => {
   const { t } = useLanguage();
   const penLabel = usePenChoiceLabel();
+  const queryClient = useQueryClient();
   const toSide = "fattening" as const;
   const [toPenId, setToPenId] = useState("");
   // The Season she joins on the Fattening side: the next Eid, worked out by the farm even for a phone out of signal,
@@ -74,6 +76,8 @@ const ChangeSide = ({
         if (how === "kept") {
           // Said as well as saved: it goes to the farm when the phone finds signal, not now.
           toast.info(t("animals.moveQueued"));
+        } else {
+          refreshTheScreen(queryClient);
         }
       }}
       ready={Boolean(toPenId) && windowReady(windowPick)}
