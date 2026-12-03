@@ -1,5 +1,7 @@
 import { roundMoney } from "./money";
-import { livingKg } from "./projection";
+import type { PriceByWeight, ToSell } from "./price-by-weight";
+import { fetchedBy } from "./price-by-weight";
+import { ofTheLiving } from "./projection";
 
 /**
  * The arithmetic of a **Venture Plan**: what the Owner means to buy — lines by weight band, each so many animals at so
@@ -183,30 +185,28 @@ export const plannedHeadKg = (
   return roundKg(kg / animals);
 };
 
-/** What the plan says the Venture makes at the low and the high sale price: the herd's weight at sale, sold, less the
- *  cattle it buys and the whole of its running budget — at the low end with the share it expects to die not sold, and
+/** What the plan says the Venture makes at the low and the high sale price: the herd sold, each animal at the price for
+ *  what she weighs then, less the cattle it buys and the whole of its running budget — at the low end with the share it expects to die not sold, and
  *  still paid for. Before the Investors' split. */
 export const plannedResult = ({
-  saleKg,
+  herd,
   cattleMoney,
   runningBudgetMoney,
-  saleLowMoneyPerKg,
-  saleHighMoneyPerKg,
+  sale,
   deathsPercent = 0,
 }: {
-  saleKg: number;
+  /** The animals planned, and what each weighs when the window opens. */
+  herd: readonly ToSell[];
   cattleMoney: number;
   runningBudgetMoney: number;
-  saleLowMoneyPerKg: number;
-  saleHighMoneyPerKg: number;
+  sale: PriceByWeight;
   deathsPercent?: number;
 }) => {
   const spent = cattleMoney + runningBudgetMoney;
+  const fetched = fetchedBy(herd, sale);
   return {
-    lowMoney: roundMoney(
-      livingKg(saleKg, deathsPercent) * saleLowMoneyPerKg - spent
-    ),
-    highMoney: roundMoney(saleKg * saleHighMoneyPerKg - spent),
+    lowMoney: roundMoney(ofTheLiving(fetched.lowMoney, deathsPercent) - spent),
+    highMoney: roundMoney(fetched.highMoney - spent),
   };
 };
 
@@ -250,15 +250,20 @@ export const stillToBuyOf = ({
   bought: readonly PlanBought[];
   /** From the day they are bought to the window's first day; none past it. */
   days: number;
-}): { kg: number; costMoney: number } => {
+}): { herd: ToSell[]; costMoney: number } => {
   const { bands } = buyingAgainstPlan(lines, bought);
   const fed = Math.max(0, days);
-  let kg = 0;
+  const herd: ToSell[] = [];
   let costMoney = 0;
   for (const [at, line] of lines.entries()) {
     const left = Math.max(0, line.animals - (bands[at]?.bought.animals ?? 0));
-    kg += left * (middleOf(line) + line.dailyGainKg * fed);
+    if (left > 0) {
+      herd.push({
+        animals: left,
+        kgEach: middleOf(line) + line.dailyGainKg * fed,
+      });
+    }
     costMoney += left * middleOf(line) * line.buyMoneyPerKg;
   }
-  return { kg, costMoney: Math.round(costMoney) };
+  return { herd, costMoney: Math.round(costMoney) };
 };

@@ -1,4 +1,3 @@
-import { MOST_MARKET_BANDS } from "@OpenFarm/domain";
 import { z } from "zod";
 
 import { pricesOnTheSide } from "../animal-price-store";
@@ -11,6 +10,7 @@ import {
 } from "../expected-gain-store";
 import { protectedProcedure } from "../index";
 import { marketPriceKept, setTheMarketPrice } from "../market-price-store";
+import { LOW_ABOVE_HIGH, perKg, priceBands } from "../price-by-weight-input";
 import { fatteningRows } from "../ready-store";
 import {
   OWNER_ONLY,
@@ -18,18 +18,6 @@ import {
   requirePersonalSession,
   requireRole,
 } from "../roles";
-
-/** A low and a high price a kilo of live weight, as a screen sends them. */
-const aPriceRange = z.object({
-  lowMoneyPerKg: z.number().positive().max(100_000),
-  highMoneyPerKg: z.number().positive().max(100_000),
-});
-const inOrder = (one: z.infer<typeof aPriceRange>) =>
-  one.lowMoneyPerKg <= one.highMoneyPerKg;
-const LOW_ABOVE_HIGH = {
-  message: "The low price is above the high one",
-  path: ["lowMoneyPerKg"],
-};
 
 export const fatteningRouter = {
   /**
@@ -114,25 +102,17 @@ export const fatteningRouter = {
     .use(requireOnly("owner", OWNER_ONLY))
     .use(requirePersonalSession())
     .input(
-      aPriceRange
-        .extend({
+      z
+        .object({
+          lowMoneyPerKg: perKg,
+          highMoneyPerKg: perKg,
           /** Left out, they stay as they are. */
-          bands: z
-            .array(
-              aPriceRange
-                .extend({ fromKg: z.number().positive().max(2000) })
-                .refine(inOrder, LOW_ABOVE_HIGH)
-            )
-            .max(MOST_MARKET_BANDS)
-            .refine(
-              (bands) =>
-                new Set(bands.map((one) => one.fromKg.toFixed(2))).size ===
-                bands.length,
-              { message: "Two prices start at one weight" }
-            )
-            .optional(),
+          bands: priceBands.optional(),
         })
-        .refine(inOrder, LOW_ABOVE_HIGH)
+        .refine((one) => one.lowMoneyPerKg <= one.highMoneyPerKg, {
+          message: LOW_ABOVE_HIGH,
+          path: ["lowMoneyPerKg"],
+        })
     )
     .handler(async ({ context, input }) => {
       const setAt = context.clock.now();

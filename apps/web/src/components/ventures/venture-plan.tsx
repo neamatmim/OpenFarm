@@ -1,4 +1,4 @@
-import type { GainingBand, PlanLine } from "@OpenFarm/domain";
+import type { GainingBand, PlanLine, PriceByWeight } from "@OpenFarm/domain";
 import { expectedGainFor, gainingBandFor, planTotals } from "@OpenFarm/domain";
 import { formatDate, formatNumber } from "@OpenFarm/i18n";
 import type { MessageKey } from "@OpenFarm/i18n";
@@ -28,6 +28,10 @@ import {
   InsetPanel,
   UnitInput,
 } from "@/components/page-kit";
+import {
+  PriceByWeightFields,
+  PriceByWeightList,
+} from "@/components/price-by-weight";
 import { useLineBreedName } from "@/components/ventures/line-breed";
 import { useLanguage } from "@/i18n/language-provider";
 import { breedName } from "@/lib/breed";
@@ -37,6 +41,8 @@ import { useMoney } from "@/lib/money";
 import { useRefused } from "@/lib/refused";
 import { toast } from "@/lib/toast";
 import { aFigure, figureOf } from "@/lib/typed-figure";
+import type { TypedPrices } from "@/lib/typed-price";
+import { priceFrom, typedPricesFrom } from "@/lib/typed-price";
 import type { Venture } from "@/lib/ventures";
 import type { client } from "@/utils/orpc";
 import { orpc } from "@/utils/orpc";
@@ -431,85 +437,58 @@ const PlanSum = ({
   );
 };
 
-/** What a kilo will sell at, low and high, as the sheet holds them while they are typed. */
-interface TypedSale {
-  low: string;
-  high: string;
-}
-
-/** The plan's selling: what a kilo of live weight will fetch, low and high, and the share it expects not to live. */
+/** The plan's selling: what a kilo of live weight will fetch, low and high — for every animal, or by what she will weigh
+ *  then — and the share it expects not to live. */
 const PlanSelling = ({
   sale,
   onSale,
   deaths,
   onDeaths,
-  lowAboveHigh,
   deathsOutOfRange,
 }: {
-  sale: TypedSale;
-  onSale: (sale: TypedSale) => void;
+  sale: TypedPrices;
+  onSale: (sale: TypedPrices) => void;
   deaths: string;
   onDeaths: (deaths: string) => void;
-  lowAboveHigh: boolean;
   deathsOutOfRange: boolean;
 }) => {
   const { t } = useLanguage();
   return (
     <>
-      <h3 className={cn(SECTION_TITLE, "border-t pt-4")}>
-        {t("plan.selling")}
-      </h3>
-      <div className="grid grid-cols-2 gap-3">
-        <FormField id="plan-sale-low" label={t("plan.saleLowShort")}>
-          <UnitInput
-            className="pe-20"
-            id="plan-sale-low"
-            inputMode="decimal"
-            onChange={(event) => onSale({ ...sale, low: event.target.value })}
-            unit={t("plan.unit.moneyPerKg")}
-            value={sale.low}
-          />
-        </FormField>
-        <FormField id="plan-sale-high" label={t("plan.saleHighShort")}>
-          <UnitInput
-            className="pe-20"
-            id="plan-sale-high"
-            inputMode="decimal"
-            onChange={(event) => onSale({ ...sale, high: event.target.value })}
-            unit={t("plan.unit.moneyPerKg")}
-            value={sale.high}
-          />
-        </FormField>
-        <p
-          className={cn(
-            "col-span-2 -mt-1 text-xs",
-            lowAboveHigh ? "text-danger" : "text-muted-foreground"
-          )}
-        >
-          {t(lowAboveHigh ? "projection.lowAboveHigh" : "plan.saleHint")}
-        </p>
-        <FormField
-          className="col-span-2"
-          hint={t(
-            deathsOutOfRange ? "plan.deathsOutOfRange" : "plan.deathsHint"
-          )}
-          id="plan-deaths"
-          label={t("plan.deathsShort")}
-        >
-          <div className="w-1/2 pe-1.5">
-            <UnitInput
-              id="plan-deaths"
-              inputMode="decimal"
-              onChange={(event) => onDeaths(event.target.value)}
-              unit="%"
-              value={deaths}
-            />
-          </div>
-        </FormField>
+      <div className="flex flex-col gap-1 border-t pt-4">
+        <h3 className={SECTION_TITLE}>{t("plan.selling")}</h3>
+        <p className="text-muted-foreground text-xs">{t("plan.saleHint")}</p>
       </div>
+      <PriceByWeightFields
+        hint={t("plan.byWeightHint")}
+        onTyped={onSale}
+        typed={sale}
+      />
+      <FormField
+        hint={t(deathsOutOfRange ? "plan.deathsOutOfRange" : "plan.deathsHint")}
+        id="plan-deaths"
+        label={t("plan.deathsShort")}
+      >
+        <div className="w-1/2 pe-1.5">
+          <UnitInput
+            id="plan-deaths"
+            inputMode="decimal"
+            onChange={(event) => onDeaths(event.target.value)}
+            unit="%"
+            value={deaths}
+          />
+        </div>
+      </FormField>
     </>
   );
 };
+
+/** What a version sells at, by weight. A version this phone kept from before a plan could has no weights: one price. */
+const salePriceOf = (version: Version): PriceByWeight => ({
+  lowMoneyPerKg: version.saleLowMoneyPerKg,
+  highMoneyPerKg: version.saleHighMoneyPerKg,
+  bands: version.saleBands ?? [],
+});
 
 /** Writing or changing a Venture's plan: its bands, what a kilo will sell at, and — once buying has begun — why. */
 const PlanSheet = ({
@@ -543,10 +522,9 @@ const PlanSheet = ({
         }
       : null;
   };
-  const [sale, setSale] = useState({
-    low: latest ? String(latest.saleLowMoneyPerKg) : "",
-    high: latest ? String(latest.saleHighMoneyPerKg) : "",
-  });
+  const [sale, setSale] = useState(() =>
+    typedPricesFrom(latest ? salePriceOf(latest) : null)
+  );
   // An answer this phone kept from before a plan could expect deaths has none: read as none.
   const [deaths, setDeaths] = useState(() =>
     String(latest?.deathsPercent ?? 0)
@@ -563,9 +541,7 @@ const PlanSheet = ({
   );
   const revising = venture.state !== "open";
   const said = lines.map(lineOf);
-  const low = figureOf(sale.low);
-  const high = figureOf(sale.high);
-  const lowAboveHigh = low !== null && high !== null && low > high;
+  const price = priceFrom(sale);
   // Blank is none expected; more than half the herd is past planning, as the server says too.
   const deathsPercent = figureOf(deaths) ?? 0;
   const deathsOutOfRange =
@@ -574,9 +550,7 @@ const PlanSheet = ({
     deathsPercent > MOST_DEATHS_PERCENT;
   const ready =
     said.every((line) => line !== null) &&
-    aFigure(low) &&
-    aFigure(high) &&
-    !lowAboveHigh &&
+    price !== null &&
     !deathsOutOfRange &&
     (!revising || reason.trim() !== "");
   const edit = (key: number, field: keyof TypedLine, value: string) =>
@@ -593,16 +567,19 @@ const PlanSheet = ({
       full
       description={t("plan.sheetHint")}
       onOpenChange={onOpenChange}
-      onSubmit={() =>
-        saving.mutate({
-          ventureId: venture.id,
-          lines: complete,
-          saleLowMoneyPerKg: low ?? 0,
-          saleHighMoneyPerKg: high ?? 0,
-          deathsPercent,
-          reason: revising ? reason.trim() : null,
-        })
-      }
+      onSubmit={() => {
+        if (price) {
+          saving.mutate({
+            ventureId: venture.id,
+            lines: complete,
+            saleLowMoneyPerKg: price.lowMoneyPerKg,
+            saleHighMoneyPerKg: price.highMoneyPerKg,
+            saleBands: [...price.bands],
+            deathsPercent,
+            reason: revising ? reason.trim() : null,
+          });
+        }
+      }}
       open
       pending={saving.isPending}
       ready={ready}
@@ -658,7 +635,6 @@ const PlanSheet = ({
       <PlanSelling
         deaths={deaths}
         deathsOutOfRange={deathsOutOfRange}
-        lowAboveHigh={lowAboveHigh}
         onDeaths={setDeaths}
         onSale={setSale}
         sale={sale}
@@ -793,6 +769,8 @@ const PlanRead = ({ plan, venture }: { plan: Plan; venture: Venture }) => {
   // Missing from an answer this phone kept from before a plan could expect deaths: read as none.
   const expectsDeaths = (latest.deathsPercent ?? 0) > 0;
   const overBudget = latest.totals.overBudgetMoney > 0;
+  const sale = salePriceOf(latest);
+  const sellsByWeight = sale.bands.length > 0;
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -821,12 +799,14 @@ const PlanRead = ({ plan, venture }: { plan: Plan; venture: Venture }) => {
         >
           {asMoney(venture.cattleBudgetMoney)}
         </FigureTerm>
-        <FigureTerm label={t("plan.fact.sale")} size="sm">
-          {t("projection.range", {
-            low: asMoney(latest.saleLowMoneyPerKg),
-            high: asMoney(latest.saleHighMoneyPerKg),
-          })}
-        </FigureTerm>
+        {sellsByWeight ? null : (
+          <FigureTerm label={t("plan.fact.sale")} size="sm">
+            {t("projection.range", {
+              low: asMoney(latest.saleLowMoneyPerKg),
+              high: asMoney(latest.saleHighMoneyPerKg),
+            })}
+          </FigureTerm>
+        )}
         <FigureTerm label={t("plan.fact.days")} size="sm">
           {t("correct.spanDays", {
             days: formatNumber(plan.daysOnFeed, language),
@@ -840,6 +820,14 @@ const PlanRead = ({ plan, venture }: { plan: Plan; venture: Venture }) => {
           </FigureTerm>
         ) : null}
       </dl>
+      {sellsByWeight ? (
+        <div className="flex max-w-xl flex-col gap-1">
+          <h3 className="text-muted-foreground text-xs">
+            {t("plan.fact.saleByWeight")}
+          </h3>
+          <PriceByWeightList price={sale} />
+        </div>
+      ) : null}
       <div className="flex flex-col gap-1 text-sm">
         {latest.reason ? (
           <span className="text-muted-foreground">

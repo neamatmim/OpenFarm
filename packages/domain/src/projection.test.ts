@@ -8,13 +8,12 @@ describe("a Projection", () => {
     // Three thousand kilos at the window, twelve lakh charged, sixty per cent to twenty Units. At ৳450 a kilo the
     // herd fetches 13.5 lakh and makes 1.5 lakh; at ৳550 it fetches 16.5 lakh and makes 4.5 lakh.
     const projected = projectedSettlement({
-      kgAtSale: 3000,
+      herd: [{ animals: 1, kgEach: 3000 }],
       realizedMoney: 0,
       chargedMoney: 1_200_000,
       investorsPercent: 60,
       units: 20,
-      saleLowMoneyPerKg: 450,
-      saleHighMoneyPerKg: 550,
+      sale: { lowMoneyPerKg: 450, highMoneyPerKg: 550, bands: [] },
     });
 
     expect(projected.low).toMatchObject({
@@ -31,13 +30,12 @@ describe("a Projection", () => {
 
   it("is the Settlement's own split of the profit it comes to, not a sum of its own", () => {
     const projected = projectedSettlement({
-      kgAtSale: 2999.7,
+      herd: [{ animals: 1, kgEach: 2999.7 }],
       realizedMoney: 12_345,
       chargedMoney: 1_200_000,
       investorsPercent: 55,
       units: 17,
-      saleLowMoneyPerKg: 452,
-      saleHighMoneyPerKg: 553,
+      sale: { lowMoneyPerKg: 452, highMoneyPerKg: 553, bands: [] },
     });
     for (const side of [projected.low, projected.high]) {
       expect(side).toMatchObject(
@@ -53,13 +51,12 @@ describe("a Projection", () => {
   it("counts what the animals already sold fetched, at what they fetched", () => {
     // Half a lakh from animals already on a buyer's lorry comes in at both ends, whatever the price to come.
     const projected = projectedSettlement({
-      kgAtSale: 1000,
+      herd: [{ animals: 1, kgEach: 1000 }],
       realizedMoney: 50_000,
       chargedMoney: 400_000,
       investorsPercent: 60,
       units: 10,
-      saleLowMoneyPerKg: 400,
-      saleHighMoneyPerKg: 500,
+      sale: { lowMoneyPerKg: 400, highMoneyPerKg: 500, bands: [] },
     });
     expect(projected.low.proceedsMoney).toBe(450_000);
     expect(projected.high.proceedsMoney).toBe(550_000);
@@ -69,13 +66,12 @@ describe("a Projection", () => {
     // At ৳350 the three thousand kilos fetch 10.5 lakh against twelve lakh charged: 1.5 lakh lost, of which the
     // Investors' sixty per cent comes off their capital at ৳4,500 a Unit.
     const projected = projectedSettlement({
-      kgAtSale: 3000,
+      herd: [{ animals: 1, kgEach: 3000 }],
       realizedMoney: 0,
       chargedMoney: 1_200_000,
       investorsPercent: 60,
       units: 20,
-      saleLowMoneyPerKg: 350,
-      saleHighMoneyPerKg: 450,
+      sale: { lowMoneyPerKg: 350, highMoneyPerKg: 450, bands: [] },
     });
     expect(projected.low.profitMoney).toBe(-150_000);
     expect(projected.low.perUnitMoney).toBe(-4500);
@@ -87,13 +83,12 @@ describe("a Projection that allows for deaths", () => {
     // Five per cent of the herd not living to be sold: 2,850 of the 3,000 kilos at ৳450 fetch ৳12,82,500, against the
     // same twelve lakh charged — a profit of ৳82,500. The high end is every animal living: 3,000 kilos at ৳550.
     const projected = projectedSettlement({
-      kgAtSale: 3000,
+      herd: [{ animals: 1, kgEach: 3000 }],
       realizedMoney: 0,
       chargedMoney: 1_200_000,
       investorsPercent: 60,
       units: 20,
-      saleLowMoneyPerKg: 450,
-      saleHighMoneyPerKg: 550,
+      sale: { lowMoneyPerKg: 450, highMoneyPerKg: 550, bands: [] },
       deathsPercent: 5,
     });
     expect(projected.low).toMatchObject({
@@ -111,15 +106,48 @@ describe("a Projection that allows for deaths", () => {
   it("never takes deaths off what was already sold", () => {
     // Half a lakh already fetched; ten per cent of the 1,000 kilos still to sell does not live: 900 at ৳400.
     const projected = projectedSettlement({
-      kgAtSale: 1000,
+      herd: [{ animals: 1, kgEach: 1000 }],
       realizedMoney: 50_000,
       chargedMoney: 400_000,
       investorsPercent: 60,
       units: 10,
-      saleLowMoneyPerKg: 400,
-      saleHighMoneyPerKg: 500,
+      sale: { lowMoneyPerKg: 400, highMoneyPerKg: 500, bands: [] },
       deathsPercent: 10,
     });
     expect(projected.low.proceedsMoney).toBe(410_000);
+  });
+});
+
+describe("a Projection priced by weight", () => {
+  it("sells each animal at the price of her own weight, and says what a kilo comes to over them all", () => {
+    // Two of 200 kg at ৳600 to ৳700 and one of 400 kg at ৳500 to ৳600: 800 kg for ৳4,40,000 to ৳5,20,000.
+    const projected = projectedSettlement({
+      herd: [
+        { animals: 2, kgEach: 200 },
+        { animals: 1, kgEach: 400 },
+      ],
+      realizedMoney: 0,
+      chargedMoney: 400_000,
+      investorsPercent: 60,
+      units: 10,
+      sale: {
+        lowMoneyPerKg: 600,
+        highMoneyPerKg: 700,
+        bands: [{ fromKg: 300, lowMoneyPerKg: 500, highMoneyPerKg: 600 }],
+      },
+      deathsPercent: 10,
+    });
+    // A tenth of them not living comes off what they would fetch, not off what a kilo does.
+    expect(projected.low).toMatchObject({
+      saleMoneyPerKg: 550,
+      kgAtSale: 720,
+      proceedsMoney: 396_000,
+      profitMoney: -4000,
+    });
+    expect(projected.high).toMatchObject({
+      saleMoneyPerKg: 650,
+      kgAtSale: 800,
+      proceedsMoney: 520_000,
+    });
   });
 });

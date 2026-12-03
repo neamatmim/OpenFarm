@@ -1,7 +1,11 @@
 import type { Database } from "@OpenFarm/db";
 import { uuidv7 } from "@OpenFarm/db/ids";
-import { venturePlan, venturePlanLine } from "@OpenFarm/db/schema/venture";
-import type { PlanLine } from "@OpenFarm/domain";
+import {
+  venturePlan,
+  venturePlanLine,
+  venturePlanPriceBand,
+} from "@OpenFarm/db/schema/venture";
+import type { PlanLine, PriceBand } from "@OpenFarm/domain";
 import {
   baselineOf,
   buyingAgainstPlan,
@@ -19,7 +23,7 @@ import { theirSpend } from "./investor-statement-store";
 import { projectionOf } from "./projection-store";
 import { boughtFor } from "./venture-bought";
 import { theirProgress } from "./venture-herd-store";
-import { plansOf } from "./venture-plan-read";
+import { plansOf, salePriceOf } from "./venture-plan-read";
 import type { VentureRow } from "./venture-store";
 import { windowInForceOn } from "./venture-store";
 
@@ -84,6 +88,8 @@ export interface PlanSaid {
   lines: PlanLine[];
   saleLowMoneyPerKg: number;
   saleHighMoneyPerKg: number;
+  /** The weights at sale from which it expects another price a kilo. */
+  saleBands: readonly PriceBand[];
   /** The share of its animals it expects not to live to be sold, in per cent. */
   deathsPercent: number;
   reason: string | null;
@@ -160,6 +166,18 @@ export const savePlan = async (
       breedId: line.breedId,
     }))
   );
+  if (said.saleBands.length > 0) {
+    await tx.insert(venturePlanPriceBand).values(
+      said.saleBands.map((band) => ({
+        id: uuidv7(),
+        farmId,
+        planId,
+        fromKg: band.fromKg.toFixed(2),
+        lowMoneyPerKg: band.lowMoneyPerKg,
+        highMoneyPerKg: band.highMoneyPerKg,
+      }))
+    );
+  }
   return { version };
 };
 
@@ -212,11 +230,13 @@ export const planAgainstActual = async (
       plannedRunningMoney,
       runningSpentMoney: spend.runningSpentMoney,
       planned: plannedResult({
-        saleKg: baseline.totals.saleKg,
+        herd: baseline.lines.map((line, at) => ({
+          animals: line.animals,
+          kgEach: baseline.totals.lines[at]?.saleKgEach ?? 0,
+        })),
         cattleMoney: baseline.totals.costMoney,
         runningBudgetMoney: plannedRunningMoney,
-        saleLowMoneyPerKg: baseline.saleLowMoneyPerKg,
-        saleHighMoneyPerKg: baseline.saleHighMoneyPerKg,
+        sale: salePriceOf(baseline),
         deathsPercent: baseline.deathsPercent,
       }),
       /** What it is projected to make now, worked from its plan in force; nothing once it has ended. */

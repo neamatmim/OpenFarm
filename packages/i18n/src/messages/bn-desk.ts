@@ -475,9 +475,10 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "plan.sum.left": "{budget} থেকে বাকি {amount}",
   "plan.sum.over": "{budget} বাজেটের চেয়ে {amount} বেশি",
   "plan.sum.saleKg": "বিক্রির সময় মোট ওজন",
-  "plan.saleLowShort": "কম দাম",
-  "plan.saleHighShort": "বেশি দাম",
   "plan.saleHint": "জীবন্ত ওজনের কেজি প্রতি, যে দামে বিক্রির আশা।",
+  "plan.byWeightHint":
+    "ভারী বা হালকা পশুর কেজি-দর আলাদা হবে মনে হলে যোগ করুন। বিক্রির সময় যে পশুর যত ওজন হবে, সেই দামে ধরা হয়।",
+  "plan.fact.saleByWeight": "কেজি প্রতি বিক্রির দাম, ওজন অনুযায়ী",
   "plan.deathsShort": "বিক্রির আগে মারা যেতে পারে",
   "plan.fact.sale": "কেজি প্রতি বিক্রির দাম",
   "plan.fact.days": "খাওয়ানোর দিন",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { farmDaysApart } from "./farm-clock";
+import { kgOf } from "./price-by-weight";
 import {
   baselineOf,
   buyingAgainstPlan,
@@ -124,7 +125,9 @@ describe("the line a bull of a Breed was bought in", () => {
     expect(against.outside.animals).toBe(1);
     // Left: 9 Pabna at 225 + 0.55 × 10, 9 Sahiwal crosses at 225 + 0.8 × 10, 4 of any at 225 + 0.7 × 10 and 6 Pabna
     // at 275 + 0.6 × 10 — 9 × 230.5 + 9 × 233 + 4 × 232 + 6 × 281 = 6,785.5 kg.
-    expect(stillToBuyOf({ lines: BY_BREED, bought, days: 10 }).kg).toBe(6785.5);
+    expect(kgOf(stillToBuyOf({ lines: BY_BREED, bought, days: 10 }).herd)).toBe(
+      6785.5
+    );
   });
 });
 
@@ -201,15 +204,20 @@ describe("what the plan says a head weighs by a day", () => {
 });
 
 describe("what the plan says the Venture makes", () => {
+  // The lines a hundred days on: 8 × 315 kg and 4 × 355 kg, 3,940 kg between them.
+  const HERD = [
+    { animals: 8, kgEach: 315 },
+    { animals: 4, kgEach: 355 },
+  ];
+
   it("sells the herd's weight at both prices, less the cattle it buys and the whole running budget", () => {
     // 3,940 kg at ৳520 is ৳20,48,800 and at ৳600 ৳23,64,000; less ৳13,81,000 of cattle and ৳4,00,000 of running.
     expect(
       plannedResult({
-        saleKg: 3940,
+        herd: HERD,
         cattleMoney: 1_381_000,
         runningBudgetMoney: 400_000,
-        saleLowMoneyPerKg: 520,
-        saleHighMoneyPerKg: 600,
+        sale: { lowMoneyPerKg: 520, highMoneyPerKg: 600, bands: [] },
       })
     ).toEqual({ lowMoney: 267_800, highMoney: 583_000 });
   });
@@ -218,14 +226,37 @@ describe("what the plan says the Venture makes", () => {
     // Five per cent of 3,940 kg does not live to be sold: 3,743 kg at ৳520 is ৳19,46,360, less the same ৳17,81,000.
     expect(
       plannedResult({
-        saleKg: 3940,
+        herd: HERD,
         cattleMoney: 1_381_000,
         runningBudgetMoney: 400_000,
-        saleLowMoneyPerKg: 520,
-        saleHighMoneyPerKg: 600,
+        sale: { lowMoneyPerKg: 520, highMoneyPerKg: 600, bands: [] },
         deathsPercent: 5,
       })
     ).toEqual({ lowMoney: 165_360, highMoney: 583_000 });
+  });
+});
+
+describe("what a plan priced by weight makes", () => {
+  it("sells each line at the price for what its head weighs at the window", () => {
+    // 8 × 315 = 2,520 kg at ৳520 to ৳600 and 4 × 355 = 1,420 kg at ৳480 to ৳560, less nothing spent.
+    expect(
+      plannedResult({
+        herd: [
+          { animals: 8, kgEach: 315 },
+          { animals: 4, kgEach: 355 },
+        ],
+        cattleMoney: 0,
+        runningBudgetMoney: 0,
+        sale: {
+          lowMoneyPerKg: 520,
+          highMoneyPerKg: 600,
+          bands: [{ fromKg: 350, lowMoneyPerKg: 480, highMoneyPerKg: 560 }],
+        },
+      })
+    ).toEqual({
+      lowMoney: 2520 * 520 + 1420 * 480,
+      highMoney: 2520 * 600 + 1420 * 560,
+    });
   });
 });
 
@@ -260,7 +291,13 @@ describe("what a plan has still to buy", () => {
         ],
         days: 50,
       })
-    ).toEqual({ kg: 2880, costMoney: 1_165_000 });
+    ).toEqual({
+      herd: [
+        { animals: 6, kgEach: 270 },
+        { animals: 4, kgEach: 315 },
+      ],
+      costMoney: 1_165_000,
+    });
   });
 
   it("never goes below nothing in a band bought past its plan", () => {
@@ -271,7 +308,7 @@ describe("what a plan has still to buy", () => {
     }));
     expect(
       stillToBuyOf({ lines: LINES.slice(0, 1), bought: over, days: 50 })
-    ).toEqual({ kg: 0, costMoney: 0 });
+    ).toEqual({ herd: [], costMoney: 0 });
   });
 });
 

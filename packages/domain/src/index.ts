@@ -792,9 +792,6 @@ export {
   keptOver,
   perKgOfSales,
   priceOfAnimal,
-  MOST_MARKET_BANDS,
-  marketBandAt,
-  marketPriceAt,
   priceRangeFor,
   RECENT_SALES_DAYS,
   soldUnder,
@@ -830,10 +827,16 @@ export type {
   Keeping,
   Kept,
   PriceEnd,
-  MarketPrice,
-  MarketPriceBand,
   PriceRange,
 } from "./animal-price";
+export {
+  MOST_PRICE_BANDS,
+  bandAtWeight,
+  fetchedBy,
+  kgOf,
+  rangeAtWeight,
+} from "./price-by-weight";
+export type { PriceBand, PriceByWeight, ToSell } from "./price-by-weight";
 export { projectedSettlement } from "./projection";
 export type { Projected, ProjectedEnd, ToProject } from "./projection";
 export type {

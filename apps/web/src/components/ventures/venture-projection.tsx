@@ -28,6 +28,8 @@ const Figures = ({ read }: { read: Read }) => {
   // Fewer at the low end by the deaths the plan expects. An answer this phone kept from before has one weight only.
   const highKg = Math.round(projection.kgAtSale);
   const lowKg = Math.round(projection.low.kgAtSale ?? projection.kgAtSale);
+  // An answer this phone kept from before a plan could sell by weight has no bands.
+  const byWeight = (basis.saleBands ?? []).length > 0;
   return (
     <>
       {/* What it comes to first and large; what it is worked from beneath, small. */}
@@ -46,10 +48,15 @@ const Figures = ({ read }: { read: Read }) => {
         </FigureTerm>
       </dl>
       <dl className="grid gap-x-6 gap-y-4 border-t pt-3 sm:grid-cols-2 lg:grid-cols-4">
-        <FigureTerm label={t("projection.prices")} size="sm">
+        {/* Priced by weight, what a kilo comes to over the whole herd: the plan beside this says each weight's. */}
+        <FigureTerm
+          hint={byWeight ? t("projection.pricesOverall") : undefined}
+          label={t("projection.prices")}
+          size="sm"
+        >
           {range(
-            asMoney(basis.saleLowMoneyPerKg),
-            asMoney(basis.saleHighMoneyPerKg)
+            asMoney(projection.low.saleMoneyPerKg),
+            asMoney(projection.high.saleMoneyPerKg)
           )}
         </FigureTerm>
         <FigureTerm label={t("projection.kgAtSale")} size="sm">

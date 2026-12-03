@@ -545,6 +545,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "projection.perUnit": "প্রতি ইউনিট",
   "projection.kgAtSale": "বিক্রয়ের সময় ওজন",
   "projection.prices": "কেজি প্রতি বিক্রয়মূল্য",
+  "projection.pricesOverall": "ওজন অনুযায়ী দামের গড়",
   "projection.charged": "যে খরচ ধরা হয়েছে",
   "projection.realized": "ইতিমধ্যে বিক্রি হয়েছে",
   "projection.fromPlan": "পরিকল্পনার সংস্করণ {version} থেকে, সংরক্ষণ {day}",

@@ -7,8 +7,8 @@ import {
   keepOrSell,
   keepRateOf,
   keptOver,
-  marketBandAt,
-  marketPriceAt,
+  bandAtWeight,
+  rangeAtWeight,
   perKgOfSales,
   priceOfAnimal,
   priceRangeFor,
@@ -33,6 +33,7 @@ import { marketPriceOf } from "./market-price-store";
 import { tell } from "./notice";
 import { projectionBasisOf } from "./projection-store";
 import { fatteningRows } from "./ready-store";
+import { salePriceOf } from "./venture-plan-read";
 import { ownedThenByOf } from "./venture-store";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -112,19 +113,9 @@ export const pricesOnTheSide = async (
       async (id) => [id, await projectionBasisOf(db, farm.id, id)] as const
     )
   );
-  const ventureRange = new Map(
+  const ventureSale = new Map(
     bases.flatMap(([id, basis]) =>
-      basis
-        ? [
-            [
-              id,
-              {
-                lowMoneyPerKg: basis.saleLowMoneyPerKg,
-                highMoneyPerKg: basis.saleHighMoneyPerKg,
-              },
-            ] as const,
-          ]
-        : []
+      basis ? [[id, salePriceOf(basis)] as const] : []
     )
   );
   const market = await marketPriceOf(db, farm);
@@ -150,7 +141,7 @@ export const pricesOnTheSide = async (
     perKgOfSales(
       fattened.filter(
         (one) =>
-          (marketBandAt(market?.bands ?? [], one.weightKg)?.fromKg ?? null) ===
+          (bandAtWeight(market?.bands ?? [], one.weightKg)?.fromKg ?? null) ===
           fromKg
       )
     );
@@ -188,8 +179,11 @@ export const pricesOnTheSide = async (
         economics
       );
       const range = priceRangeFor({
-        ofHerVenture: venture ? (ventureRange.get(venture) ?? null) : null,
-        market: marketPriceAt(market, row.view.latestKg),
+        ofHerVenture: rangeAtWeight(
+          venture ? (ventureSale.get(venture) ?? null) : null,
+          row.view.latestKg
+        ),
+        market: rangeAtWeight(market, row.view.latestKg),
         inAVenture: venture !== null,
       });
       return [
@@ -321,15 +315,13 @@ export const tellIfSoldUnderCost = async (
     soldAt: sold.soldAt,
     allowPercent: farm.shrinkTellPercent,
   });
+  // Priced at the weight the floor is worked on: a weight typed low must not choose its own price either.
   const range = priceRangeFor({
-    ofHerVenture: basis
-      ? {
-          lowMoneyPerKg: basis.saleLowMoneyPerKg,
-          highMoneyPerKg: basis.saleHighMoneyPerKg,
-        }
-      : null,
-    // At the weight the floor is worked on: a weight typed low must not choose its own price either.
-    market: marketPriceAt(await marketPriceOf(tx, farm), floor.weightKg),
+    ofHerVenture: rangeAtWeight(
+      basis ? salePriceOf(basis) : null,
+      floor.weightKg
+    ),
+    market: rangeAtWeight(await marketPriceOf(tx, farm), floor.weightKg),
     inAVenture: animal.ownerVentureId !== null,
   });
   const under = soldUnder({
