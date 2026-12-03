@@ -207,9 +207,10 @@ describe("what the farm's own animals put on eating a Ration", () => {
     expect(rows.find((one) => one.rationId === world.rations.grower)).toEqual({
       rationId: world.rations.grower,
       rationName: `গ্রোয়ার ${suffix}`,
-      // 0.5, 0.6, 0.7, 0.8, 0.9 a day. Four deshi bulls are one short of a figure.
+      // 0.5, 0.6, 0.7, 0.8, 0.9 a day, in each of two Pens: the one put on another Ration since was on this one while
+      // its bulls gained it. Four deshi bulls are one short of a figure.
       figures: {
-        cross: { animals: 5, medianKg: 0.7, lowKg: 0.6, highKg: 0.8 },
+        cross: { animals: 10, medianKg: 0.7, lowKg: 0.6, highKg: 0.8 },
       },
     });
   });

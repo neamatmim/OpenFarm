@@ -53,6 +53,13 @@ import { FarmGainsLine, FarmGainsOffer, useFarmGains } from "./farm-gains";
 import { OtherName } from "./feed-name";
 import type { FeedItemRow, RationRow } from "./feed-types";
 import { amountOf, rationNamed } from "./feed-types";
+import { PutOnRation, RationHistory } from "./ration-history";
+
+/** A Pen as the page holds it. */
+interface PenRow {
+  id: string;
+  name: string;
+}
 
 /** A Ration's band, open at both ends where it has none — or where the list was cached before Rations had bands. */
 const bandOfRow = (ration: RationRow | null): WeightBand =>
@@ -665,22 +672,16 @@ const useRationActs = (ration: RationRow, onEdit: () => void): RowAction[] => {
 /** The foot of a Ration's card: retired, already the chosen Pen's, or the way to put the chosen Pen on it. */
 const RationFoot = ({
   ration,
-  chosenPenId,
+  chosenPen,
   onChosenPen,
   retired,
 }: {
   ration: RationRow;
-  chosenPenId: string;
+  chosenPen: PenRow | undefined;
   onChosenPen: boolean;
   retired: boolean;
 }) => {
   const { t } = useLanguage();
-  const refused = useRefused();
-  const assign = useMutation(
-    orpc.feed.rations.assign.mutationOptions({
-      onError: refused,
-    })
-  );
   if (retired) {
     return (
       <StatusBadge icon={Archive} tone="neutral">
@@ -688,23 +689,12 @@ const RationFoot = ({
       </StatusBadge>
     );
   }
-  if (onChosenPen) {
-    return (
-      <StatusBadge icon={Check} tone="success">
-        {t("feed.assigned")}
-      </StatusBadge>
-    );
-  }
-  return (
-    <Button
-      disabled={assign.isPending || chosenPenId === ""}
-      onClick={() => assign.mutate({ penId: chosenPenId, rationId: ration.id })}
-      size="sm"
-      type="button"
-      variant="outline"
-    >
-      {t("feed.assign")}
-    </Button>
+  return onChosenPen ? (
+    <StatusBadge icon={Check} tone="success">
+      {t("feed.assigned")}
+    </StatusBadge>
+  ) : (
+    <PutOnRation pen={chosenPen} ration={ration} />
   );
 };
 
@@ -712,13 +702,13 @@ const RationFoot = ({
 const RationCard = ({
   ration,
   items,
-  chosenPenId,
+  chosenPen,
   mayEdit,
   onEdit,
 }: {
   ration: RationRow;
   items: FeedItemRow[];
-  chosenPenId: string;
+  chosenPen: PenRow | undefined;
   mayEdit: boolean;
   onEdit: () => void;
 }) => {
@@ -729,7 +719,7 @@ const RationCard = ({
   const band = bandSaid(bandOfRow(ration), { t, language });
   const gain = expectedGainSaid(ration.expectedGain, { t, language });
   const names = new Map(items.map((item) => [item.id, item]));
-  const onChosenPen = ration.penIds.includes(chosenPenId);
+  const onChosenPen = ration.penIds.includes(chosenPen?.id ?? "");
   // What the farm's own animals put on eating it: the Owner's and the Manager's to read, as the Ration is theirs to write.
   const farmGains = useFarmGains(mayEdit);
   return (
@@ -787,7 +777,7 @@ const RationCard = ({
       </ul>
       <footer className="mt-auto border-t pt-3">
         <RationFoot
-          chosenPenId={chosenPenId}
+          chosenPen={chosenPen}
           onChosenPen={onChosenPen}
           ration={ration}
           retired={retired}
@@ -806,18 +796,19 @@ export const RationsTab = ({
 }: {
   items: FeedItemRow[];
   rations: RationRow[];
-  pens: { id: string; name: string }[];
+  pens: PenRow[];
   mayEdit: boolean;
 }) => {
   const { t, language } = useLanguage();
   const [penId, setPenId] = useState("");
   const [editing, setEditing] = useState<RationRow | "new" | null>(null);
-  const chosen = penId || pens[0]?.id || "";
+  const chosenPen = pens.find((pen) => pen.id === penId) ?? pens[0];
+  const chosen = chosenPen?.id ?? "";
   const inUse = rations.filter((one) => !one.retiredAt);
   const retired = rations.filter((one) => one.retiredAt);
   const card = (ration: RationRow) => (
     <RationCard
-      chosenPenId={chosen}
+      chosenPen={chosenPen}
       items={items}
       key={ration.id}
       mayEdit={mayEdit}
@@ -846,6 +837,11 @@ export const RationsTab = ({
         </FormField>
         {chosen ? <FeedingTarget penId={chosen} /> : null}
       </Section>
+
+      {/* Below what the Pen is fed now, which Ration it was on before: the Owner's and the Manager's, who put it on them. */}
+      {mayEdit && chosenPen ? (
+        <RationHistory key={chosenPen.id} pen={chosenPen} rations={rations} />
+      ) : null}
 
       <Section
         action={

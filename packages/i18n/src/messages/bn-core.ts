@@ -2430,6 +2430,32 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "এই পেনের কারও ওজন নেওয়া হয়নি, তাই এর লক্ষ্য নেই — কতটা দিলেন লিখুন।",
   "feed.rations": "রেশনসমূহ",
   "feed.newRation": "নতুন রেশন",
+  "rationSpells.title": "{pen} — যে রেশন চলেছে",
+  "rationSpells.hint":
+    "কোন রেশন কবে থেকে কবে পর্যন্ত। রেশনে গরু কেমন বাড়ছে তার হিসাব এই তারিখ ধরেই হয়।",
+  "rationSpells.none": "এই পেনে কোনো রেশন লেখা হয়নি",
+  "rationSpells.running": "চলছে",
+  "rationSpells.col.ration": "রেশন",
+  "rationSpells.col.from": "কবে থেকে",
+  "rationSpells.col.until": "কবে পর্যন্ত",
+  "rationSpells.col.days": "কত দিন",
+  "rationSpells.untilHint":
+    "শেষ তারিখ খালি রাখলে পরের রেশন শুরু পর্যন্ত ধরা হবে। পরে আর রেশন না থাকলে এখনো চলছে।",
+  "rationSpells.add": "আগের রেশন যোগ করুন",
+  "rationSpells.addHint": "এই পেনে আগে যে রেশন চলেছে কিন্তু লেখা হয়নি।",
+  "rationSpells.added": "রেশন যোগ হয়েছে",
+  "rationSpells.correct": "সংশোধন করুন",
+  "rationSpells.correctHint":
+    "তারিখ বদলালে পাশের রেশনের তারিখও সঙ্গে সরবে, যাতে মাঝে ফাঁক না থাকে।",
+  "rationSpells.remove": "মুছে দিন",
+  "rationSpells.removed": "রেশনটি মুছে দেওয়া হয়েছে",
+  "rationSpells.removeGoesOn":
+    "এই পেনে এটি কখনো না চলে থাকলে মুছুন। তার জায়গায় আগের রেশন, {ration}, চলেছে ধরা হবে।",
+  "rationSpells.removeLeavesNone":
+    "এই পেনে এটি কখনো না চলে থাকলে মুছুন। ওই দিনগুলোতে পেনের কোনো রেশন লেখা থাকবে না।",
+  "rationSpells.putOn": "পেনে রেশন দেওয়া হলো",
+  "rationSpells.putOnHint":
+    "আগে বদলে থাকলে সেই দিন দিন। পেনের আগের রেশন তার আগের দিন পর্যন্ত ধরা হবে।",
   "feed.assign": "এই পেনে দিন",
   "feed.assigned": "এই পেনে চলছে",
   "feed.english": "ইংরেজি (ঐচ্ছিক)",
@@ -2650,6 +2676,14 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.investorRetired":
     "এই বিনিয়োগকারীকে বাদ দেওয়া হয়েছে; আগে বিনিয়োগকারী পাতা থেকে ফিরিয়ে আনুন",
   "refusal.rationInUse": "এই রেশনে এখনো পেন চলছে। আগে সেগুলো অন্য রেশনে দিন।",
+  "refusal.penOnAnotherRation":
+    "ওই সময়ে এই পেনে আরেকটি রেশন চলেছে। আগে তার তারিখ ঠিক করুন।",
+  "refusal.penPutOnRationSince":
+    "ওই দিনের পরে এই পেনে রেশন বদলেছে। নিচের তালিকা থেকে তার তারিখ ঠিক করুন।",
+  "refusal.rationSpellEndsBeforeItBegins": "শেষ তারিখ শুরুর আগে হতে পারে না।",
+  "refusal.rationSpellNotYet": "সামনের তারিখ দেওয়া যায় না।",
+  "refusal.rationSpellBesideLeftNoDays":
+    "এতে পাশের রেশনটির কোনো দিন থাকে না। সেটি না চলে থাকলে আগে মুছে দিন।",
   "refusal.rationRetired": "এই রেশনটি বাদ দেওয়া। কোনো পেনে দিতে আগে ফিরিয়ে আনুন।",
   "refusal.investorStillIn":
     "চলমান একটি ভেঞ্চারে তাঁর {currencySum} আছে; ভেঞ্চারের হিসাব শেষ বা বাতিল হলে বাদ দেওয়া যাবে",
