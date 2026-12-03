@@ -1374,6 +1374,18 @@ export const enDesk = {
   "ventures.floatStillOut":
     "Bring the livestock market money home first — a float still out cannot be counted afterwards.",
   "ventures.fatteningStarted": "The venture is fattening",
+  /** Asking before buying closes. */
+  "ventures.buyingDone.title": "Is buying done?",
+  "ventures.buyingDone.hint": "This takes {venture} on to fattening.",
+  "ventures.buyingDone.forGood": "This cannot be undone.",
+  "ventures.buyingDone.noAnimals":
+    "This venture has no animals now. This cannot be undone.",
+  "ventures.buyingDone.toKeep": "Cattle money left, becomes feeding money",
+  "ventures.buyingDone.short": "Cattle money still to come",
+  "ventures.buyingDone.unitsShut": "Units nobody can sign for after this",
+  "ventures.buyingDone.closes":
+    "After this no money is drawn for a livestock market and no animal is bought in for this venture. It may still take one from the farm or another venture.",
+  "ventures.buyingDone.act": "Yes, buying is done",
   "ventures.takeCapital": "Capital in",
   "ventures.capitalHint":
     "Money arriving for {venture}, against the paper the investor signed. By bank only.",

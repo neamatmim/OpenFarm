@@ -1286,6 +1286,18 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.floatStillOut":
     "আগে হাটের {currencySum} ফেরত এনে হিসাব মেলান — {currencySum} বাইরে থাকলে পরে আর মেলানো যাবে না।",
   "ventures.fatteningStarted": "ভেঞ্চার এখন মোটাতাজাকরণে",
+  "ventures.buyingDone.title": "গরু কেনা কি শেষ?",
+  "ventures.buyingDone.hint": "{venture} এখন মোটাতাজাকরণে যাবে।",
+  "ventures.buyingDone.forGood": "এটি আর ফেরানো যায় না।",
+  "ventures.buyingDone.noAnimals":
+    "এই ভেঞ্চারে এখন একটিও গরু নেই। এটি আর ফেরানো যায় না।",
+  "ventures.buyingDone.toKeep":
+    "গরু কেনার বাকি {currencySum}, যা খাওয়ানোর {currencySum} হবে",
+  "ventures.buyingDone.short": "গরু কেনার যে {currencySum} এখনো আসেনি",
+  "ventures.buyingDone.unitsShut": "যে ইউনিটে এরপর আর কেউ সই করতে পারবেন না",
+  "ventures.buyingDone.closes":
+    "এরপর এই ভেঞ্চারের জন্য হাটের {currencySum} তোলা যাবে না, নতুন গরু কিনে আনাও যাবে না। খামার বা অন্য ভেঞ্চার থেকে গরু তখনও নেওয়া যাবে।",
+  "ventures.buyingDone.act": "হ্যাঁ, কেনা শেষ",
   "ventures.takeCapital": "{currencySum} জমা",
   "ventures.capitalHint":
     "{venture}-এর জন্য বিনিয়োগকারীর সই করা কাগজের বিপরীতে আসা {currencySum}। কেবল ব্যাংকে।",
