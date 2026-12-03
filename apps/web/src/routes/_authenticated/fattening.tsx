@@ -11,7 +11,6 @@ import {
   TriangleAlert,
 } from "lucide-react";
 
-import { MarketPrice } from "@/components/fattening/animal-prices";
 import {
   FATTENING_BOARD_ID,
   FatteningBoard,
@@ -26,6 +25,7 @@ import {
 } from "@/components/fattening/fattening-filters";
 import type { BoardRow } from "@/components/fattening/fattening-types";
 import { ORDER, standingOf } from "@/components/fattening/fattening-types";
+import { MarketPrice } from "@/components/fattening/market-price";
 import { NextEid } from "@/components/fattening/next-eid";
 import { OutOfBand } from "@/components/fattening/out-of-band";
 import { UnderExpectedGain } from "@/components/fattening/under-expected-gain";

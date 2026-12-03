@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { MarketPrice } from "@/components/fattening/animal-prices";
+import { MarketPrice } from "@/components/fattening/market-price";
 import { CategoriesTab } from "@/components/money/categories-tab";
 import { FarmAccounts } from "@/components/money/farm-accounts";
 import { Page, PageHeader } from "@/components/page";

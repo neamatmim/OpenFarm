@@ -1,25 +1,16 @@
 import type { Keeping } from "@OpenFarm/domain";
-import { RECENT_SALES_DAYS } from "@OpenFarm/domain";
-import { formatDate } from "@OpenFarm/i18n";
-import { Button } from "@OpenFarm/ui/components/button";
-import { Input } from "@OpenFarm/ui/components/input";
 import { cn } from "@OpenFarm/ui/lib/utils";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { LucideIcon } from "lucide-react";
-import { Scale, Tags, TrendingDown, TrendingUp } from "lucide-react";
-import { useState } from "react";
+import { Scale, TrendingDown, TrendingUp } from "lucide-react";
 
 import { Nothing } from "@/components/list-cells";
 import type { Tone } from "@/components/page";
-import { SUBHEADING, Section, StatusBadge } from "@/components/page";
-import { FormField, FormSheet } from "@/components/page-kit";
+import { SUBHEADING, StatusBadge } from "@/components/page";
 import { useLanguage } from "@/i18n/language-provider";
 import { useKg } from "@/lib/kg";
 import { useMoney, useMoneyRate } from "@/lib/money";
 import { useRange } from "@/lib/range";
-import { useRefused } from "@/lib/refused";
-import { toast } from "@/lib/toast";
-import { aFigure, figureOf } from "@/lib/typed-figure";
 import type { client } from "@/utils/orpc";
 import { orpc } from "@/utils/orpc";
 
@@ -29,7 +20,7 @@ import { orpc } from "@/utils/orpc";
  * The Manager reads what she weighs, not what she made, so none of it is drawn for anybody else.
  */
 
-type Priced = Awaited<ReturnType<typeof client.fattening.prices>>;
+export type Priced = Awaited<ReturnType<typeof client.fattening.prices>>;
 type AnimalPriced = Priced["animals"][number];
 
 /** Whether the person reading is the Owner: the only one prices are shown to. */
@@ -39,7 +30,7 @@ export const useIsOwner = (): boolean => {
 };
 
 /** Every animal on the fattening side priced, by Tag Number — asked only for the Owner. */
-const usePrices = () => {
+export const usePrices = () => {
   const owner = useIsOwner();
   return useQuery({
     ...orpc.fattening.prices.queryOptions(),
@@ -376,134 +367,5 @@ export const HerPrice = ({ tagNumber }: { tagNumber: string }) => {
           : t("keep.hint", { days: keepReadDays, ahead: keepAheadDays })}
       </p>
     </div>
-  );
-};
-
-/** The two prices a kilo as the sheet holds them while they are typed. */
-interface Typed {
-  low: string;
-  high: string;
-}
-
-/** Setting the market price a kilo, low and high. */
-const MarketSheet = ({
-  market,
-  onOpenChange,
-}: {
-  market: Priced["market"];
-  onOpenChange: (open: boolean) => void;
-}) => {
-  const { t } = useLanguage();
-  const refused = useRefused();
-  const [typed, setTyped] = useState<Typed>({
-    low: market ? String(market.lowMoneyPerKg) : "",
-    high: market ? String(market.highMoneyPerKg) : "",
-  });
-  const saving = useMutation(
-    orpc.fattening.setMarketPrice.mutationOptions({
-      onError: refused,
-      onSuccess: () => {
-        onOpenChange(false);
-        toast.success(t("market.saved"));
-      },
-    })
-  );
-  const low = figureOf(typed.low);
-  const high = figureOf(typed.high);
-  // Named, not written into the sheet: the check for untranslated words reads a less-than beside JSX as a tag.
-  const lowAboveHigh = low !== null && high !== null && low > high;
-  const ready = aFigure(low) && aFigure(high) && !lowAboveHigh;
-  const label = t(market ? "market.change" : "market.set");
-  return (
-    <FormSheet
-      description={t("market.hint")}
-      onOpenChange={onOpenChange}
-      onSubmit={() =>
-        saving.mutate({ lowMoneyPerKg: low ?? 0, highMoneyPerKg: high ?? 0 })
-      }
-      open
-      pending={saving.isPending}
-      ready={ready}
-      submitLabel={label}
-      title={label}
-    >
-      <FormField
-        hint={lowAboveHigh ? t("projection.lowAboveHigh") : undefined}
-        id="market-low"
-        label={t("market.low")}
-      >
-        <Input
-          autoComplete="off"
-          id="market-low"
-          inputMode="decimal"
-          onChange={(event) => setTyped({ ...typed, low: event.target.value })}
-          value={typed.low}
-        />
-      </FormField>
-      <FormField id="market-high" label={t("market.high")}>
-        <Input
-          autoComplete="off"
-          id="market-high"
-          inputMode="decimal"
-          onChange={(event) => setTyped({ ...typed, high: event.target.value })}
-          value={typed.high}
-        />
-      </FormField>
-    </FormSheet>
-  );
-};
-
-/**
- * The market price a kilo the farm's own animals are priced at, and the act that sets it — on the Owner's screens
- * only. A Venture's animals are priced at their Venture's own prices, set on the Venture.
- * `compact` leaves out what the price is for, for a page that shows it in a row beside others; setting it still says.
- */
-export const MarketPrice = ({ compact = false }: { compact?: boolean }) => {
-  const { t, language } = useLanguage();
-  const asMoney = useMoney();
-  const owner = useIsOwner();
-  const prices = usePrices();
-  const [setting, setSetting] = useState(false);
-  if (!owner || !prices.data) {
-    return null;
-  }
-  const { market } = prices.data;
-  // An answer this phone kept from before the farm read its own sales has none.
-  const recent = prices.data.recentSales ?? null;
-  return (
-    <Section
-      action={
-        <Button onClick={() => setSetting(true)} size="sm" variant="outline">
-          <Tags aria-hidden data-icon="inline-start" />
-          {t(market ? "market.change" : "market.set")}
-        </Button>
-      }
-      description={compact ? undefined : t("market.hint")}
-      title={t("market.title")}
-    >
-      <p className="text-sm">
-        {market
-          ? t("market.line", {
-              low: asMoney(market.lowMoneyPerKg),
-              high: asMoney(market.highMoneyPerKg),
-              day: market.setAt
-                ? formatDate(new Date(market.setAt), language, "date")
-                : "—",
-            })
-          : t("market.none")}
-      </p>
-      <p className="text-muted-foreground text-sm">
-        {recent
-          ? t("market.recent", {
-              days: recent.days,
-              perKg: asMoney(recent.moneyPerKg),
-              animals: recent.animals,
-            })
-          : t("market.noRecent", { days: RECENT_SALES_DAYS })}
-      </p>
-      {setting ? (
-        <MarketSheet market={market} onOpenChange={setSetting} />
-      ) : null}
-    </Section>
   );
 };

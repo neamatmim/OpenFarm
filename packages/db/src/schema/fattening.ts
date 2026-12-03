@@ -427,3 +427,37 @@ export const fatteningJoining = pgTable(
     uniqueIndex("fattening_joining_sale_uidx").on(table.internalSaleId),
   ]
 );
+
+/**
+ * One weight from which the farm's **Market Price** is another: a low and a high a kilo for an Animal weighing this much
+ * or more, up to the next one. Under the lightest, and where there are none, the price on the Farm itself stands. Set
+ * with it, all of them together.
+ */
+export const marketPriceBand = pgTable(
+  "market_price_band",
+  {
+    id: text("id").primaryKey(),
+    farmId: text("farm_id")
+      .notNull()
+      .references(() => farm.id, { onDelete: "cascade" }),
+    fromKg: numeric("from_kg", { precision: 7, scale: 2 }).notNull(),
+    lowMoneyPerKg: numericMoney("low_money_per_kg").notNull(),
+    highMoneyPerKg: numericMoney("high_money_per_kg").notNull(),
+  },
+  (table) => [
+    uniqueIndex("market_price_band_from_uidx").on(table.farmId, table.fromKg),
+    check("market_price_band_from_kg_not_negative", sql`${table.fromKg} >= 0`),
+    check(
+      "market_price_band_low_money_per_kg_not_negative",
+      sql`${table.lowMoneyPerKg} >= 0`
+    ),
+    check(
+      "market_price_band_high_money_per_kg_not_negative",
+      sql`${table.highMoneyPerKg} >= 0`
+    ),
+    check(
+      "market_price_band_low_not_above_high",
+      sql`${table.lowMoneyPerKg} <= ${table.highMoneyPerKg}`
+    ),
+  ]
+);
