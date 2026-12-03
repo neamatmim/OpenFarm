@@ -2252,6 +2252,7 @@ export const enDesk = {
   "auditField.note": "Note",
   "auditField.perYear": "Rate a year",
   "auditField.fromDay": "Holds from",
+  "auditField.untilDay": "Last day",
   "auditField.counterpartyId": "With",
   "auditField.priceMoney": "Price (Tk)",
   "auditField.kind": "Kind",

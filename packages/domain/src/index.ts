@@ -924,6 +924,21 @@ export {
   rationLineOf,
 } from "./standard";
 export type {
+  RationSpell,
+  RationSpellChange,
+  RationSpellRefusal,
+  RationSpellsWritten,
+} from "./ration-spells";
+export {
+  addRationSpell,
+  correctRationSpell,
+  putOnRation,
+  rationSpellFrom,
+  rationSpellLastDay,
+  rationSpellUntil,
+  removeRationSpell,
+} from "./ration-spells";
+export type {
   FormularyDays,
   FormularyEntry,
   LongerLabel,

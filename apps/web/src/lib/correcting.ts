@@ -127,6 +127,17 @@ export const day = (
   };
 };
 
+/** A farm day a record may hold none of — the last day of a Ration still running: an emptied box is sent as none. */
+export const optionalDay = (
+  held: string | null
+): Answer<string | null, string | null> => ({
+  holds: held,
+  shows: held ?? "",
+  sends: (typed) => (typed === "" ? null : typed),
+  same: (typed) => typed === (held ?? ""),
+  couldBeSent: () => true,
+});
+
 /**
  * A moment, as a date-and-time box shows it on the farm's own clock: when a lorry collected the milk. The record's
  * moment is what the farm is told it was shown, to the second; what is typed is sent as that farm day and time — a

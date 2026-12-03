@@ -1,20 +1,22 @@
+import type { Database } from "@OpenFarm/db";
 import { uuidv7 } from "@OpenFarm/db/ids";
-import { and, eq, isNull, ne, sql } from "@OpenFarm/db/operators";
-import {
-  FEED_UNITS,
-  feedIn,
-  feedItem,
-  penRation,
-  penRationSpell,
-  ration,
-} from "@OpenFarm/db/schema/feed";
+import { and, eq, isNull, sql } from "@OpenFarm/db/operators";
+import { FEED_UNITS, feedIn, feedItem, ration } from "@OpenFarm/db/schema/feed";
+import { pen } from "@OpenFarm/db/schema/herd";
 import {
   MAX_BAG_KG,
   SMALLEST_FEED_AMOUNT,
   STANDARD_FEED_ITEMS,
+  addRationSpell,
+  correctRationSpell,
+  farmDayOf,
   findBandProblems,
   findExpectedGainProblems,
   findRationProblems,
+  putOnRation,
+  rationSpellFrom,
+  rationSpellUntil,
+  removeRationSpell,
   stockLedger,
 } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
@@ -22,7 +24,13 @@ import { z } from "zod";
 
 import type { Tx } from "../audit";
 import { audited } from "../audit";
+import {
+  changeOf,
+  correctionInput,
+  reasonInput,
+} from "../corrections/correction";
 import { farmGainsByRation, gainingBandsOf } from "../expected-gain-store";
+import { farmDay } from "../farm-clock";
 import type { FarmList } from "../farm-list";
 import { assertNameFree, bringBackToList, retireFromList } from "../farm-list";
 import {
@@ -39,6 +47,14 @@ import { requirePen } from "../herd-store";
 import { protectedProcedure } from "../index";
 import { leftoversOf } from "../leftover-store";
 import {
+  newSpellId,
+  rationSpellsOf,
+  requireRation,
+  saidSpell,
+  spellsOrRefusal,
+  writeRationSpells,
+} from "../ration-spell-store";
+import {
   OWNER_ONLY,
   requireOnly,
   requirePersonalSession,
@@ -47,6 +63,37 @@ import {
 import { requirePenInScope } from "../scope";
 import { feedsNotHad, startWithStandard } from "../standard-store";
 import { movementsByItem } from "../stock-store";
+
+/** A Pen's Ration history, held while it is written: two people putting one Pen right wait for each other. */
+const heldSpells = async (tx: Tx, farmId: string, penId: string) => {
+  await tx
+    .select({ id: pen.id })
+    .from(pen)
+    .where(and(eq(pen.id, penId), eq(pen.farmId, farmId)))
+    .for("no key update");
+  return rationSpellsOf(tx, farmId, penId);
+};
+
+/** One spell of this farm's, with the Pen it is of. */
+const ourSpell = async (
+  context: { db: Database; farm: { id: string } },
+  id: string
+) => {
+  const spell = await context.db.query.penRationSpell.findFirst({
+    where: { id, farmId: context.farm.id },
+  });
+  if (!spell) {
+    throw new ORPCError("NOT_FOUND", { message: "No such Ration Spell" });
+  }
+  return spell;
+};
+
+/** Somebody put the history right since the page was drawn: the page is read again (ADR 0005). */
+const changedSince = () =>
+  new ORPCError("CONFLICT", {
+    message: "That was corrected by someone else since you opened it",
+    data: { refusal: "changed_since" },
+  });
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -626,102 +673,250 @@ export const feedRouter = {
         return { rationId, number };
       }),
 
-    /** Puts a Pen on a Ration. One at a time, and the trail says who moved it. */
+    /**
+     * Puts a Pen on a Ration: from now, or — written up later — from a day past. One at a time, and the trail says who
+     * moved it. Put on the Ration it is already on, the Pen keeps the day it went on it: every gain on the Ration is
+     * counted from then, and starting it again would send each animal back to "too soon to say".
+     */
     assign: protectedProcedure
       .use(requireRole("owner", "manager"))
-      .input(z.object({ penId: z.string(), rationId: z.string() }))
+      .input(
+        z.object({
+          penId: z.string(),
+          rationId: z.string(),
+          fromDay: farmDay.optional(),
+        })
+      )
       .handler(async ({ context, input }) => {
         const now = context.clock.now();
+        const { penId, rationId } = input;
+        const from = input.fromDay ? rationSpellFrom(input.fromDay, now) : now;
+        let onIt: string | null = null;
         await audited(context).write(
           {
             entity: "pen",
-            entityId: input.penId,
+            entityId: penId,
             action: "update",
             before: async (tx) => {
               const row = await tx.query.penRation.findFirst({
-                where: { penId: input.penId },
+                where: { penId },
                 columns: { rationId: true },
               });
-              return { rationId: row?.rationId ?? null };
+              onIt = row?.rationId ?? null;
+              return { rationId: onIt };
             },
-            after: { rationId: input.rationId },
+            after: () =>
+              Promise.resolve(
+                onIt === rationId
+                  ? { rationId }
+                  : { rationId, fromDay: farmDayOf(from) }
+              ),
           },
           async (tx) => {
-            await requirePen(tx, context.farm.id, input.penId);
-            const known = await tx.query.ration.findFirst({
-              where: { id: input.rationId, farmId: context.farm.id },
-              columns: { id: true, retiredAt: true },
-              with: { currentVersion: true },
-            });
-            if (!known) {
-              throw new ORPCError("NOT_FOUND", { message: "No such ration" });
+            await requirePen(tx, context.farm.id, penId);
+            await requireRation(tx, context.farm.id, rationId);
+            const was = await heldSpells(tx, context.farm.id, penId);
+            if (
+              was.at(-1)?.until === null &&
+              was.at(-1)?.rationId === rationId
+            ) {
+              return;
             }
-            if (known.retiredAt) {
-              throw new ORPCError("BAD_REQUEST", {
-                message:
-                  "That ration is retired: restore it to feed a Pen on it",
-                data: { refusal: "ration_retired" },
-              });
-            }
-            // Nor a Ration that feeds a feed retired since it was written: the Pen would be fed what the farm no longer
-            // buys, counts or warns of, as saving the Ration would refuse.
-            const lines = linesOf(known.currentVersion?.items);
-            const feeds = await tx.query.feedItem.findMany({
-              where: {
-                farmId: context.farm.id,
-                id: { in: lines.map((line) => line.feedItemId) },
-              },
-              columns: { id: true, nameBn: true, unit: true, retiredAt: true },
+            const id = newSpellId(now);
+            await writeRationSpells(tx, {
+              farmId: context.farm.id,
+              penId,
+              was,
+              spells: spellsOrRefusal(
+                putOnRation(was, { id, rationId, from }, now)
+              ),
+              actorId: context.actor.id,
             });
-            refuseFeedsNotFed(feeds, lines);
-            // The Pen's Ration history: the spell it was on ends now, and one on this Ration begins — unless it is on it
-            // already, when nothing changes.
-            const was = await tx.query.penRation.findFirst({
-              where: { penId: input.penId },
-              columns: { rationId: true },
-            });
-            if (was?.rationId !== input.rationId) {
-              await tx
-                .update(penRationSpell)
-                .set({ until: now })
-                .where(
-                  and(
-                    eq(penRationSpell.penId, input.penId),
-                    isNull(penRationSpell.until)
-                  )
-                );
-              await tx.insert(penRationSpell).values({
-                id: uuidv7(now),
-                farmId: context.farm.id,
-                penId: input.penId,
-                rationId: input.rationId,
-                from: now,
-              });
-            }
-            await tx
-              .insert(penRation)
-              .values({
-                penId: input.penId,
-                farmId: context.farm.id,
-                rationId: input.rationId,
-                assignedBy: context.actor.id,
-                assignedAt: now,
-              })
-              .onConflictDoUpdate({
-                target: penRation.penId,
-                set: {
-                  rationId: input.rationId,
-                  assignedBy: context.actor.id,
-                  assignedAt: now,
-                },
-                // Put on the Ration it is already on, the Pen keeps the day it went on it: every gain on the Ration is
-                // counted from then, and starting it again would send each animal back to "too soon to say".
-                setWhere: ne(penRation.rationId, input.rationId),
-              });
           }
         );
-        return { penId: input.penId, rationId: input.rationId };
+        return { penId, rationId };
       }),
+
+    /**
+     * A Pen's Ration history — which Ration it was on, from which day to which — read, added to and put right by the
+     * Owner or the Manager, who put it on them (the Owner, 2026-12-04). The rules are `ration-spells.ts`'s.
+     */
+    spells: {
+      /** Every Ration a Pen has been on, the latest first. */
+      list: protectedProcedure
+        .use(requireRole("owner", "manager"))
+        .input(z.object({ penId: z.string() }))
+        .handler(async ({ context, input }) => {
+          const spells = await rationSpellsOf(
+            context.db,
+            context.farm.id,
+            input.penId
+          );
+          const rations = await context.db.query.ration.findMany({
+            where: {
+              farmId: context.farm.id,
+              id: { in: [...new Set(spells.map((one) => one.rationId))] },
+            },
+            columns: { id: true, nameBn: true, nameEn: true },
+          });
+          const named = new Map(rations.map((one) => [one.id, one]));
+          return spells
+            .map((one) => ({
+              id: one.id,
+              ...saidSpell(one),
+              nameBn: named.get(one.rationId)?.nameBn ?? "",
+              nameEn: named.get(one.rationId)?.nameEn ?? null,
+            }))
+            .toReversed();
+        }),
+
+      /** A Ration the Pen was on and nobody wrote: to its last day, or until the next one began. */
+      add: protectedProcedure
+        .use(requireRole("owner", "manager"))
+        .use(requirePersonalSession())
+        .input(
+          z.object({
+            penId: z.string(),
+            rationId: z.string(),
+            fromDay: farmDay,
+            untilDay: farmDay.optional(),
+          })
+        )
+        .handler(async ({ context, input }) => {
+          const now = context.clock.now();
+          const { penId, rationId, fromDay, untilDay } = input;
+          const id = newSpellId(now);
+          await audited(context).write(
+            {
+              entity: "pen",
+              entityId: penId,
+              action: "update",
+              after: { rationId, fromDay, untilDay: untilDay ?? null },
+            },
+            async (tx) => {
+              await requirePen(tx, context.farm.id, penId);
+              await requireRation(tx, context.farm.id, rationId);
+              const was = await heldSpells(tx, context.farm.id, penId);
+              const one = {
+                id,
+                rationId,
+                from: rationSpellFrom(fromDay, now),
+                until: untilDay ? rationSpellUntil(untilDay, now) : null,
+              };
+              await writeRationSpells(tx, {
+                farmId: context.farm.id,
+                penId,
+                was,
+                spells: spellsOrRefusal(addRationSpell(was, one, now)),
+                actorId: context.actor.id,
+              });
+            }
+          );
+          return { penId };
+        }),
+
+      /** A spell put right, with why: its Ration, its first day or its last. */
+      correct: protectedProcedure
+        .use(requireRole("owner", "manager"))
+        .use(requirePersonalSession())
+        .input(
+          correctionInput({
+            rationId: changeOf(z.string(), z.string()),
+            fromDay: changeOf(farmDay, farmDay),
+            untilDay: changeOf(farmDay.nullable(), farmDay.nullable()),
+          })
+        )
+        .handler(async ({ context, input }) => {
+          const now = context.clock.now();
+          const { rationId, fromDay, untilDay } = input.changes;
+          const spell = await ourSpell(context, input.id);
+          await audited(context).write(
+            {
+              entity: "pen",
+              entityId: spell.penId,
+              action: "update",
+              reason: input.reason,
+              before: saidSpell(spell),
+              after: {
+                ...saidSpell(spell),
+                ...(rationId ? { rationId: rationId.to } : {}),
+                ...(fromDay ? { fromDay: fromDay.to } : {}),
+                ...(untilDay ? { untilDay: untilDay.to } : {}),
+              },
+            },
+            async (tx) => {
+              const was = await heldSpells(tx, context.farm.id, spell.penId);
+              const shown = was.find((one) => one.id === input.id);
+              const says = shown ? saidSpell(shown) : null;
+              if (
+                !says ||
+                (rationId && rationId.from !== says.rationId) ||
+                (fromDay && fromDay.from !== says.fromDay) ||
+                (untilDay && untilDay.from !== says.untilDay)
+              ) {
+                throw changedSince();
+              }
+              if (rationId) {
+                await requireRation(tx, context.farm.id, rationId.to);
+              }
+              const change = {
+                ...(rationId ? { rationId: rationId.to } : {}),
+                ...(fromDay ? { from: rationSpellFrom(fromDay.to, now) } : {}),
+                ...(untilDay
+                  ? {
+                      until: untilDay.to
+                        ? rationSpellUntil(untilDay.to, now)
+                        : null,
+                    }
+                  : {}),
+              };
+              await writeRationSpells(tx, {
+                farmId: context.farm.id,
+                penId: spell.penId,
+                was,
+                spells: spellsOrRefusal(
+                  correctRationSpell(was, input.id, change, now)
+                ),
+                actorId: context.actor.id,
+              });
+            }
+          );
+          return { id: input.id };
+        }),
+
+      /** A spell that never was, taken out with why; the trail keeps what it said. */
+      remove: protectedProcedure
+        .use(requireRole("owner", "manager"))
+        .use(requirePersonalSession())
+        .input(z.object({ id: z.string(), reason: reasonInput }))
+        .handler(async ({ context, input }) => {
+          const spell = await ourSpell(context, input.id);
+          await audited(context).write(
+            {
+              entity: "pen",
+              entityId: spell.penId,
+              action: "update",
+              reason: input.reason,
+              before: saidSpell(spell),
+              after: { rationId: null, fromDay: null, untilDay: null },
+            },
+            async (tx) => {
+              const was = await heldSpells(tx, context.farm.id, spell.penId);
+              if (!was.some((one) => one.id === input.id)) {
+                throw changedSince();
+              }
+              await writeRationSpells(tx, {
+                farmId: context.farm.id,
+                penId: spell.penId,
+                was,
+                spells: removeRationSpell(was, input.id),
+                actorId: context.actor.id,
+              });
+            }
+          );
+          return { id: input.id };
+        }),
+    },
 
     /**
      * Takes a Ration off the list of what a Pen may be put on. Retired rather than removed: every Feeding it fed still

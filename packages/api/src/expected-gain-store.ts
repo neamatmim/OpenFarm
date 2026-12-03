@@ -393,13 +393,15 @@ export interface FarmGainsOnRation {
   figures: Partial<Record<GainGroup, FarmGainFigure>>;
 }
 
+/** The earlier of two moments. */
+const earlier = (a: Date, b: Date) => (a < b ? a : b);
+
 /**
  * Every fattening animal's longest measured stay on each of the farm's Rations in use — the ones gone as well as the
  * ones standing: from her first reading the farm did not doubt after she had settled in and was on it, to her last
- * before she moved on or left, when those are at least the Farm Parameter's days apart. A stay counts only from when her
- * Pen was put on the Ration it is on now: which Ration a Pen was on before that is kept in the trail, not in the Pen, so
- * time before it is left out rather than guessed at. The one reading both the farm's gains by Ration and by Breed take,
- * so the two cannot read a stay two ways.
+ * before she moved on, her Pen did, or she left, when those are at least the Farm Parameter's days apart. A stay is where
+ * her time in a Pen and the Pen's on a Ration meet, as the Pen's Ration history says it. The one reading both the farm's
+ * gains by Ration and by Breed take, so the two cannot read a stay two ways.
  */
 const measuredStaysOf = async (
   db: Pick<Database, "query">,
@@ -415,20 +417,13 @@ const measuredStaysOf = async (
       expectedGainLowKg: true,
       expectedGainHighKg: true,
     },
-    with: { pens: { columns: { penId: true, assignedAt: true } } },
   });
-  const onRation = new Map(
-    rations.flatMap((one) =>
-      one.pens.map(
-        (assigned) =>
-          [
-            assigned.penId,
-            { rationId: one.id, assignedAt: assigned.assignedAt },
-          ] as const
-      )
-    )
-  );
-  if (onRation.size === 0) {
+  const fedOn = await db.query.penRationSpell.findMany({
+    where: { farmId: farm.id, rationId: { in: rations.map((one) => one.id) } },
+    columns: { penId: true, rationId: true, from: true, until: true },
+  });
+  const rationsOfPen = groupedBy(fedOn, (one) => one.penId);
+  if (fedOn.length === 0) {
     return { rations, animals: [] };
   }
   const animals = await db.query.animal.findMany({
@@ -463,23 +458,28 @@ const measuredStaysOf = async (
       );
       // Her longest measured stay on each Ration.
       const best = new Map<string, { dailyGainKg: number; overDays: number }>();
-      for (const spell of spells) {
-        const placed = onRation.get(spell.pen);
-        if (!placed) {
-          continue;
-        }
-        const gain = gainOverStayOf(readings, {
-          from: gainCountsFrom({
-            arrivedAt: one.intake?.arrivedAt ?? null,
-            onRationSince:
-              spell.from > placed.assignedAt ? spell.from : placed.assignedAt,
-          }),
-          until: spell.until ?? now,
-          readDays: farm.gainReadDays,
-        });
-        const had = best.get(placed.rationId);
+      const stays = spells.flatMap((spell) =>
+        (rationsOfPen.get(spell.pen) ?? []).map((fed) => ({
+          rationId: fed.rationId,
+          from: spell.from > fed.from ? spell.from : fed.from,
+          until: earlier(spell.until ?? now, fed.until ?? now),
+        }))
+      );
+      for (const stay of stays) {
+        const gain =
+          stay.from < stay.until
+            ? gainOverStayOf(readings, {
+                from: gainCountsFrom({
+                  arrivedAt: one.intake?.arrivedAt ?? null,
+                  onRationSince: stay.from,
+                }),
+                until: stay.until,
+                readDays: farm.gainReadDays,
+              })
+            : null;
+        const had = best.get(stay.rationId);
         if (gain && (!had || gain.overDays > had.overDays)) {
-          best.set(placed.rationId, gain);
+          best.set(stay.rationId, gain);
         }
       }
       return {

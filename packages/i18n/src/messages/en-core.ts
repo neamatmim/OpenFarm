@@ -2636,6 +2636,32 @@ export const enCore = {
     "Nobody in this pen has been weighed, so this has no target — type what you gave.",
   "feed.rations": "Rations",
   "feed.newRation": "New ration",
+  "rationSpells.title": "{pen} — the rations it was on",
+  "rationSpells.hint":
+    "Which ration, from which day to which. What animals gain on a ration is counted from these days.",
+  "rationSpells.none": "No ration has been written for this pen",
+  "rationSpells.running": "On it now",
+  "rationSpells.col.ration": "Ration",
+  "rationSpells.col.from": "From",
+  "rationSpells.col.until": "To",
+  "rationSpells.col.days": "How long",
+  "rationSpells.untilHint":
+    "With no last day, it ran until the next ration began, or runs still where none did.",
+  "rationSpells.add": "Add an earlier ration",
+  "rationSpells.addHint": "A ration this pen was on and nobody wrote down.",
+  "rationSpells.added": "Ration added",
+  "rationSpells.correct": "Correct",
+  "rationSpells.correctHint":
+    "The days of the ration beside it move too, so none are left between.",
+  "rationSpells.remove": "Delete",
+  "rationSpells.removed": "The ration was taken out",
+  "rationSpells.removeGoesOn":
+    "For one this pen was never on. The ration before it, {ration}, is then said to have gone on.",
+  "rationSpells.removeLeavesNone":
+    "For one this pen was never on. Those days are then left with no ration.",
+  "rationSpells.putOn": "The pen is on it",
+  "rationSpells.putOnHint":
+    "Give the day it was changed, where that was earlier. The ration before it ends the day before.",
   "feed.assign": "Put this pen on it",
   "feed.assigned": "This pen is on it",
   "feed.english": "English (optional)",
@@ -2872,6 +2898,15 @@ export const enCore = {
     "This investor is retired; restore them from the Investors page first",
   "refusal.rationInUse":
     "Pens are still fed on this ration. Put them on another ration first.",
+  "refusal.penOnAnotherRation":
+    "The pen was on another ration then. Put that one's days right first.",
+  "refusal.penPutOnRationSince":
+    "The pen's ration was changed after that day. Put its day right in the list below.",
+  "refusal.rationSpellEndsBeforeItBegins":
+    "The last day cannot be before the first.",
+  "refusal.rationSpellNotYet": "That day has not come yet.",
+  "refusal.rationSpellBesideLeftNoDays":
+    "That leaves the ration beside it no days. If the pen was never on it, delete it first.",
   "refusal.rationRetired":
     "That ration is retired. Restore it to put a pen on it.",
   "refusal.investorStillIn":
