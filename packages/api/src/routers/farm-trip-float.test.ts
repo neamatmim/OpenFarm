@@ -346,3 +346,72 @@ describe("a Farm bull taken in on an outing at the moment its float is counted h
     expect(tries.filter((one) => one.status === "fulfilled")).toHaveLength(1);
   });
 });
+
+describe("a Buying Float drawn out of the Farm's own bank account", () => {
+  const day = "2072-03-10T04:00:00.000Z";
+  let account = "";
+  let outing = "";
+
+  beforeAll(async () => {
+    const owner = await as("owner", day);
+    const made = await owner.client.farmAccounts.create({
+      kind: "bank",
+      name: `সোনালী ব্যাংক ${suffix}`,
+      number: "0012345678901",
+      bank: "সোনালী ব্যাংক",
+    });
+    account = made.id;
+    const manager = await as("manager", day);
+    const trip = await manager.client.buyingTrips.record({
+      wentTo: `সাভার হাট ${suffix}`,
+      transportMoney: 3000,
+      wentOn: new Date(day),
+    });
+    outing = trip.id;
+  });
+
+  it("is the Owner's to draw, with the check it was drawn by", async () => {
+    const draw = {
+      from: { farmAccountId: account },
+      to: { userId: thePerson("manager").id },
+      amountMoney: 50_000,
+      buyingTripId: outing,
+    };
+    const manager = await as("manager", day);
+    await expect(
+      manager.client.cash.handOver({ ...draw, reference: `CHK-M-${suffix}` })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const owner = await as("owner", day);
+    await expect(owner.client.cash.handOver(draw)).rejects.toMatchObject({
+      data: { refusal: "bank_needs_a_slip" },
+    });
+  });
+
+  it("goes into the hand that carries it, and is counted home as any Float is", async () => {
+    const owner = await as("owner", day);
+    const carried = await handOf("manager");
+    const owners = await handOf("owner");
+    await owner.client.cash.handOver({
+      from: { farmAccountId: account },
+      to: { userId: thePerson("manager").id },
+      amountMoney: 50_000,
+      buyingTripId: outing,
+      reference: `CHK-${suffix}`,
+    });
+    expect(await handOf("manager")).toBe(carried + 50_000);
+    // Out of the account, and never out of the Owner's hand.
+    expect(await handOf("owner")).toBe(owners);
+
+    const floats = await owner.client.cash.tripFloats();
+    expect(floats.find((one) => one.tripId === outing)).toMatchObject({
+      carrierId: thePerson("manager").id,
+      handedMoney: 50_000,
+      boughtMoney: 3000,
+    });
+    await owner.client.cash.countFloatHome({
+      tripId: outing,
+      cashBackMoney: 47_000,
+    });
+    expect(await handOf("owner")).toBe(owners + 47_000);
+  });
+});

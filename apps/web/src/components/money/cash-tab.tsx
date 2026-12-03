@@ -19,6 +19,8 @@ import {
 } from "@/components/data-table";
 import { Nothing } from "@/components/list-cells";
 import { CountOutingSheet } from "@/components/money/count-outing-sheet";
+import { DrawCash } from "@/components/money/draw-cash-sheet";
+import { OutingField } from "@/components/money/outing-field";
 import {
   EmptyState,
   Loaded,
@@ -32,7 +34,6 @@ import {
   NativeSelect,
   SummaryFigures,
 } from "@/components/page-kit";
-import { FloatEstimate } from "@/components/trips/float-estimate";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
 import { useRefused } from "@/lib/refused";
@@ -69,7 +70,7 @@ const HandOverSheet = ({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) => {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const once = useSaveKey();
   // Whom it may go to: every hand holding the farm's cash, by name — a Manager hands their takings to the Owner.
   const holders = useQuery(orpc.cash.holders.queryOptions());
@@ -95,11 +96,6 @@ const HandOverSheet = ({
   const [note, setNote] = useState("");
   const [tripId, setTripId] = useState("");
   const toTheBank = to === BANK || toAnAccount;
-  // The outings the Farm's float may go on: any not counted home yet, Ventures' Floats on it or not (ADR 0038).
-  const trips = useQuery(orpc.buyingTrips.list.queryOptions());
-  const farmsTrips = (trips.data ?? []).filter(
-    (one) => !(one.countedHome ?? false)
-  );
   const handOver = useMutation(
     orpc.cash.handOver.mutationOptions({
       onSuccess: () => {
@@ -177,33 +173,14 @@ const HandOverSheet = ({
           />
         </FormField>
       ) : null}
-      {toTheBank || farmsTrips.length === 0 ? null : (
-        <FormField
-          hint={t("cash.forTripHint")}
+      {toTheBank ? null : (
+        <OutingField
           id="hand-trip"
-          label={t("cash.forTrip")}
-        >
-          <NativeSelect
-            id="hand-trip"
-            onChange={(event) => setTripId(event.target.value)}
-            value={tripId}
-          >
-            <option value="">{t("cash.noTrip")}</option>
-            {farmsTrips.map((one) => (
-              <option key={one.id} value={one.id}>
-                {`${one.wentTo} · ${formatDate(new Date(one.wentOn), language, "date")}`}
-              </option>
-            ))}
-          </NativeSelect>
-        </FormField>
-      )}
-      {/* Cash for an outing: how much to send, worked out from the farm's recent buys at its livestock market. */}
-      {tripId && !toTheBank ? (
-        <FloatEstimate
-          onUse={(amountMoney) => setAmount(String(amountMoney))}
+          onAmount={setAmount}
+          onTrip={setTripId}
           tripId={tripId}
         />
-      ) : null}
+      )}
       <FormField id="hand-note" label={t("cash.note")}>
         <Input
           id="hand-note"
@@ -1004,7 +981,11 @@ export const CashTab = ({
           <EmptyState icon={Banknote} title={t("cash.nobody")} />
         ) : (
           <div className="flex flex-col gap-6">
-            <Section description={t("cash.hint")} title={t("cash.hands")}>
+            <Section
+              action={isOwner && myId ? <DrawCash myId={myId} /> : null}
+              description={t("cash.hint")}
+              title={t("cash.hands")}
+            >
               <HandsTable
                 rows={held.map((hand) => ({
                   hand,

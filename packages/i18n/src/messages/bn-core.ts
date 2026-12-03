@@ -5471,8 +5471,16 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "cash.note": "মন্তব্য",
   "cash.handedTo": "{name}-কে দেওয়া",
   "cash.handedFrom": "{name}-এর কাছ থেকে",
-  "cash.toBank": "ব্যাংকে জমা",
-  "cash.fromBank": "ব্যাংক থেকে তোলা",
+  "cash.toBank": "ব্যাংক বা বিকাশে জমা",
+  "cash.fromBank": "ব্যাংক বা বিকাশ থেকে তোলা",
+  "cash.draw": "ব্যাংক থেকে নগদ তুলুন",
+  "cash.drawHint":
+    "খামারের ব্যাংক বা বিকাশ থেকে তোলা নগদ যাঁর হাতে গেল। কোনো আয় বা খরচ নয়: {currencySum} হিসাব থেকে হাতে আসে।",
+  "cash.drawFrom": "কোন হিসাব থেকে",
+  "cash.drawInto": "কার হাতে গেল",
+  "cash.drawSlip": "চেক নম্বর বা ট্রানজ্যাকশন আইডি",
+  "cash.drawDay": "যেদিন তোলা হলো",
+  "cash.drawn": "নগদ তোলা লেখা হলো",
   "refusal.weighedNeedsAKiloSlip":
     "শুধু কেজিতে কেনা খাদ্যই রশিদের সাথে পাল্লায় মেলানো যায়",
   "alerts.feedPriceJump":
