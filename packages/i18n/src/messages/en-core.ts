@@ -3936,6 +3936,31 @@ export const enCore = {
   "drugs.rowActions": "{name} — more actions",
   "drugs.daysHint":
     "Whole days from the label, from none up to 365. Nothing may be prescribed until both are written.",
+  "drugs.formulary.title": "What the formulary says",
+  "drugs.formulary.meat": "Meat",
+  "drugs.formulary.milk": "Milk",
+  "drugs.formulary.range":
+    "{low} to {high, plural, one {# day} other {# days}}",
+  "drugs.formulary.notGiven": "Not given",
+  "drugs.formulary.page": "page {page}",
+  "drugs.formulary.longer":
+    "A label from {country} says longer: meat {meat, plural, one {# day} other {# days}}, milk {milk, plural, one {# day} other {# days}}.",
+  "drugs.formulary.longerNoMilk":
+    "A label from {country} says longer: meat {meat, plural, one {# day} other {# days}}, and gives none for a cow in milk.",
+  "drugs.formulary.choose": "What is in it",
+  "drugs.formulary.chooseHint":
+    "The name does not say. Choose what the label lists, if it is here. If not, go by the label's days.",
+  "drugs.formulary.noneChosen": "Choose",
+  "drugs.formulary.labelFirst":
+    "The bottle's label comes first. Where the two differ, or there is more than one ingredient, the longer is the safe one.",
+  "drugs.formulary.vaccine":
+    "The formulary gives no days for a vaccine. Write them from the label.",
+  "drugs.formulary.link": "Usual days for each medicine",
+  "drugs.formulary.sectionTitle": "How long a medicine holds an animal",
+  "drugs.formulary.sectionHint":
+    "What the Directorate General of Drug Administration's book says for cattle, counted from the last dose. The days the farm goes by are the vet's to write, from the bottle's label.",
+  "drugs.formulary.col.medicine": "Ingredient",
+  "drugs.formulary.col.page": "Page",
   "drugs.daysSaved": "Days written",
   "drugs.added": "Product added",
   "drugs.addHint":

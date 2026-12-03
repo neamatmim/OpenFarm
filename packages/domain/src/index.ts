@@ -923,6 +923,16 @@ export {
   STANDARD_RATIONS,
   rationLineOf,
 } from "./standard";
+export type {
+  FormularyDays,
+  FormularyEntry,
+  LongerLabel,
+} from "./veterinary-formulary";
+export {
+  FORMULARY_ENTRIES,
+  VETERINARY_FORMULARY,
+  formularyEntriesFor,
+} from "./veterinary-formulary";
 export type { ReferenceGroup, StandardReference } from "./standard-references";
 export {
   REFERENCES_CHECKED_ON,

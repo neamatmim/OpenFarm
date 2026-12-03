@@ -118,6 +118,8 @@ An SOP-driven operations system for a single cattle farm in Bangladesh that both
 
 **Drug List**: The farm's list of products that may be prescribed or given in a Campaign, each with milk and meat withdrawal days. Maintained by the Vet; a product with blank days cannot be prescribed, and a dose of it not prescribed takes the **Default Withdrawal Days**. _Avoid_: Formulary, inventory (stock is a different concern), medicine list
 
+**Veterinary Formulary**: The Directorate General of Drug Administration's published book of veterinary medicines (2023), and what it says each ingredient holds cattle for, milk and meat. Read beside the boxes the Vet writes a product's Withdrawal days in, with its page, and on the Standards and sources page; never written for them, since the bottle's own label comes first. Where a label from elsewhere holds longer, it is said beside it. It is not the farm's **Drug List**. _Avoid_: Standard days, default days (the farm's own **Default Withdrawal Days** are the Vet's word)
+
 **Withdrawal**: The period after the last Treatment given during which an Animal's milk may not go to bulk (milk withdrawal) or the Animal may not be sold for meat (meat withdrawal). A hard Gate. Only the Vet may shorten it, with a reason. _Avoid_: Withholding period, waiting time, hold
 
 **Default Withdrawal Days**: The milk and meat days the Vet writes once for the farm, for a dose not prescribed of a product the Drug List has no days for yet. The dose keeps them, so a new default does not change what it held her for; days the Vet writes for the product itself are the Drug List's word and win. Until the Vet has written them, such a dose is refused. _Avoid_: Default hold, standard withdrawal

@@ -3663,6 +3663,29 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "drugs.rowActions": "{name} — আরও কাজ",
   "drugs.daysHint":
     "লেবেল দেখে পুরো দিন, ০ থেকে ৩৬৫। দুটোই লেখা না হলে এই ওষুধ ব্যবস্থাপত্রে দেওয়া যাবে না।",
+  "drugs.formulary.title": "ফর্মুলারি যা বলে",
+  "drugs.formulary.meat": "মাংস",
+  "drugs.formulary.milk": "দুধ",
+  "drugs.formulary.range": "{low} থেকে {high} দিন",
+  "drugs.formulary.notGiven": "দেওয়া নেই",
+  "drugs.formulary.page": "পৃষ্ঠা {page}",
+  "drugs.formulary.longer":
+    "{country}-এর একটি লেবেলে আরও বেশি: মাংস {meat} দিন, দুধ {milk} দিন।",
+  "drugs.formulary.longerNoMilk":
+    "{country}-এর একটি লেবেলে আরও বেশি: মাংস {meat} দিন, দুধের গাভীর জন্য কোনো দিন দেওয়া নেই।",
+  "drugs.formulary.choose": "ওষুধের উপাদান",
+  "drugs.formulary.chooseHint":
+    "নাম দেখে উপাদান চেনা যায়নি। লেবেলে লেখা উপাদানটি তালিকায় থাকলে বাছুন। না থাকলে লেবেলের দিনই লিখুন।",
+  "drugs.formulary.noneChosen": "বাছুন",
+  "drugs.formulary.labelFirst":
+    "আগে বোতলের লেবেল। দুটোতে না মিললে, বা একাধিক উপাদান থাকলে, বেশি দিনেরটা নিরাপদ।",
+  "drugs.formulary.vaccine": "টিকার দিন ফর্মুলারিতে নেই। লেবেল দেখে লিখুন।",
+  "drugs.formulary.link": "কোন ওষুধে সাধারণত কত দিন",
+  "drugs.formulary.sectionTitle": "ওষুধের পর কত দিন আটকে রাখতে হয়",
+  "drugs.formulary.sectionHint":
+    "ঔষধ প্রশাসন অধিদপ্তরের বই গরুর জন্য যা বলে, শেষ ডোজের পর থেকে গোনা। খামারে যে দিন চলে তা ভেটই লেখেন, বোতলের লেবেল দেখে।",
+  "drugs.formulary.col.medicine": "উপাদান",
+  "drugs.formulary.col.page": "পৃষ্ঠা",
   "drugs.daysSaved": "দিন লেখা হয়েছে",
   "drugs.added": "ওষুধ যোগ হয়েছে",
   "drugs.addHint": "লেবেলে যেমন লেখা সেই নাম। দিন পরে ভেট লিখবেন।",
