@@ -1,4 +1,3 @@
-import type { MessageKey } from "@OpenFarm/i18n";
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -7,6 +6,7 @@ import { AdvanceSheet } from "@/components/ventures/advance-sheet";
 import { AmendSheet } from "@/components/ventures/amend-sheet";
 import { BankCheckSheet } from "@/components/ventures/bank-check-sheet";
 import { BuyWhatIsLeftSheet } from "@/components/ventures/buy-what-is-left-sheet";
+import { BuyingDoneSheet } from "@/components/ventures/buying-done-sheet";
 import { CallOffSheet } from "@/components/ventures/call-off-sheet";
 import { ChangeTermsSheet } from "@/components/ventures/change-terms-sheet";
 import { CountFloatSheet } from "@/components/ventures/count-float-sheet";
@@ -25,14 +25,14 @@ import { cattleMoneyShort } from "@/lib/ventures";
 import { orpc } from "@/utils/orpc";
 
 /**
- * The acts that open a sheet about one Venture — which is every act but the two that are a single mutation
- * each, said and done with no form to fill.
+ * The acts that open a sheet about one Venture — which is every act but starting to buy, a single mutation said and
+ * done with no form to fill.
  *
  * Taken from `VentureActs` rather than listed again, so a new act is a compiler error here until it is either
  * given a sheet or named as one that needs none.
  */
 type ActOnOneVenture =
-  | Exclude<keyof VentureActs, "startBuying" | "startFattening">
+  | Exclude<keyof VentureActs, "startBuying">
   // Starting to buy short of the Cattle Parts: the one way starting to buy opens a sheet, to say how much (ADR 0036).
   | "startShort";
 
@@ -55,23 +55,13 @@ export const useVentureActs = (): { acts: VentureActs; sheets: ReactNode } => {
     agreementId?: string;
     month?: string;
   } | null>(null);
-  /**
-   * Moving a Venture along. Two acts with no form to fill: she says buying has started, and later that it is
-   * over.
-   */
-  const moved = (said: MessageKey) => ({
-    onError: refused,
-    onSuccess: () => {
-      toast.success(t(said));
-    },
-  });
   const moving = useMutation(
-    orpc.ventures.startBuying.mutationOptions(moved("ventures.buyingStarted"))
-  );
-  const fattening = useMutation(
-    orpc.ventures.startFattening.mutationOptions(
-      moved("ventures.fatteningStarted")
-    )
+    orpc.ventures.startBuying.mutationOptions({
+      onError: refused,
+      onSuccess: () => {
+        toast.success(t("ventures.buyingStarted"));
+      },
+    })
   );
   const opens = (act: ActOnOneVenture) => (venture: Venture) =>
     setStaged({ act, venture });
@@ -102,11 +92,8 @@ export const useVentureActs = (): { acts: VentureActs; sheets: ReactNode } => {
         moving.mutate({ id: one.id });
       }
     },
-    startFattening: (one) => {
-      if (!fattening.isPending) {
-        fattening.mutate({ id: one.id });
-      }
-    },
+    // Nothing undoes it, so it is asked about first, with what closes and what its money becomes.
+    startFattening: opens("startFattening"),
   };
   /** The Venture a sheet is showing, which is a Venture only while that sheet is the one on show. */
   const stagedOn = (act: ActOnOneVenture): Venture | null =>
@@ -146,6 +133,7 @@ export const useVentureActs = (): { acts: VentureActs; sheets: ReactNode } => {
       <ChangeTermsSheet {...staging("changeTerms")} />
       <SignAgreementSheet {...staging("sign")} />
       <StartShortSheet {...staging("startShort")} />
+      <BuyingDoneSheet {...staging("startFattening")} />
     </>
   );
   return { acts, sheets };
