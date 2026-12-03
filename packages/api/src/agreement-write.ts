@@ -34,8 +34,8 @@ export interface AgreementToWrite {
     ordinal: number;
     targetWindowStart: string;
     targetWindowEnd: string;
-    /** When it was opened: nobody signs for it before that day. */
-    createdAt: Date;
+    /** The day it was opened: nobody signs for it before that day. */
+    openedOn: string;
   };
   investorId: string;
   units: number;
@@ -62,11 +62,11 @@ export interface AgreementToWrite {
  * the Venture's terms were last amended, since a paper signed before that names the terms the Amendment replaced and
  * every Investor signed the Amendment but this one. Asked behind the Farm's lock, as an Amendment is written behind it.
  */
-const assertSignedOn = async (
+export const assertSignedOn = async (
   tx: Tx,
   farmId: string,
-  venture: { id: string; createdAt: Date },
-  agreement: Pick<AgreementToWrite, "signedOn" | "stamp">,
+  venture: { id: string; openedOn: string },
+  agreement: { signedOn: string; stamp: { on: string } },
   now: Date
 ) => {
   const { signedOn } = agreement;
@@ -82,7 +82,7 @@ const assertSignedOn = async (
       data: { refusal: "signed_before_stamped" },
     });
   }
-  if (signedOn < farmDayOf(venture.createdAt)) {
+  if (signedOn < venture.openedOn) {
     throw new ORPCError("BAD_REQUEST", {
       message: "An Agreement cannot be signed before its Venture was opened",
       data: { refusal: "signed_before_opened" },

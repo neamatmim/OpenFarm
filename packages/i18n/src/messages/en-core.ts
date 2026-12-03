@@ -1450,7 +1450,11 @@ export const enCore = {
   "refusal.signedBeforeStamped":
     "An agreement cannot be signed before its stamp was bought: give a signing day on or after the stamp's.",
   "refusal.signedBeforeOpened":
-    "An agreement cannot be signed before its venture was opened.",
+    "An agreement cannot be signed before its venture was opened. For one running before the app, correct the day it opened on its own page.",
+  "refusal.openedInTheFuture":
+    "A venture cannot have been opened on a day still to come.",
+  "refusal.ventureUnderWayByThen":
+    "Something was signed or paid before then. It cannot have opened after that.",
   "refusal.signedBeforeAmended":
     "The venture's agreements were amended after that day, so a paper signed before it names the old terms. Print a fresh one and have it signed.",
   "refusal.signedBeforeInForce":

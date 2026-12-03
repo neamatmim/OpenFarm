@@ -6,6 +6,7 @@ import { Section } from "@/components/page";
 import { FigureTerm } from "@/components/page-kit";
 import { VentureReturnsPanel } from "@/components/returns/returns-page";
 import { VenturePaymentsPanel } from "@/components/ventures/agreement-payments";
+import { CorrectOpenedOn } from "@/components/ventures/correct-opened-on";
 import { InThePortal } from "@/components/ventures/in-the-portal";
 import { PaidForByTerms } from "@/components/ventures/paid-for-by";
 import { PlanAgainstActual } from "@/components/ventures/plan-against-actual";
@@ -22,6 +23,10 @@ import {
   raisedMoney,
   towardsItsFloor,
 } from "@/lib/ventures";
+
+/** Whether the day it was opened may still be put right: until its Settlement is approved on the months it ran. */
+const mayPutOpenedRight = (venture: Venture) =>
+  venture.state !== "settled" && !(venture.settlementApproved ?? false);
 
 /**
  * How far an Open Venture has got towards the money it is waiting on: what has come in or, paid by the month, what
@@ -212,6 +217,17 @@ const TheTerms = ({ venture }: { venture: Venture }) => {
         <FigureTerm size="sm" label={t("ventures.floor")}>
           {asMoney(venture.floorMoney)}
         </FigureTerm>
+        {/* Missing from an answer cached before the day was asked. */}
+        {venture.openedOn ? (
+          <FigureTerm size="sm" label={t("ventures.openedOn")}>
+            <span className="flex items-center gap-1">
+              {day(venture.openedOn)}
+              {mayPutOpenedRight(venture) ? (
+                <CorrectOpenedOn venture={venture} />
+              ) : null}
+            </span>
+          </FigureTerm>
+        ) : null}
         <FigureTerm size="sm" label={t("ventures.decideBy")}>
           {day(venture.decideBy)}
         </FigureTerm>

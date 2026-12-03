@@ -3,6 +3,7 @@ import { investmentAgreement } from "@OpenFarm/db/schema/venture";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { assertSignedOn } from "../agreement-write";
 import type { Tx } from "../audit";
 import { farmDay } from "../farm-clock";
 import { readAgreement, unitsTaken } from "../investor-store";
@@ -34,12 +35,13 @@ const loadAgreement = async (tx: Tx, farmId: string, id: string) => {
 };
 
 /** What was typed against the stamped paper and may be put right before any capital is taken on it: the Units, the
- *  stamp's value, day and serial, and the Arbitrator. The split and the window are an Amendment's. */
+ *  stamp's value, day and serial, the day it was signed, and the Arbitrator. The split and the window are an Amendment's. */
 export const agreementCorrectionInput = correctionInput({
   units: changeOf(z.number().int().positive().max(10_000), z.number()),
   stampValueMoney: changeOf(z.number().positive().max(1_000_000), z.number()),
   stampedOn: changeOf(farmDay, z.string()),
   stampSerial: changeOf(z.string().trim().min(1).max(60), z.string()),
+  signedOn: changeOf(farmDay, z.string()),
   arbitrator: changeOf(z.string().trim().min(1).max(120), z.string()),
 });
 
@@ -64,22 +66,29 @@ export const agreementCorrection: CorrectionKind<
       stampValueMoney: row.stampValueMoney,
       stampedOn: row.stampedOn,
       stampSerial: row.stampSerial,
+      signedOn: row.signedOn,
       arbitrator: row.arbitrator,
     }),
   trail: (tx, row) => readAgreement(tx, row.farmId, row.id),
-  apply: async (tx, row, to) => {
-    // The stamp is bought before the paper is signed, so it is put right to no day after the day it was signed.
-    if (to.stampedOn !== undefined && to.stampedOn > row.signedOn) {
-      throw refuse(
-        "An Agreement cannot be signed before its stamp was bought",
-        "signed_before_stamped"
+  apply: async (tx, row, to, { now }) => {
+    const venture = await tx.query.venture.findFirst({
+      where: { id: row.ventureId, farmId: row.farmId },
+      columns: { id: true, units: true, openedOn: true },
+    });
+    // Held to what a signing day can be, as signing held it: its stamp bought by then, its Venture open.
+    if (venture && (to.stampedOn !== undefined || to.signedOn !== undefined)) {
+      await assertSignedOn(
+        tx,
+        row.farmId,
+        venture,
+        {
+          signedOn: to.signedOn ?? row.signedOn,
+          stamp: { on: to.stampedOn ?? row.stampedOn },
+        },
+        now
       );
     }
     if (to.units !== undefined) {
-      const venture = await tx.query.venture.findFirst({
-        where: { id: row.ventureId, farmId: row.farmId },
-        columns: { id: true, units: true },
-      });
       const taken = await unitsTaken(tx, row.farmId, row.ventureId);
       if (venture && taken - row.units + to.units > venture.units) {
         throw refuse(
@@ -95,6 +104,7 @@ export const agreementCorrection: CorrectionKind<
         : { stampValueMoney: to.stampValueMoney }),
       ...(to.stampedOn === undefined ? {} : { stampedOn: to.stampedOn }),
       ...(to.stampSerial === undefined ? {} : { stampSerial: to.stampSerial }),
+      ...(to.signedOn === undefined ? {} : { signedOn: to.signedOn }),
       ...(to.arbitrator === undefined ? {} : { arbitrator: to.arbitrator }),
     };
     if (somethingChanged(putRight)) {

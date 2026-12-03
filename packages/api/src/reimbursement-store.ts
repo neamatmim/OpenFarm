@@ -56,7 +56,7 @@ export const aMonthsReimbursement = async (
   const [run, repaid] = await Promise.all([
     db.query.venture.findFirst({
       where: { id: ventureId, farmId },
-      columns: { createdAt: true },
+      columns: { openedOn: true },
     }),
     db.query.ventureMovement.findMany({
       where: { farmId, ventureId, kind: "reimbursement" },
@@ -64,9 +64,7 @@ export const aMonthsReimbursement = async (
     }),
   ]);
   const earlier = run
-    ? monthsFromTo(farmDayOf(run.createdAt).slice(0, 7), month).filter(
-        (one) => one < month
-      )
+    ? monthsFromTo(run.openedOn.slice(0, 7), month).filter((one) => one < month)
     : [];
   const carrying = owedByMonth(
     costs,
@@ -116,7 +114,7 @@ export interface OwingTheFarm {
 export const owingTheFarmByEach = async (
   db: Reader,
   farmId: string,
-  ventures: readonly { id: string; state: string; createdAt: Date }[],
+  ventures: readonly { id: string; state: string; openedOn: string }[],
   today: string
 ): Promise<Map<string, OwingTheFarm>> => {
   const owed = new Map<string, OwingTheFarm>();
@@ -168,7 +166,7 @@ export const owingTheFarmByEach = async (
       { ...costs, charges: byOwner.get(venture.id) ?? [] },
       ownedThenBy,
       venture.id,
-      monthsFromTo(farmDayOf(venture.createdAt).slice(0, 7), today.slice(0, 7)),
+      monthsFromTo(venture.openedOn.slice(0, 7), today.slice(0, 7)),
       repaid.filter((one) => one.ventureId === venture.id)
     );
     const justOver = months.find((one) => one.month === lastMonth);
@@ -204,7 +202,7 @@ export const owingTheFarmByEach = async (
 export const owedTheFarmByEach = async (
   db: Reader,
   farmId: string,
-  ventures: readonly { id: string; state: string; createdAt: Date }[],
+  ventures: readonly { id: string; state: string; openedOn: string }[],
   today: string
 ): Promise<Map<string, number>> => {
   const owing = await owingTheFarmByEach(db, farmId, ventures, today);

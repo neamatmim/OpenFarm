@@ -1159,6 +1159,12 @@ export const enDesk = {
   "ventures.held": "Held so far",
   "ventures.floor": "Floor",
   "ventures.decideBy": "Decide by",
+  "ventures.openedOn": "Opened",
+  "ventures.openedOnHint":
+    "For one running before the app, the real day. Nothing is signed or read against the bank before it.",
+  "ventures.correctOpenedOn": "Correct the day it opened",
+  "ventures.correctOpenedOnHint":
+    "For a venture running before the app, the real day. Never after its first signature or the first of its money.",
   "ventures.paidFor.choose": "How investors pay",
   "ventures.paidFor.before_buying": "All before buying",
   "ventures.paidFor.by_the_month": "Cattle money first, the rest monthly",
@@ -2253,6 +2259,7 @@ export const enDesk = {
   "auditField.perYear": "Rate a year",
   "auditField.fromDay": "Holds from",
   "auditField.untilDay": "Last day",
+  "auditField.openedOn": "Opened",
   "auditField.counterpartyId": "With",
   "auditField.priceMoney": "Price (Tk)",
   "auditField.kind": "Kind",

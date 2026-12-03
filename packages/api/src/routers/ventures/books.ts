@@ -6,7 +6,6 @@ import {
   ventureMovement,
 } from "@OpenFarm/db/schema/venture-account";
 import {
-  farmDayOf,
   hasEnded,
   monthOf,
   PREPAYS_IN,
@@ -386,7 +385,7 @@ export const booksProcedures = {
           data: { refusal: "month_not_over" },
         });
       }
-      if (input.month < farmDayOf(row.createdAt).slice(0, 7)) {
+      if (input.month < row.openedOn.slice(0, 7)) {
         // A month the Venture did not exist in would read straight against nothing, and a Venture
         // nobody has really checked would look as though somebody had.
         throw new ORPCError("BAD_REQUEST", {

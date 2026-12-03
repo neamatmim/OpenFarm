@@ -1,7 +1,13 @@
 import type { CapitalPaid } from "@OpenFarm/domain";
-import { CAPITAL_PAID, monthlySumsOf, monthlyTermsOf } from "@OpenFarm/domain";
+import {
+  CAPITAL_PAID,
+  farmDayOf,
+  monthlySumsOf,
+  monthlyTermsOf,
+} from "@OpenFarm/domain";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { useNextEid } from "@/components/fattening/next-eid";
@@ -154,6 +160,7 @@ export const VentureTermsSheet = ({
   description,
   pending,
   onSave,
+  children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -165,6 +172,8 @@ export const VentureTermsSheet = ({
   description?: string;
   pending: boolean;
   onSave: (terms: VentureTerms) => void;
+  /** What opening one asks beyond its terms. */
+  children?: ReactNode;
 }) => {
   const { t } = useLanguage();
   const farm = useQuery(orpc.farm.current.queryOptions());
@@ -350,6 +359,7 @@ export const VentureTermsSheet = ({
           unitPriceMoney={unit}
         />
       ) : null}
+      {children}
     </FormSheet>
   );
 };
@@ -365,11 +375,15 @@ export const OpenVentureSheet = ({
   const { t } = useLanguage();
   const refused = useRefused();
   const [plan, setPlan] = useState<Plan>(NOTHING_YET);
+  const today = farmDayOf(new Date());
+  // Today unless it was running before the app: nobody signs for it before this day.
+  const [openedOn, setOpenedOn] = useState("");
   const opening = useMutation(
     orpc.ventures.open.mutationOptions({
       onError: refused,
       onSuccess: () => {
         setPlan(NOTHING_YET);
+        setOpenedOn("");
         onOpenChange(false);
         toast.success(t("ventures.opened"));
       },
@@ -378,13 +392,30 @@ export const OpenVentureSheet = ({
   return (
     <VentureTermsSheet
       onOpenChange={onOpenChange}
-      onSave={(terms) => opening.mutate(terms)}
+      onSave={(terms) =>
+        opening.mutate({ ...terms, ...(openedOn ? { openedOn } : {}) })
+      }
       open={open}
       pending={opening.isPending}
       plan={plan}
       setPlan={setPlan}
       submitLabel={t("ventures.open")}
       title={t("ventures.open")}
-    />
+    >
+      <FormField
+        className="sm:w-64"
+        hint={t("ventures.openedOnHint")}
+        id="venture-opened-on"
+        label={t("ventures.openedOn")}
+      >
+        <Input
+          id="venture-opened-on"
+          max={today}
+          onChange={(event) => setOpenedOn(event.target.value)}
+          type="date"
+          value={openedOn || today}
+        />
+      </FormField>
+    </VentureTermsSheet>
   );
 };

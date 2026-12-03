@@ -1312,7 +1312,11 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.signedInFuture": "ভবিষ্যতের কোনো দিনে কাগজে সই হতে পারে না।",
   "refusal.signedBeforeStamped":
     "স্ট্যাম্প কেনার আগে চুক্তিতে সই হতে পারে না: সইয়ের দিন স্ট্যাম্পের তারিখের পরে দিন।",
-  "refusal.signedBeforeOpened": "ভেঞ্চার খোলার আগে চুক্তিতে সই হতে পারে না।",
+  "refusal.signedBeforeOpened":
+    "ভেঞ্চার খোলার আগে চুক্তিতে সই হতে পারে না। আগে থেকে চললে ভেঞ্চারের পাতায় খোলার দিন ঠিক করুন।",
+  "refusal.openedInTheFuture": "সামনের কোনো দিনে ভেঞ্চার খোলা হতে পারে না।",
+  "refusal.ventureUnderWayByThen":
+    "এর আগেই ভেঞ্চারে সই হয়েছে বা টাকা এসেছে। খোলার দিন তার পরে হতে পারে না।",
   "refusal.signedBeforeAmended":
     "এই দিনের পরে ভেঞ্চারের চুক্তি সংশোধন হয়েছে: তার আগে সই করা কাগজে পুরোনো শর্ত লেখা। নতুন কাগজ ছাপিয়ে সই করান।",
   "refusal.signedBeforeInForce":
