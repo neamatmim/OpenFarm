@@ -1079,6 +1079,10 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.subtitle":
     "বিনিয়োগকারীর {currencyIn} যা চলছে: কোন ভেঞ্চার কত খুঁজছে, কত উঠেছে, আর কবে বিক্রির কথা।",
   "ventures.open": "নতুন ভেঞ্চার",
+  "ventures.guide.subtitle":
+    "খোলা থেকে শেষ হিসাব পর্যন্ত কোন ধাপে কে কী করবেন, আর কোন কাজ আর ফেরানো যায় না।",
+  "ventures.guide.link": "কীভাবে চালাবেন",
+  "ventures.guide.thisStage": "এই ধাপে কী কী করতে হবে",
   "ventures.opened": "ভেঞ্চার খোলা হলো",
   "ventures.openHint":
     "যা খোঁজা হচ্ছে তার {floor}% হলো সর্বনিম্ন সীমা, আর মূলধনের {running}% রাখা থাকে গরু খাওয়ানোর জন্য। দুটোই খামারের সেটিংস থেকে আসে।",

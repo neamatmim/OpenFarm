@@ -32,7 +32,17 @@ export const VenturesAtWork = () => {
   return (
     <Section
       className="min-w-0"
-      description={t("venturesAtWork.hint")}
+      description={
+        <>
+          {t("venturesAtWork.hint")}{" "}
+          <Link
+            className="text-primary underline-offset-4 hover:underline"
+            to="/ventures/guide"
+          >
+            {t("ventures.guide.link")}
+          </Link>
+        </>
+      }
       id="ventures-at-work"
       title={t("venturesAtWork.title")}
     >

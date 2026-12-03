@@ -2808,6 +2808,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.periodTooLong":
     "একটি রেকর্ডে দুই বছরের বেশি থাকে না: খামারের সবচেয়ে লম্বা বছরও এর মধ্যে",
   "nav.ventures": "ভেঞ্চার",
+  "nav.ventureGuide": "ভেঞ্চার পরিচালনার গাইড",
   "nav.money": "{currencyOf} হিসাব",
   "money.subtitle":
     "খামারের নিজের রেকর্ড থেকে প্রতিটি {currencyOf} আয়-ব্যয় — আর যা মালিকের অনুমোদনের অপেক্ষায়।",
