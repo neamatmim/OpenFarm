@@ -49,7 +49,7 @@ import {
  * farm keeps no day it was called off on; or this month while it runs.
  */
 const monthsItRan = (
-  opened: Date,
+  openedOn: string,
   ended: {
     settledAt: Date | null;
     calledOff: boolean;
@@ -62,11 +62,11 @@ const monthsItRan = (
     // Its payouts, and the Bank Check that reads them, move after the Settlement is approved: to its last money.
     const settledIn = ended.settledAt
       ? farmDayOf(ended.settledAt).slice(0, 7)
-      : farmDayOf(opened).slice(0, 7);
-    const movedIn = (ended.lastMovedOn ?? farmDayOf(opened)).slice(0, 7);
+      : openedOn.slice(0, 7);
+    const movedIn = (ended.lastMovedOn ?? openedOn).slice(0, 7);
     last = movedIn > settledIn ? movedIn : settledIn;
   }
-  return monthsFromTo(farmDayOf(opened).slice(0, 7), last);
+  return monthsFromTo(openedOn.slice(0, 7), last);
 };
 
 /** A Venture paid by the month, to a month's end: what its Agreements had due, had paid and had missed, together. */
@@ -253,7 +253,7 @@ export const ventureMonth = async (
     }),
   ]);
   const months = monthsItRan(
-    run.createdAt,
+    run.openedOn,
     {
       settledAt: settled?.approvedAt ?? null,
       calledOff: run.state === "canceled",

@@ -17,6 +17,7 @@ import { useState } from "react";
 import { DeathPhotoField } from "@/components/animal/death-photo";
 import { DoseFields, useDoseForm } from "@/components/animal/dose-form";
 import { MoveDialog } from "@/components/animal/move-dialog";
+import { OnDayField } from "@/components/animal/on-day-field";
 import { Notice } from "@/components/page";
 import {
   ChoiceCard,
@@ -58,6 +59,7 @@ const StateDialog = ({ detail, open, onOpenChange }: ActProps) => {
   const onError = useRefused();
   const [nextState, setNextState] = useState("");
   const [reason, setReason] = useState("");
+  const [on, setOn] = useState("");
   // Out of Quarantine by hand: not while an arrival dose is still owed him, as by his Release — said before it is asked.
   const owed = useQuery({
     ...orpc.animals.dosesOwed.queryOptions({
@@ -73,11 +75,14 @@ const StateDialog = ({ detail, open, onOpenChange }: ActProps) => {
         toast.success(t("animals.stateChanged"));
         setNextState("");
         setReason("");
+        setOn("");
         onOpenChange(false);
       },
       onError,
     })
   );
+  // Into milk she comes by calving, whose day is its own.
+  const dated = nextState !== "milking";
   return (
     <FormDialog
       description={t("animals.manageHint")}
@@ -87,6 +92,7 @@ const StateDialog = ({ detail, open, onOpenChange }: ActProps) => {
           tagNumber: detail.tagNumber,
           state: nextState as Parameters<typeof setState.mutate>[0]["state"],
           reason: reason || undefined,
+          ...(on && dated ? { on } : {}),
         })
       }
       open={open}
@@ -118,6 +124,9 @@ const StateDialog = ({ detail, open, onOpenChange }: ActProps) => {
           ))}
         </NativeSelect>
       </FormField>
+      {dated ? (
+        <OnDayField id="act-state-on" onChange={setOn} value={on} />
+      ) : null}
       <FormField id="act-state-reason" label={t("animals.reason")}>
         <Input
           id="act-state-reason"

@@ -1093,6 +1093,12 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.held": "এ পর্যন্ত উঠেছে",
   "ventures.floor": "সর্বনিম্ন সীমা",
   "ventures.decideBy": "সিদ্ধান্তের দিন",
+  "ventures.openedOn": "খোলার দিন",
+  "ventures.openedOnHint":
+    "অ্যাপের আগে থেকে চললে আসল দিন দিন। এর আগের দিনে সই বা ব্যাংক মেলানো যায় না।",
+  "ventures.correctOpenedOn": "খোলার দিন ঠিক করুন",
+  "ventures.correctOpenedOnHint":
+    "ভেঞ্চার অ্যাপের আগে থেকে চলে থাকলে আসল দিনটি দিন। প্রথম সই বা প্রথম টাকার পরের কোনো দিন হতে পারে না।",
   "ventures.paidFor.choose": "বিনিয়োগকারীরা কীভাবে {currencySum} দেবেন",
   "ventures.paidFor.before_buying": "কেনা শুরুর আগে পুরোটা",
   "ventures.paidFor.by_the_month": "আগে গরু কেনার {currencySum}, বাকিটা মাসে মাসে",
@@ -2103,6 +2109,8 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "auditField.perYear": "বছরে হার",
   "auditField.fromDay": "যেদিন থেকে",
   "auditField.untilDay": "যেদিন পর্যন্ত",
+  "auditField.openedOn": "খোলার দিন",
+  "auditField.movedOn": "যেদিন সরানো হয়",
   "auditField.counterpartyId": "কার সাথে",
   "auditField.priceMoney": "দাম ({currencySign})",
   "auditField.kind": "ধরন",

@@ -55,6 +55,8 @@ export interface VentureRow {
   targetCapitalMoney: number;
   floorMoney: number;
   decideBy: string;
+  /** The farm day it was opened, as the Owner says it. */
+  openedOn: string;
   targetWindowStart: string;
   targetWindowEnd: string;
   unitPriceMoney: number;
@@ -342,6 +344,7 @@ export const ventureView = (
     targetCapitalMoney: row.targetCapitalMoney,
     floorMoney: row.floorMoney,
     decideBy: row.decideBy,
+    openedOn: row.openedOn,
     targetWindow: { start: row.targetWindowStart, end: row.targetWindowEnd },
     unitPriceMoney: row.unitPriceMoney,
     units: row.units,

@@ -20,6 +20,7 @@ import { z } from "zod";
 import type { Tx } from "../../audit";
 import { audited } from "../../audit";
 import { NEVER_CHECKED } from "../../bank-standing";
+import { reasonInput } from "../../corrections/correction";
 import { farmsOwnOf } from "../../farm-capital-store";
 import { farmDay } from "../../farm-clock";
 import { lockTheFarm } from "../../farm-lock";
@@ -46,7 +47,7 @@ import {
   requirePersonalSession,
   requireRole,
 } from "../../roles";
-import { ours } from "../../venture-act";
+import { assertNotSettledUp, ours } from "../../venture-act";
 import { planAgainstActual, planOf, savePlan } from "../../venture-plan-store";
 import {
   changePortalWords,
@@ -61,6 +62,7 @@ import {
   budgetsOf,
   cattleMoneyShortOf,
   heldByEach,
+  lastDayOf,
   nextVentureOrdinal,
   NOTHING_HELD,
   readMovement,
@@ -168,6 +170,48 @@ const settledTerms = (
     monthlySums: monthly?.sums ?? null,
     firstSumDueOn: monthly?.firstDueOn ?? null,
   };
+};
+
+/** A Venture is opened on no day still to come. */
+const refuseOpenedAhead = (openedOn: string, now: Date) => {
+  if (openedOn > farmDayOf(now)) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "A Venture cannot have been opened on a day still to come",
+      data: { refusal: "opened_in_the_future" },
+    });
+  }
+};
+
+/** The first day anything happened to a Venture: an Agreement signed, its money moved, a month read against the bank.
+ *  None for one nothing has. */
+const firstHappenedOn = async (
+  tx: Tx,
+  farmId: string,
+  ventureId: string
+): Promise<string | null> => {
+  const [signed, moved, checked] = await Promise.all([
+    tx.query.investmentAgreement.findFirst({
+      where: { farmId, ventureId },
+      orderBy: { signedOn: "asc" },
+      columns: { signedOn: true },
+    }),
+    tx.query.ventureMovement.findFirst({
+      where: { farmId, ventureId },
+      orderBy: { movedOn: "asc" },
+      columns: { movedOn: true },
+    }),
+    tx.query.ventureBankCheck.findFirst({
+      where: { farmId, ventureId },
+      orderBy: { forMonth: "asc" },
+      columns: { forMonth: true },
+    }),
+  ]);
+  const days = [
+    signed?.signedOn,
+    moved?.movedOn,
+    checked ? lastDayOf(checked.forMonth) : undefined,
+  ].filter((day) => day !== undefined);
+  return days.toSorted().at(0) ?? null;
 };
 
 /**
@@ -557,10 +601,17 @@ export const lifecycleProcedures = {
   open: protectedProcedure
     .use(requireOnly("owner", OWNER_ONLY))
     .use(requirePersonalSession())
-    .input(openInput)
+    .input(
+      openInput.safeExtend({
+        /** The day it was opened, for one running before the app; left out, today. */
+        openedOn: farmDay.optional(),
+      })
+    )
     .handler(async ({ context, input }) => {
       const now = context.clock.now();
       const terms = settledTerms(input, context.farm);
+      const openedOn = input.openedOn ?? farmDayOf(now);
+      refuseOpenedAhead(openedOn, now);
       const id = uuidv7(now);
       await audited(context).write(
         {
@@ -577,6 +628,7 @@ export const lifecycleProcedures = {
             farmId: context.farm.id,
             ordinal: await nextVentureOrdinal(tx, context.farm.id),
             ...terms,
+            openedOn,
             openedBy: context.actor.id,
             openedByRole: context.roleUsed,
             createdAt: now,
@@ -609,6 +661,66 @@ export const lifecycleProcedures = {
           await lockTheFarm(tx, context.farm.id);
           await assertNobodyBound(tx, context.farm.id, row.id);
           await tx.update(venture).set(terms).where(eq(venture.id, row.id));
+        }
+      );
+      return { id: row.id };
+    }),
+
+  /**
+   * Puts right the day a Venture was opened: one running before the app and written up as opened today, whose
+   * Agreements are then refused the days they were signed (the Owner, 2026-12-04). Its months are counted from this
+   * day, so never once its Settlement is approved; and never after the first thing that happened to it.
+   */
+  correctOpenedOn: protectedProcedure
+    .use(requireOnly("owner", OWNER_ONLY))
+    .use(requirePersonalSession())
+    .input(
+      z.object({
+        id: z.string(),
+        reason: reasonInput,
+        changes: z.object({
+          openedOn: z.object({ from: farmDay, to: farmDay }),
+        }),
+      })
+    )
+    .handler(async ({ context, input }) => {
+      const now = context.clock.now();
+      const row = await ours(context, input.id);
+      const { from, to } = input.changes.openedOn;
+      refuseOpenedAhead(to, now);
+      await audited(context).write(
+        {
+          entity: "venture",
+          entityId: row.id,
+          action: "update",
+          reason: input.reason,
+          before: (tx) => readVenture(tx, context.farm.id, row.id),
+          after: (tx) => readVenture(tx, context.farm.id, row.id),
+        },
+        async (tx) => {
+          await lockTheFarm(tx, context.farm.id);
+          await assertNotSettledUp(tx, context.farm.id, row.id);
+          const standing = await tx.query.venture.findFirst({
+            where: { id: row.id, farmId: context.farm.id },
+            columns: { openedOn: true },
+          });
+          if (standing?.openedOn !== from) {
+            throw new ORPCError("CONFLICT", {
+              message: "That was corrected by someone else since you opened it",
+              data: { refusal: "changed_since" },
+            });
+          }
+          const first = await firstHappenedOn(tx, context.farm.id, row.id);
+          if (first !== null && to > first) {
+            throw new ORPCError("BAD_REQUEST", {
+              message: `Something had happened to it by ${first}`,
+              data: { refusal: "venture_under_way_by_then", first },
+            });
+          }
+          await tx
+            .update(venture)
+            .set({ openedOn: to })
+            .where(eq(venture.id, row.id));
         }
       );
       return { id: row.id };

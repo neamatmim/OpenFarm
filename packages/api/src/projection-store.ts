@@ -159,10 +159,9 @@ type Run = Pick<
   | "unitPriceMoney"
   | "capitalPaid"
   | "cattlePartMoney"
-> & {
-  /** When it was opened, which its Settlement is read from. */
-  createdAt: Date;
-};
+  /** The day it was opened, which its Settlement is read from. */
+  | "openedOn"
+>;
 
 /** The Venture with the Target Window in force today, which an Amendment may have moved from the one it opened with. */
 const inForce = async (

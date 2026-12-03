@@ -9,7 +9,6 @@ import {
 } from "@OpenFarm/db/schema/venture-account";
 import type { Costs, Split } from "@OpenFarm/domain";
 import {
-  farmDayOf,
   monthsFromTo,
   payoutOf,
   roundMoney,
@@ -203,7 +202,7 @@ interface Grounds {
   /** Which of those standing the farm cannot find now: an open Missing on each. */
   missing: ReadonlySet<string>;
   today: string;
-  venture: { id: string; createdAt: Date };
+  venture: { id: string; openedOn: string };
   withTheBank: BankStanding;
 }
 
@@ -214,8 +213,8 @@ interface Grounds {
  * more than there is. Read on the farm's own clock, because a Venture opened at midnight in Dhaka is opened the day
  * before in UTC.
  */
-const monthsRan = (venture: { createdAt: Date }, today: string) =>
-  monthsFromTo(farmDayOf(venture.createdAt).slice(0, 7), today.slice(0, 7));
+const monthsRan = (venture: { openedOn: string }, today: string) =>
+  monthsFromTo(venture.openedOn.slice(0, 7), today.slice(0, 7));
 
 type OwedGrounds = Pick<
   Grounds,
@@ -448,7 +447,7 @@ export const whatItWasCharged = (
 export const settlementOf = async (
   db: Db,
   farmId: string,
-  venture: { id: string; createdAt: Date; unitPriceMoney: number },
+  venture: { id: string; openedOn: string; unitPriceMoney: number },
   today: string
 ) => {
   // Approval works this out inside a transaction. Its PostgreSQL client may only execute one query at a time.

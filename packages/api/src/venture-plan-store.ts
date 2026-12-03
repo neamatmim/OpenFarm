@@ -191,8 +191,8 @@ export const savePlan = async (
 export const planAgainstActual = async (
   db: Database,
   farmId: string,
-  /** The Venture as its row holds it, with when it was opened, which its Settlement is read from. */
-  run: VentureRow & { createdAt: Date },
+  /** The Venture as its row holds it, with the day it was opened, which its Settlement is read from. */
+  run: VentureRow,
   offeredPercent: number,
   now: Date
 ) => {

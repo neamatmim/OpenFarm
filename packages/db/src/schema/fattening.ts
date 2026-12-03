@@ -100,6 +100,11 @@ export const intake = pgTable(
      *  charged to her alone, because a livestock market takes it per animal and often on her price. Zero for one
      *  bought at the farm gate, and for one born here. */
     marketTollMoney: numericMoney("market_toll_money").notNull().default(0),
+    /** Bought before the farm's books here began, as the opening register says: her price is counted in what she cost, and
+     *  no Money Event books it. */
+    paidBeforeTheBooks: boolean("paid_before_the_books")
+      .notNull()
+      .default(false),
     /** What it weighed when it came off the lorry: the first point every gain is measured from. */
     weightKg: numeric("weight_kg", { precision: 7, scale: 2 }).notNull(),
     /** Months, as the seller says and the Manager judges. Nobody has a bought-in bull's papers. */

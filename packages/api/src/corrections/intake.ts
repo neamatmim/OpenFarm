@@ -56,6 +56,7 @@ const loadIntake = (tx: Tx, farmId: string, id: string) =>
       marketTollMoney: true,
       buyingTripId: true,
       arrivedAt: true,
+      paidBeforeTheBooks: true,
       weightKg: true,
       estimatedAgeMonths: true,
       targetWindowStart: true,
@@ -89,10 +90,20 @@ const windowShown = async (
   };
 
 /** Whose she is, once an Internal Sale has moved her, is the Sale's to say: her Intake set over it, her owner and her
- *  history of owners disagreed. */
-const refuseAnOwnerSoldOnSince = async (tx: Tx, animalId: string) => {
+ *  history of owners disagreed. Nor of one paid for before these books: no Venture of theirs paid for her. */
+const refuseAnOwnerNotItsToSay = async (
+  tx: Tx,
+  row: { animalId: string; paidBeforeTheBooks: boolean }
+) => {
+  if (row.paidBeforeTheBooks) {
+    throw new ORPCError("BAD_REQUEST", {
+      message:
+        "The farm paid for her before its books here: an Internal Sale makes her a Venture's",
+      data: { refusal: "paid_before_the_books" },
+    });
+  }
   const soldOn = await tx.query.internalSale.findFirst({
-    where: { animalId },
+    where: { animalId: row.animalId },
     columns: { id: true },
   });
   if (soldOn) {
@@ -349,7 +360,7 @@ export const intakeCorrection: CorrectionKind<
       return;
     }
     if (to.owner !== undefined) {
-      await refuseAnOwnerSoldOnSince(tx, row.animalId);
+      await refuseAnOwnerNotItsToSay(tx, row);
     }
     // The outing she is on now, and the one she is being moved to: a Float already counted may neither
     // gain an animal nor lose one, because the sum it was counted against would stop being true.

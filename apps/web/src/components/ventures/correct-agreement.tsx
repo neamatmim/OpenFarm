@@ -11,7 +11,7 @@ import { amount, day, words } from "@/lib/correcting";
 import { orpc } from "@/utils/orpc";
 
 /**
- * What was typed against the stamped paper put right — the Units, the stamp's value, day and serial, the Arbitrator —
+ * What was typed against the stamped paper put right — the Units, the stamp's value, day and serial, the day it was signed, the Arbitrator —
  * the Owner's, until any capital is taken on it. 2 Units typed for 20 could only be undone by calling the whole Venture
  * off. The split and the Target Window are an Amendment's, signed by everybody.
  */
@@ -22,6 +22,7 @@ export const CorrectAgreement = ({
     id: string;
     units: number;
     arbitrator: string;
+    signedOn: string;
     stamp: {
       /** Agreed in the app has no stamped paper, and nothing of a stamp to put right. */
       kind: string;
@@ -42,6 +43,7 @@ export const CorrectAgreement = ({
           stampValueMoney: amount(agreement.stamp.valueMoney),
           stampedOn: day(agreement.stamp.on),
           stampSerial: words(agreement.stamp.serial),
+          signedOn: day(agreement.signedOn),
         }
       : {}),
     arbitrator: words(agreement.arbitrator),
@@ -90,6 +92,12 @@ export const CorrectAgreement = ({
             label={t(labels.serial)}
             onChange={(value) => correcting.set("stampSerial", value)}
             value={correcting.typed.stampSerial ?? ""}
+          />
+          <CorrectionAnswer
+            label={t("ventures.signedOn")}
+            onChange={(value) => correcting.set("signedOn", value)}
+            type="date"
+            value={correcting.typed.signedOn ?? ""}
           />
         </>
       ) : null}

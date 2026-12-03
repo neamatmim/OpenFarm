@@ -70,7 +70,8 @@ import { assertWeighableAt, weighHerByHand } from "../effects/weigh-in";
 import { animalPhotoEntry, animalPhotoInput } from "../entries/animal-photo";
 import { recordNow } from "../entries/entry";
 import { moveEntry, moveInput } from "../entries/move";
-import { farmDay } from "../farm-clock";
+import type { GainReadingFarm } from "../expected-gain-store";
+import { farmDay, momentOnDay } from "../farm-clock";
 import { fatteningOf, startOfFattening } from "../fattening-store";
 import { herFirstDay } from "../first-day";
 import {
@@ -113,11 +114,14 @@ import {
   recordMortality,
   writeDisposal,
 } from "../mortality-store";
+import { moveToPutRight, putMoveOnDay } from "../move-correction";
 import type { Raised } from "../notice";
 import { pushRaised } from "../push-send";
 import { arrivalDosesOwed } from "../put-off-store";
 import { languageOf } from "../reader-language";
 import { owingOnHerSale } from "../receivable-store";
+import type { RegisterPurchase } from "../register-purchase";
+import { boughtAt, writeRegisterPurchase } from "../register-purchase";
 import { forbidden, requirePersonalSession, requireRole } from "../roles";
 import {
   animalsInScopeWhere,
@@ -170,8 +174,26 @@ const importRowInput = z.object({
   tagNumber: tagInput.optional(),
   /** The Lactation a cow in milk or Dry is in, where somebody knows it. Blank, she is in her first recorded one. */
   lactationNumber: z.coerce.number().int().min(0).optional(),
+  /** What the farm paid for a fattening animal before the app, where it says: the three together. */
+  boughtOn: farmDay.optional(),
+  priceMoney: z.coerce.number().min(0).max(100_000_000).optional(),
+  buyingWeightKg: z.coerce.number().positive().max(2000).optional(),
+  seller: z.string().trim().min(1).max(120).optional(),
 });
 type NewAnimal = z.infer<typeof importRowInput>;
+
+/** What a register row says she was bought for, or nothing where it says none of it. */
+const purchaseOf = (row: NewAnimal): RegisterPurchase | null =>
+  row.boughtOn === undefined ||
+  row.priceMoney === undefined ||
+  row.buyingWeightKg === undefined
+    ? null
+    : {
+        boughtOn: row.boughtOn,
+        priceMoney: row.priceMoney,
+        weightKg: row.buyingWeightKg,
+        seller: row.seller,
+      };
 
 /** A screenful of her Moves: her page answers "where is she now, and where has she been lately". */
 const MOVES_SHOWN = 20;
@@ -412,6 +434,24 @@ const assertBornInThePast = (birthDate: Date | undefined, now: Date) => {
   }
 };
 
+/** The moment a State written up later by its day was reached: not a day still to come, nor before the State she is in. */
+const reachedOn = (on: string, stateChangedAt: Date, now: Date): Date => {
+  if (on > farmDayOf(now)) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "She cannot have reached it on a day still to come",
+      data: { refusal: "moved_in_the_future" },
+    });
+  }
+  const at = momentOnDay(on, now, stateChangedAt);
+  if (at < stateChangedAt) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "She reached the State she is in after that",
+      data: { refusal: "state_since_then" },
+    });
+  }
+  return at;
+};
+
 /** A calving date is the one thing about a Lactation anyone gives us, so it is the one thing
  *  worth refusing when it is impossible. */
 const assertCalvedInThePast = (calvedAt: Date | undefined, now: Date) => {
@@ -542,7 +582,11 @@ const backAsSheWas = async (
 };
 
 type FarmContext = Context & {
-  farm: { id: string; name: string; gestationDays: number };
+  farm: GainReadingFarm & {
+    name: string;
+    gestationDays: number;
+    fatteningTargetWeightKg: number;
+  };
   actor: { id: string; name: string };
 };
 
@@ -562,6 +606,7 @@ const createAnimal = async (
     context.farm.gestationDays
   );
   const id = newId(now);
+  const purchase = purchaseOf(input);
   let tagNumber = "";
   await audited(context).write(
     {
@@ -578,6 +623,8 @@ const createAnimal = async (
         input,
         now,
         reason,
+        // Bought before the app, she has stood here since the day she was bought, not the day she was typed.
+        ...(purchase ? { arrivedAt: boughtAt(purchase.boughtOn, now) } : {}),
         extra: {
           ...openingLactation(
             input.state,
@@ -588,6 +635,20 @@ const createAnimal = async (
         },
       });
       ({ tagNumber } = made);
+      if (purchase && input.birthDate) {
+        await writeRegisterPurchase(tx, {
+          farm: context.farm,
+          her: {
+            id,
+            sex: input.sex,
+            breedId: input.breedId,
+            birthDate: input.birthDate,
+          },
+          purchase,
+          recordedBy: context.actor.id,
+          now,
+        });
+      }
     }
   );
   return { id, tagNumber };
@@ -608,10 +669,19 @@ const COLUMN_OF: Record<string, string> = {
   tagNumber: "tag",
   aliases: "alias",
   lactationNumber: "lactation",
+  boughtOn: "bought_on",
+  priceMoney: "price",
+  buyingWeightKg: "buying_weight",
+  seller: "seller",
 };
 
 /** The template's columns that hold a day. */
-const DATE_COLUMNS = new Set(["birth_date", "calved_at", "expected_calving"]);
+const DATE_COLUMNS = new Set([
+  "birth_date",
+  "calved_at",
+  "expected_calving",
+  "bought_on",
+]);
 
 /** The register's columns, in the template's order: what the runbook's template and the one the screen hands out
  *  head their columns with. */
@@ -629,6 +699,10 @@ export const REGISTER_COLUMNS = [
   "official_tag",
   "alias",
   "lactation",
+  "bought_on",
+  "price",
+  "buying_weight",
+  "seller",
 ] as const;
 
 /** A word as a register may write it, in any case and with spaces or underscores alike. */
@@ -686,6 +760,7 @@ const COLUMN_OF_REFUSAL: Record<string, string> = {
   tag_taken: "tag",
   tag_of_the_other_side: "tag",
   not_a_tag_number: "tag",
+  arrived_in_the_future: "bought_on",
 };
 
 /** A row the farm would not take when it came to make her: its own refusal, or that it could not. */
@@ -775,6 +850,41 @@ const refusedOnTheFarm = (
     };
   }
   return null;
+};
+
+/**
+ * A purchase half said, or said of an animal nobody bought to fatten: the day, the price and the weight go together, with
+ * the birth date her age is worked from, and only for one bought and on the Fattening side.
+ */
+const refusedPurchase = (
+  data: NewAnimal,
+  values: Record<string, string>
+): RowRefused | null => {
+  const said = ["bought_on", "price", "buying_weight"].filter(
+    (column) => (values[column] ?? "") !== ""
+  );
+  if (said.length === 0) {
+    return null;
+  }
+  if (data.source !== "bought" || data.side !== "fattening") {
+    return {
+      reason: "Only a bought fattening animal's price is kept here",
+      refusal: "register_price_not_of_row",
+      column: said[0] ?? "",
+      value: values[said[0] ?? ""] ?? "",
+    };
+  }
+  const missing = ["bought_on", "price", "buying_weight", "birth_date"].find(
+    (column) => (values[column] ?? "") === ""
+  );
+  return missing
+    ? {
+        reason: `${missing} is needed beside her price`,
+        refusal: "register_purchase_incomplete",
+        column: missing,
+        value: "",
+      }
+    : null;
 };
 
 /** Her old marks as one comparable set: the same marks in any order or case are the same animal's. */
@@ -897,21 +1007,27 @@ const readRegisterRow = (
       value: values.pen ?? "",
     };
   }
+  /** What a column says; an empty cell says nothing. */
+  const given = (column: string) => values[column] || undefined;
   const parsed = importRowInput.safeParse({
     sex: codeOf("sex", values.sex),
     side: codeOf("side", values.side),
     state: codeOf("state", values.state),
     penId: penByName.get(penNamed) ?? "",
     source: codeOf("source", values.source),
-    lactationNumber: values.lactation || undefined,
+    lactationNumber: given("lactation"),
+    boughtOn: given("bought_on"),
+    priceMoney: given("price"),
+    buyingWeightKg: given("buying_weight"),
+    seller: given("seller"),
     breedId: values.breed
       ? (breedNamed(breeds, values.breed) ?? "")
       : undefined,
-    birthDate: values.birth_date || undefined,
-    calvedAt: values.calved_at || undefined,
-    expectedCalvingOn: values.expected_calving || undefined,
-    officialTag: values.official_tag || undefined,
-    tagNumber: values.tag || undefined,
+    birthDate: given("birth_date"),
+    calvedAt: given("calved_at"),
+    expectedCalvingOn: given("expected_calving"),
+    officialTag: given("official_tag"),
+    tagNumber: given("tag"),
     aliases: (values.alias ?? values.old_mark ?? "")
       .split(/[;|]/u)
       .map((value) => value.trim())
@@ -922,6 +1038,7 @@ const readRegisterRow = (
   }
   return (
     refusedOnTheFarm(parsed.data, values) ??
+    refusedPurchase(parsed.data, values) ??
     refusedAsAlreadyHere(parsed.data, values, here) ?? { data: parsed.data }
   );
 };
@@ -1514,6 +1631,37 @@ export const animalsRouter = {
       return reading;
     }),
 
+  /** The day of a Move put right, with why: the Owner's and the Manager's (`move-correction.ts`). */
+  correctMove: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .use(requirePersonalSession())
+    .input(
+      z.object({
+        id: z.string(),
+        reason: reasonInput,
+        changes: z.object({
+          movedOn: z.object({ from: farmDay, to: farmDay }),
+        }),
+      })
+    )
+    .handler(async ({ context, input }) => {
+      const now = context.clock.now();
+      const { movedOn } = input.changes;
+      const move = await moveToPutRight(context.db, context.farm.id, input.id);
+      await audited(context).write(
+        {
+          entity: "animal",
+          entityId: move.animalId,
+          action: "update",
+          reason: input.reason,
+          before: { movedOn: movedOn.from },
+          after: { movedOn: movedOn.to },
+        },
+        (tx) => putMoveOnDay(tx, context.farm.id, input.id, movedOn, now)
+      );
+      return { id: input.id };
+    }),
+
   /** A Weigh-in typed on her page put right, or taken off her record (`weighInByHandCorrection`). A round's reading is
    *  put right on its Step. */
   correctWeighIn: protectedProcedure
@@ -1735,6 +1883,9 @@ export const animalsRouter = {
         /** The day she is expected to calve, for one set Pregnant Heifer by hand: refused without it, as she is
          *  registered, or nothing would ever fall due for her. */
         expectedCalvingOn: farmDay.optional(),
+        /** The day she reached it, where it is written up later: a bull let out of Quarantine months before he was in the
+         *  app. Left out, now. */
+        on: farmDay.optional(),
       })
     )
     .handler(async ({ context, input }) => {
@@ -1810,7 +1961,9 @@ export const animalsRouter = {
           // raised again for him called off (`entersState`).
           await entersState(tx, context.farm.id, current, {
             state: input.state,
-            at: now,
+            at: input.on
+              ? reachedOn(input.on, current.stateChangedAt, now)
+              : now,
             now,
             trail: audited(context).recordEvent,
           });
@@ -2410,6 +2563,10 @@ export const animalsRouter = {
         "",
         word("herd.template.exampleMark"),
         "2",
+        "",
+        "",
+        "",
+        "",
       ];
       return {
         fileName: "opening-register.csv",

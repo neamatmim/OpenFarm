@@ -147,6 +147,14 @@ describe("a Release while an arrival dose is owed", () => {
 
   it("is refused by hand the same", async () => {
     const owner = await as("owner", RELEASE_DAY);
+    // Nor let out on a day before it fell due: what is owed is owed now, whatever day he is said to have gone.
+    await expect(
+      owner.client.animals.setState({
+        tagNumber: tags.byHand,
+        state: "fattening",
+        on: "2088-01-09",
+      })
+    ).rejects.toMatchObject({ data: { refusal: "arrival_dose_owed" } });
     await expect(
       owner.client.animals.setState({
         tagNumber: tags.byHand,

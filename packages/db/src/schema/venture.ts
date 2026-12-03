@@ -97,11 +97,19 @@ export const venture = pgTable(
     accountName: text("account_name"),
     accountNumber: text("account_number"),
     accountRoutingNumber: text("account_routing_number"),
+    /** The farm day it was opened, as the Owner says it: the day it was written up unless it was running before the app,
+     *  when nobody signed on a day the app was not there for. Its months are counted from it; `createdAt` is when the app
+     *  heard. */
+    openedOn: text("opened_on").notNull(),
     openedBy: text("opened_by").references(() => user.id),
     openedByRole: text("opened_by_role", { enum: ROLES }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },
   (table) => [
+    check(
+      "venture_opened_on_day",
+      sql`${table.openedOn} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`
+    ),
     check(
       "venture_window_days",
       sql`${table.targetWindowStart} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' and ${table.targetWindowEnd} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`

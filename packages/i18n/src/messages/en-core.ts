@@ -1071,6 +1071,15 @@ export const enCore = {
     "The livestock market money for {wentTo} is still out: count it home before buying closes",
   "refusal.beforeSheWasHere":
     "She wasn't here yet then, or was moved after that time. Check the day and time",
+  "refusal.movedInTheFuture": "That day has not come yet",
+  "refusal.paidBeforeTheBooks":
+    "The farm paid for her before the app. To make her a venture's, record an internal sale.",
+  "refusal.moveDayIsFixed":
+    "That move's day is not put right here: how she came is on her intake, and a move made by work is on that work.",
+  "refusal.moveOutOfOrder":
+    "That does not fit between the moves before and after it. Their days must follow one another.",
+  "refusal.stateSinceThen":
+    "She came to the state she is in after that day. Check the day",
   "refusal.bornInTheFuture": "A birth date can't be in the future",
   "refusal.correctTheStep":
     "That was given or seen on a piece of work: put it right on its step",
@@ -1450,7 +1459,11 @@ export const enCore = {
   "refusal.signedBeforeStamped":
     "An agreement cannot be signed before its stamp was bought: give a signing day on or after the stamp's.",
   "refusal.signedBeforeOpened":
-    "An agreement cannot be signed before its venture was opened.",
+    "An agreement cannot be signed before its venture was opened. For one running before the app, correct the day it opened on its own page.",
+  "refusal.openedInTheFuture":
+    "A venture cannot have been opened on a day still to come.",
+  "refusal.ventureUnderWayByThen":
+    "Something was signed or paid before then. It cannot have opened after that.",
   "refusal.signedBeforeAmended":
     "The venture's agreements were amended after that day, so a paper signed before it names the old terms. Print a fresh one and have it signed.",
   "refusal.signedBeforeInForce":
@@ -1707,7 +1720,7 @@ export const enCore = {
     "After this move {head} will stand in {pen}, which is built for {capacity}.",
   "herd.import": "Opening register",
   "herd.importHelp":
-    "Paste the CSV, or cells copied from a spreadsheet, with the template's columns: tag, sex, side, state, pen, source, breed, birth_date, calved_at, expected_calving, official_tag, alias, lactation. sex, side, state and source may be written in Bangla or English, as the screens say them. Dates are written year-month-day, like 2025-03-15. tag is the number on her ear tag, like D-0001; left blank, she is given the next number. lactation is the one a cow in milk or dry is in; left blank, her first. A row beginning # is passed over.",
+    "Paste the CSV, or cells copied from a spreadsheet, with the template's columns: tag, sex, side, state, pen, source, breed, birth_date, calved_at, expected_calving, official_tag, alias, lactation, bought_on, price, buying_weight, seller. sex, side, state and source may be written in Bangla or English, as the screens say them. Dates are written year-month-day, like 2025-03-15. tag is the number on her ear tag, like D-0001; left blank, she is given the next number. lactation is the one a cow in milk or dry is in; left blank, her first. bought_on, price, buying_weight and seller are for a fattening animal of the farm's own: when, for how much and at what weight she was bought. No expense is booked for it. A row beginning # is passed over.",
   "herd.importRun": "Import",
   "herd.importCheck": "Check without importing",
   "herd.templateDownload": "Download the template",
@@ -1741,6 +1754,12 @@ export const enCore = {
   "herd.row.notATagNumber":
     "“{value}” is not a tag number — write it like D-0001",
   "herd.row.registerNotTaken": "the farm could not take this row",
+  "herd.row.registerPriceNotOfRow":
+    "A price is kept only for a bought fattening animal: source bought, and side fattening",
+  "herd.row.registerPurchaseIncomplete":
+    "{column} is needed: the day she was bought, her price, her weight then and her birth date go together",
+  "herd.row.arrivedInTheFuture":
+    "The day she was bought, “{value}”, has not come yet",
   "herd.row.penInTwoSheds":
     "two sheds have a pen by this name: write it as shed/pen",
   "herd.row.registerAlreadyOnTheFarm":
@@ -1805,6 +1824,11 @@ export const enCore = {
   "animals.birthDate": "Date of birth",
   "animals.move": "Move",
   "animals.moveTo": "Move to pen",
+  "animals.onDay": "When",
+  "animals.onDayHint":
+    "The real day, where it was earlier. Writing up several, write the earliest first.",
+  "animals.correctMove": "Correct the day she was moved",
+  "animals.groupRelease": "Release them from quarantine first, then move them",
   "animals.moved": "Moved",
   "animals.moveQueued": "Kept on this phone — she moves when there is signal",
   "animals.retag": "Replace the ear tag",

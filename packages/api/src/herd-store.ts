@@ -770,7 +770,8 @@ export const entersState = async (
     });
   }
   if (leavingQuarantine) {
-    await assertNoDoseOwed(tx, farmId, her.id, at);
+    // By hand, the doses owed by now: let out on a day past, he would owe none of those that fell due since.
+    await assertNoDoseOwed(tx, farmId, her.id, byWork ? at : now);
   }
   const [reached] = await tx
     .update(animal)
