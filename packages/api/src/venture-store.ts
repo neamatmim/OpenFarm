@@ -134,6 +134,9 @@ export interface Held {
   advancedMoney: number;
   refundedMoney: number;
   spentMoney: number;
+  /** What the Farm holds of its money ahead of its animals' keep: every **Prepayment** less what Reimbursements have
+   *  taken of it and what was sent back. Out of the account and not spent. */
+  prepaidMoney: number;
   /** What it has paid the Farm back for what its animals consumed: every **Reimbursement** added up.
    *  Its own line rather than part of what was spent, because the Farm paying for the feed all month
    *  and taking it back once is a different question from what the Venture spent at the livestock market. */
@@ -156,6 +159,7 @@ export const balanceOf = (held: Held) =>
   held.refundedMoney -
   held.spentMoney -
   held.reimbursedMoney -
+  held.prepaidMoney -
   held.paidOutMoney;
 
 /** A Venture that has held nothing yet, and the one shape every reader of `Held` starts from. */
@@ -168,6 +172,7 @@ export const NOTHING_HELD: Held = {
   refundedMoney: 0,
   spentMoney: 0,
   reimbursedMoney: 0,
+  prepaidMoney: 0,
   paidOutMoney: 0,
   farmCoveredMoney: 0,
   cattleOutMoney: 0,
@@ -464,6 +469,12 @@ const WHAT_IT_DOES = {
   // A lost animal made good by the Farm at what she had cost: she comes back to the Venture as her price would have
   // from a buyer, on the side that keeps the animals, so the run neither gains nor loses on her.
   made_good: { line: "proceedsMoney", sign: 1, cattle: 0 },
+  // Keep money the Farm holds ahead: out of the account when it is sent, and off that line as a Reimbursement takes it —
+  // the Reimbursement's own line says the whole month, and this one the part of it no transfer carried — or as it
+  // comes back. Never cattle money.
+  prepayment: { line: "prepaidMoney", sign: 1, cattle: 0 },
+  prepayment_used: { line: "prepaidMoney", sign: -1, cattle: 0 },
+  prepayment_back: { line: "prepaidMoney", sign: -1, cattle: 0 },
 } as const satisfies Record<
   VentureMovementKind,
   { line: keyof Held; sign: 1 | -1; cattle: 0 | 1 | -1 }

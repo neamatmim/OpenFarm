@@ -16,6 +16,7 @@ import type { Tx } from "./audit";
 import type { FarmCosts } from "./cost-store";
 import { consumedBy, farmCosts, owedByMonth } from "./cost-store";
 import { tell, whoHears } from "./notice";
+import { prepaidByEach } from "./prepayment-store";
 import { ownedThenByOf } from "./venture-store";
 
 type Reader = Pick<Database | Tx, "query">;
@@ -99,7 +100,8 @@ export const aMonthsReimbursement = async (
   };
 };
 
-/** What one Venture owes the Farm today, and the month just over where it has had no Reimbursement and came to more
+/** What one Venture owes the Farm today — less what the Farm holds of its money ahead (ADR 0040), and so below nothing
+ *  while the Farm holds more than it is owed — and the month just over where it has had no Reimbursement and came to more
  *  than nothing — the transfer the Owner has still to make. */
 export interface OwingTheFarm {
   owedMoney: number;
@@ -125,9 +127,14 @@ export const owingTheFarmByEach = async (
   if (running.length === 0) {
     return owed;
   }
-  const [costs, ownedThenBy, repaid] = await Promise.all([
+  const [costs, ownedThenBy, prepaid, repaid] = await Promise.all([
     farmCosts(db as Tx, farmId),
     ownedThenByOf(db as Tx, farmId),
+    prepaidByEach(
+      db,
+      farmId,
+      running.map((one) => one.id)
+    ),
     db.query.ventureMovement.findMany({
       where: {
         farmId,
@@ -177,7 +184,8 @@ export const owingTheFarmByEach = async (
         : null;
     owed.set(venture.id, {
       owedMoney: roundMoney(
-        months.reduce((sum, one) => sum + one.stillOwedMoney, 0)
+        months.reduce((sum, one) => sum + one.stillOwedMoney, 0) -
+          (prepaid.get(venture.id) ?? 0)
       ),
       monthDue:
         transfer && transfer.totalMoney > 0
@@ -191,7 +199,7 @@ export const owingTheFarmByEach = async (
 /**
  * What each of these Ventures owes the Farm today: every month it ran not yet repaid, this month so far, and what
  * months already repaid have moved by since — money its account still holds that is the Farm's, so not money left to
- * keep its animals with. The farm's costing is worked out once for the lot, and not at all when none is running.
+ * keep its animals with — less what the Farm holds of its money ahead, which is. The farm's costing is worked out once for the lot, and not at all when none is running.
  */
 export const owedTheFarmByEach = async (
   db: Reader,

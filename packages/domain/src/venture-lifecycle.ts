@@ -36,6 +36,14 @@ export type RunningState = (typeof RUNNING_STATES)[number];
 export const isRunning = (state: VentureState): state is RunningState =>
   (RUNNING_STATES as readonly VentureState[]).includes(state);
 
+/** The states a Venture may pay the Farm ahead in (ADR 0040): while it has animals to feed and is not yet selling. Once
+ *  it sells, what its account takes in is its Investors' proceeds, and each month is repaid as it is spent. */
+export const PREPAYS_IN = ["buying", "fattening"] as const;
+
+/** Whether a Venture may send the Farm a Prepayment today. */
+export const mayPrepay = (state: VentureState): boolean =>
+  (PREPAYS_IN as readonly VentureState[]).includes(state);
+
 /** A Venture whose run is over, either way it ended. */
 export const ENDED_STATES = ["settled", "canceled"] as const;
 export type EndedState = (typeof ENDED_STATES)[number];

@@ -131,6 +131,15 @@ const TheMoney = ({ venture }: { venture: Venture }) => {
             money: money.openFloatMoney,
           },
         ]),
+    ...(Math.round(money.prepaidMoney) === 0
+      ? []
+      : [
+          {
+            key: "prepaid",
+            label: t("ventures.prepay.held"),
+            money: money.prepaidMoney,
+          },
+        ]),
     ...(money.reimbursedMoney === 0
       ? []
       : [

@@ -10,6 +10,10 @@ import { CallOffSheet } from "@/components/ventures/call-off-sheet";
 import { ChangeTermsSheet } from "@/components/ventures/change-terms-sheet";
 import { CountFloatSheet } from "@/components/ventures/count-float-sheet";
 import { DrawFloatSheet } from "@/components/ventures/draw-float-sheet";
+import {
+  PrepaymentBackSheet,
+  PrepaymentSheet,
+} from "@/components/ventures/prepayment-sheet";
 import { ReimburseSheet } from "@/components/ventures/reimburse-sheet";
 import { SettlementSheet } from "@/components/ventures/settlement-sheet";
 import { SignAgreementSheet } from "@/components/ventures/sign-agreement-sheet";
@@ -55,6 +59,8 @@ export const useVentureActs = (): { acts: VentureActs; sheets: ReactNode } => {
     buyWhatIsLeft: opens("buyWhatIsLeft"),
     settle: opens("settle"),
     advance: opens("advance"),
+    prepay: opens("prepay"),
+    prepayBack: opens("prepayBack"),
     checkTheBank: opens("checkTheBank"),
     amend: opens("amend"),
     changeTerms: opens("changeTerms"),
@@ -87,6 +93,8 @@ export const useVentureActs = (): { acts: VentureActs; sheets: ReactNode } => {
       />
       <BankCheckSheet {...staging("checkTheBank")} />
       <AdvanceSheet {...staging("advance")} />
+      <PrepaymentSheet {...staging("prepay")} />
+      <PrepaymentBackSheet {...staging("prepayBack")} />
       <ReimburseSheet
         {...staging("reimburse")}
         onMonth={staged?.act === "reimburse" ? staged.month : undefined}

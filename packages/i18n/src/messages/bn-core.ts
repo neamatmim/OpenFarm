@@ -1213,6 +1213,18 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "ভেঞ্চারের হারানো পশুর ক্ষতিপূরণ খামার দেয়: ব্যাংক ট্রান্সফারের রেফারেন্স দিন",
   "refusal.aPriceIsMissing": "যে খাবার বা ওষুধ দেওয়া হয়েছে তার দাম জানা নেই",
   "refusal.aFloatIsOpen": "হাটের {currencyOf} হিসাব এখনও মেলানো হয়নি",
+  "refusal.aPrepaymentIsOut":
+    "ভেঞ্চারের অগ্রিম {currencySum} এখনও খামারের হাতে: মাসের খরচে কাটুন, নয়তো ফেরত দিন",
+  "refusal.prepaymentOverKeepMoney": "ভেঞ্চারের খাওয়ানোর {currencySum} এত নেই",
+  "refusal.prepaymentBackOver": "খামারের হাতে ভেঞ্চারের এত অগ্রিম নেই",
+  "refusal.prepaymentUsedAlready":
+    "এর চেয়ে বেশি আগেই খরচে কাটা হয়েছে বা ফেরত গেছে",
+  "refusal.prepaymentComesFirst":
+    "এর কিছু অগ্রিম আগেই খামারের হাতে আছে, তাই পাঠাতে হবে কম: হিসাবটা আবার দেখুন",
+  "refusal.transferNeedsReference": "ব্যাংক ট্রান্সফারের রেফারেন্স দিন",
+  "refusal.noSuchPrepayment": "এই ভেঞ্চারের কোনো অগ্রিম খামারের হাতে নেই",
+  "refusal.madeByTheReimbursement":
+    "মাসের খরচ ফেরত থেকে এটি লেখা হয়েছে: সেই ফেরতটি ঠিক করুন",
   "refusal.aReimbursementIsOwed": "কোনো মাসের ফেরত এখনও পাঠানো হয়নি",
   "refusal.theAccountDoesNotAddUp": "অ্যাকাউন্টের {currencySum} হিসাবের সাথে মিলছে না",
   "refusal.theBankDisagrees": "কোনো মাস স্টেটমেন্টের সঙ্গে মেলানো হয়নি, বা মেলেনি",
@@ -2918,6 +2930,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "money.from.ventureCapitalOut": "ভেঞ্চারে খামারের মূলধন",
   "money.from.ventureCapitalBack": "ভেঞ্চার থেকে খামারের মূলধন ফেরত",
   "money.from.ventureCapitalReturn": "খামারের নিজের মূলধনে মুনাফা",
+  "money.from.venturePrepaid": "ভেঞ্চার থেকে অগ্রিম",
+  "money.from.venturePrepaidUsed": "ভেঞ্চারের অগ্রিম থেকে কাটা",
+  "money.from.venturePrepaidBack": "ভেঞ্চারকে অগ্রিম ফেরত",
   "money.from.settlementAdjustment": "হিসাব সমন্বয়",
   "owner.enteredBy": "লিখেছেন {name}",
   "owner.inPieces": "একা সীমার নিচে, এই সপ্তাহে একই মানুষকে দেওয়া বাকি অংশসহ সীমার বেশি",

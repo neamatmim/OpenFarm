@@ -1,3 +1,4 @@
+import { farmDayOf } from "@OpenFarm/domain";
 import type { Language, MessageKey } from "@OpenFarm/i18n";
 import { formatNumber } from "@OpenFarm/i18n";
 import { Input } from "@OpenFarm/ui/components/input";
@@ -70,6 +71,7 @@ const NOTHING_YET = {
   tripsMoney: 0,
   totalMoney: 0,
   ownMoney: 0,
+  usedMoney: 0,
   madeOf: {
     feed: [] as readonly Named[],
     medicine: [] as readonly Named[],
@@ -94,6 +96,8 @@ const WhatItIsMadeOf = ({
         /** The month's own figure, and what it carries of earlier months already repaid. Missing from an answer
          *  cached before they were said. */
         ownMoney?: number;
+        /** What of it the Farm already holds ahead (ADR 0040). Missing from an answer cached before it could. */
+        usedMoney?: number;
         carried?: readonly { month: string; amount: number }[];
         madeOf: {
           feed: readonly Named[];
@@ -112,6 +116,7 @@ const WhatItIsMadeOf = ({
   const said = consumed ?? NOTHING_YET;
   // Earlier months already repaid that have moved since, more or less: a cost that landed late, or one put right.
   const carried = consumed?.carried ?? [];
+  const used = said.usedMoney ?? 0;
   // One head and the things that made it, five times over. The Vet's fee names nobody — a visit is
   // charged to the animals it named, and the visit is the thing.
   const heads: {
@@ -163,12 +168,19 @@ const WhatItIsMadeOf = ({
                 : asMoney(line.amount)}
             </Line>
           ))}
-          <div className="mt-1 border-t pt-1 font-medium">
-            <Line label={t("ventures.toBeSent")}>
-              {asMoney(said.totalMoney)}
-            </Line>
-          </div>
         </>
+      )}
+      {used === 0 ? null : (
+        <Line label={t("ventures.prepay.takenFirst")}>
+          {`− ${asMoney(used)}`}
+        </Line>
+      )}
+      {carried.length === 0 && used === 0 ? null : (
+        <div className="mt-1 border-t pt-1 font-medium">
+          <Line label={t("ventures.toBeSent")}>
+            {asMoney(said.totalMoney - used)}
+          </Line>
+        </div>
       )}
     </div>
   );
@@ -206,6 +218,88 @@ const PriceMissing = ({
   );
 };
 
+/** The transfer that carries it, as it is typed: its day, what the bank numbered it, and the Farm's account it came into. */
+const NOTHING_TYPED = { movedOn: "", reference: "", farmAccountId: "" };
+type Typed = typeof NOTHING_TYPED;
+
+const TheTransfer = ({
+  typed,
+  onTyped,
+}: {
+  typed: Typed;
+  onTyped: (typed: Typed) => void;
+}) => {
+  const { t } = useLanguage();
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <FormField id="reimburse-moved-on" label={t("ventures.movedOn")}>
+        <Input
+          id="reimburse-moved-on"
+          onChange={(event) =>
+            onTyped({ ...typed, movedOn: event.target.value })
+          }
+          type="date"
+          value={typed.movedOn}
+        />
+      </FormField>
+      <FarmAccountField
+        id="reimburse-reference-account"
+        kind="bank"
+        onChange={(farmAccountId) => onTyped({ ...typed, farmAccountId })}
+        value={typed.farmAccountId}
+      />
+      <FormField id="reimburse-reference" label={t("ventures.reference")}>
+        <Input
+          autoComplete="off"
+          id="reimburse-reference"
+          onChange={(event) =>
+            onTyped({ ...typed, reference: event.target.value })
+          }
+          value={typed.reference}
+        />
+      </FormField>
+    </div>
+  );
+};
+
+/** What the farm is sent of the transfer: what was typed, or today and nothing else where nothing was sent. */
+const transferSaid = (typed: Typed, nothingToSend: boolean) =>
+  nothingToSend
+    ? { movedOn: farmDayOf(new Date()) }
+    : {
+        movedOn: typed.movedOn,
+        reference: typed.reference,
+        ...(typed.farmAccountId ? { farmAccountId: typed.farmAccountId } : {}),
+      };
+
+/** What a month comes to for the sheet: its total, what of it there is to send, and what holds it. Nothing while it is read. */
+const monthSaid = (
+  month:
+    | {
+        totalMoney: number;
+        /** Missing from an answer cached before the Farm could hold any ahead. */
+        usedMoney?: number;
+        /** Missing from an answer cached before they were said. */
+        unpricedKg?: number;
+        uncostedDoses?: number;
+      }
+    | undefined
+) => {
+  const totalMoney = month?.totalMoney ?? 0;
+  const sentMoney = totalMoney - (month?.usedMoney ?? 0);
+  // Named, not written inline: the check for untranslated words reads a greater-than as a tag's end.
+  const comesToSomething = totalMoney > 0;
+  return {
+    totalMoney,
+    sentMoney,
+    // Met whole by what the Farm already holds ahead: no transfer, so no day, account or reference to write.
+    nothingToSend: comesToSomething && sentMoney === 0,
+    // Feed nothing can price or a dose nothing can cost holds the month: repaid now, they would be repaid at nothing.
+    unpricedKg: month?.unpricedKg ?? 0,
+    uncostedDoses: month?.uncostedDoses ?? 0,
+  };
+};
+
 /**
  * The month's Reimbursement: what a Venture's Animals consumed of what the Farm bought.
  *
@@ -227,14 +321,10 @@ export const ReimburseSheet = ({
   const { t, language } = useLanguage();
   const refused = useRefused();
   const [month, setMonth] = useState(() => onMonth ?? lastMonth());
-  const [movedOn, setMovedOn] = useState("");
-  const [reference, setReference] = useState("");
-  // The Farm's bank account its own side of this went into or came out of.
-  const [farmAccountId, setFarmAccountId] = useState("");
+  const [typed, setTyped] = useState(NOTHING_TYPED);
   useFreshFor(venture?.id, () => {
     setMonth(onMonth ?? lastMonth());
-    setMovedOn("");
-    setReference("");
+    setTyped(NOTHING_TYPED);
   });
   const consumed = useQuery({
     ...orpc.ventures.consumption.queryOptions({
@@ -246,25 +336,20 @@ export const ReimburseSheet = ({
     orpc.ventures.reimburse.mutationOptions({
       onError: refused,
       onSuccess: () => {
-        setMovedOn("");
-        setReference("");
+        setTyped(NOTHING_TYPED);
         onOpenChange(false);
         toast.success(t("ventures.reimbursed"));
       },
     })
   );
-  const total = consumed.data?.totalMoney ?? 0;
-  // Feed nothing can price or a dose nothing can cost holds the month: repaid now, they would be repaid at nothing.
-  // Missing from an answer cached before they were said.
-  const unpricedKg = consumed.data?.unpricedKg ?? 0;
-  const uncostedDoses = consumed.data?.uncostedDoses ?? 0;
-  const priceMissing = unpricedKg > 0 || uncostedDoses > 0;
+  const { totalMoney, sentMoney, nothingToSend, unpricedKg, uncostedDoses } =
+    monthSaid(consumed.data);
   const ready =
     venture !== null &&
-    total > 0 &&
-    !priceMissing &&
-    movedOn !== "" &&
-    reference.trim() !== "";
+    totalMoney > 0 &&
+    unpricedKg === 0 &&
+    uncostedDoses === 0 &&
+    (nothingToSend || (typed.movedOn !== "" && typed.reference.trim() !== ""));
   return (
     <FormSheet
       wide
@@ -276,11 +361,10 @@ export const ReimburseSheet = ({
         reimbursing.mutate({
           ventureId: venture?.id ?? "",
           month,
-          movedOn,
           paymentMethod: "bank",
-          reference,
-          ...(farmAccountId ? { farmAccountId } : {}),
-          amountMoney: total,
+          ...transferSaid(typed, nothingToSend),
+          amountMoney: totalMoney,
+          sentMoney,
         })
       }
       open={open}
@@ -299,30 +383,11 @@ export const ReimburseSheet = ({
       </FormField>
       <WhatItIsMadeOf consumed={consumed.data} language={language} />
       <PriceMissing uncostedDoses={uncostedDoses} unpricedKg={unpricedKg} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField id="reimburse-moved-on" label={t("ventures.movedOn")}>
-          <Input
-            id="reimburse-moved-on"
-            onChange={(event) => setMovedOn(event.target.value)}
-            type="date"
-            value={movedOn}
-          />
-        </FormField>
-        <FarmAccountField
-          id="reimburse-reference-account"
-          kind="bank"
-          onChange={setFarmAccountId}
-          value={farmAccountId}
-        />
-        <FormField id="reimburse-reference" label={t("ventures.reference")}>
-          <Input
-            autoComplete="off"
-            id="reimburse-reference"
-            onChange={(event) => setReference(event.target.value)}
-            value={reference}
-          />
-        </FormField>
-      </div>
+      {nothingToSend ? (
+        <p className="text-sm">{t("ventures.prepay.nothingToSend")}</p>
+      ) : (
+        <TheTransfer onTyped={setTyped} typed={typed} />
+      )}
     </FormSheet>
   );
 };

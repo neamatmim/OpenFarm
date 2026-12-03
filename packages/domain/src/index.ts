@@ -877,6 +877,8 @@ export {
   hasEnded,
   isRunning,
   isStillBuying,
+  mayPrepay,
+  PREPAYS_IN,
   mayMoveTo,
   nextVentureStates,
 } from "./venture-lifecycle";

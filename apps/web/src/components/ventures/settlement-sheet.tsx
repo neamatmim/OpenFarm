@@ -54,6 +54,7 @@ const BLOCK_WORD = {
   an_animal_is_missing: "refusal.anAnimalIsMissing",
   a_price_is_missing: "refusal.aPriceIsMissing",
   a_float_is_open: "refusal.aFloatIsOpen",
+  a_prepayment_is_out: "refusal.aPrepaymentIsOut",
   sale_cash_in_a_hand: "refusal.saleCashInAHand",
   a_reimbursement_is_owed: "refusal.aReimbursementIsOwed",
   the_account_does_not_add_up: "refusal.theAccountDoesNotAddUp",
@@ -183,6 +184,9 @@ const WhatItIsAbout = ({ block }: { block: Block }) => {
     }
     case "a_float_is_open": {
       return <span>{asMoney(block.openFloatMoney)}</span>;
+    }
+    case "a_prepayment_is_out": {
+      return <span>{asMoney(block.prepaidMoney)}</span>;
     }
     case "sale_cash_in_a_hand": {
       return (

@@ -1,4 +1,4 @@
-import { isRunning, startOfFarmDay } from "@OpenFarm/domain";
+import { isRunning, mayPrepay, startOfFarmDay } from "@OpenFarm/domain";
 import type { MessageKey, MessageParams } from "@OpenFarm/i18n";
 import { formatDate, formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   Gavel,
+  HandCoins,
   Landmark,
   Pencil,
   PenLine,
@@ -16,6 +17,7 @@ import {
   ScrollText,
   ShoppingCart,
   Truck,
+  Undo2,
   Wheat,
   XCircle,
 } from "lucide-react";
@@ -122,10 +124,13 @@ export const moneyOf = (venture: Venture) => ({
   balanceMoney: venture.balanceMoney ?? 0,
   cattleBudgetHeldMoney: venture.cattleBudgetHeldMoney ?? 0,
   runningBudgetHeldMoney: venture.runningBudgetHeldMoney ?? 0,
-  /** What its animals have cost the Farm since the last Reimbursement: in the account, but the Farm's. */
+  /** What its animals have cost the Farm since the last Reimbursement, less what the Farm holds ahead: in the account, but
+   *  the Farm's. Below nothing while the Farm holds more than it is owed. */
   owedTheFarmMoney: venture.owedTheFarmMoney ?? 0,
   spentMoney: venture.spentMoney ?? 0,
   reimbursedMoney: venture.reimbursedMoney ?? 0,
+  /** What the Farm holds of its money ahead of its animals' keep (ADR 0040). */
+  prepaidMoney: venture.prepaidMoney ?? 0,
   advancedMoney: venture.advancedMoney ?? 0,
   openFloatMoney: venture.openFloatMoney ?? 0,
   paidOutMoney: venture.paidOutMoney ?? 0,
@@ -192,6 +197,8 @@ export interface VentureActs {
   buyWhatIsLeft: (venture: Venture) => void;
   settle: (venture: Venture) => void;
   advance: (venture: Venture) => void;
+  prepay: (venture: Venture) => void;
+  prepayBack: (venture: Venture) => void;
   checkTheBank: (venture: Venture) => void;
   amend: (venture: Venture) => void;
   changeTerms: (venture: Venture) => void;
@@ -406,6 +413,11 @@ const MoneyLines = ({ venture }: { venture: Venture }) => {
       {venture.state === "open" ? null : (
         <Line label={t("ventures.outOfTheAccount")}>
           {`${asMoney(money.spentMoney)} · ${asMoney(money.paidOutMoney)}`}
+        </Line>
+      )}
+      {Math.round(money.prepaidMoney) === 0 ? null : (
+        <Line label={t("ventures.prepay.held")}>
+          {asMoney(money.prepaidMoney)}
         </Line>
       )}
       {money.reimbursedMoney === 0 ? null : (
@@ -663,6 +675,25 @@ export const actsInTheMenu = (
       label: t("ventures.advance"),
       icon: PiggyBank,
       handleSelect: () => acts.advance(venture),
+    });
+  }
+  // Keep money to the Farm ahead of its feed and medicine, while it buys or fattens; and back, while the Farm holds any.
+  if (mayPrepay(venture.state) && !settlementApproved(venture)) {
+    inTheMenu.push({
+      label: t("ventures.prepay.act"),
+      icon: HandCoins,
+      handleSelect: () => acts.prepay(venture),
+    });
+  }
+  if (
+    stillRunning(venture) &&
+    Math.round(money.prepaidMoney) > 0 &&
+    !settlementApproved(venture)
+  ) {
+    inTheMenu.push({
+      label: t("ventures.prepayBack.act"),
+      icon: Undo2,
+      handleSelect: () => acts.prepayBack(venture),
     });
   }
   if (venture.state === "buying" && !settlementApproved(venture)) {
