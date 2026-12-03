@@ -80,6 +80,20 @@ describe("pages tucked off the sidebar", () => {
     expect(litFor(["owner"], "/sales")).toEqual(["/sales"]);
   });
 
+  it("lights the guides, and not the page a guide's address is inside, while one is read", () => {
+    expect(litFor(["owner"], "/ventures/guide")).toEqual(["/guides"]);
+    expect(litFor(["manager"], "/fattening/guide")).toEqual(["/guides"]);
+    expect(litFor(["owner"], "/guides")).toEqual(["/guides"]);
+    expect(litFor(["owner"], "/ventures/some-venture")).toEqual(["/ventures"]);
+    expect(litFor(["owner"], "/nowhere")).toEqual([]);
+  });
+
+  it("offers the guides on the menu to whoever runs the farm, and to nobody else", () => {
+    expect(sidebar(["owner"])).toContain("/guides");
+    expect(sidebar(["manager"])).toContain("/guides");
+    expect(goTo(["staff", "vet"])).not.toContain("/guides");
+  });
+
   it("puts Observations under Health", () => {
     expect(
       sidebarFor(["manager"])

@@ -140,8 +140,8 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "nav.fatteningGuide",
         icon: BookOpen,
         audience: "runsTheFarm",
-        // Reached from the Fattening page.
-        tucked: "/fattening",
+        // With the other guides, and a press away on the Fattening page.
+        tucked: "/guides",
       },
       {
         to: "/ready-for-sale",
@@ -238,8 +238,8 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "nav.ventureGuide",
         icon: BookOpen,
         audience: "runsTheFarm",
-        // Reached from the Ventures and from each one's own page; the Manager's way is their home's Ventures.
-        tucked: "/ventures",
+        // With the other guides, and a press away on the Ventures, on each one's own page and on the Manager's home.
+        tucked: "/guides",
       },
       {
         to: "/investors",
@@ -285,6 +285,12 @@ export const NAV_GROUPS: NavGroup[] = [
         to: "/sops",
         label: "nav.sops",
         icon: BookOpenCheck,
+        audience: "runsTheFarm",
+      },
+      {
+        to: "/guides",
+        label: "nav.guides",
+        icon: BookOpen,
         audience: "runsTheFarm",
       },
     ],
@@ -336,14 +342,17 @@ export const sidebarFor = (roles: readonly Role[]): NavGroup[] =>
     }))
     .filter((group) => group.items.length > 0);
 
-/** The sidebar entries lit for a page: its own, and the one a tucked page belongs under. */
+/** The sidebar entries lit for a page: its own, or the one a tucked page belongs under. A page inside another's address
+ *  with an entry of its own — a guide under the Ventures' — lights its own and not the other's. */
 export const litFor = (roles: readonly Role[], pathname: string): string[] => {
   const here = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
-  return navFor(roles).flatMap((group) =>
-    group.items
-      .filter((item) => here(item.to))
-      .map((item) => item.tucked ?? item.to)
-  );
+  const open = navFor(roles)
+    .flatMap((group) => group.items)
+    .filter((item) => here(item.to));
+  const nearest = Math.max(...open.map((item) => item.to.length));
+  return open
+    .filter((item) => item.to.length === nearest)
+    .map((item) => item.tucked ?? item.to);
 };
 
 /** The one Role a person holding several lands as: the widest view of the farm they have. */
