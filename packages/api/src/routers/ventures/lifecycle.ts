@@ -28,6 +28,7 @@ import { tellTheOwnerAPaperIsDue } from "../../investor-statement-notice";
 import { accountSaid, bookMoney, bookingOf } from "../../money-store";
 import { missedByEach } from "../../monthly-sums-store";
 import { closePayInNotes, waitingNotesByVenture } from "../../pay-in-notes";
+import { LOW_ABOVE_HIGH, perKg, priceBands } from "../../price-by-weight-input";
 import { projectionBasisOf, projectionOf } from "../../projection-store";
 import {
   owedTheFarmByEach,
@@ -745,14 +746,16 @@ export const lifecycleProcedures = {
               )
               .min(1)
               .max(20),
-            saleLowMoneyPerKg: z.number().positive().max(100_000),
-            saleHighMoneyPerKg: z.number().positive().max(100_000),
+            saleLowMoneyPerKg: perKg,
+            saleHighMoneyPerKg: perKg,
+            /** The weights at sale from which a kilo is expected to fetch another price; one price for all with none. */
+            saleBands: priceBands.default([]),
             /** The share of its animals the Owner expects not to live to be sold. Half the herd is past planning. */
             deathsPercent: z.number().min(0).max(50).default(0),
             reason: z.string().trim().max(300).nullable().default(null),
           })
           .refine((one) => one.saleLowMoneyPerKg <= one.saleHighMoneyPerKg, {
-            message: "The low price is above the high one",
+            message: LOW_ABOVE_HIGH,
             path: ["saleLowMoneyPerKg"],
           })
       )
@@ -764,7 +767,11 @@ export const lifecycleProcedures = {
             entity: "venture_plan",
             entityId: row.id,
             action: "create",
-            after: { ...said, lines: said.lines.map((line) => ({ ...line })) },
+            after: {
+              ...said,
+              lines: said.lines.map((line) => ({ ...line })),
+              saleBands: said.saleBands.map((band) => ({ ...band })),
+            },
           },
           (tx) =>
             savePlan(

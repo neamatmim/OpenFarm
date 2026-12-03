@@ -1,4 +1,4 @@
-import type { PlanLine } from "@OpenFarm/domain";
+import type { PlanLine, PriceBand, PriceByWeight } from "@OpenFarm/domain";
 
 import type { Tx } from "./audit";
 
@@ -16,12 +16,17 @@ export interface PlanVersion {
   reason: string | null;
   saleLowMoneyPerKg: number;
   saleHighMoneyPerKg: number;
+  /** The weights at sale from which it expects another price a kilo, lightest first. */
+  saleBands: PriceBand[];
   /** The share of its animals it expects not to live to be sold, in per cent. */
   deathsPercent: number;
   lines: PlanLine[];
 }
 
-const WITH_LINES = { lines: { orderBy: { position: "asc" } } } as const;
+const WITH_LINES = {
+  lines: { orderBy: { position: "asc" } },
+  saleBands: { orderBy: { fromKg: "asc" } },
+} as const;
 
 /** A plan row with its lines, as the database hands it over: numeric columns as text. */
 interface Row {
@@ -32,6 +37,11 @@ interface Row {
   saleLowMoneyPerKg: number;
   saleHighMoneyPerKg: number;
   deathsPercent: string;
+  saleBands: {
+    fromKg: string;
+    lowMoneyPerKg: number;
+    highMoneyPerKg: number;
+  }[];
   lines: {
     animals: number;
     fromKg: string;
@@ -49,6 +59,13 @@ const versionOf = (row: Row): PlanVersion => ({
   reason: row.reason,
   saleLowMoneyPerKg: row.saleLowMoneyPerKg,
   saleHighMoneyPerKg: row.saleHighMoneyPerKg,
+  saleBands: row.saleBands.map(
+    ({ fromKg, lowMoneyPerKg, highMoneyPerKg }): PriceBand => ({
+      fromKg: Number(fromKg),
+      lowMoneyPerKg,
+      highMoneyPerKg,
+    })
+  ),
   deathsPercent: Number(row.deathsPercent),
   lines: row.lines.map((line): PlanLine => ({
     animals: line.animals,
@@ -58,6 +75,18 @@ const versionOf = (row: Row): PlanVersion => ({
     dailyGainKg: Number(line.dailyGainKg),
     breedId: line.breedId,
   })),
+});
+
+/** What a plan version expects a kilo to sell at, by what the animal weighs then. */
+export const salePriceOf = (
+  plan: Pick<
+    PlanVersion,
+    "saleLowMoneyPerKg" | "saleHighMoneyPerKg" | "saleBands"
+  >
+): PriceByWeight => ({
+  lowMoneyPerKg: plan.saleLowMoneyPerKg,
+  highMoneyPerKg: plan.saleHighMoneyPerKg,
+  bands: plan.saleBands,
 });
 
 /** Every version of a Venture's plan, oldest first. */

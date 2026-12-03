@@ -7,7 +7,6 @@ import {
   keptOver,
   perKgOfSales,
   priceOfAnimal,
-  marketPriceAt,
   priceRangeFor,
 } from "./animal-price";
 
@@ -471,41 +470,5 @@ describe("the daily gain keeping her is weighed on", () => {
     const sinceIntake = { dailyGainKg: 0.57, overDays: 92 };
     expect(keepRateOf(recent, sinceIntake, 3)).toBe(0.33);
     expect(keepRateOf(recent, sinceIntake, 7)).toBe(0.57);
-  });
-});
-
-describe("the market price by weight", () => {
-  const market = {
-    lowMoneyPerKg: 600,
-    highMoneyPerKg: 660,
-    // Written heaviest first: which comes first in the list is no part of it.
-    bands: [
-      { fromKg: 400, lowMoneyPerKg: 500, highMoneyPerKg: 540 },
-      { fromKg: 250, lowMoneyPerKg: 560, highMoneyPerKg: 600 },
-    ],
-  };
-
-  it("is the price of the heaviest band she has reached, from its first kilo", () => {
-    expect(marketPriceAt(market, 249.9)).toEqual({
-      lowMoneyPerKg: 600,
-      highMoneyPerKg: 660,
-    });
-    expect(marketPriceAt(market, 250)).toEqual({
-      lowMoneyPerKg: 560,
-      highMoneyPerKg: 600,
-    });
-    expect(marketPriceAt(market, 399.9)?.lowMoneyPerKg).toBe(560);
-    expect(marketPriceAt(market, 650)?.lowMoneyPerKg).toBe(500);
-  });
-
-  it("is one price for every animal where there are no bands, weighed or not", () => {
-    const one = { lowMoneyPerKg: 560, highMoneyPerKg: 620, bands: [] };
-    expect(marketPriceAt(one, 500)?.highMoneyPerKg).toBe(620);
-    expect(marketPriceAt(one, null)?.highMoneyPerKg).toBe(620);
-  });
-
-  it("is nothing where none is set, or set by weight and she has none", () => {
-    expect(marketPriceAt(null, 300)).toBeNull();
-    expect(marketPriceAt(market, null)).toBeNull();
   });
 });

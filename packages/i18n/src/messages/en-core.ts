@@ -587,6 +587,7 @@ export const enCore = {
   "projection.perUnit": "A Unit",
   "projection.kgAtSale": "Weight at sale",
   "projection.prices": "Sale price a kg",
+  "projection.pricesOverall": "The prices by weight, averaged",
   "projection.charged": "Costs counted",
   "projection.realized": "Already sold for",
   "projection.fromPlan": "Worked from plan version {version}, saved on {day}",

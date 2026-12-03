@@ -513,10 +513,11 @@ export const enDesk = {
   "plan.sum.left": "{amount} left of {budget}",
   "plan.sum.over": "{amount} over the {budget} budget",
   "plan.sum.saleKg": "Weight by the window",
-  "plan.saleLowShort": "Low price",
-  "plan.saleHighShort": "High price",
   "plan.saleHint":
     "A kg of live weight, at the price the plan expects to sell for.",
+  "plan.byWeightHint":
+    "Where you expect heavier or lighter animals to fetch another price a kg. Each is sold at the price for what she will weigh then.",
+  "plan.fact.saleByWeight": "Sale price a kg, by weight",
   "plan.deathsShort": "May die before sale",
   "plan.fact.sale": "Sells at, a kg",
   "plan.fact.days": "Days on feed",

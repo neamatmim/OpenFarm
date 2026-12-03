@@ -181,6 +181,49 @@ export const venturePlanLine = pgTable(
   (table) => [index("venture_plan_line_plan_idx").on(table.planId)]
 );
 
+/**
+ * One weight from which a plan version expects another price a kilo: a low and a high for an animal weighing this much
+ * or more when she is sold, up to the next one. Under the lightest, and where there are none, the version's own low and
+ * high stand. Part of its version, so never changed after it.
+ */
+export const venturePlanPriceBand = pgTable(
+  "venture_plan_price_band",
+  {
+    id: text("id").primaryKey(),
+    farmId: text("farm_id")
+      .notNull()
+      .references(() => farm.id, { onDelete: "cascade" }),
+    planId: text("plan_id")
+      .notNull()
+      .references(() => venturePlan.id),
+    fromKg: numeric("from_kg", { precision: 7, scale: 2 }).notNull(),
+    lowMoneyPerKg: numericMoney("low_money_per_kg").notNull(),
+    highMoneyPerKg: numericMoney("high_money_per_kg").notNull(),
+  },
+  (table) => [
+    uniqueIndex("venture_plan_price_band_from_uidx").on(
+      table.planId,
+      table.fromKg
+    ),
+    check(
+      "venture_plan_price_band_from_kg_not_negative",
+      sql`${table.fromKg} >= 0`
+    ),
+    check(
+      "venture_plan_price_band_low_money_per_kg_not_negative",
+      sql`${table.lowMoneyPerKg} >= 0`
+    ),
+    check(
+      "venture_plan_price_band_high_money_per_kg_not_negative",
+      sql`${table.highMoneyPerKg} >= 0`
+    ),
+    check(
+      "venture_plan_price_band_low_not_above_high",
+      sql`${table.lowMoneyPerKg} <= ${table.highMoneyPerKg}`
+    ),
+  ]
+);
+
 /** A person, or an Organization acting through its one Signatory (ADR 0020). Chosen when written down, never changed. */
 export const INVESTOR_KINDS = ["person", "organization"] as const;
 export type InvestorKind = (typeof INVESTOR_KINDS)[number];

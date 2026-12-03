@@ -401,6 +401,11 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.venturePlan.id,
       to: r.venturePlanLine.planId,
     }),
+    /** The weights from which it expects another price. */
+    saleBands: r.many.venturePlanPriceBand({
+      from: r.venturePlan.id,
+      to: r.venturePlanPriceBand.planId,
+    }),
   },
   sale: {
     animal: r.one.animal({

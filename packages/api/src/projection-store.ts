@@ -1,5 +1,5 @@
 import type { Database } from "@OpenFarm/db";
-import type { PlanLine, Projected } from "@OpenFarm/domain";
+import type { PlanLine, PriceBand, Projected, ToSell } from "@OpenFarm/domain";
 import {
   farmDayOf,
   hasEnded,
@@ -24,7 +24,7 @@ import {
 import { theirSpend } from "./investor-statement-store";
 import { settlementOf } from "./settlement-store";
 import { boughtFor } from "./venture-bought";
-import { latestPlanOf } from "./venture-plan-read";
+import { latestPlanOf, salePriceOf } from "./venture-plan-read";
 import type { VentureRow } from "./venture-store";
 import { windowInForceOn } from "./venture-store";
 
@@ -47,6 +47,8 @@ import { windowInForceOn } from "./venture-store";
 export interface ProjectionBasis {
   saleLowMoneyPerKg: number;
   saleHighMoneyPerKg: number;
+  /** The weights at sale from which the plan expects another price a kilo. */
+  saleBands: PriceBand[];
   /** The share of the animals still to sell the plan expects not to live to be sold, taken off the low end. */
   deathsPercent: number;
   setAt: Date;
@@ -83,6 +85,7 @@ export const projectionBasisOf = async (
   return {
     saleLowMoneyPerKg: plan.saleLowMoneyPerKg,
     saleHighMoneyPerKg: plan.saleHighMoneyPerKg,
+    saleBands: plan.saleBands,
     deathsPercent: plan.deathsPercent,
     setAt: plan.madeAt,
     planVersion: plan.version,
@@ -92,17 +95,17 @@ export const projectionBasisOf = async (
 };
 
 /**
- * What the animals standing on the Venture would weigh between them when its window opens: each at her own rate over
+ * The animals standing on the Venture and what each would weigh when its window opens: each at her own rate over
  * her whole stay, or her last fortnight's; one nobody has weighed since she came, at her band's planned gain.
  */
-const standingKgAtWindow = async (
+const standingAtWindow = async (
   db: Pick<Tx, "query">,
   farmId: string,
   ventureId: string,
   lines: readonly PlanLine[],
   opensAt: Date,
   now: Date
-): Promise<number> => {
+): Promise<ToSell[]> => {
   const rows = await db.query.animal.findMany({
     where: { farmId, ownerVentureId: ventureId },
     columns: { id: true, state: true, breedId: true },
@@ -119,7 +122,7 @@ const standingKgAtWindow = async (
     },
   });
   const readDays = await gainReadDaysOf(db, farmId);
-  let kg = 0;
+  const herd: ToSell[] = [];
   for (const one of rows.filter((each) => !isExitState(each.state))) {
     const view = fatteningOf(one.intake, one.weighIns, now, readDays);
     // Her line's gain where she has no rate of her own: the plan said what an animal of her weight and Breed would put on.
@@ -134,9 +137,12 @@ const standingKgAtWindow = async (
     const rate =
       view.sinceIntake?.dailyGainKg ?? view.recent?.dailyGainKg ?? planned;
     const from = view.latestAt ?? now;
-    kg += (view.latestKg ?? 0) + rate * wholeDaysFrom(from, opensAt);
+    herd.push({
+      animals: 1,
+      kgEach: (view.latestKg ?? 0) + rate * wholeDaysFrom(from, opensAt),
+    });
   }
-  return kg;
+  return herd;
 };
 
 /** A Venture as its Projection needs it. */
@@ -170,7 +176,7 @@ const inForce = async (
 });
 
 /**
- * What the Venture has still to buy: what those animals would weigh between them when its window opens — bought once it
+ * What the Venture has still to buy: those animals and what each would weigh when its window opens — bought once it
  * stops gathering capital and not before today, and grown until the window opens — and what they cost. Each band's
  * animals less those already bought in it, at the band's price: every animal counted is paid for, and nothing is paid
  * for that is not counted. Nothing once it has stopped buying.
@@ -181,9 +187,9 @@ const stillToBuy = async (
   run: Run,
   basis: ProjectionBasis,
   now: Date
-): Promise<{ kg: number; costMoney: number }> => {
+): Promise<{ herd: ToSell[]; costMoney: number }> => {
   if (!isStillBuying(run.state)) {
-    return { kg: 0, costMoney: 0 };
+    return { herd: [], costMoney: 0 };
   }
   const buyingFrom = new Date(
     Math.max(now.getTime(), startOfFarmDay(run.decideBy).getTime())
@@ -229,10 +235,9 @@ export const offerProjectionOf = async (
     basis,
     ...figures,
     ...projectedSettlement({
-      kgAtSale: buying.kg,
+      herd: buying.herd,
       ...figures,
-      saleLowMoneyPerKg: basis.saleLowMoneyPerKg,
-      saleHighMoneyPerKg: basis.saleHighMoneyPerKg,
+      sale: salePriceOf(basis),
       deathsPercent: basis.deathsPercent,
     }),
   };
@@ -261,10 +266,10 @@ export const projectionOf = async (
   if (!basis) {
     return null;
   }
-  const [settled, spend, standingKg] = await Promise.all([
+  const [settled, spend, standing] = await Promise.all([
     settlementOf(db, farmId, run, farmDayOf(now)),
     theirSpend(db, farmId, run),
-    standingKgAtWindow(
+    standingAtWindow(
       db,
       farmId,
       run.id,
@@ -287,21 +292,21 @@ export const projectionOf = async (
     basis,
     ...figures,
     ...projectedSettlement({
-      kgAtSale: standingKg + buying.kg,
+      herd: [...standing, ...buying.herd],
       ...figures,
-      saleLowMoneyPerKg: basis.saleLowMoneyPerKg,
-      saleHighMoneyPerKg: basis.saleHighMoneyPerKg,
+      sale: salePriceOf(basis),
       deathsPercent: basis.deathsPercent,
     }),
   };
 };
 
-/** Where a Projection comes from, as an Investor is told it: the prices, when they were set, the herd's weight, and
+/** Where a Projection comes from, as an Investor is told it: the prices — where the plan sells by weight, what a kilo
+ *  comes to over the whole herd, since a list of them is the Owner's plan and not shown (ADR 0011) — when they were set, the herd's weight, and
  *  the share of it the lower figure allows not to live to be sold. */
 const saidBasis = (projection: Projection) => ({
   setAt: projection.basis.setAt,
-  saleLowMoneyPerKg: projection.basis.saleLowMoneyPerKg,
-  saleHighMoneyPerKg: projection.basis.saleHighMoneyPerKg,
+  saleLowMoneyPerKg: projection.low.saleMoneyPerKg,
+  saleHighMoneyPerKg: projection.high.saleMoneyPerKg,
   kgAtSale: Math.round(projection.kgAtSale),
   deathsPercent: projection.basis.deathsPercent,
 });

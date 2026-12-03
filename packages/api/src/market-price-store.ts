@@ -3,11 +3,7 @@ import { uuidv7 } from "@OpenFarm/db/ids";
 import { eq } from "@OpenFarm/db/operators";
 import { farm } from "@OpenFarm/db/schema/farm";
 import { marketPriceBand } from "@OpenFarm/db/schema/fattening";
-import type {
-  MarketPrice,
-  MarketPriceBand,
-  PriceRange,
-} from "@OpenFarm/domain";
+import type { PriceBand, PriceByWeight, PriceRange } from "@OpenFarm/domain";
 
 import type { Tx } from "./audit";
 import { lockTheFarm } from "./farm-lock";
@@ -19,7 +15,7 @@ import { lockTheFarm } from "./farm-lock";
 const bandsOf = async (
   db: Pick<Database, "query">,
   farmId: string
-): Promise<MarketPriceBand[]> => {
+): Promise<PriceBand[]> => {
   const rows = await db.query.marketPriceBand.findMany({
     where: { farmId },
     columns: { fromKg: true, lowMoneyPerKg: true, highMoneyPerKg: true },
@@ -36,7 +32,7 @@ export const marketPriceOf = async (
     marketLowMoneyPerKg: number | null;
     marketHighMoneyPerKg: number | null;
   }
-): Promise<MarketPrice | null> =>
+): Promise<PriceByWeight | null> =>
   its.marketLowMoneyPerKg === null || its.marketHighMoneyPerKg === null
     ? null
     : {
@@ -67,7 +63,7 @@ export const marketPriceKept = async (
 export const setTheMarketPrice = async (
   tx: Tx,
   farmId: string,
-  said: PriceRange & { bands?: readonly MarketPriceBand[] },
+  said: PriceRange & { bands?: readonly PriceBand[] },
   now: Date
 ) => {
   await lockTheFarm(tx, farmId);
