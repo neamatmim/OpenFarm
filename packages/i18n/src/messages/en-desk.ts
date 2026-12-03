@@ -1144,6 +1144,11 @@ export const enDesk = {
   "ventures.subtitle":
     "What investors' money is running here: what each venture is after, what it holds, and when it means to sell.",
   "ventures.open": "Open a venture",
+  /** The guide to running a Venture, from opening it to its last payout. */
+  "ventures.guide.subtitle":
+    "From opening it to the last payout: who does what at each stage, and what cannot be undone.",
+  "ventures.guide.link": "How to run one",
+  "ventures.guide.thisStage": "What this stage asks for",
   "ventures.opened": "The venture is open",
   "ventures.openHint":
     "The floor is {floor}% of what the venture is after, and {running}% of its capital is kept back to feed the animals. Both come from the farm's settings.",

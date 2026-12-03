@@ -36,6 +36,7 @@ import {
   actsInTheMenu,
   moneyOf,
 } from "@/components/ventures/venture-card";
+import { GuideToThisStage } from "@/components/ventures/venture-guide";
 import { VentureInvestors } from "@/components/ventures/venture-investors";
 import { VentureMoney } from "@/components/ventures/venture-money";
 import { VentureOverview } from "@/components/ventures/venture-overview";
@@ -270,6 +271,7 @@ const TheVenture = ({
         <div className="[&_p]:text-left">
           <WhatStopsHer venture={venture} />
         </div>
+        <GuideToThisStage state={venture.state} />
       </div>
       <SummaryFigures figures={figures} />
       <PageTabs

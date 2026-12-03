@@ -208,7 +208,17 @@ const VenturesPage = () => {
             </Button>
           </>
         }
-        description={t("ventures.subtitle")}
+        description={
+          <>
+            {t("ventures.subtitle")}{" "}
+            <Link
+              className="text-primary underline-offset-4 hover:underline"
+              to="/ventures/guide"
+            >
+              {t("ventures.guide.link")}
+            </Link>
+          </>
+        }
         title={t("ventures.title")}
       />
       <SummaryFigures figures={figures} />

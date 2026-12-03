@@ -3040,6 +3040,7 @@ export const enCore = {
   "refusal.periodTooLong":
     "One report covers two years at most: the longest year the farm can have",
   "nav.ventures": "Ventures",
+  "nav.ventureGuide": "Running a venture",
   "nav.money": "Income and expenses",
   "money.subtitle":
     "Every {currencyOne} in and out, as the farm's own records made it — and what waits for the owner's approval.",
@@ -4781,6 +4782,10 @@ export const enCore = {
     "The newest on the fattening side — check the animal in front of you has not already been written up.",
   "intake.recentEmpty": "Nothing taken in yet",
   "nav.fattening": "Fattening",
+  "nav.fatteningGuide": "Fattening guide",
+  "gain.guide.subtitle":
+    "From setting up to the sale: where each piece of work is written, and what the app's answers mean.",
+  "gain.guide.link": "How to use it",
   "gain.title": "Gain and projection",
   "gain.daysOnFeed": "Days on feed",
   "bodyCondition.title": "Body condition",

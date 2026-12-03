@@ -3,6 +3,7 @@ import { formatNumber } from "@OpenFarm/i18n";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
+  BookOpen,
   BookOpenCheck,
   BriefcaseBusiness,
   Building2,
@@ -135,6 +136,14 @@ export const NAV_GROUPS: NavGroup[] = [
         audience: "runsTheFarm",
       },
       {
+        to: "/fattening/guide",
+        label: "nav.fatteningGuide",
+        icon: BookOpen,
+        audience: "runsTheFarm",
+        // Reached from the Fattening page.
+        tucked: "/fattening",
+      },
+      {
         to: "/ready-for-sale",
         label: "nav.ready",
         icon: Activity,
@@ -223,6 +232,14 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "nav.ventures",
         icon: Handshake,
         audience: "owner",
+      },
+      {
+        to: "/ventures/guide",
+        label: "nav.ventureGuide",
+        icon: BookOpen,
+        audience: "runsTheFarm",
+        // Reached from the Ventures and from each one's own page; the Manager's way is their home's Ventures.
+        tucked: "/ventures",
       },
       {
         to: "/investors",

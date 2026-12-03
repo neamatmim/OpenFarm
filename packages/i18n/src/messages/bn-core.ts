@@ -2808,6 +2808,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.periodTooLong":
     "একটি রেকর্ডে দুই বছরের বেশি থাকে না: খামারের সবচেয়ে লম্বা বছরও এর মধ্যে",
   "nav.ventures": "ভেঞ্চার",
+  "nav.ventureGuide": "ভেঞ্চার পরিচালনার গাইড",
   "nav.money": "{currencyOf} হিসাব",
   "money.subtitle":
     "খামারের নিজের রেকর্ড থেকে প্রতিটি {currencyOf} আয়-ব্যয় — আর যা মালিকের অনুমোদনের অপেক্ষায়।",
@@ -4449,6 +4450,10 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "মোটাতাজাকরণে সবচেয়ে নতুন পশু — সামনের পশুটি আগেই লেখা হয়ে গেছে কিনা দেখে নিন।",
   "intake.recentEmpty": "এখনো কোনো পশু তোলা হয়নি",
   "nav.fattening": "মোটাতাজাকরণ",
+  "nav.fatteningGuide": "মোটাতাজাকরণের গাইড",
+  "gain.guide.subtitle":
+    "শুরুতে সাজানো থেকে বিক্রি পর্যন্ত কোন কাজ অ্যাপে কোথায় লিখবেন, আর অ্যাপ যা বলে তার মানে কী।",
+  "gain.guide.link": "কীভাবে ব্যবহার করবেন",
   "gain.title": "ওজন বৃদ্ধি ও প্রক্ষেপণ",
   "gain.daysOnFeed": "খাবারে আছে",
   "bodyCondition.title": "শরীরের অবস্থা",
