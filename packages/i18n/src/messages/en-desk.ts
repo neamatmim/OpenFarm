@@ -2260,6 +2260,7 @@ export const enDesk = {
   "auditField.fromDay": "Holds from",
   "auditField.untilDay": "Last day",
   "auditField.openedOn": "Opened",
+  "auditField.movedOn": "Day moved",
   "auditField.counterpartyId": "With",
   "auditField.priceMoney": "Price (Tk)",
   "auditField.kind": "Kind",

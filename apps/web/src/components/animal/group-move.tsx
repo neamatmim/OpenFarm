@@ -1,5 +1,6 @@
 import { formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
+import { Checkbox } from "@OpenFarm/ui/components/checkbox";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRightLeft } from "lucide-react";
@@ -9,6 +10,7 @@ import { useState } from "react";
 import type { PenChoice } from "@/components/animal/animal-types";
 import { pensOf, powersOf, usePens } from "@/components/animal/animal-types";
 import type { HerdRow } from "@/components/animal/herd-list";
+import { OnDayField } from "@/components/animal/on-day-field";
 import {
   PenOverCapacity,
   usePenChoiceLabel,
@@ -16,6 +18,7 @@ import {
 import type { RowSelection } from "@/components/data-table";
 import {
   BatchBar,
+  ChoiceCard,
   FormDialog,
   FormField,
   NativeSelect,
@@ -55,10 +58,18 @@ export const GroupMove = ({
   const [toPenId, setToPenId] = useState("");
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState(false);
+  const [movedOn, setMovedOn] = useState("");
+  const [releasing, setReleasing] = useState(false);
+  const me = useQuery(orpc.people.me.queryOptions());
+  const { runsTheFarm } = powersOf(me.data?.roles);
+  const inQuarantine = chosen.some((one) => one.state === "quarantine");
+  // Let out first, where whoever runs the farm says so: the farm still refuses one with an arrival dose owed.
+  const letOut = releasing && inQuarantine && runsTheFarm;
   // An animal in Quarantine is walked only into a quarantine pen until she is released, so a group with one in it is.
-  const offered = chosen.some((one) => one.state === "quarantine")
-    ? pens.filter((pen) => pen.quarantine === true)
-    : pens;
+  const offered =
+    inQuarantine && !letOut
+      ? pens.filter((pen) => pen.quarantine === true)
+      : pens;
   const count = formatNumber(chosen.length, language);
 
   const moveThem = async () => {
@@ -75,8 +86,18 @@ export const GroupMove = ({
         tagNumber: one.tagNumber,
         toPenId,
         reason: reason || undefined,
+        ...(movedOn ? { movedOn } : {}),
       };
       try {
+        if (letOut && one.state === "quarantine") {
+          // oxlint-disable-next-line no-await-in-loop -- let out, then walked: one animal before the next
+          await client.animals.setState({
+            tagNumber: one.tagNumber,
+            state: "fattening",
+            reason: reason || undefined,
+            ...(movedOn ? { on: movedOn } : {}),
+          });
+        }
         // One after another: each is its own Move, and the farm answers one before the next is asked. Not answered —
         // a weak signal the phone thought was signal — is kept on the phone, as one made out of signal is; only the
         // farm's own no is a refusal.
@@ -99,6 +120,8 @@ export const GroupMove = ({
     setOpen(false);
     setToPenId("");
     setReason("");
+    setMovedOn("");
+    setReleasing(false);
     if (moved > 0) {
       toast.success(
         t("animals.groupMoved", {
@@ -151,6 +174,19 @@ export const GroupMove = ({
         submitLabel={t("animals.groupMove", { count })}
         title={t("animals.groupMove", { count })}
       >
+        {inQuarantine && runsTheFarm ? (
+          <ChoiceCard htmlFor="group-move-release">
+            <Checkbox
+              checked={releasing}
+              id="group-move-release"
+              onCheckedChange={(on) => {
+                setReleasing(on === true);
+                setToPenId("");
+              }}
+            />
+            {t("animals.groupRelease")}
+          </ChoiceCard>
+        ) : null}
         <FormField id="group-move-pen" label={t("animals.moveTo")}>
           <NativeSelect
             id="group-move-pen"
@@ -170,6 +206,7 @@ export const GroupMove = ({
           coming={chosen.filter((one) => one.penId !== toPenId).length}
           pen={offered.find((pen) => pen.id === toPenId)}
         />
+        <OnDayField id="group-move-on" onChange={setMovedOn} value={movedOn} />
         <FormField id="group-move-reason" label={t("animals.reason")}>
           <Input
             id="group-move-reason"

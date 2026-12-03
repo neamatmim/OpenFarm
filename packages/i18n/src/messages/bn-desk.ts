@@ -2110,6 +2110,7 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "auditField.fromDay": "যেদিন থেকে",
   "auditField.untilDay": "যেদিন পর্যন্ত",
   "auditField.openedOn": "খোলার দিন",
+  "auditField.movedOn": "যেদিন সরানো হয়",
   "auditField.counterpartyId": "কার সাথে",
   "auditField.priceMoney": "দাম ({currencySign})",
   "auditField.kind": "ধরন",

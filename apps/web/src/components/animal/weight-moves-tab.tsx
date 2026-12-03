@@ -229,7 +229,10 @@ export const WeightMovesTab = ({
         description={mayCrossSides ? t("correct.sideHint") : undefined}
         title={t("animals.movesHistory")}
       >
-        <MoveTable moves={detail.moves} />
+        <MoveTable
+          mayCorrect={powers.runsTheFarm && powers.stillHere}
+          moves={detail.moves}
+        />
       </Section>
 
       {detail.retags.length > 0 ? (

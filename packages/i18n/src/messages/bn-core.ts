@@ -984,6 +984,12 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "{wentTo} হাটের টাকা এখনো বাইরে: কেনা শেষ করার আগে হিসাব মেলান",
   "refusal.beforeSheWasHere":
     "তখন সে এখানে ছিল না, বা তার পরে তাকে সরানো হয়েছে। দিন ও সময় দেখে নিন",
+  "refusal.movedInTheFuture": "সামনের কোনো দিন দেওয়া যায় না",
+  "refusal.moveDayIsFixed":
+    "এই বদলের দিন এখান থেকে ঠিক করা যায় না: পশু আসার দিন পশু তোলায়, আর কাজ থেকে হওয়া বদল সেই কাজে ঠিক হয়।",
+  "refusal.moveOutOfOrder":
+    "আগের বা পরের পেন বদলের দিনের সঙ্গে মেলে না। দিনগুলো পরপর হতে হবে।",
+  "refusal.stateSinceThen": "এখনকার অবস্থায় সে এসেছে ওই দিনের পরে। দিন দেখে নিন",
   "refusal.bornInTheFuture": "জন্মের দিন ভবিষ্যতে হতে পারে না",
   "refusal.correctTheStep":
     "এটি একটি কাজের মধ্যে দেওয়া বা দেখা হয়েছে: সেই ধাপে ঠিক করুন",
@@ -1655,6 +1661,11 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "animals.registered": "{tag} হিসেবে নথিভুক্ত",
   "animals.move": "স্থানান্তর",
   "animals.moveTo": "যে পেনে যাবে",
+  "animals.onDay": "কবে",
+  "animals.onDayHint":
+    "আগে হয়ে থাকলে আসল দিন দিন। পুরোনো কয়েকটি বদল তুললে আগেরটি আগে লিখুন।",
+  "animals.correctMove": "সরানোর দিন ঠিক করুন",
+  "animals.groupRelease": "আগে কোয়ারেন্টিন থেকে ছাড়ুন, তারপর সরান",
   "animals.moveQueued": "এই ফোনে রাখা হলো — সংযোগ পেলেই স্থানান্তর হবে",
   "animals.moved": "স্থানান্তর হয়েছে",
   "animals.retag": "কানের ট্যাগ বদলান",

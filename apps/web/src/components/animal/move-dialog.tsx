@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
 import type { PenChoice } from "@/components/animal/animal-types";
+import { OnDayField } from "@/components/animal/on-day-field";
 import {
   PenOverCapacity,
   usePenChoiceLabel,
@@ -38,9 +39,11 @@ export const MoveDialog = ({
   const penLabel = usePenChoiceLabel();
   const [toPenId, setToPenId] = useState(chosenPenId);
   const [reason, setReason] = useState("");
+  const [movedOn, setMovedOn] = useState("");
   const finished = () => {
     setToPenId(chosenPenId);
     setReason("");
+    setMovedOn("");
     onOpenChange(false);
   };
   // Sent now when the farm answers, kept on the phone when it does not — bars and no data included.
@@ -50,6 +53,7 @@ export const MoveDialog = ({
       tagNumber: string;
       toPenId: string;
       reason?: string;
+      movedOn?: string;
     }) =>
       sendOrKeep({
         online: navigator.onLine,
@@ -67,6 +71,7 @@ export const MoveDialog = ({
       tagNumber: animal.tagNumber,
       toPenId,
       reason: reason || undefined,
+      ...(movedOn ? { movedOn } : {}),
     });
   };
   return (
@@ -101,6 +106,7 @@ export const MoveDialog = ({
         coming={1}
         pen={pens.find((pen) => pen.id === toPenId)}
       />
+      <OnDayField id="act-move-on" onChange={setMovedOn} value={movedOn} />
       <FormField id="act-move-reason" label={t("animals.reason")}>
         <Input
           id="act-move-reason"

@@ -1071,6 +1071,13 @@ export const enCore = {
     "The livestock market money for {wentTo} is still out: count it home before buying closes",
   "refusal.beforeSheWasHere":
     "She wasn't here yet then, or was moved after that time. Check the day and time",
+  "refusal.movedInTheFuture": "That day has not come yet",
+  "refusal.moveDayIsFixed":
+    "That move's day is not put right here: how she came is on her intake, and a move made by work is on that work.",
+  "refusal.moveOutOfOrder":
+    "That does not fit between the moves before and after it. Their days must follow one another.",
+  "refusal.stateSinceThen":
+    "She came to the state she is in after that day. Check the day",
   "refusal.bornInTheFuture": "A birth date can't be in the future",
   "refusal.correctTheStep":
     "That was given or seen on a piece of work: put it right on its step",
@@ -1809,6 +1816,11 @@ export const enCore = {
   "animals.birthDate": "Date of birth",
   "animals.move": "Move",
   "animals.moveTo": "Move to pen",
+  "animals.onDay": "When",
+  "animals.onDayHint":
+    "The real day, where it was earlier. Writing up several, write the earliest first.",
+  "animals.correctMove": "Correct the day she was moved",
+  "animals.groupRelease": "Release them from quarantine first, then move them",
   "animals.moved": "Moved",
   "animals.moveQueued": "Kept on this phone — she moves when there is signal",
   "animals.retag": "Replace the ear tag",

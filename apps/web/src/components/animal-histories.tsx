@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import type { Table as TableInstance } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 
+import { MoveCorrection } from "@/components/animal/move-correction";
 import { VoidDoseNotPrescribed } from "@/components/animal/take-it-back";
 import { WeighInCorrection } from "@/components/animal/weigh-in-correction";
 import type { ListFeatures } from "@/components/data-table";
@@ -395,25 +396,30 @@ interface MoveRow extends Dated {
   toPenName: string;
   reason: string | null;
   instanceId: string | null;
+  /** Whether its day may be put right here, by whoever is reading. */
+  mayPutRight: boolean;
 }
 
-/** The work a Move was part of, where it was part of one. */
-const MoveWorkCell = ({ row }: { row: { original: MoveRow } }) => {
+/** The work a Move was part of, where it was part of one; the way to put its day right, where it was written by hand. */
+const MoveEnd = ({ row }: { row: MoveRow }) => {
   const { t } = useLanguage();
-  const { instanceId } = row.original;
-  if (!instanceId) {
-    return null;
+  if (row.instanceId) {
+    return (
+      <Link
+        className="text-sm font-medium underline-offset-4 hover:underline"
+        params={{ instanceId: row.instanceId }}
+        to="/work/$instanceId"
+      >
+        {t("animals.moveFromWork")}
+      </Link>
+    );
   }
-  return (
-    <Link
-      className="font-medium underline-offset-4 hover:underline"
-      params={{ instanceId }}
-      to="/work/$instanceId"
-    >
-      {t("animals.moveFromWork")}
-    </Link>
-  );
+  return row.mayPutRight ? <MoveCorrection move={row} /> : null;
 };
+
+const MoveWorkCell = ({ row }: { row: { original: MoveRow } }) => (
+  <MoveEnd row={row.original} />
+);
 
 const move = createListColumns<MoveRow>();
 /** The farm's own words for why she moved — how she came, or that she was weaned — said in the reader's language;
@@ -482,17 +488,7 @@ const MoveCard = ({ row }: { row: MoveRow }) => {
           ? `${row.fromPenName} → ${row.toPenName}`
           : row.toPenName
       }
-      trailing={
-        row.instanceId ? (
-          <Link
-            className="text-sm font-medium underline-offset-4 hover:underline"
-            params={{ instanceId: row.instanceId }}
-            to="/work/$instanceId"
-          >
-            {t("animals.moveFromWork")}
-          </Link>
-        ) : null
-      }
+      trailing={<MoveEnd row={row} />}
     />
   );
 };
@@ -500,7 +496,14 @@ const MoveCard = ({ row }: { row: MoveRow }) => {
 const moveCard = (row: MoveRow) => <MoveCard row={row} />;
 
 /** Every Pen she has been in and when she went, with the work that moved her at the end of the row. */
-export const MoveTable = ({ moves }: { moves: AnimalDetail["moves"] }) => {
+export const MoveTable = ({
+  moves,
+  mayCorrect,
+}: {
+  moves: AnimalDetail["moves"];
+  /** Whether whoever is reading may put a Move's day right: the Owner and the Manager. */
+  mayCorrect: boolean;
+}) => {
   const table = useListTable({
     columns: moveColumns,
     data: moves.map((one) => ({
@@ -510,6 +513,9 @@ export const MoveTable = ({ moves }: { moves: AnimalDetail["moves"] }) => {
       toPenName: one.toPenName,
       reason: one.reason,
       instanceId: one.instanceId,
+      // How she came is her Intake's, and a crossing is the Side's: only a Move by hand between Pens.
+      mayPutRight:
+        mayCorrect && one.fromPenName !== null && one.fromSide === one.toSide,
     })),
     getRowId: (row) => row.id,
   });

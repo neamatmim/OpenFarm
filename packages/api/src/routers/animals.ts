@@ -70,7 +70,7 @@ import { assertWeighableAt, weighHerByHand } from "../effects/weigh-in";
 import { animalPhotoEntry, animalPhotoInput } from "../entries/animal-photo";
 import { recordNow } from "../entries/entry";
 import { moveEntry, moveInput } from "../entries/move";
-import { farmDay } from "../farm-clock";
+import { farmDay, momentOnDay } from "../farm-clock";
 import { fatteningOf, startOfFattening } from "../fattening-store";
 import { herFirstDay } from "../first-day";
 import {
@@ -113,6 +113,7 @@ import {
   recordMortality,
   writeDisposal,
 } from "../mortality-store";
+import { moveToPutRight, putMoveOnDay } from "../move-correction";
 import type { Raised } from "../notice";
 import { pushRaised } from "../push-send";
 import { arrivalDosesOwed } from "../put-off-store";
@@ -410,6 +411,24 @@ const assertBornInThePast = (birthDate: Date | undefined, now: Date) => {
       data: { refusal: "born_in_the_future" },
     });
   }
+};
+
+/** The moment a State written up later by its day was reached: not a day still to come, nor before the State she is in. */
+const reachedOn = (on: string, stateChangedAt: Date, now: Date): Date => {
+  if (on > farmDayOf(now)) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "She cannot have reached it on a day still to come",
+      data: { refusal: "moved_in_the_future" },
+    });
+  }
+  const at = momentOnDay(on, now, stateChangedAt);
+  if (at < stateChangedAt) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "She reached the State she is in after that",
+      data: { refusal: "state_since_then" },
+    });
+  }
+  return at;
 };
 
 /** A calving date is the one thing about a Lactation anyone gives us, so it is the one thing
@@ -1514,6 +1533,37 @@ export const animalsRouter = {
       return reading;
     }),
 
+  /** The day of a Move put right, with why: the Owner's and the Manager's (`move-correction.ts`). */
+  correctMove: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .use(requirePersonalSession())
+    .input(
+      z.object({
+        id: z.string(),
+        reason: reasonInput,
+        changes: z.object({
+          movedOn: z.object({ from: farmDay, to: farmDay }),
+        }),
+      })
+    )
+    .handler(async ({ context, input }) => {
+      const now = context.clock.now();
+      const { movedOn } = input.changes;
+      const move = await moveToPutRight(context.db, context.farm.id, input.id);
+      await audited(context).write(
+        {
+          entity: "animal",
+          entityId: move.animalId,
+          action: "update",
+          reason: input.reason,
+          before: { movedOn: movedOn.from },
+          after: { movedOn: movedOn.to },
+        },
+        (tx) => putMoveOnDay(tx, context.farm.id, input.id, movedOn, now)
+      );
+      return { id: input.id };
+    }),
+
   /** A Weigh-in typed on her page put right, or taken off her record (`weighInByHandCorrection`). A round's reading is
    *  put right on its Step. */
   correctWeighIn: protectedProcedure
@@ -1735,6 +1785,9 @@ export const animalsRouter = {
         /** The day she is expected to calve, for one set Pregnant Heifer by hand: refused without it, as she is
          *  registered, or nothing would ever fall due for her. */
         expectedCalvingOn: farmDay.optional(),
+        /** The day she reached it, where it is written up later: a bull let out of Quarantine months before he was in the
+         *  app. Left out, now. */
+        on: farmDay.optional(),
       })
     )
     .handler(async ({ context, input }) => {
@@ -1810,7 +1863,9 @@ export const animalsRouter = {
           // raised again for him called off (`entersState`).
           await entersState(tx, context.farm.id, current, {
             state: input.state,
-            at: now,
+            at: input.on
+              ? reachedOn(input.on, current.stateChangedAt, now)
+              : now,
             now,
             trail: audited(context).recordEvent,
           });
