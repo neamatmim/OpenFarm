@@ -5853,8 +5853,16 @@ export const enCore = {
   "cash.note": "Note",
   "cash.handedTo": "Handed to {name}",
   "cash.handedFrom": "From {name}",
-  "cash.toBank": "Into the bank",
-  "cash.fromBank": "Out of the bank",
+  "cash.toBank": "Into a bank or mobile money account",
+  "cash.fromBank": "Out of a bank or mobile money account",
+  "cash.draw": "Draw cash from the bank",
+  "cash.drawHint":
+    "Cash taken out of the farm's bank or mobile money, and whose hand it went into. Nothing is earned or spent: it moves from the account to a hand.",
+  "cash.drawFrom": "Out of which account",
+  "cash.drawInto": "Into whose hand",
+  "cash.drawSlip": "Check number or transaction ID",
+  "cash.drawDay": "Day it was drawn",
+  "cash.drawn": "Cash drawn",
   "refusal.weighedNeedsAKiloSlip":
     "Only feed bought by the kilo is weighed against the seller's slip",
   "alerts.feedPriceJump":

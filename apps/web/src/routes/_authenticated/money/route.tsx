@@ -34,12 +34,13 @@ import { RegisterTab } from "@/components/money/register";
 import { SupplierPaymentPlanner } from "@/components/money/supplier-payment-planner";
 import { WageDrawsTab } from "@/components/money/wage-draws";
 import { WageRunSheet } from "@/components/money/wage-run-sheet";
-import { Notice, Page, PageHeader } from "@/components/page";
+import { Notice, Page, PageHeader, TableSkeleton } from "@/components/page";
 import type { Figure, PageTab, TabGroup } from "@/components/page-kit";
 import { GroupedTabs, SummaryFigures } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { wordedRefusal } from "@/lib/correction-refusal";
 import { useMoney } from "@/lib/money";
+import { readsMoneyFrom } from "@/lib/money-period";
 import { readsThePeriod } from "@/lib/money-tabs";
 import type { MoneyTab as Tab } from "@/lib/money-tabs";
 import { moneyTotals, totalsPartial } from "@/lib/money-totals";
@@ -105,10 +106,6 @@ const moneyGroups = (
     ),
   }));
 
-/** The first of this month on the farm's clock, which is where an Owner starts reading money. */
-const firstOfTheMonth = () =>
-  `${farmDayOf(new Date()).slice(0, "YYYY-MM".length)}-01`;
-
 /** The four figures a period's money is judged by: what came in, what went out, what that leaves, and how much waits
  *  for the Owner — the farm's own totals, from every entry in the period however many the register shows. */
 const useMoneyFigures = (list: MoneyList | undefined): Figure[] => {
@@ -155,6 +152,65 @@ const useMoneyFigures = (list: MoneyList | undefined): Figure[] => {
 };
 
 /**
+ * The period the page reads: the one the address names — the home sends the Owner to the money waiting for her, however
+ * old — or this financial year up to today, until another is chosen. No first day while the farm's years are being read.
+ */
+const usePeriod = () => {
+  const asked = Route.useSearch();
+  const years = useQuery(orpc.financialYears.list.queryOptions());
+  const [chosen, setChosen] = useState({
+    from: asked.from,
+    to: asked.to ?? farmDayOf(new Date()),
+  });
+  return {
+    from: readsMoneyFrom(
+      chosen.from,
+      { current: years.data?.current, failed: years.isError },
+      new Date()
+    ),
+    to: chosen.to,
+    handleFrom: (from: string) => setChosen((now) => ({ ...now, from })),
+    handleTo: (to: string) => setChosen((now) => ({ ...now, to })),
+  };
+};
+
+/** The period over the tabs that read it, and what its money comes to. */
+const PeriodAndFigures = ({
+  period,
+  money,
+}: {
+  period: ReturnType<typeof usePeriod>;
+  money: { data: MoneyList | undefined; isError: boolean; error: unknown };
+}) => {
+  const { t } = useLanguage();
+  const figures = useMoneyFigures(money.data);
+  return (
+    <div className="flex flex-col gap-4">
+      <PeriodBar
+        from={period.from ?? ""}
+        onFromChange={period.handleFrom}
+        onToChange={period.handleTo}
+        to={period.to}
+      />
+      {/* Only where the totals are the rows' sum: a year has more entries than the register is sent, and the farm
+          totals them all. The register says for itself that it is cut short. */}
+      {money.data && totalsPartial(money.data) ? (
+        <Notice title={t("money.partialTotals")} tone="info">
+          {t("money.partialHint")}
+        </Notice>
+      ) : null}
+      {money.isError ? (
+        <Notice
+          title={wordedRefusal(money.error, t) ?? t("common.error")}
+          tone="danger"
+        />
+      ) : null}
+      <SummaryFigures figures={figures} />
+    </div>
+  );
+};
+
+/**
  * The farm's money in a period, by what somebody came to it for: the register of every taka in and out — and, for the
  * Owner, what waits for their approval — what each Side cost, the accountant's export, and the Categories money is
  * entered under. Money entered by hand is one button away from every tab, and the period above the figures stands over
@@ -165,25 +221,20 @@ const MoneyPage = () => {
   const navigate = useNavigate({ from: Route.fullPath });
   const tab = useTabOfPath(TAB_PATHS) ?? "register";
   const me = useQuery(orpc.people.me.queryOptions());
-  // Opened on the period the address names — the home sends the Owner to the money waiting for her, however old — or
-  // on this month.
-  const asked = Route.useSearch();
-  const [from, setFrom] = useState(() => asked.from ?? firstOfTheMonth());
-  const [to, setTo] = useState(() => asked.to ?? farmDayOf(new Date()));
+  const period = usePeriod();
+  const { from, to } = period;
   const [entering, setEntering] = useState(false);
   const [payingWages, setPayingWages] = useState(false);
   const money = useQuery({
-    ...orpc.money.list.queryOptions({ input: { from, to } }),
+    ...orpc.money.list.queryOptions({ input: { from: from ?? to, to } }),
     // Read only under a tab that reads the period. The register's count of money waiting is the period's, so on another
     // tab it is the last read of it this visit, or none until the register is opened.
-    enabled: readsThePeriod(tab),
+    enabled: readsThePeriod(tab) && from !== null,
   });
   const isOwner = me.data?.roles.includes("owner") ?? false;
   const entersMoney = isOwner || (me.data?.roles.includes("manager") ?? false);
-  const figures = useMoneyFigures(money.data);
-  const awaiting = (money.data?.events ?? []).filter(
-    (row) => row.approval === "awaiting"
-  ).length;
+  // The farm's own count: a year may hold more entries than the register is sent.
+  const { awaiting } = moneyTotals(money.data ?? { events: [] });
 
   return (
     <Page>
@@ -211,26 +262,7 @@ const MoneyPage = () => {
       />
 
       {readsThePeriod(tab) ? (
-        <div className="flex flex-col gap-4">
-          <PeriodBar
-            from={from}
-            onFromChange={setFrom}
-            onToChange={setTo}
-            to={to}
-          />
-          {money.data?.more ? (
-            <Notice title={t("money.partialTotals")} tone="info">
-              {t("money.partialHint")}
-            </Notice>
-          ) : null}
-          {money.isError ? (
-            <Notice
-              title={wordedRefusal(money.error, t) ?? t("common.error")}
-              tone="danger"
-            />
-          ) : null}
-          <SummaryFigures figures={figures} />
-        </div>
+        <PeriodAndFigures money={money} period={period} />
       ) : null}
 
       <GroupedTabs
@@ -277,13 +309,23 @@ const MoneyPage = () => {
             value: "costs",
             label: t("costs.bySide"),
             icon: PieChart,
-            content: <CostsBySide from={from} to={to} />,
+            content:
+              from === null ? (
+                <TableSkeleton />
+              ) : (
+                <CostsBySide from={from} to={to} />
+              ),
           },
           {
             value: "accountant",
             label: t("accountant.title"),
             icon: Calculator,
-            content: <AccountantExport from={from} to={to} />,
+            content:
+              from === null ? (
+                <TableSkeleton />
+              ) : (
+                <AccountantExport from={from} to={to} />
+              ),
           },
         ])}
         onChange={(value) => navigate({ ...TAB_SWITCH, to: TAB_PATHS[value] })}

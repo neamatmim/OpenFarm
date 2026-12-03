@@ -44,7 +44,7 @@ const TOP_SPENDING = 4;
 /** How many feeds running low a panel names before the store page says the rest. */
 const LOW_FEEDS_NAMED = 3;
 
-/** The first of this month to today, on the farm's clock: the period an Owner reads money by, and the Money page opens on. */
+/** The first of this month to today, on the farm's clock: the period the home reads money by. */
 export const thisMonth = () => {
   const today = farmDayOf(new Date());
   return { from: `${today.slice(0, "YYYY-MM".length)}-01`, to: today };
@@ -109,7 +109,8 @@ export const MoneyMonth = () => {
   return (
     <Section
       action={
-        <Link className={MORE_LINK} to="/money">
+        // The month these figures are for: the page opens on the year.
+        <Link className={MORE_LINK} search={thisMonth()} to="/money">
           <OpenWords />
         </Link>
       }
