@@ -27,6 +27,7 @@ import { EmptyState, Page, PageHeader } from "@/components/page";
 import type { Figure } from "@/components/page-kit";
 import { PageTabs, SummaryFigures } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
+import { useWriting, writeSearchOf } from "@/lib/asked-to-write";
 import { onlyFor } from "@/lib/guard";
 import { TAB_SWITCH, useTabOfPath } from "@/lib/path-tabs";
 import { orpc } from "@/utils/orpc";
@@ -121,7 +122,10 @@ const MilkPage = () => {
   const tab = useTabOfPath(TAB_PATHS) ?? "handedOver";
   const me = useQuery(orpc.people.me.queryOptions());
   const [day, setDay] = useState(() => farmDayOf(new Date()));
-  const [recording, setRecording] = useState(false);
+  const { write } = Route.useSearch();
+  const recording = useWriting(write, () =>
+    navigate({ replace: true, search: {}, to: TAB_PATHS[tab] })
+  );
   const milkDay = useQuery(orpc.milk.day.queryOptions({ input: { day } }));
   const flagged = useQuery(orpc.milk.flagged.queryOptions());
   const givingLess = useQuery(orpc.milk.givingLess.queryOptions());
@@ -143,7 +147,7 @@ const MilkPage = () => {
       <PageHeader
         actions={
           mayRecord ? (
-            <Button onClick={() => setRecording(true)} type="button">
+            <Button onClick={() => recording.handleOpen(true)} type="button">
               <Truck aria-hidden data-icon="inline-start" />
               {t("dispatch.recordAction")}
             </Button>
@@ -170,7 +174,7 @@ const MilkPage = () => {
                   mayRecord={mayRecord}
                   milkDay={milkDay}
                   onDayChange={setDay}
-                  onRecord={() => setRecording(true)}
+                  onRecord={() => recording.handleOpen(true)}
                 />
               </div>
             ),
@@ -212,7 +216,10 @@ const MilkPage = () => {
       />
 
       {mayRecord ? (
-        <DispatchSheet onOpenChange={setRecording} open={recording} />
+        <DispatchSheet
+          onOpenChange={recording.handleOpen}
+          open={recording.open}
+        />
       ) : null}
     </Page>
   );
@@ -221,4 +228,5 @@ const MilkPage = () => {
 export const Route = createFileRoute("/_authenticated/milk")({
   beforeLoad: onlyFor("runsTheFarm"),
   component: MilkPage,
+  validateSearch: writeSearchOf,
 });

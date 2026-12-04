@@ -1,9 +1,12 @@
 import { farmDayOf, isAFarmDay } from "@OpenFarm/domain";
 
+import type { WriteSearch } from "./asked-to-write";
+import { writeSearchOf } from "./asked-to-write";
+
 /** The Sales page's own tabs: the Selling Trips are on the Trips page alone. */
 export type SaleTab = "ready" | "reserved" | "sold";
 
-export interface SaleSearch {
+export interface SaleSearch extends WriteSearch {
   tab?: "reserved" | "sold";
   /** The animal another page sent here to sell. */
   sell?: string;
@@ -27,6 +30,7 @@ export const saleSearchOf = (
   isAFarmDay(search.day, { notAfter: today })
     ? { day: search.day }
     : {}),
+  ...writeSearchOf(search),
 });
 
 /** An address from before the Selling Trips moved to the Trips page: it goes there rather than to a tab not here. */

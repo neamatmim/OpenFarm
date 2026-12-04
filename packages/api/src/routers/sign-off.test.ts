@@ -494,6 +494,32 @@ describe("closing as missed", () => {
     expect(late.some((row) => row.id === instance.id)).toBe(false);
   });
 
+  it("closes many late ones for one reason, and leaves one done meanwhile as it is", async () => {
+    const first = await workFor("2026-12-20", "23:05:00.000Z");
+    const second = await workFor("2026-12-21", "23:05:00.000Z");
+    const done = await doneWork("2026-12-22");
+    done.clock.set(after("2026-12-23", 6 * 60));
+    const manager = await as("manager", done.clock);
+    const ids = [first.instance.id, done.instance.id, second.instance.id];
+    const staff = await as("staff", done.clock);
+    await expect(
+      staff.work.closeManyAsMissed({ ids, reason: "বন্যা" })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    const answer = await manager.work.closeManyAsMissed({
+      ids,
+      reason: "বন্যায় খামার বন্ধ ছিল",
+    });
+    expect(answer).toEqual({ closed: 2 });
+    const states = [];
+    for (const id of ids) {
+      // oxlint-disable-next-line no-await-in-loop -- in the order they were closed
+      const kept = await manager.work.get({ id });
+      states.push(kept.state);
+    }
+    expect(states).toEqual(["missed", "completed", "missed"]);
+  });
+
   it("refuses to close work that is already finished", async () => {
     const { instance, clock } = await doneWork("2026-11-11");
     const manager = await as("manager", clock);

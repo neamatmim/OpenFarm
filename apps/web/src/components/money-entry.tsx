@@ -27,7 +27,7 @@ import {
 } from "@/components/correction-dialog";
 import { CropField, useCropsToName } from "@/components/crops/crop-field";
 import { HowPaid } from "@/components/how-paid";
-import { categoryName } from "@/components/money";
+import { CategoryPicker } from "@/components/money/category-picker";
 import { SideField } from "@/components/money/side-field";
 import type { SideChoice } from "@/components/money/side-field";
 import { WageDrawsNote } from "@/components/money/wage-draws";
@@ -417,15 +417,18 @@ const LeftOwing = ({
     />
   ) : null;
 
-/** The Category the sheet opens on: the one chosen, or — from a Crop's own page — what most of a Crop's costs are. */
+/** The Category the sheet is on: the one chosen, or — from a Crop's own page, until one is — what most of a Crop's costs are.
+ *  None otherwise: it is somebody's to say. */
 const openingCategory = <T extends { id: string; key: string | null }>(
   usable: readonly T[],
   chosenId: string,
   fromACrop: boolean
 ): T | undefined =>
-  usable.find((one) => one.id === chosenId) ??
-  (fromACrop ? usable.find((one) => one.key === "crop_inputs") : undefined) ??
-  usable[0];
+  usable.find((one) =>
+    chosenId === "" && fromACrop
+      ? one.key === "crop_inputs"
+      : one.id === chosenId
+  );
 
 /** What the sheet starts with: the Crop it is written from, if any, and its boxes. */
 const startOf = ({ cropId = "", ...typed }: EnterMoneyStart = {}) => ({
@@ -509,7 +512,7 @@ export const EnterMoneySheet = ({
   onOpenChange: (open: boolean) => void;
   startWith?: EnterMoneyStart;
 }) => {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const onError = useRefused();
   // Asked only once the sheet opens: a page that keeps the sheet ready — the money page, the day's page — reads nothing
   // for it until somebody enters money.
@@ -620,34 +623,16 @@ export const EnterMoneySheet = ({
       title={t("byHand.title")}
       wide
     >
+      {categories.data ? (
+        <CategoryPicker
+          categories={usable}
+          chosen={chosen}
+          onChoose={set("categoryId")}
+        />
+      ) : null}
       {chosen ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <FormField
-              hint={
-                chosen.outsideTheResults === true
-                  ? t("byHand.outsideTheResults")
-                  : undefined
-              }
-              id="entry-category"
-              label={t("byHand.category")}
-            >
-              <NativeSelect
-                id="entry-category"
-                onChange={(event) => set("categoryId")(event.target.value)}
-                value={chosen.id}
-              >
-                {usable.map((one) => (
-                  <option key={one.id} value={one.id}>
-                    {categoryName(
-                      { categoryBn: one.nameBn, categoryEn: one.nameEn },
-                      language
-                    )}{" "}
-                    ({t(one.direction === "in" ? "byHand.in" : "byHand.out")})
-                  </option>
-                ))}
-              </NativeSelect>
-            </FormField>
+          <div className="grid gap-4 sm:grid-cols-2">
             <FormField id="entry-amount" label={t("byHand.amount")}>
               <Input
                 id="entry-amount"

@@ -134,7 +134,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
     <SidebarProvider onOpenChange={setSidebarOpen} open={sidebarOpen}>
       <AppSidebar farmName={me.data?.farm?.name ?? null} roles={roles} />
       <SidebarInset className="min-w-0">
-        <TopBar />
+        <TopBar roles={roles} />
         <main
           className={cn(
             "flex-1 outline-none",

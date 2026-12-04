@@ -35,6 +35,7 @@ import { NOTHING_TYPED, SaleSheet } from "@/components/sale/sale-sheet";
 import type { Sold } from "@/components/sale/sales-of-the-day";
 import { SalesOfTheDay } from "@/components/sale/sales-of-the-day";
 import { useLanguage } from "@/i18n/language-provider";
+import { useWriting } from "@/lib/asked-to-write";
 import { onlyFor } from "@/lib/guard";
 import { useMoney } from "@/lib/money";
 import { TAB_SWITCH } from "@/lib/path-tabs";
@@ -126,7 +127,7 @@ const SaleFigures = ({
 const SalePage = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate({ from: Route.fullPath });
-  const { tab = "ready", sell, day } = Route.useSearch();
+  const { tab = "ready", sell, day, write } = Route.useSearch();
   const today = farmDayOf(new Date());
   // An earlier day, if one was chosen: an address naming today is today, and asks the farm nothing twice.
   const earlier = day !== undefined && day !== today ? day : null;
@@ -158,8 +159,19 @@ const SalePage = () => {
   // Several sold together: those of one Reservation, or any others.
   const [together, setTogether] = useState<Reservation | "any" | null>(null);
 
+  const writing = useWriting(write, () =>
+    navigate({ replace: true, search: tabSearch(tab) })
+  );
+  const handleSelling = (open: boolean) => {
+    setSelling(open);
+    writing.handleOpen(open);
+    // The address said which animal to sell; once the sheet is closed it has been answered.
+    if (!open && sell !== undefined) {
+      navigate({ replace: true, search: tabSearch(tab) });
+    }
+  };
   const handOver = (reservation: Reservation) => {
-    setSelling(false);
+    handleSelling(false);
     setTogether(reservation);
   };
   const openFor = (tagNumber: string) => {
@@ -293,14 +305,8 @@ const SalePage = () => {
         answers={answers}
         onAnswers={setAnswers}
         onHandOver={handOver}
-        onOpenChange={(open) => {
-          setSelling(open);
-          // The address said which animal to sell; once the sheet is closed it has been answered.
-          if (!open && sell !== undefined) {
-            navigate({ replace: true, search: tabSearch(tab) });
-          }
-        }}
-        open={selling}
+        onOpenChange={handleSelling}
+        open={selling || writing.open}
       />
       {together ? (
         <HandOverSheet

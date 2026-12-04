@@ -24,6 +24,7 @@ import { audited } from "../audit";
 import { openCalvingRecord } from "../calving-record-store";
 import { campaignsOpen, notDueOnTheWalk } from "../campaign-interval-store";
 import { stepOf } from "../completion-store";
+import type { Context } from "../context";
 import { correct, reasonInput } from "../corrections/correction";
 import {
   stepCorrection,
@@ -250,6 +251,51 @@ const renewalShown = async (
         },
       }
     : { expiresOn: null, license: null };
+};
+
+/** How many pieces of late work are closed in one asking. */
+const CLOSED_AT_ONCE = 200;
+
+/** Closes one piece of late work as never done, with why. */
+const closeOneAsMissed = async (
+  context: Context & { farm: NonNullable<Context["farm"]> },
+  input: { id: string; reason: string }
+): Promise<void> => {
+  const now = context.clock.now();
+  await audited(context).write(
+    {
+      entity: "sop_instance",
+      entityId: input.id,
+      action: "update",
+      before: (tx) => readWork(tx, input.id),
+      after: (tx) => readWork(tx, input.id),
+      reason: input.reason,
+    },
+    async (tx) => {
+      const instance = await tx.query.sopInstance.findFirst({
+        where: { id: input.id, farmId: context.farm.id },
+        columns: { id: true, state: true, dueAt: true, graceMinutes: true },
+      });
+      if (!instance) {
+        throw new ORPCError("NOT_FOUND");
+      }
+      requireMayTransition(instance, "closeAsMissed");
+      // Work that is not yet late has not been missed — it has not had its chance.
+      if (!isOverdue(instance, now)) {
+        throw new ORPCError("BAD_REQUEST", {
+          message: "This work is not overdue yet",
+          data: { refusal: "not_overdue_yet" },
+        });
+      }
+      // No completedAt: nobody completed it. When it was closed, and by whom, is the
+      // Audit Event's business.
+      await requireTransition(tx, instance, "closeAsMissed");
+      // A Release nobody walked is still owed while he is in Quarantine: raised again after the farm's days.
+      await raiseThePutOff(tx, context.farm.id, instance.id, now, now, {
+        trail: audited(context).recordEvent,
+      });
+    }
+  );
 };
 
 export const workRouter = {
@@ -971,42 +1017,38 @@ export const workRouter = {
     .use(requireRole("owner", "manager"))
     .input(z.object({ id: z.string(), reason: reasonInput }))
     .handler(async ({ context, input }) => {
-      const now = context.clock.now();
-      await audited(context).write(
-        {
-          entity: "sop_instance",
-          entityId: input.id,
-          action: "update",
-          before: (tx) => readWork(tx, input.id),
-          after: (tx) => readWork(tx, input.id),
-          reason: input.reason,
-        },
-        async (tx) => {
-          const instance = await tx.query.sopInstance.findFirst({
-            where: { id: input.id, farmId: context.farm.id },
-            columns: { id: true, state: true, dueAt: true, graceMinutes: true },
-          });
-          if (!instance) {
-            throw new ORPCError("NOT_FOUND");
-          }
-          requireMayTransition(instance, "closeAsMissed");
-          // Work that is not yet late has not been missed — it has not had its chance.
-          if (!isOverdue(instance, now)) {
-            throw new ORPCError("BAD_REQUEST", {
-              message: "This work is not overdue yet",
-              data: { refusal: "not_overdue_yet" },
-            });
-          }
-          // No completedAt: nobody completed it. When it was closed, and by whom, is the
-          // Audit Event's business.
-          await requireTransition(tx, instance, "closeAsMissed");
-          // A Release nobody walked is still owed while he is in Quarantine: raised again after the farm's days.
-          await raiseThePutOff(tx, context.farm.id, instance.id, now, now, {
-            trail: audited(context).recordEvent,
-          });
-        }
-      );
+      await closeOneAsMissed(context, input);
       return { id: input.id, state: "missed" } as const;
+    }),
+
+  /**
+   * Many pieces of late work closed for one reason: what piled up while nobody opened the app, or while a round was not
+   * kept. Each is closed on its own, with the reason in its own trail, so one that has been done or closed meanwhile is
+   * left as it is and stops none of the others.
+   */
+  closeManyAsMissed: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .input(
+      z.object({
+        ids: z.array(z.string()).min(1).max(CLOSED_AT_ONCE),
+        reason: reasonInput,
+      })
+    )
+    .handler(async ({ context, input }) => {
+      let closed = 0;
+      for (const id of new Set(input.ids)) {
+        try {
+          // oxlint-disable-next-line no-await-in-loop -- each in a transaction of its own, one after another
+          await closeOneAsMissed(context, { id, reason: input.reason });
+          closed += 1;
+        } catch (error) {
+          // Done, closed or not late any more; anything else is the server's own failure, and is said.
+          if (!(error instanceof ORPCError)) {
+            throw error;
+          }
+        }
+      }
+      return { closed };
     }),
 
   /**

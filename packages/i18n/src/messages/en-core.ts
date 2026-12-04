@@ -2737,6 +2737,23 @@ export const enCore = {
     "For a farm with a tank of its own. Where the technician brings the straw, nothing is needed here.",
   "semen.hint":
     "What is given is read from the straw number each service names.",
+  "dispatch.lately": "Handed to lately",
+  "dispatch.moreHint":
+    "Fat, SNF, delivery note, time, the buyer's address and phone, a note",
+  "form.more": "More, if wanted",
+  "write.open": "Write",
+  "write.milk": "Milk handed over",
+  "write.feed": "Feed came in",
+  "write.money": "Money in or out",
+  "write.intake": "An animal came",
+  "write.sale": "An animal sold",
+  "write.sighting": "Something seen of an animal",
+  "sighting.whichOne": "Which animal",
+  "sighting.findHer": "Type a tag number",
+  "sighting.noAnimals": "No animals",
+  "work.togetherCount": "{count, plural, one {# animal} other {# animals}}",
+  "work.togetherOpen": "Show the animals",
+  "work.togetherClose": "Fold up",
   "nav.attendance": "Attendance",
   "attendance.subtitle":
     "Who worked on which day, and what a month of it comes to.",
@@ -3744,6 +3761,12 @@ export const enCore = {
     "The amount was corrected since you read it; read it again",
   "money.from.byHand": "Entered by hand",
   "byHand.title": "Enter money",
+  "byHand.whichWay": "Which way the money went",
+  "byHand.cameIn": "Money came in",
+  "byHand.wentOut": "Money went out",
+  "byHand.pickCategory": "Choose a category",
+  "byHand.often": "Written most",
+  "byHand.rest": "All the others",
   "byHand.category": "Category",
   "byHand.outsideTheResults":
     "Moves the cash, never counted as income or cost: the farm's results leave it out.",
@@ -4709,6 +4732,18 @@ export const enCore = {
   "signOff.sendBack": "Send back",
   "signOff.reason": "What needs doing again?",
   "signOff.missed": "Close as missed",
+  "signOff.closeSelected":
+    "{count, plural, one {Close # as missed} other {Close # as missed}}",
+  "signOff.selectAll": "Select all {count}",
+  "signOff.piledUp":
+    "{count, plural, one {# piece of work is} other {# pieces of work are}} from yesterday or before. Record what was done, and close the rest together.",
+  "signOff.selectPiled": "Select these",
+  "signOff.closedMany":
+    "{count, plural, one {# piece of work closed} other {# pieces of work closed}}",
+  "signOff.couldNot":
+    "{count, plural, one {# could not be closed and is} other {# could not be closed and are}} still on the list",
+  "signOff.missedManyHint":
+    "They are closed undone, and the same reason is kept with each.",
   "signOff.missedWhy": "Why was it not done?",
   "signOff.subtitle":
     "Work waiting for your check, entries that need a decision, and work that has gone late.",

@@ -1,4 +1,5 @@
 import type { PaymentMethod } from "@OpenFarm/domain";
+import { Button } from "@OpenFarm/ui/components/button";
 import { Checkbox } from "@OpenFarm/ui/components/checkbox";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -11,6 +12,7 @@ import {
   ChoiceCard,
   FormField,
   FormSheet,
+  MoreFields,
   WorkedOut,
 } from "@/components/page-kit";
 import type { AccountTyped } from "@/components/payment-method";
@@ -22,7 +24,7 @@ import {
 import { ReceivableFields, BuyerOwes } from "@/components/receivable-fields";
 import { useLanguage } from "@/i18n/language-provider";
 import { dispatchMoneySent, dispatchProblem } from "@/lib/dispatch-validation";
-import type { BuyerTyping } from "@/lib/milk-buyer-terms";
+import type { BuyerTyping, ChosenBuyer } from "@/lib/milk-buyer-terms";
 import {
   afterChoosing,
   afterNaming,
@@ -124,9 +126,47 @@ const Worth = ({ form }: { form: Typed }) => {
   );
 };
 
+/** How many of those who took milk lately are a press away. */
+const LATELY = 4;
+
+/** Those who took the farm's milk lately, the last first, each a press away: most farms hand it to the same one or two. */
+const LatelyTo = ({
+  buyers,
+  chosenId,
+  onChoose,
+}: {
+  buyers: Awaited<ReturnType<typeof orpc.milk.buyers.call>>;
+  chosenId: string;
+  onChoose: (buyer: ChosenBuyer) => void;
+}) => {
+  const { t } = useLanguage();
+  if (buyers.length === 0) {
+    return null;
+  }
+  return (
+    <fieldset className="flex flex-wrap gap-2">
+      <legend className="mb-1.5 text-sm font-medium">
+        {t("dispatch.lately")}
+      </legend>
+      {buyers.slice(0, LATELY).map((one) => (
+        <Button
+          aria-pressed={chosenId === one.counterpartyId}
+          key={one.counterpartyId}
+          onClick={() => onChoose({ ...one, id: one.counterpartyId })}
+          type="button"
+          variant={chosenId === one.counterpartyId ? "default" : "outline"}
+        >
+          {one.name}
+        </Button>
+      ))}
+    </fieldset>
+  );
+};
+
 /**
- * Milk handed over at the gate, in a sheet beside the page: how much and at what price first, then the buyer as the
- * Safe Food Act wants them written, the delivery note and how it was paid, and what the collector measured. What is typed
+ * Milk handed over at the gate, in a sheet beside the page: to whom, how much, at what price and how it was paid, which is
+ * all most days ask. What the collector measured, the delivery note, and the buyer's place and phone as the Safe Food Act
+ * wants them written are folded under those, and a buyer the farm knows brings the last two with him. What is typed
  * stays when the sheet is closed without recording, so a buyer's phone looked up is not typed twice. A buyer the farm
  * has handed milk to before is offered as his name is typed, and once named whole his last price, address and phone, and
  * whether he takes his milk on credit, go into the boxes still free — a collection center that pays on its round is then
@@ -223,6 +263,38 @@ export const DispatchSheet = ({
       submitLabel={t("dispatch.save")}
       title={t("dispatch.recordAction")}
     >
+      <div className="flex flex-col gap-2">
+        <LatelyTo
+          buyers={known ?? []}
+          chosenId={form.buyerId}
+          onChoose={(him) =>
+            setTyping((current) => afterChoosing(current, him, known ?? []))
+          }
+        />
+        <FormField id="dispatch-buyerName" label={t("dispatch.buyer")}>
+          <PersonPicker
+            as="buyer"
+            chosenId={form.buyerId}
+            id="dispatch-buyerName"
+            name={form.buyerName}
+            onChoose={(him) =>
+              setTyping((current) => afterChoosing(current, him, known ?? []))
+            }
+            onType={(value) => handleType("buyerName", value)}
+            required
+          />
+        </FormField>
+        {filledFrom ? (
+          <WorkedOut>
+            {t(
+              filledFrom.paysLater === true
+                ? "dispatch.filledFromOnCredit"
+                : "dispatch.filledFrom",
+              { name: filledFrom.name }
+            )}
+          </WorkedOut>
+        ) : null}
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <DispatchInput
           {...box}
@@ -243,6 +315,7 @@ export const DispatchSheet = ({
           />
         )}
       </div>
+      {priceToFollow ? null : <Worth form={form} />}
       {mayFollow(filledFrom) ? (
         <ChoiceCard htmlFor="dispatch-price-to-follow">
           <Checkbox
@@ -263,49 +336,7 @@ export const DispatchSheet = ({
           </span>
         </ChoiceCard>
       ) : null}
-      {priceToFollow ? null : <Worth form={form} />}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <FormField id="dispatch-buyerName" label={t("dispatch.buyer")}>
-            <PersonPicker
-              as="buyer"
-              chosenId={form.buyerId}
-              id="dispatch-buyerName"
-              name={form.buyerName}
-              onChoose={(him) =>
-                setTyping((current) => afterChoosing(current, him, known ?? []))
-              }
-              onType={(value) => handleType("buyerName", value)}
-              required
-            />
-          </FormField>
-          {filledFrom ? (
-            <WorkedOut>
-              {t(
-                filledFrom.paysLater === true
-                  ? "dispatch.filledFromOnCredit"
-                  : "dispatch.filledFrom",
-                { name: filledFrom.name }
-              )}
-            </WorkedOut>
-          ) : null}
-        </div>
-        <DispatchInput
-          {...box}
-          label={t("dispatch.buyerPhone")}
-          name="buyerPhone"
-          type="tel"
-        />
-      </div>
-      <DispatchInput
-        {...box}
-        label={t("dispatch.buyerAddress")}
-        name="buyerAddress"
-      />
-      <NumberNotHis chosenId={form.buyerId} phone={form.buyerPhone} />
       <BuyerOwes name={form.buyerName} />
-
       {priceToFollow ? null : (
         <ReceivableFields
           idPrefix="dispatch-receivable"
@@ -320,44 +351,57 @@ export const DispatchSheet = ({
           worthMoney={worthMoney}
         />
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <DispatchInput
-          {...box}
-          label={t("dispatch.deliveryNote")}
-          name="deliveryNote"
+      {!priceToFollow && somethingPaid(receivable) ? (
+        <PaymentMethodField
+          account={{ typed: account, onChange: setAccount }}
+          id="dispatch-paid-by"
+          onChange={setPaymentMethod}
+          value={paymentMethod}
         />
-        {!priceToFollow && somethingPaid(receivable) ? (
-          <PaymentMethodField
-            account={{ typed: account, onChange: setAccount }}
-            id="dispatch-paid-by"
-            onChange={setPaymentMethod}
-            value={paymentMethod}
+      ) : null}
+      <NumberNotHis chosenId={form.buyerId} phone={form.buyerPhone} />
+
+      <MoreFields description={t("dispatch.moreHint")} title={t("form.more")}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <DispatchInput
+            {...box}
+            {...FIGURE}
+            label={t("dispatch.fat")}
+            name="fat"
           />
-        ) : null}
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <DispatchInput
-          {...box}
-          {...FIGURE}
-          label={t("dispatch.fat")}
-          name="fat"
-        />
-        <DispatchInput
-          {...box}
-          {...FIGURE}
-          label={t("dispatch.snf")}
-          name="snf"
-        />
-      </div>
-
-      <DispatchInput
-        {...box}
-        label={t("dispatch.when")}
-        name="dispatchedAt"
-        type="datetime-local"
-      />
-      <DispatchInput {...box} label={t("dispatch.note")} name="note" />
+          <DispatchInput
+            {...box}
+            {...FIGURE}
+            label={t("dispatch.snf")}
+            name="snf"
+          />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <DispatchInput
+            {...box}
+            label={t("dispatch.deliveryNote")}
+            name="deliveryNote"
+          />
+          <DispatchInput
+            {...box}
+            label={t("dispatch.when")}
+            name="dispatchedAt"
+            type="datetime-local"
+          />
+          <DispatchInput
+            {...box}
+            label={t("dispatch.buyerPhone")}
+            name="buyerPhone"
+            type="tel"
+          />
+          <DispatchInput
+            {...box}
+            label={t("dispatch.buyerAddress")}
+            name="buyerAddress"
+          />
+        </div>
+        <DispatchInput {...box} label={t("dispatch.note")} name="note" />
+      </MoreFields>
     </FormSheet>
   );
 };

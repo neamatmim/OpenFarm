@@ -10,10 +10,12 @@ import {
   AlarmClock,
   ArrowRight,
   CircleCheck,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   Clock,
   Hand,
+  Layers,
   MapPin,
   Pin,
   Undo2,
@@ -46,6 +48,7 @@ import {
   nextInPen,
 } from "@/lib/work-groups";
 import { placeOfWork } from "@/lib/work-place";
+import { workTogether } from "@/lib/work-together";
 import { orpc } from "@/utils/orpc";
 
 type Work = Awaited<ReturnType<typeof orpc.work.today.call>>[number];
@@ -223,7 +226,117 @@ const WorkCard = ({
   );
 };
 
-/** A run of work cards, one column on a phone and two on a desk. */
+/** One animal's of several done together: her tag and what goes into her, who holds it if anybody does, and the way in. */
+const TogetherRow = ({
+  work,
+  standing,
+  free,
+}: {
+  work: Work;
+  standing: Standing | null;
+  free: boolean;
+}) => {
+  const { t } = useLanguage();
+  return (
+    <li>
+      <Link
+        className="hover:bg-muted/50 focus-visible:ring-ring flex min-h-12 items-center gap-3 rounded-lg px-2 py-2 outline-none focus-visible:ring-2"
+        params={{ instanceId: work.id }}
+        search={free ? { start: true } : {}}
+        to="/work/$instanceId"
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <AboutHerLines about={work} />
+          <PutOffLine work={work} />
+        </div>
+        {standing ? (
+          <StatusBadge icon={standing.icon} tone={standing.tone}>
+            {standing.label}
+          </StatusBadge>
+        ) : null}
+        <span className="text-primary inline-flex shrink-0 items-center gap-1 text-sm font-medium">
+          {free ? t("work.claim") : t("work.open")}
+          <ChevronRight aria-hidden className="size-4" />
+        </span>
+      </Link>
+    </li>
+  );
+};
+
+/** The same job for one animal after another in a Pen, as one card: what it is and how many, and each of them once opened. */
+const TogetherCard = ({
+  run,
+  first,
+  standingOf,
+}: {
+  run: readonly Work[];
+  first: Work;
+  standingOf: ReturnType<typeof useStanding>;
+}) => {
+  const { t, language } = useLanguage();
+  return (
+    <details
+      className={cn("surface group", first.overdue && "border-danger/40")}
+    >
+      <summary className="hover:bg-muted/30 focus-visible:ring-ring flex min-h-24 cursor-pointer list-none items-center gap-3 rounded-[inherit] p-4 outline-none focus-visible:ring-2 sm:gap-4 [&::-webkit-details-marker]:hidden">
+        <span
+          className={cn(
+            "hidden size-12 shrink-0 place-items-center rounded-xl sm:grid",
+            first.overdue
+              ? "bg-danger-surface text-danger"
+              : "bg-secondary text-secondary-foreground"
+          )}
+        >
+          <Layers aria-hidden className="size-6" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <p className="line-clamp-2 text-lg font-semibold">
+            <SopName name={(first.version.content as SopContent).name} />
+          </p>
+          <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <MapPin aria-hidden className="size-3.5 shrink-0" />
+              {placeOfWork(first.pen, t("work.wholeFarm"))}
+            </span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
+              <Clock aria-hidden className="size-3.5 shrink-0" />
+              {t("work.due", {
+                time: dueWhen(new Date(first.dueAt), language),
+              })}
+            </span>
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            <StatusBadge tone="info">
+              {t("work.togetherCount", { count: run.length })}
+            </StatusBadge>
+            {first.overdue ? (
+              <StatusBadge icon={AlarmClock} tone="danger">
+                {t("work.overdue")}
+              </StatusBadge>
+            ) : null}
+          </div>
+        </div>
+        <span className="bg-muted text-foreground inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-3 text-sm font-medium">
+          <span className="group-open:hidden">{t("work.togetherOpen")}</span>
+          <span className="hidden group-open:inline">
+            {t("work.togetherClose")}
+          </span>
+          <ChevronDown
+            aria-hidden
+            className="size-4 transition-transform group-open:rotate-180"
+          />
+        </span>
+      </summary>
+      <ul className="divide-border grid grid-cols-1 divide-y border-t px-2 py-1">
+        {run.map((work) => (
+          <TogetherRow key={work.id} work={work} {...standingOf(work)} />
+        ))}
+      </ul>
+    </details>
+  );
+};
+
+/** A run of work cards, one column on a phone and two on a desk; the same job for many animals is one of them. */
 const WorkCards = ({
   work,
   quiet = false,
@@ -235,7 +348,22 @@ const WorkCards = ({
   return (
     // One column held to the phone's width: left to itself the grid's column grows to the card's longest line.
     <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-      {work.map((instance) => {
+      {workTogether(work).map((run) => {
+        const [instance] = run;
+        if (!instance) {
+          return null;
+        }
+        if (run.length > 1) {
+          return (
+            <li className="min-w-0" key={instance.id}>
+              <TogetherCard
+                first={instance}
+                run={run}
+                standingOf={standingOf}
+              />
+            </li>
+          );
+        }
         const { standing, free } = standingOf(instance);
         return (
           <li className="min-w-0" key={instance.id}>

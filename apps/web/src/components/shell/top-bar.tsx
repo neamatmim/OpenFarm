@@ -5,10 +5,13 @@ import LanguageToggle from "@/components/language-toggle";
 import { PAGE_LINE } from "@/components/page";
 import { GoTo } from "@/components/shell/go-to";
 import { NoticeBell } from "@/components/shell/notice-bell";
+import { WriteMenu } from "@/components/shell/write-menu";
 import { SyncBanner } from "@/components/sync-banner";
 import { ThemeMenu } from "@/components/theme-menu";
 import UserMenu from "@/components/user-menu";
 import { useT } from "@/i18n/language-provider";
+
+import type { Role } from "./navigation";
 
 /** The menu button at the bar's start, its icon drawn back onto the page's line, as a Back link's chevron is. */
 export const BAR_START = "-ms-2.5 size-9";
@@ -19,7 +22,7 @@ export const BAR_END = "-me-2";
 
 /** The bar over every signed-in page: the menu, what this phone is holding, the way to any animal by her Tag Number,
  *  what the farm is telling this person, and the person's own settings. */
-export const TopBar = () => {
+export const TopBar = ({ roles }: { roles: readonly Role[] }) => {
   const t = useT();
   return (
     <header
@@ -32,6 +35,7 @@ export const TopBar = () => {
           <SyncBanner />
         </div>
         <div className={cn("flex shrink-0 items-center gap-1", BAR_END)}>
+          <WriteMenu roles={roles} />
           <GoTo />
           <NoticeBell />
           {/* On a phone the bar is the sync status's, and a language one tap away on a shared Shed Phone was pressed by
