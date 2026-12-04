@@ -18,7 +18,7 @@ import { useIsOwner } from "@/components/money";
 import { OwedForm } from "@/components/money/owed-form";
 import {
   BuyerPhoneCorrection,
-  OpeningReceivableCorrection,
+  StatedReceivableCorrection,
   ReceivablePaymentCorrection,
   WriteOffCorrection,
 } from "@/components/money/receivable-corrections";
@@ -36,6 +36,7 @@ import {
 } from "@/components/page";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
+import { owedForSaid, owedForValue } from "@/lib/owed-for";
 import { orpc } from "@/utils/orpc";
 
 type Buyer = Awaited<ReturnType<typeof orpc.receivables.list.call>>[number];
@@ -47,14 +48,22 @@ const useDay = () => {
   return (day: string) => formatDate(startOfFarmDay(day), language, "date");
 };
 
-/** What he left owing on: the bull by her tag, the milk by its liters, or — owed since before the books — what it was for
- *  in the Owner's words. */
-const WhatHeTook = ({ item }: { item: KindStanding["items"][number] }) => {
-  const { t } = useLanguage();
-  if (item.opening) {
-    return item.opening.note
-      ? `${t("opening.before")} · ${item.opening.note}`
-      : t("opening.before");
+/** What he left owing on: the bull by her tag, the milk by its liters, or — owed by the farm's own word — what it was for
+ *  as it was written: cattle or milk from before the app, or whatever else he took. */
+const WhatHeTook = ({
+  item,
+  standing,
+}: {
+  item: KindStanding["items"][number];
+  standing: KindStanding;
+}) => {
+  const { t, language } = useLanguage();
+  if (item.stated) {
+    const what =
+      standing.kind === "other"
+        ? owedForSaid(standing, t, language)
+        : t("opening.before");
+    return item.stated.note ? `${what} · ${item.stated.note}` : what;
   }
   return item.tagNumber === null ? (
     t("receivable.liters", { liters: item.liters ?? 0 })
@@ -68,8 +77,8 @@ const sourceOf = (
   item: KindStanding["items"][number],
   kind: KindStanding["kind"]
 ) => {
-  if (item.opening) {
-    return "opening";
+  if (item.stated) {
+    return "stated";
   }
   return kind === "milk" ? "dispatch" : "sale";
 };
@@ -78,11 +87,11 @@ const sourceOf = (
  *  what stays written off — and, for the Owner, the way to write off what will not be paid. */
 const OwedRow = ({
   item,
-  kind,
+  standing,
   mayWriteOff,
 }: {
   item: KindStanding["items"][number];
-  kind: KindStanding["kind"];
+  standing: KindStanding;
   mayWriteOff: boolean;
 }) => {
   const { t } = useLanguage();
@@ -99,7 +108,7 @@ const OwedRow = ({
           )}
         </>
       }
-      title={<WhatHeTook item={item} />}
+      title={<WhatHeTook item={item} standing={standing} />}
       trailing={
         <span className="flex flex-col items-end gap-0.5">
           <span
@@ -126,11 +135,12 @@ const OwedRow = ({
             <WriteOffButton
               id={item.id}
               owingMoney={item.owingMoney}
-              source={sourceOf(item, kind)}
+              source={sourceOf(item, standing.kind)}
             />
           ) : null}
-          {mayWriteOff && item.opening ? (
-            <OpeningReceivableCorrection item={item} />
+          {/* What was owed before the app is the Owner's to put right; what was sold since, the Manager's too. */}
+          {item.stated && (mayWriteOff || standing.kind === "other") ? (
+            <StatedReceivableCorrection item={item} />
           ) : null}
         </span>
       }
@@ -178,18 +188,14 @@ const KindPart = ({
   onPay: () => void;
   mayWriteOff: boolean;
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const day = useDay();
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col">
           <span className="text-sm font-semibold">
-            {t(
-              standing.kind === "milk"
-                ? "receivable.kind.milk"
-                : "receivable.kind.cattle"
-            )}
+            {owedForSaid(standing, t, language)}
             {" · "}
             <span className="tabular-nums">
               {t("receivable.owed", { amount: standing.owingMoney })}
@@ -223,8 +229,8 @@ const KindPart = ({
           <OwedRow
             item={item}
             key={item.id}
-            kind={standing.kind}
             mayWriteOff={mayWriteOff}
+            standing={standing}
           />
         ))}
       </RecordList>
@@ -269,9 +275,15 @@ const BuyerBreakdown = ({
     </div>
     {buyer.kinds.map((standing) => (
       <KindPart
-        key={standing.kind}
+        key={owedForValue(standing.kind, standing.category?.id ?? null)}
         mayWriteOff={mayWriteOff}
-        onPay={() => onPay({ buyer: buyer.name, kind: standing.kind })}
+        onPay={() =>
+          onPay({
+            buyer: buyer.name,
+            kind: standing.kind,
+            categoryId: standing.category?.id ?? null,
+          })
+        }
         standing={standing}
       />
     ))}
@@ -317,8 +329,11 @@ interface Cell {
   row: { original: Buyer };
 }
 
+/** What he owes of a kind: of everything that is neither cattle nor milk, together. */
 const owingOf = (buyer: Buyer, kind: KindStanding["kind"]) =>
-  buyer.kinds.find((one) => one.kind === kind)?.owingMoney ?? 0;
+  buyer.kinds
+    .filter((one) => one.kind === kind)
+    .reduce((sum, one) => sum + one.owingMoney, 0);
 
 /** The day he has owed since: the older of his cattle and his milk. Nothing, once all he took is paid. */
 const sinceOf = (buyer: Buyer) =>
@@ -374,6 +389,9 @@ const CattleCell = ({ row }: Cell) => (
 const MilkCell = ({ row }: Cell) => (
   <MoneyOrNothing amount={owingOf(row.original, "milk")} />
 );
+const OtherCell = ({ row }: Cell) => (
+  <MoneyOrNothing amount={owingOf(row.original, "other")} />
+);
 const WrittenOffCell = ({ row }: Cell) => (
   // Missing from an answer a phone kept from before anything was written off.
   <MoneyOrNothing amount={row.original.writtenOffMoney ?? 0} tone="danger" />
@@ -417,6 +435,12 @@ const buyerColumns = column.columns([
     id: "milk",
     header: listHeader("receivable.kind.milk"),
     cell: MilkCell,
+    meta: { align: "end" },
+  }),
+  column.accessor((buyer) => owingOf(buyer, "other"), {
+    id: "other",
+    header: listHeader("receivable.kind.other"),
+    cell: OtherCell,
     meta: { align: "end" },
   }),
   column.accessor((buyer) => buyer.writtenOffMoney ?? 0, {
@@ -517,7 +541,11 @@ export const ReceivableTab = () => {
         </div>
       )}
       <ReceivablePaymentSheet
-        key={paying ? `${paying.buyer}:${paying.kind}` : "none"}
+        key={
+          paying
+            ? `${paying.buyer}:${owedForValue(paying.kind, paying.categoryId)}`
+            : "none"
+        }
         onClose={() => setPaying(null)}
         paying={paying}
       />

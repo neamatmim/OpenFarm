@@ -1297,6 +1297,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.sentBackForMoreThanItCost": "যে দামে কেনা, তার বেশি ধরা যায় না",
   "refusal.someOfItSentBack": "এর কিছু মাল ফেরত গেছে। আগে সেই ফেরতটি বাতিল করুন",
   "refusal.dosesAreWhole": "ডোজ পূর্ণ সংখ্যায় লিখুন",
+  "refusal.categoryNotSoldOnCredit": "এই খাতে ক্রেতার বাকি রাখা যায় না",
+  "refusal.nothingLeftOwing": "কিছু বাকি নেই। পুরো টাকা পেলে টিক তুলে দিন",
   "refusal.billInUse":
     "এই বিলে মাল, পরিশোধ বা ছবি আছে, তাই সরানো যায় না। অঙ্কটি ঠিক করুন",
   "refusal.monthBeforeTheVenture": "এই ভেঞ্চার শুরুর আগের মাস",
@@ -3152,6 +3154,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "byHand.somebody": "কেউ একজন",
   "refusal.looksEnteredAlready":
     "এটা আগেই লেখা {currencyOf} মতো: একই মানুষ, একই {currencySum}, একই দিন",
+  "byHand.soldOnCredit": "বিক্রি লেখা হয়েছে। বাকিটা ক্রেতার বাকির খাতায় আছে",
   "byHand.entered": "লেখা হয়েছে",
   "byHand.retireTitle": "“{name}” খাত বাদ দেবেন?",
   "byHand.retireWhy":
@@ -4908,7 +4911,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "months.closing.from.supplierHeld": "সরবরাহকারীর কাছে জমা",
   "money.from.supplierAdvance": "সরবরাহকারীকে আগাম",
   "money.from.supplierRefund": "সরবরাহকারীর কাছ থেকে ফেরত",
-  "months.closing.from.openingBalance": "আগের বাকি",
+  "months.closing.from.statedReceivable": "ক্রেতার বাকি",
   "months.closing.from.buyerStatement": "ক্রেতার বিল",
   "months.closing.col.record": "কোন হিসাব",
   "months.closing.col.before": "আগে",
@@ -5131,6 +5134,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "receivable.paidAhead": "{currencySign}{amount} আগাম দেওয়া",
   "receivable.kind.cattle": "গরু",
   "receivable.kind.milk": "দুধ",
+  "receivable.kind.other": "অন্য বিক্রি",
   "receivable.itemOwes":
     "{currencySign}{receivable}-এর মধ্যে {currencySign}{owing} বাকি",
   "receivable.itemPaidOff": "শোধ হয়েছে",

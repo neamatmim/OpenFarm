@@ -24,8 +24,8 @@ import {
   takeOffTheBooks,
 } from "../money-store";
 import {
-  CATEGORY_OF_RECEIVABLE,
   assertPaidNoMoreThanOwed,
+  bookedUnder,
   lockTheBuyer,
   owingOf,
   readReceivablePayment,
@@ -113,12 +113,7 @@ export const receivablePaymentCorrection: CorrectionKind<
       // Under his lock, as a payment is taken: a payment at the same moment is counted before this one grows.
       await lockTheBuyer(tx, row.counterpartyId);
       // What he owes now already has this payment taken off it; only what it grows by is asked about.
-      const owingMoney = await owingOf(
-        tx,
-        row.farmId,
-        row.counterpartyId,
-        row.kind
-      );
+      const owingMoney = await owingOf(tx, row.farmId, row.counterpartyId, row);
       assertPaidNoMoreThanOwed({
         amountMoney: amountMoney - row.amountMoney,
         owingMoney,
@@ -165,7 +160,7 @@ export const receivablePaymentCorrection: CorrectionKind<
                 to.heldBy
               ),
             }),
-        categoryKey: CATEGORY_OF_RECEIVABLE[row.kind],
+        ...bookedUnder(row),
       }
     );
   },

@@ -7,7 +7,7 @@ import type { Tx } from "../audit";
 import { changeByOf } from "../closed-month-store";
 import { farmDay } from "../farm-clock";
 import { amountInput } from "../money-inputs";
-import { answerForOwed, assertItsDays } from "../opening-balance-store";
+import { answerForOwed, assertItsDays } from "../owed-on-its-day";
 import { assertInvoicePayments } from "../supplier-store";
 import type { CorrectionKind } from "./correction";
 import { changeOf, correctionInput } from "./correction";

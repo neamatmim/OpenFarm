@@ -7,12 +7,14 @@ import { BookOpenCheck, Plus, X } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { PersonPicker } from "@/components/counterparties/person-picker";
+import { OwedForField } from "@/components/money/owed-for-field";
 import type { SideChoice } from "@/components/money/side-field";
 import { SideField } from "@/components/money/side-field";
 import { FormField, FormSheet, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
 import { namesIn } from "@/lib/names-in";
+import { owedForOf } from "@/lib/owed-for";
 import { useSaveKey } from "@/lib/save-key";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
@@ -26,7 +28,8 @@ interface Row {
   id: number;
   name: string;
   phone: string;
-  kind: "cattle" | "milk";
+  /** What a buyer owes for, as `owedForValue` says it. */
+  owedFor: string;
   /** What a bill is for, by its Category: the first offered, feed, until another is chosen. */
   categoryId: string;
   side: SideChoice;
@@ -42,7 +45,7 @@ const emptyRow = (id: number): Row => ({
   id,
   name: "",
   phone: "",
-  kind: "cattle",
+  owedFor: "cattle",
   categoryId: "",
   side: "",
   amount: "",
@@ -244,20 +247,11 @@ const TheRow = ({
           />
         </FormField>
         {who === "buyer" ? (
-          <FormField id={`${id}-kind`} label={t("receivable.kind")}>
-            <NativeSelect
-              id={`${id}-kind`}
-              onChange={(event) =>
-                onTyped({
-                  kind: event.target.value === "milk" ? "milk" : "cattle",
-                })
-              }
-              value={row.kind}
-            >
-              <option value="cattle">{t("receivable.kind.cattle")}</option>
-              <option value="milk">{t("receivable.kind.milk")}</option>
-            </NativeSelect>
-          </FormField>
+          <OwedForField
+            id={`${id}-kind`}
+            onChange={(owedFor) => onTyped({ owedFor })}
+            value={row.owedFor}
+          />
         ) : (
           <WhatFor
             categories={categories}
@@ -347,7 +341,7 @@ export const OwedForm = ({ who }: { who: Who }) => {
         key: save.key,
         rows: written.map((one) => ({
           ...asSent(one),
-          kind: one.kind,
+          ...owedForOf(one.owedFor),
           ...(one.by === "" ? {} : { promisedBy: one.by }),
           ...(one.words.trim() === "" ? {} : { note: one.words.trim() }),
         })),

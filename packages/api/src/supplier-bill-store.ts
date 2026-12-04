@@ -11,7 +11,7 @@ import { changeByOf } from "./closed-month-store";
 import type { Context } from "./context";
 import { lockTheFarm } from "./farm-lock";
 import { mayBeOnCredit } from "./money-store";
-import { answerForOwed, assertItsDays } from "./opening-balance-store";
+import { answerForOwed, assertItsDays } from "./owed-on-its-day";
 import { saveOnce } from "./saved-once";
 import { supplierNamed } from "./supplier-store";
 import { seenWhenDone } from "./writes-seen";

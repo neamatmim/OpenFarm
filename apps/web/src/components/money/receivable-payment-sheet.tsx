@@ -1,10 +1,11 @@
 import type { ReceivableKind, PaymentMethod } from "@OpenFarm/domain";
-import { RECEIVABLE_KINDS, farmDayOf } from "@OpenFarm/domain";
+import { farmDayOf } from "@OpenFarm/domain";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { FormField, FormSheet, NativeSelect } from "@/components/page-kit";
+import { OwedForField } from "@/components/money/owed-for-field";
+import { FormField, FormSheet } from "@/components/page-kit";
 import type { AccountTyped } from "@/components/payment-method";
 import {
   accountSent,
@@ -13,6 +14,7 @@ import {
 } from "@/components/payment-method";
 import { WhoseHandField } from "@/components/whose-hand";
 import { useLanguage } from "@/i18n/language-provider";
+import { owedForOf, owedForValue } from "@/lib/owed-for";
 import { useSaveKey } from "@/lib/save-key";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
@@ -21,6 +23,8 @@ import { orpc } from "@/utils/orpc";
 export interface PaymentFor {
   buyer: string;
   kind: ReceivableKind;
+  /** What else it is, where it is neither cattle nor milk. */
+  categoryId: string | null;
 }
 
 /**
@@ -36,7 +40,9 @@ export const ReceivablePaymentSheet = ({
 }) => {
   const { t } = useLanguage();
   const once = useSaveKey();
-  const [kind, setKind] = useState<ReceivableKind>(paying?.kind ?? "cattle");
+  const [paidFor, setPaidFor] = useState(() =>
+    owedForValue(paying?.kind ?? "cattle", paying?.categoryId ?? null)
+  );
   const [amount, setAmount] = useState("");
   const [paidOn, setPaidOn] = useState(() => farmDayOf(new Date()));
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
@@ -70,7 +76,7 @@ export const ReceivablePaymentSheet = ({
           pay.mutate({
             key: once.key,
             buyer: paying.buyer,
-            kind,
+            ...owedForOf(paidFor),
             amountMoney: figure,
             paidOn,
             paymentMethod,
@@ -90,28 +96,11 @@ export const ReceivablePaymentSheet = ({
         <Input disabled id="receivable-buyer" value={paying?.buyer ?? ""} />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField id="receivable-kind" label={t("receivable.kind")}>
-          <NativeSelect
-            id="receivable-kind"
-            onChange={(event) =>
-              setKind(
-                RECEIVABLE_KINDS.find((one) => one === event.target.value) ??
-                  "cattle"
-              )
-            }
-            value={kind}
-          >
-            {RECEIVABLE_KINDS.map((one) => (
-              <option key={one} value={one}>
-                {t(
-                  one === "milk"
-                    ? "receivable.kind.milk"
-                    : "receivable.kind.cattle"
-                )}
-              </option>
-            ))}
-          </NativeSelect>
-        </FormField>
+        <OwedForField
+          id="receivable-kind"
+          onChange={setPaidFor}
+          value={paidFor}
+        />
         <FormField id="receivable-amount" label={t("receivable.amount")}>
           <Input
             autoComplete="off"

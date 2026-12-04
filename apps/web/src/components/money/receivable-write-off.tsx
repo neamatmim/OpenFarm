@@ -19,7 +19,7 @@ export const WriteOffButton = ({
   id,
   owingMoney,
 }: {
-  source: "sale" | "dispatch" | "opening";
+  source: "sale" | "dispatch" | "stated";
   id: string;
   owingMoney: number;
 }) => {

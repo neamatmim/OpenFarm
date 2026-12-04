@@ -168,7 +168,7 @@ const ToTheRecord = ({
   }
   if (
     change.source === "receivable_write_off" ||
-    change.source === "opening_balance"
+    change.source === "stated_receivable"
   ) {
     return (
       <Link className={className} to="/money/receivables">

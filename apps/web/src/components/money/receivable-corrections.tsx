@@ -85,9 +85,9 @@ export const ReceivablePaymentCorrection = ({
   );
 };
 
-/** What a buyer owed before the books, put right by the Owner — how much, since when, the day he promised, what it was
+/** What a buyer owes by the farm's own word, put right — how much, since when, the day he promised, what it was
  *  for — or taken off, where he never owed it. */
-export const OpeningReceivableCorrection = ({
+export const StatedReceivableCorrection = ({
   item,
 }: {
   item: {
@@ -95,7 +95,7 @@ export const OpeningReceivableCorrection = ({
     receivableMoney: number;
     leftOn: string;
     promisedBy: string | null;
-    opening?: { note: string | null };
+    stated?: { note: string | null };
   };
 }) => {
   const { t } = useLanguage();
@@ -103,11 +103,11 @@ export const OpeningReceivableCorrection = ({
     amountMoney: amount(item.receivableMoney),
     owedOn: day(item.leftOn),
     promisedBy: optionalDay(item.promisedBy),
-    note: note(item.opening?.note ?? null),
+    note: note(item.stated?.note ?? null),
     voided: voiding(),
   });
   const correct = useMutation(
-    orpc.receivables.correctOpening.mutationOptions({})
+    orpc.receivables.correctStated.mutationOptions({})
   );
   return (
     <CorrectionDialog

@@ -44,12 +44,19 @@ import {
   PaymentMethodField,
 } from "@/components/payment-method";
 import { PhotoField } from "@/components/photo-field";
+import { ReceivableFields } from "@/components/receivable-fields";
 import { WhoseHandField } from "@/components/whose-hand";
 import { useLanguage } from "@/i18n/language-provider";
 import { amount, note, voiding } from "@/lib/correcting";
 import { useMoney } from "@/lib/money";
 import type { Photo } from "@/lib/photo";
+import {
+  NO_RECEIVABLE,
+  receivableComplete,
+  somethingPaid,
+} from "@/lib/receivable";
 import { useRefused } from "@/lib/refused";
+import { useSaveKey } from "@/lib/save-key";
 import { toast } from "@/lib/toast";
 import { isANewName } from "@/lib/wage-run";
 import { orpc } from "@/utils/orpc";
@@ -314,6 +321,136 @@ const NewPersonNotice = ({
   ) : null;
 };
 
+/** One entry as the sheet sends it, as far as a sale left owing reads it. */
+interface Sending {
+  categoryId: string;
+  amountMoney: number;
+  occurredOn: string;
+  counterparty: { name: string };
+  paymentMethod: PaymentMethod;
+  farmAccountId?: string;
+  reference?: string;
+  heldBy?: string;
+  note?: string;
+  side?: "dairy" | "fattening";
+  receipt?: Photo;
+}
+
+/**
+ * Anything sold but cattle and milk may be left owing as they may — manure, empty sacks: money coming in that is the farm's
+ * income. What he paid there and then is money; the rest stands in his Receivable.
+ */
+const useCreditSale = (
+  chosen:
+    | { direction: "in" | "out"; outsideTheResults?: boolean | undefined }
+    | undefined,
+  worthMoney: number,
+  onSold: () => void
+) => {
+  const { t } = useLanguage();
+  const once = useSaveKey();
+  const [typed, setTyped] = useState(NO_RECEIVABLE);
+  const selling = useMutation(
+    orpc.receivables.sellOnCredit.mutationOptions({
+      onSuccess: () => {
+        once.saved();
+        setTyped(NO_RECEIVABLE);
+        onSold();
+        toast.success(t("byHand.soldOnCredit"));
+      },
+      onError: once.refused,
+    })
+  );
+  const offered =
+    chosen?.direction === "in" && chosen.outsideTheResults !== true;
+  const owed = offered && typed.owed;
+  const nothingPaid = owed && !somethingPaid(typed);
+  return {
+    offered,
+    owed,
+    nothingPaid,
+    typed,
+    handleType: (patch: Partial<typeof typed>) =>
+      setTyped((current) => ({ ...current, ...patch })),
+    ready:
+      !owed ||
+      (receivableComplete(typed, worthMoney, false) &&
+        Number(typed.paidNow) < worthMoney),
+    pending: selling.isPending,
+    sell: (sending: Sending) =>
+      selling.mutate({
+        key: once.key,
+        buyer: sending.counterparty,
+        categoryId: sending.categoryId,
+        worthMoney: sending.amountMoney,
+        paidNowMoney: Number(typed.paidNow),
+        soldOn: sending.occurredOn,
+        promisedBy: typed.promisedBy || undefined,
+        paymentMethod: sending.paymentMethod,
+        farmAccountId: sending.farmAccountId,
+        reference: sending.reference,
+        heldBy: sending.heldBy,
+        side: sending.side,
+        note: sending.note,
+        receipt: nothingPaid ? undefined : sending.receipt,
+      }),
+  };
+};
+
+/** Whether some of it is left owing, asked only of what may be. */
+const LeftOwing = ({
+  onCredit,
+  worthMoney,
+}: {
+  onCredit: ReturnType<typeof useCreditSale>;
+  worthMoney: number;
+}) =>
+  onCredit.offered ? (
+    <ReceivableFields
+      idPrefix="entry"
+      onType={onCredit.handleType}
+      promiseRequired={false}
+      typed={onCredit.typed}
+      worthMoney={worthMoney}
+    />
+  ) : null;
+
+/** How the money changed hands, and whose hand the cash is in. */
+const HowPaid = ({
+  paymentMethod,
+  account,
+  heldBy,
+  onMethod,
+  onAccount,
+  onHeldBy,
+}: {
+  paymentMethod: PaymentMethod;
+  account: AccountTyped;
+  heldBy: string;
+  onMethod: (method: PaymentMethod) => void;
+  onAccount: (account: AccountTyped) => void;
+  onHeldBy: (heldBy: string) => void;
+}) => (
+  <>
+    <div className="grid gap-4 sm:grid-cols-3">
+      <PaymentMethodField
+        account={{ typed: account, onChange: onAccount }}
+        id="entry-paid-by"
+        onChange={onMethod}
+        row
+        value={paymentMethod}
+      />
+    </div>
+    {paymentMethod === "cash" ? (
+      <WhoseHandField
+        id="entry-whose-hand"
+        onChange={onHeldBy}
+        value={heldBy}
+      />
+    ) : null}
+  </>
+);
+
 /**
  * Money no record catches, entered by hand by the Manager in a sheet beside the register: how much, the day, the
  * Category, who with, how it was paid, a note, and a photo of the receipt. A wage names the month it pays for. What is
@@ -369,20 +506,24 @@ export const EnterMoneySheet = ({
     onOpenChange(opening);
   };
   const [twin, setTwin] = useState<LooksLike | null>(null);
+  const startAnother = () => {
+    // The next entry is another one: its Side, how it was paid, the account and its transaction ID and its day are
+    // its own to say, never the last one's carried over — only the Category is kept, for a run of the same kind.
+    setTyped({ ...NOTHING_TYPED, categoryId: typed.categoryId });
+    setOccurredOn(farmDayOf(new Date()));
+    setPaymentMethod("cash");
+    setAccount(NO_ACCOUNT);
+    setSide("");
+    setHeldBy("");
+    setTwin(null);
+    handleOpenChange(false);
+  };
+  const onCredit = useCreditSale(chosen, Number(typed.amount), startAnother);
   const enter = useMutation(
     orpc.money.enter.mutationOptions({
       onSuccess: () => {
-        // The next entry is another one: its Side, how it was paid, the account and its transaction ID and its day are
-        // its own to say, never the last one's carried over — only the Category is kept, for a run of the same kind.
-        setTyped({ ...NOTHING_TYPED, categoryId: typed.categoryId });
-        setOccurredOn(farmDayOf(new Date()));
-        setPaymentMethod("cash");
-        setAccount(NO_ACCOUNT);
-        setSide("");
-        setHeldBy("");
-        setTwin(null);
+        startAnother();
         toast.success(t("byHand.entered"));
-        handleOpenChange(false);
       },
       onError: (error) => {
         const earlier = looksLike(error);
@@ -417,7 +558,8 @@ export const EnterMoneySheet = ({
     chosen !== undefined &&
     Number(typed.amount) > 0 &&
     typed.counterparty.trim() !== "" &&
-    (!isWage || typed.wageMonth !== "");
+    (!isWage || typed.wageMonth !== "") &&
+    onCredit.ready;
 
   return (
     <FormSheet
@@ -425,12 +567,16 @@ export const EnterMoneySheet = ({
       onOpenChange={handleOpenChange}
       onSubmit={() => {
         const sending = entry(false);
+        if (sending && onCredit.owed) {
+          onCredit.sell(sending);
+          return;
+        }
         if (sending) {
           enter.mutate(sending);
         }
       }}
       open={open}
-      pending={enter.isPending}
+      pending={enter.isPending || onCredit.pending}
       ready={complete}
       submitLabel={t("byHand.save")}
       title={t("byHand.title")}
@@ -487,7 +633,8 @@ export const EnterMoneySheet = ({
           </div>
           <EntrySummary
             direction={chosen.direction === "in" ? "in" : "out"}
-            typedAmount={typed.amount}
+            // What comes in today: of a sale left owing, what he paid there and then.
+            typedAmount={onCredit.owed ? onCredit.typed.paidNow : typed.amount}
           />
 
           <div className="grid gap-4 sm:grid-cols-3">
@@ -515,22 +662,18 @@ export const EnterMoneySheet = ({
             />
           ) : null}
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <PaymentMethodField
-              account={{ typed: account, onChange: setAccount }}
-              id="entry-paid-by"
-              onChange={setPaymentMethod}
-              row
-              value={paymentMethod}
+          <LeftOwing onCredit={onCredit} worthMoney={Number(typed.amount)} />
+          {/* Left wholly owing, no money changed hands: there is no way it was paid to ask for, nor a slip of it. */}
+          {onCredit.nothingPaid ? null : (
+            <HowPaid
+              account={account}
+              heldBy={heldBy}
+              onAccount={setAccount}
+              onHeldBy={setHeldBy}
+              onMethod={setPaymentMethod}
+              paymentMethod={paymentMethod}
             />
-          </div>
-          {paymentMethod === "cash" ? (
-            <WhoseHandField
-              id="entry-whose-hand"
-              onChange={setHeldBy}
-              value={heldBy}
-            />
-          ) : null}
+          )}
 
           <FormField id="entry-note" label={t("byHand.note")}>
             <Input
@@ -540,7 +683,9 @@ export const EnterMoneySheet = ({
               value={typed.note}
             />
           </FormField>
-          <ReceiptField id="entry-receipt" onChange={setReceipt} />
+          {onCredit.nothingPaid ? null : (
+            <ReceiptField id="entry-receipt" onChange={setReceipt} />
+          )}
         </>
       ) : null}
       {categories.data ? null : <Skeleton className="h-64 rounded-xl" />}

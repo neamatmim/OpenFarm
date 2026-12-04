@@ -1441,6 +1441,9 @@ export const enCore = {
   "refusal.someOfItSentBack":
     "Some of it went back to the seller. Take that back first",
   "refusal.dosesAreWhole": "Write whole doses",
+  "refusal.categoryNotSoldOnCredit": "No buyer can owe under this category",
+  "refusal.nothingLeftOwing":
+    "Nothing is left owing. Untick it where it was paid in full",
   "refusal.billInUse":
     "A load, a payment or a copy stands on this bill, so it cannot be removed. Correct the amount instead",
   "refusal.monthBeforeTheVenture": "That month is before this venture opened",
@@ -3410,6 +3413,8 @@ export const enCore = {
   "byHand.somebody": "Somebody",
   "refusal.looksEnteredAlready":
     "This looks like money already entered: the same person, the same {currencySum}, the same day",
+  "byHand.soldOnCredit":
+    "The sale is written down. What is owed is in the buyer's receivables",
   "byHand.entered": "Entered",
   "byHand.retireTitle": "Retire the “{name}” category?",
   "byHand.retireWhy":
@@ -5274,7 +5279,7 @@ export const enCore = {
   "months.closing.from.supplierHeld": "Held by a supplier",
   "money.from.supplierAdvance": "Advance to a supplier",
   "money.from.supplierRefund": "Paid back by a supplier",
-  "months.closing.from.openingBalance": "Opening balance",
+  "months.closing.from.statedReceivable": "Buyer's receivable",
   "months.closing.from.buyerStatement": "Buyer statement",
   "months.closing.col.record": "Record",
   "months.closing.col.before": "Before",
@@ -5505,6 +5510,7 @@ export const enCore = {
   "receivable.paidAhead": "{currencySign}{amount} paid ahead",
   "receivable.kind.cattle": "Cattle",
   "receivable.kind.milk": "Milk",
+  "receivable.kind.other": "Other sales",
   "receivable.itemOwes":
     "{currencySign}{owing} of {currencySign}{receivable} still owed",
   "receivable.itemPaidOff": "Paid off",

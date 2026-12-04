@@ -65,7 +65,7 @@ describe("what a buyer already owed when the books began", () => {
     expect(his?.kinds[0]?.items[0]).toMatchObject({
       tagNumber: null,
       promisedBy: "2055-05-01",
-      opening: { note: "দুটি ষাঁড়ের বাকি" },
+      stated: { note: "দুটি ষাঁড়ের বাকি" },
     });
     expect(await moneyEvents()).toEqual(before);
   });
@@ -87,13 +87,13 @@ describe("what a buyer already owed when the books began", () => {
     const item = his?.kinds[0]?.items[0];
     const { client } = await as("owner");
     await client.receivables.writeOff({
-      source: "opening",
+      source: "stated",
       id: item?.id ?? "",
       amountMoney: 5000,
       why: "আর দেবে না",
     });
     const change = (to: number) =>
-      client.receivables.correctOpening({
+      client.receivables.correctStated({
         id: item?.id ?? "",
         reason: "খাতা দেখে",
         changes: { amountMoney: { from: 40_000, to } },
@@ -102,7 +102,7 @@ describe("what a buyer already owed when the books began", () => {
       data: { refusal: "owed_below_paid" },
     });
     await expect(
-      client.receivables.correctOpening({
+      client.receivables.correctStated({
         id: item?.id ?? "",
         reason: "ভুল মানুষ",
         changes: { voided: { from: false, to: true } },
@@ -120,7 +120,7 @@ describe("what a buyer already owed when the books began", () => {
     const his = await buyerOwes();
     const milk = his?.kinds[1]?.items[0];
     const { client } = await as("owner");
-    await client.receivables.correctOpening({
+    await client.receivables.correctStated({
       id: milk?.id ?? "",
       reason: "দুবার লেখা",
       changes: { voided: { from: false, to: true } },
@@ -174,7 +174,7 @@ describe("an Opening Balance in a month the Owner has closed", () => {
       rows: [{ name, kind: "milk", amountMoney: 700, owedOn: "2055-02-15" }],
     });
     const changes = await scratchDb().query.closedMonthChange.findMany({
-      where: { source: "opening_balance", about: name },
+      where: { source: "stated_receivable", about: name },
       columns: { month: true, change: true, afterMoney: true },
     });
     expect(changes).toEqual([

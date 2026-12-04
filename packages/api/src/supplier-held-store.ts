@@ -224,7 +224,7 @@ export const answerForHeld = async (
     before: what === "voided" ? weighed : undefined,
     after: what === "written" ? weighed : undefined,
     about: aboutMoney(by.farmId, {
-      source: "opening",
+      source: "stated",
       sourceId: row.id,
       counterpartyId: row.counterpartyId,
     }),

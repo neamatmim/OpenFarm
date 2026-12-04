@@ -259,14 +259,14 @@ export const aboutMoney =
     farmId: string,
     money: {
       /** The Money Event's, or an Opening Balance's, which no money and no one animal is behind. */
-      source: MoneySource | "opening";
+      source: MoneySource | "stated";
       sourceId: string;
       counterpartyId: string | null;
     }
   ) =>
   async (tx: Tx): Promise<About> => {
     const kind =
-      money.source === "opening" ? undefined : HER_RECORDS[money.source];
+      money.source === "stated" ? undefined : HER_RECORDS[money.source];
     const [counterparty, tags] = await Promise.all([
       money.counterpartyId
         ? tx.query.counterparty.findFirst({
@@ -293,7 +293,7 @@ export const RECORD_WORD = {
   cash_count: "months.closing.from.cashCount",
   bank_check: "months.closing.from.bankCheck",
   buyer_statement: "months.closing.from.buyerStatement",
-  opening_balance: "months.closing.from.openingBalance",
+  stated_receivable: "months.closing.from.statedReceivable",
   supplier_invoice: "months.closing.from.supplierInvoice",
   supplier_held: "months.closing.from.supplierHeld",
 } as const satisfies Record<ClosedMonthSource, MessageKey>;
