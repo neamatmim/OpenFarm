@@ -12,14 +12,19 @@ import {
   SidebarRail,
   useSidebar,
 } from "@OpenFarm/ui/components/sidebar";
+import { cn } from "@OpenFarm/ui/lib/utils";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Settings, Sprout } from "lucide-react";
+import { ChevronDown, Settings, Sprout } from "lucide-react";
 
 import { Wordmark } from "@/components/wordmark";
 import { useT } from "@/i18n/language-provider";
+import { setMenuFold, useMenuFolds } from "@/lib/menu-folds";
 
 import type { Role } from "./navigation";
 import { litFor, sidebarFor } from "./navigation";
+
+/** A menu of no more pages than this is read at a glance, and its parts are not folded. */
+const FOLDS_PAST = 12;
 
 /** Whether a destination is the page being shown, or a page inside it (an animal inside Animals). */
 const isHere = (to: string, pathname: string) =>
@@ -38,7 +43,8 @@ export const AppSidebar = ({
 }) => {
   const t = useT();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile, state } = useSidebar();
+  const folds = useMenuFolds();
   const close = () => {
     if (isMobile) {
       setOpenMobile(false);
@@ -46,6 +52,11 @@ export const AppSidebar = ({
   };
 
   const lit = litFor(roles, pathname);
+  const groups = sidebarFor(roles);
+  // A short menu has nothing to fold, and one shrunk to its icons has no names to open it by.
+  const folding =
+    groups.flatMap((group) => group.items).length > FOLDS_PAST &&
+    (isMobile || state === "expanded");
   return (
     <Sidebar collapsible="icon" data-app-chrome mobileTitle={t("nav.menu")}>
       {/* The top bar's height and hairline, so the line under it runs on across the sidebar and the farm's name sits
@@ -68,43 +79,78 @@ export const AppSidebar = ({
         </Link>
       </SidebarHeader>
       <SidebarContent className="gap-0 pb-2">
-        {sidebarFor(roles).map((group) => (
-          <SidebarGroup
-            className="py-1.5 group-data-[collapsible=icon]:px-2.5"
-            key={group.label}
-          >
-            <SidebarGroupLabel className="text-sidebar-foreground/70 px-3 text-xs font-semibold">
-              {t(group.label)}
-            </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu className="gap-0.5">
-                {group.items.map((item) => {
-                  // Its own page, or one tucked under it.
-                  const here = lit.includes(item.to);
-                  return (
-                    <SidebarMenuItem key={item.to}>
-                      <SidebarMenuButton
-                        className="data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:before:bg-sidebar-primary relative h-9 gap-3 px-3 text-sm group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center data-active:font-medium data-active:before:absolute data-active:before:inset-y-2 data-active:before:start-0 data-active:before:w-[3px] data-active:before:rounded-full"
-                        isActive={here}
-                        render={
-                          <Link
-                            aria-current={here ? "page" : undefined}
-                            onClick={close}
-                            to={item.to}
-                          />
-                        }
-                        tooltip={t(item.label)}
-                      >
-                        <item.icon aria-hidden />
-                        <span>{t(item.label)}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
+        {groups.map((group) => {
+          // The part the reader is in is never folded away from under them.
+          const holdsThisPage = group.items.some((item) =>
+            lit.includes(item.to)
+          );
+          const open = !folding || holdsThisPage || !folds.has(group.label);
+          return (
+            <SidebarGroup
+              className="py-1.5 group-data-[collapsible=icon]:px-2.5"
+              key={group.label}
+            >
+              {folding ? (
+                <SidebarGroupLabel
+                  className="text-sidebar-foreground/70 hover:text-sidebar-foreground w-full justify-between px-3 text-xs font-semibold"
+                  render={
+                    <button
+                      aria-expanded={open}
+                      aria-label={t(group.label)}
+                      disabled={holdsThisPage}
+                      onClick={() => setMenuFold(group.label, open)}
+                      type="button"
+                    />
+                  }
+                >
+                  {t(group.label)}
+                  {holdsThisPage ? null : (
+                    <ChevronDown
+                      aria-hidden
+                      className={cn(
+                        "size-4 transition-transform",
+                        !open && "-rotate-90"
+                      )}
+                    />
+                  )}
+                </SidebarGroupLabel>
+              ) : (
+                <SidebarGroupLabel className="text-sidebar-foreground/70 px-3 text-xs font-semibold">
+                  {t(group.label)}
+                </SidebarGroupLabel>
+              )}
+              {open ? (
+                <SidebarGroupContent>
+                  <SidebarMenu className="gap-0.5">
+                    {group.items.map((item) => {
+                      // Its own page, or one tucked under it.
+                      const here = lit.includes(item.to);
+                      return (
+                        <SidebarMenuItem key={item.to}>
+                          <SidebarMenuButton
+                            className="data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:before:bg-sidebar-primary relative h-9 gap-3 px-3 text-sm group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center data-active:font-medium data-active:before:absolute data-active:before:inset-y-2 data-active:before:start-0 data-active:before:w-[3px] data-active:before:rounded-full"
+                            isActive={here}
+                            render={
+                              <Link
+                                aria-current={here ? "page" : undefined}
+                                onClick={close}
+                                to={item.to}
+                              />
+                            }
+                            tooltip={t(item.label)}
+                          >
+                            <item.icon aria-hidden />
+                            <span>{t(item.label)}</span>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              ) : null}
+            </SidebarGroup>
+          );
+        })}
       </SidebarContent>
       <SidebarFooter className="border-sidebar-border border-t p-2 group-data-[collapsible=icon]:px-2.5">
         <SidebarMenu>

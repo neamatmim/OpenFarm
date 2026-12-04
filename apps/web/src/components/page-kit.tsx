@@ -35,7 +35,12 @@ import {
 import { cn } from "@OpenFarm/ui/lib/utils";
 import { Link, useBlocker } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
-import { Camera, ChevronDown, EllipsisVertical } from "lucide-react";
+import {
+  Camera,
+  ChevronDown,
+  EllipsisVertical,
+  ChevronRight,
+} from "lucide-react";
 import type {
   ComponentProps,
   FormEvent,
@@ -852,7 +857,8 @@ export const ConfirmDialog = ({
   const { t } = useLanguage();
   return (
     <AlertDialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent closeLabel={t("common.close")}>
+      {/* Over the sheet it is asked from, whose edge covered its corner. */}
+      <DialogContent className="z-60" closeLabel={t("common.close")}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -1410,7 +1416,7 @@ export const ChoiceCard = ({
   children: ReactNode;
 }) => (
   <label
-    className="has-data-checked:border-primary/40 has-data-checked:bg-primary/5 hover:bg-muted/50 flex h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm md:h-9"
+    className="has-data-checked:border-primary/40 has-data-checked:bg-primary/5 hover:bg-muted/50 flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm md:min-h-9"
     htmlFor={htmlFor}
   >
     {children}
@@ -1471,6 +1477,35 @@ export const UploadButton = ({
       type="file"
     />
   </label>
+);
+
+/**
+ * The part of a form most entries leave alone, folded under what they all ask: opened when it is wanted, and what is typed in
+ * it stays when it is folded again. Nothing a form cannot be saved without goes in here.
+ */
+export const MoreFields = ({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  /** What is in it, so nobody opens it to find out. */
+  description: string;
+  children: ReactNode;
+}) => (
+  <details className="group rounded-lg border">
+    <summary className="hover:bg-muted/30 focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[inherit] px-3 py-2 outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
+      <ChevronRight
+        aria-hidden
+        className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-90"
+      />
+      <span className="flex min-w-0 flex-col">
+        <span className="text-sm font-medium">{title}</span>
+        <span className="text-muted-foreground text-xs">{description}</span>
+      </span>
+    </summary>
+    <div className="flex flex-col gap-4 px-3 pt-1 pb-3">{children}</div>
+  </details>
 );
 
 /** A day as a period may be read from: whole, and of this century — a year half typed is 0002, then 0020. */

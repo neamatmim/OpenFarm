@@ -33,6 +33,11 @@ describe("the Sales page's address", () => {
     expect(saleSearchOf({ sell: "F-0007" })).toEqual({ sell: "F-0007" });
   });
 
+  it("keeps that it was opened to write a sale, and nothing that only looks like it", () => {
+    expect(saleSearchOf({ write: true })).toEqual({ write: true });
+    expect(saleSearchOf({ write: "later" })).toEqual({});
+  });
+
   it("has no Selling Trip tab any more: an old address for one is sent to the Trips page", () => {
     expect(saleSearchOf({ tab: "trip" })).toEqual({});
     expect(wasTheTripTab({ tab: "trip" })).toBe(true);

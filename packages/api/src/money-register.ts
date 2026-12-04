@@ -98,7 +98,7 @@ interface PurseInAPeriod {
   until: Date;
 }
 
-const inThePurse = (farmId: string, ventureId: string | undefined) =>
+const inThePurse = (farmId: string, ventureId?: string) =>
   and(
     eq(moneyEvent.farmId, farmId),
     ventureId === undefined
@@ -150,4 +150,34 @@ export const waitingForTheOwner = async (
     count: row?.count ?? 0,
     since: row?.since ? farmDayOf(row.since) : null,
   };
+};
+
+/** How far back what the farm enters most is read. */
+const LATELY_DAYS = 183;
+const DAY_MS = 86_400_000;
+
+/** How many times money was entered by hand under each Category lately. */
+export const enteredLately = async (
+  db: Pick<Database, "select">,
+  farmId: string,
+  now: Date
+): Promise<Map<string, number>> => {
+  const rows = await db
+    .select({
+      categoryId: moneyEvent.categoryId,
+      times: sql<number>`count(*)::int`,
+    })
+    .from(moneyEvent)
+    .where(
+      and(
+        inThePurse(farmId),
+        eq(moneyEvent.source, "by_hand"),
+        gte(
+          moneyEvent.occurredAt,
+          new Date(now.getTime() - LATELY_DAYS * DAY_MS)
+        )
+      )
+    )
+    .groupBy(moneyEvent.categoryId);
+  return new Map(rows.map((row) => [row.categoryId, row.times]));
 };

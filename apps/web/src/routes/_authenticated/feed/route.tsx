@@ -47,6 +47,8 @@ import { Loaded, Page, PageHeader } from "@/components/page";
 import type { Figure, PageTab, TabGroup } from "@/components/page-kit";
 import { GroupedTabs, SummaryFigures } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
+import type { WriteSearch } from "@/lib/asked-to-write";
+import { useWriting, writeSearchOf } from "@/lib/asked-to-write";
 import { feedsInUse, shortFeedLines } from "@/lib/feed-shortages";
 import { onlyFor } from "@/lib/guard";
 import { useMoney } from "@/lib/money";
@@ -194,6 +196,22 @@ const useStoreFigures = (
   ];
 };
 
+/** Feed that came in being written: from the page's own button, from one feed's row with it chosen, or because the address
+ *  asked for it. */
+const useReceiving = (asked: boolean | undefined, onAnswered: () => void) => {
+  const [of, setOf] = useState<{ feedItemId?: string } | null>(null);
+  const writing = useWriting(asked, onAnswered);
+  return {
+    feedItemId: of?.feedItemId,
+    open: of !== null || writing.open,
+    handleReceive: setOf,
+    handleDone: () => {
+      setOf(null);
+      writing.handleOpen(false);
+    },
+  };
+};
+
 /**
  * The store and what feeds from it, by what somebody came to do: see what is in the store, look back at what came in
  * or what a count found, put Pens on Rations, or keep the list of Feed Items. Feed coming in is one button away from
@@ -203,10 +221,14 @@ const FeedPage = () => {
   const { t } = useLanguage();
   const navigate = useNavigate({ from: Route.fullPath });
   const tab = useTabOfPath(TAB_PATHS) ?? "stock";
-  const { feedMonth, feedBasis, feedScenario } = Route.useSearch();
+  const { feedMonth, feedBasis, feedScenario, write } = Route.useSearch();
   const shownMonth = feedMonth ?? farmDayOf(new Date()).slice(0, 7);
-  const [receiving, setReceiving] = useState<{ feedItemId?: string } | null>(
-    null
+  const receiving = useReceiving(write, () =>
+    navigate({
+      replace: true,
+      search: (now) => ({ ...now, write: undefined }),
+      to: TAB_PATHS[tab],
+    })
   );
 
   const me = useQuery(orpc.people.me.queryOptions());
@@ -240,7 +262,7 @@ const FeedPage = () => {
       <PageHeader
         actions={
           mayRecord ? (
-            <Button onClick={() => setReceiving({})} type="button">
+            <Button onClick={() => receiving.handleReceive({})} type="button">
               <PackagePlus aria-hidden data-icon="inline-start" />
               {t("stock.recordArrival")}
             </Button>
@@ -275,7 +297,9 @@ const FeedPage = () => {
                 <StockTab
                   lines={lines}
                   mayRecord={mayRecord}
-                  onReceive={(feedItemId) => setReceiving({ feedItemId })}
+                  onReceive={(feedItemId) =>
+                    receiving.handleReceive({ feedItemId })
+                  }
                 />
               </Loaded>
             ),
@@ -440,15 +464,15 @@ const FeedPage = () => {
 
       {mayRecord ? (
         <ReceiveFeedEntry
-          feedItemId={receiving?.feedItemId}
+          feedItemId={receiving.feedItemId}
           items={feedItems}
-          key={receiving?.feedItemId ?? "any"}
+          key={receiving.feedItemId ?? "any"}
           onOpenChange={(open) => {
             if (!open) {
-              setReceiving(null);
+              receiving.handleDone();
             }
           }}
-          open={receiving !== null}
+          open={receiving.open}
         />
       ) : null}
     </Page>
@@ -462,7 +486,8 @@ export const Route = createFileRoute("/_authenticated/feed")({
     feedMonth?: string;
     feedBasis?: "rations" | "recent";
     feedScenario?: "slow" | "expected" | "fast";
-  } => ({
+  } & WriteSearch => ({
+    ...writeSearchOf(search),
     feedMonth: isAMonth(search.feedMonth) ? search.feedMonth : undefined,
     feedScenario:
       search.feedScenario === "slow" ||

@@ -38,6 +38,8 @@ import { Notice, Page, PageHeader } from "@/components/page";
 import type { Figure, PageTab, TabGroup } from "@/components/page-kit";
 import { GroupedTabs, SummaryFigures } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
+import type { WriteSearch } from "@/lib/asked-to-write";
+import { useWriting, writeSearchOf } from "@/lib/asked-to-write";
 import { wordedRefusal } from "@/lib/correction-refusal";
 import { useMoney } from "@/lib/money";
 import type { Period } from "@/lib/money-period";
@@ -167,7 +169,8 @@ const usePeriod = () => {
   const named = Route.useSearch();
   const [period, setPeriod] = useState<Period>(() => ({
     ...thisMonth(),
-    ...named,
+    ...(named.from ? { from: named.from } : {}),
+    ...(named.to ? { to: named.to } : {}),
   }));
   return {
     period,
@@ -266,7 +269,10 @@ const MoneyPage = () => {
   const me = useQuery(orpc.people.me.queryOptions());
   const { period, handlePeriod } = usePeriod();
   const { from, to } = period;
-  const [entering, setEntering] = useState(false);
+  const { write } = Route.useSearch();
+  const entering = useWriting(write, () =>
+    navigate({ replace: true, search: {}, to: TAB_PATHS[tab] })
+  );
   const [payingWages, setPayingWages] = useState(false);
   const [filters, setFilters] = useState(NO_FILTERS);
   const search = useSettled(filters.search);
@@ -314,7 +320,7 @@ const MoneyPage = () => {
                 <Users aria-hidden data-icon="inline-start" />
                 {t("wageRun.open")}
               </Button>
-              <Button onClick={() => setEntering(true)} type="button">
+              <Button onClick={() => entering.handleOpen(true)} type="button">
                 <Plus aria-hidden data-icon="inline-start" />
                 {t("byHand.title")}
               </Button>
@@ -408,7 +414,10 @@ const MoneyPage = () => {
 
       {entersMoney ? (
         <>
-          <EnterMoneySheet onOpenChange={setEntering} open={entering} />
+          <EnterMoneySheet
+            onOpenChange={entering.handleOpen}
+            open={entering.open}
+          />
           <WageRunSheet onOpenChange={setPayingWages} open={payingWages} />
         </>
       ) : null}
@@ -422,7 +431,7 @@ const dayOr = (value: unknown) =>
   typeof value === "string" && FARM_DAY.test(value) ? value : undefined;
 
 /** The period the address may open the money on. */
-interface MoneySearch {
+interface MoneySearch extends WriteSearch {
   from?: string;
   to?: string;
 }
@@ -431,7 +440,11 @@ export const Route = createFileRoute("/_authenticated/money")({
   validateSearch: (search: Record<string, unknown>): MoneySearch => {
     const from = dayOr(search.from);
     const to = dayOr(search.to);
-    return { ...(from ? { from } : {}), ...(to ? { to } : {}) };
+    return {
+      ...(from ? { from } : {}),
+      ...(to ? { to } : {}),
+      ...writeSearchOf(search),
+    };
   },
   beforeLoad: ({ context }) => {
     // Barn Staff never see money, and the Vet's is on the Vet's own screen.

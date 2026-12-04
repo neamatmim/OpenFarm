@@ -47,6 +47,7 @@ import {
   farmAccountIdInput,
   referenceInput,
 } from "../money-inputs";
+import { enteredLately } from "../money-register";
 import {
   addStandardCategories,
   bookingOf,
@@ -218,8 +219,15 @@ export const moneyEntryProcedures = {
           where: { farmId: context.farm.id },
           orderBy: { nameBn: "asc", id: "asc" },
         });
+        const often = await enteredLately(
+          context.db,
+          context.farm.id,
+          context.clock.now()
+        );
         return rows.map((row) => ({
           id: row.id,
+          /** How many times money was entered under it by hand in the last half year: those asked for most are offered first. */
+          timesLately: often.get(row.id) ?? 0,
           key: row.key,
           nameBn: row.nameBn,
           nameEn: row.nameEn,

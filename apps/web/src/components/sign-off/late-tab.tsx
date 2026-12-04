@@ -1,4 +1,4 @@
-import { hoursLate } from "@OpenFarm/domain";
+import { farmDayOf, hoursLate, startOfFarmDay } from "@OpenFarm/domain";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Spinner } from "@OpenFarm/ui/components/spinner";
 import { useMutation } from "@tanstack/react-query";
@@ -19,6 +19,7 @@ import {
   StatusBadge,
   TableSkeleton,
 } from "@/components/page";
+import { BatchBar } from "@/components/page-kit";
 import { ViewWork } from "@/components/view-button";
 import { useLanguage } from "@/i18n/language-provider";
 import { useInFlight } from "@/lib/in-flight";
@@ -163,15 +164,86 @@ const LateCard = ({ row }: { row: LateRow }) => {
 
 const lateCard = (row: LateRow) => <LateCard row={row} />;
 
+/** How many are sent to be closed at once: the farm's own limit, so a month left shut is closed in a few askings. */
+const CLOSED_AT_ONCE = 200;
+
+/** What piled up, over the list while nothing is ticked: how many are from yesterday or before, and one press to take them. */
+const PiledUp = ({
+  ids,
+  onSelect,
+}: {
+  ids: readonly string[];
+  onSelect: (ids: readonly string[]) => void;
+}) => {
+  const { t } = useLanguage();
+  return (
+    <div className="bg-accent text-accent-foreground flex flex-col gap-2 rounded-lg px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <span className="text-sm">
+        {t("signOff.piledUp", { count: ids.length })}
+      </span>
+      <Button
+        className="h-12 md:h-9"
+        onClick={() => onSelect(ids)}
+        type="button"
+        variant="outline"
+      >
+        {t("signOff.selectPiled")}
+      </Button>
+    </div>
+  );
+};
+
+/** Closing many at once, a part of them at a time, and saying how many were. */
+const useCloseMany = (onDone: () => void) => {
+  const { t } = useLanguage();
+  const refused = useRefused();
+  const closeSome = useMutation(
+    orpc.work.closeManyAsMissed.mutationOptions({ onError: refused })
+  );
+  const [closing, setClosing] = useState(false);
+  const closeAll = async (ids: readonly string[], reason: string) => {
+    setClosing(true);
+    let closed = 0;
+    try {
+      for (let from = 0; from < ids.length; from += CLOSED_AT_ONCE) {
+        // oxlint-disable-next-line no-await-in-loop -- one part is answered before the next is asked
+        const answer = await closeSome.mutateAsync({
+          ids: ids.slice(from, from + CLOSED_AT_ONCE),
+          reason,
+        });
+        closed += answer.closed;
+      }
+      onDone();
+      if (closed < ids.length) {
+        toast.warning(t("signOff.couldNot", { count: ids.length - closed }));
+      }
+    } catch {
+      // Said by the mutation's own refusal; what was closed before it stays closed.
+    }
+    setClosing(false);
+    if (closed > 0) {
+      toast.success(t("signOff.closedMany", { count: closed }));
+    }
+  };
+  return { closing, closeAll };
+};
+
 /**
  * Work gone late and still open, longest late first. It may still be done — its name opens it — or the Manager closes
- * it as missed, saying why.
+ * it as missed, saying why: one, or as many as are ticked for the same reason. What is from yesterday or before is taken in
+ * one press, since a farm that did not open the app for a week comes back to hundreds.
  */
 export const LateTab = ({ late }: { late: Asked<LateWork> }) => {
   const { t, language } = useLanguage();
   const refused = useRefused();
   const inFlight = useInFlight();
   const [closing, setClosing] = useState<LateWork | null>(null);
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
+  const [closingMany, setClosingMany] = useState(false);
+  const many = useCloseMany(() => {
+    setTicked(new Set());
+    setClosingMany(false);
+  });
   const closeAsMissed = useMutation(
     orpc.work.closeAsMissed.mutationOptions({
       onMutate: ({ id }) => inFlight.start(id),
@@ -184,28 +256,97 @@ export const LateTab = ({ late }: { late: Asked<LateWork> }) => {
     })
   );
   const actions: LateActions = {
-    busy: inFlight.has,
+    busy: (id) => inFlight.has(id) || many.closing,
     handleMissed: setClosing,
   };
+  const rows = late.data ?? [];
+  // One done or closed by somebody else meanwhile is no longer ticked.
+  const chosen = rows.filter((row) => ticked.has(row.id)).map((row) => row.id);
+  const today = startOfFarmDay(farmDayOf(new Date()));
+  const piled = rows
+    .filter((row) => new Date(row.dueAt) < today)
+    .map((row) => row.id);
+  const offersThePiled = piled.length > 1 && chosen.length === 0;
+  const notAll = chosen.length < rows.length;
   const table = useListTable({
     columns: lateColumns,
-    data: (late.data ?? []).map((row) => ({ ...row, actions })),
+    data: rows.map((row) => ({ ...row, actions })),
     getRowId: (row) => row.id,
   });
   return (
     <div className="surface p-4 md:p-5">
       <Loaded query={late} skeleton={<TableSkeleton />}>
-        {late.data?.length ? (
-          <DataTable
-            card={lateCard}
-            minWidth="44rem"
-            pageSize={20}
-            table={table}
-          />
+        {rows.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            {offersThePiled ? (
+              <PiledUp
+                ids={piled}
+                onSelect={(ids) => setTicked(new Set(ids))}
+              />
+            ) : null}
+            {chosen.length > 0 ? (
+              <BatchBar
+                busy={many.closing}
+                onClear={() => setTicked(new Set())}
+                said={t("signOff.selected", { count: chosen.length })}
+              >
+                {notAll ? (
+                  <Button
+                    disabled={many.closing}
+                    onClick={() =>
+                      setTicked(new Set(rows.map((row) => row.id)))
+                    }
+                    type="button"
+                    variant="ghost"
+                  >
+                    {t("signOff.selectAll", { count: rows.length })}
+                  </Button>
+                ) : null}
+                <Button
+                  disabled={many.closing}
+                  onClick={() => setClosingMany(true)}
+                  type="button"
+                >
+                  {many.closing ? (
+                    <Spinner />
+                  ) : (
+                    <CircleSlash aria-hidden data-icon="inline-start" />
+                  )}
+                  {t("signOff.closeSelected", { count: chosen.length })}
+                </Button>
+              </BatchBar>
+            ) : null}
+            <DataTable
+              card={lateCard}
+              minWidth="44rem"
+              pageSize={20}
+              selection={{
+                selected: new Set(chosen),
+                onChange: setTicked,
+                selectable: (row) => !actions.busy(row.id),
+                label: (row) =>
+                  t("signOff.select", {
+                    work: titleOf(row, language === "bn"),
+                  }),
+              }}
+              table={table}
+            />
+          </div>
         ) : (
           <EmptyState bare icon={CircleCheck} title={t("work.overdueNone")} />
         )}
       </Loaded>
+      <ReasonDialog
+        description={t("signOff.missedManyHint")}
+        handleSubmit={(reason) => many.closeAll(chosen, reason)}
+        key={closingMany ? "many" : "not"}
+        label={t("signOff.missedWhy")}
+        onOpenChange={setClosingMany}
+        open={closingMany}
+        pending={many.closing}
+        submitLabel={t("signOff.closeSelected", { count: chosen.length })}
+        title={t("signOff.missed")}
+      />
       <ReasonDialog
         description={t("signOff.missedHint")}
         handleSubmit={(reason) => {
