@@ -1955,6 +1955,35 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "investors.detailsFormTitle": "বিনিয়োগকারীর তথ্য ফর্ম",
   "investors.detailsFormHint":
     "প্রথম সাক্ষাতে তাঁর সঙ্গে বসে, এনআইডি ও ব্যাংকের কাগজ দেখে পূরণ করুন; তারপর এই কাগজ থেকেই, একই ক্রমে, তাঁকে যোগ করুন। এতে কিছু সই হয় না।",
+  "erasure.section": "তাঁর তথ্য মোছা",
+  "erasure.hint":
+    "তিনি লিখে চাইলে খামারে রাখা তাঁর তথ্য এখান থেকে মুছবেন। উত্তর দিতে হবে ত্রিশ দিনের মধ্যে।",
+  "erasure.erase": "মুছে ফেলুন",
+  "erasure.title": "{name}-এর তথ্য মুছবেন?",
+  "erasure.keepsNothing":
+    "তিনি কোনো চুক্তিতে সই করেননি, তাই সব মুছে যাবে: নাম, মোবাইল, এনআইডি, ব্যাংক হিসাব, কাগজ আর ছবি। থাকবে শুধু কবে চেয়েছেন আর কবে মোছা হলো।",
+  "erasure.keepsSigned":
+    "তাঁর ইমেইল, পোর্টালের লগইন, ছবি আর লেখা কথা মুছে যাবে। চুক্তি, টাকার হিসাব আর তাতে তাঁর পরিচয় থাকবে {day} পর্যন্ত, কারণ আইন তা রাখতে বলে।",
+  "erasure.forGood": "এটি আর ফেরানো যাবে না",
+  "erasure.forGoodWhy": "তিনি নিজের তথ্যের কপিও চাইলে আগে সেটি বের করে নিন।",
+  "erasure.askedOn": "যেদিন চেয়েছেন",
+  "erasure.askedHow": "কীভাবে চেয়েছেন",
+  "erasure.stillIn":
+    "তাঁর টাকা এখনো একটি চলমান ভেঞ্চারে আছে, তাই এখন মোছা যাবে না। তাঁকে কথাটা লিখে জানান। তিনি চাইলে পোর্টালে প্রবেশ এখনই বন্ধ করতে পারেন।",
+  "erasure.done": "তথ্য মোছা হয়েছে",
+  "erasure.answerTitle": "তাঁকে পাঠানোর উত্তর",
+  "erasure.answerHint": "কী মোছা হলো, কী রাখা হলো আর কেন। ছাপিয়ে সই করে পাঠিয়ে দিন।",
+  "erasure.answerOnce": "বন্ধ করার আগে ছাপিয়ে নিন",
+  "erasure.answerOnceWhy":
+    "এটি একবারই তৈরি হয়। সই করা একটি কপি তাঁর চিঠির সঙ্গে রেখে দিন।",
+  "erasure.made": "যাঁদের তথ্য মোছা হয়েছে",
+  "erasure.madeHint":
+    "কে কবে চেয়েছেন আর কবে মোছা হয়েছে। আইন অনুযায়ী খামারকে এটি দেখাতে পারতে হয়।",
+  "erasure.nobody": "তাঁর কিছুই রাখা নেই",
+  "erasure.askedLine": "চেয়েছেন {day}, {how}",
+  "erasure.doneOn": "মোছা হয়েছে",
+  "erasure.restUntil": "চুক্তি থাকবে {day} পর্যন্ত",
+  "investors.applications.pastLinks": "যেসব লিংক কাজে লাগেনি",
   "investors.dataCopy": "খামারে তাঁর তথ্য",
   "investors.dataCopyTitle": "খামারে {name}-এর তথ্য",
   "investors.dataCopyHint":
@@ -2224,6 +2253,13 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "auditField.codeExpiresAt": "কোডের মেয়াদ",
   "auditField.signedOn": "সইয়ের দিন",
   "auditField.nominationHow": "কোন কাগজে",
+  "auditField.erased": "মোছা হয়েছে",
+  "auditField.askedOn": "যেদিন চেয়েছেন",
+  "auditField.askedHow": "কীভাবে চেয়েছেন",
+  "auditField.scope": "কতটা মোছা হলো",
+  "auditField.keptUntil": "বাকিটা থাকবে",
+  "auditField.erasedAt": "মোছার সময়",
+  "auditField.investorId": "বিনিয়োগকারী",
   "auditField.nominees": "নমিনি",
   "auditField.photoKeptAt": "সই করা কাগজের ছবি",
   "auditField.withdrawnOn": "তুলে নেওয়ার দিন",
@@ -2282,6 +2318,7 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "audit.entity.treatment": "চিকিৎসা",
   "audit.entity.request_to_join": "যোগদানের অনুরোধ",
   "audit.entity.application_link": "আবেদনের লিংক",
+  "audit.entity.data_erasure": "তথ্য মোছা",
   "audit.entity.investor_application": "আবেদন",
   "audit.entity.pay_in_note": "জমার খবর",
   "audit.entity.password_guess": "ভুল পাসওয়ার্ড",

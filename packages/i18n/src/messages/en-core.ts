@@ -5100,6 +5100,11 @@ export const enCore = {
   "refusal.weighedInTheFuture":
     "An animal cannot have been weighed on a day that has not come yet",
   "refusal.movedAfterSheLeft": "She had left the farm by that day",
+  "refusal.askedInTheFuture": "They cannot have asked on a day still to come",
+  "refusal.erasedAsAnInvestor":
+    "They became an investor. Erase their data from their own page",
+  "refusal.applicationStillWaiting":
+    "Their application is waiting for your answer. Decline it first",
   "refusal.weighedBeforeBorn":
     "An animal cannot have been weighed before she was born",
   "refusal.weighedBeforeArrival":

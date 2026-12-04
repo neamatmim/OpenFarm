@@ -285,6 +285,9 @@ export const investor = pgTable(
     /** Retired, never removed: their Agreements, payouts and statements are kept for twelve years and every
      *  one of them names them. A retired Investor is not signed for another Venture until brought back. */
     retiredAt: timestamp("retired_at", { withTimezone: true }),
+    /** When everything about them was erased, because they asked and nothing in law keeps it (ADR 0050): the row is left
+     *  empty of them, holding together what it names, and is never shown, changed or brought back. */
+    erasedAt: timestamp("erased_at", { withTimezone: true }),
     /** The Farm itself, as the partner for its own capital in a Venture: not a person — no papers, no Nominee, no
      *  portal, and not one of the Investor Cap's twenty, the Owner being one already. One a farm. */
     isFarm: boolean("is_farm").notNull().default(false),

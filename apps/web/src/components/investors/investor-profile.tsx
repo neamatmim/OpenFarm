@@ -28,6 +28,7 @@ import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
 import { DataCopyAct } from "./data-copy";
+import { InvestorErasure } from "./erasure";
 import { Nominees } from "./nominees";
 import { phoneLink } from "./phone-link";
 import { SignatorySheet } from "./signatory-sheet";
@@ -513,6 +514,7 @@ export const InvestorProfile = ({
           ) : null}
         </Section>
         <OnFile investor={investor} />
+        <InvestorErasure investor={investor} />
       </div>
     </div>
   );

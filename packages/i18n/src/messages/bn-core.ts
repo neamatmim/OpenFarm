@@ -4735,6 +4735,11 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "ওজন যোগ হলো, তবে প্রশ্ন রইল: যতটা বদলেছে ততটা বদলানো সম্ভব নয়",
   "refusal.weighedInTheFuture": "যে দিন আসেনি সেদিন ওজন নেওয়া হতে পারে না",
   "refusal.movedAfterSheLeft": "ওই দিনের আগেই সে খামার ছেড়েছে",
+  "refusal.askedInTheFuture": "যে দিন আসেনি, সেদিন চাওয়া হতে পারে না",
+  "refusal.erasedAsAnInvestor":
+    "তিনি বিনিয়োগকারী হয়েছেন। তাঁর নিজের পাতা থেকে তথ্য মুছুন",
+  "refusal.applicationStillWaiting":
+    "তাঁর আবেদন আপনার উত্তরের অপেক্ষায়। আগে আবেদনটি ফিরিয়ে দিন",
   "refusal.weighedBeforeBorn": "জন্মের আগে পশুর ওজন নেওয়া হতে পারে না",
   "refusal.weighedBeforeArrival": "পশু আসার আগে এখানে তার ওজন নেওয়া হতে পারে না",
   "refusal.managerOnly": "এটি ম্যানেজারের কাজ",

@@ -34,6 +34,7 @@ export * from "./sop";
 export * from "./sync";
 export * from "./store-sale";
 export * from "./crop";
+export * from "./erasure";
 export * from "./supplier";
 export * from "./supplier-held";
 export * from "./trip";

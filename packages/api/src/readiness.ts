@@ -106,7 +106,7 @@ export const couldUndo = async (
         pg_has_role(current_user, guarded.relowner, 'MEMBER')
         or has_table_privilege(guarded.oid, 'DELETE')
         or has_table_privilege(guarded.oid, 'TRUNCATE')
-        or (rule.proname = 'kept_as_written' and has_table_privilege(guarded.oid, 'UPDATE'))
+        or (rule.proname in ('kept_as_written', 'audit_event_kept') and has_table_privilege(guarded.oid, 'UPDATE'))
       )
     order by 1`);
   return found.rows.map((row) => row.name);

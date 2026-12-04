@@ -1283,3 +1283,4 @@ export type {
   CropSold,
   CropsOver,
 } from "./crop";
+export { RETENTION_YEARS, keptUntilDay } from "./retention";

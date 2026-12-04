@@ -409,7 +409,8 @@ export const withdrawApplicationLink = async (
 export const applicationLinks = async (context: Owned) => {
   const now = context.clock.now();
   const rows = await context.db.query.applicationLink.findMany({
-    where: { farmId: context.farm.id },
+    // One emptied by a Data Erasure is nobody's: nothing of theirs is blank otherwise (ADR 0050).
+    where: { farmId: context.farm.id, phone: { ne: "" } },
     columns: { tokenHash: false },
     orderBy: { madeAt: "desc", id: "desc" },
   });

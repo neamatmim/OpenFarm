@@ -243,6 +243,10 @@ const PAPER_NAMES = {
   welcome_letter: { bn: "স্বাগত চিঠি", en: "Welcome Letter" },
   code_slip: { bn: "কোডের স্লিপ", en: "Code Slip" },
   data_copy: TITLE,
+  erasure_answer: {
+    bn: "তথ্য মুছে ফেলার উত্তর",
+    en: "Answer to your request to be erased",
+  },
 } as const satisfies Partial<Record<ExportedPaper, Said>>;
 
 /** Whether a paper is one the farm makes for an Investor, and so has a name on this one. */

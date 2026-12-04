@@ -143,6 +143,13 @@ describe("why a built server will not start on its database", () => {
       await whyTheDatabaseWillNotDo(address.toString(), undefined, true)
     ).toBeNull();
 
+    // It may have somebody who asked erased from the trail, by the database's own act: nobody else may.
+    const { rows } = await scratchDb().execute<{ its: boolean; all: boolean }>(
+      sql`select has_function_privilege(${role}, 'erase_from_the_trail(text)', 'EXECUTE') as its,
+                 has_function_privilege('public', 'erase_from_the_trail(text)', 'EXECUTE') as all`
+    );
+    expect(rows).toEqual([{ its: true, all: false }]);
+
     // Guarded since the grants were last given: the login still has the right, and the start says which table.
     await scratchDb().execute(
       sql.raw(`grant update on audit_event to ${role}`)

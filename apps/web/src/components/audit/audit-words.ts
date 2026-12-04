@@ -80,6 +80,7 @@ export const ENTITIES = [
   "investor",
   "application_link",
   "investor_application",
+  "data_erasure",
   "nomination",
   "bank_rate",
   "financial_year_change",
@@ -287,6 +288,13 @@ export const fieldChanges = (
 
 /** The fields of a record the trail has a word for: what a change touched, named as the screens name it. */
 const NAMED_FIELDS = new Set<string>([
+  "erased",
+  "askedOn",
+  "askedHow",
+  "scope",
+  "keptUntil",
+  "erasedAt",
+  "investorId",
   "earlierKeep",
   "feedMoney",
   "medicineMoney",
