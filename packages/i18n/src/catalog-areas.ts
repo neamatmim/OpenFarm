@@ -11,6 +11,7 @@ export const DESK_AREAS: ReadonlySet<string> = new Set([
   "payments",
   "returns",
   "investors",
+  "erasure",
   "plan",
   "audit",
   "auditField",

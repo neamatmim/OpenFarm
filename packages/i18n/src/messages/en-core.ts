@@ -5102,7 +5102,7 @@ export const enCore = {
   "refusal.movedAfterSheLeft": "She had left the farm by that day",
   "refusal.askedInTheFuture": "They cannot have asked on a day still to come",
   "refusal.erasedAsAnInvestor":
-    "They became an Investor. Erase their data from their own page",
+    "They became an investor. Erase their data from their own page",
   "refusal.applicationStillWaiting":
     "Their application is waiting for your answer. Decline it first",
   "refusal.weighedBeforeBorn":

@@ -2099,16 +2099,16 @@ export const enDesk = {
   "erasure.erase": "Erase",
   "erasure.title": "Erase {name}'s data?",
   "erasure.keepsNothing":
-    "They signed no Agreement, so everything goes: their name, mobile, NID, bank account, papers and photographs. Only the days they asked and it was done are kept.",
+    "They signed no agreement, so everything goes: their name, mobile, NID, bank account, papers and photographs. Only the days they asked and it was done are kept.",
   "erasure.keepsSigned":
-    "Their email, portal sign-in, photographs and messages go. Their Agreements, the money under them and who they are on them stay until {day}, as the law asks.",
+    "Their email, portal sign-in, photographs and messages go. Their agreements, the money under them and who they are on them stay until {day}, as the law asks.",
   "erasure.forGood": "This cannot be undone",
   "erasure.forGoodWhy":
     "If they also want a copy of their data, make it first.",
   "erasure.askedOn": "The day they asked",
   "erasure.askedHow": "How they asked",
   "erasure.stillIn":
-    "Their money is in a Venture still running, so this cannot be done yet. Write and tell them so. You can take their portal access away now if they ask.",
+    "Their money is in a venture still running, so this cannot be done yet. Write and tell them so. You can take their portal access away now if they ask.",
   "erasure.done": "Erased",
   "erasure.answerTitle": "The answer to send them",
   "erasure.answerHint":
