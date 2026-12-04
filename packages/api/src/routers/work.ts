@@ -319,16 +319,13 @@ export const workRouter = {
   raiseNow: protectedProcedure
     .use(requireRole("owner", "manager"))
     .input(
-      z
-        .object({
-          definitionId: z.string(),
-          penId: z.string().optional(),
-          /** Several Pens at once — a Campaign over a whole shed or Side — one piece of work in each. */
-          penIds: z.array(z.string()).min(1).max(MAX_PENS_RAISED).optional(),
-        })
-        .refine((given) => given.penId !== undefined || given.penIds, {
-          message: "Choose a Pen",
-        })
+      z.object({
+        definitionId: z.string(),
+        penId: z.string().optional(),
+        /** Several Pens at once — a Campaign over a whole shed or Side — one piece of work in each. None for work about the
+         *  whole farm, which stands in no Pen: a farm's first count may be made before it has any. */
+        penIds: z.array(z.string()).min(1).max(MAX_PENS_RAISED).optional(),
+      })
     )
     .handler(async ({ context, input }) => {
       const now = context.clock.now();
@@ -369,6 +366,13 @@ export const workRouter = {
           },
         });
       }
+      const wholeFarm = content.wholeFarm === true;
+      if (!wholeFarm && penIds.length === 0) {
+        throw new ORPCError("BAD_REQUEST", {
+          message: "Choose a Pen",
+          data: { refusal: "choose_a_pen" },
+        });
+      }
       let raised = 0;
       let openAlready = 0;
       await audited(context).write(
@@ -395,20 +399,19 @@ export const workRouter = {
             (penId) => !open.has(`${definition.id}:${penId}`)
           );
           openAlready = penIds.length - notOpen.length;
-          // Work about the whole farm is in no Pen, raised by hand as by the clock: once, whichever Pens were chosen.
-          const raisedIn =
-            content.wholeFarm === true ? notOpen.slice(0, 1) : notOpen;
+          // Work about the whole farm is in no Pen, raised by hand as by the clock: once a day, whichever Pens were chosen.
+          const raisedIn: (string | null)[] = wholeFarm ? [null] : notOpen;
           const instances = await raiseDueInstances(
             tx,
             context.farm.id,
             raisedIn.map((penId) => ({
               definitionId: definition.id,
               versionId: definition.currentVersion?.id ?? "",
-              penId: content.wholeFarm === true ? null : penId,
+              penId,
               dueAt: now,
               // Named for who asked and when, so asking twice by accident raises one piece
               // of work rather than two.
-              cause: `byHand:${penId}:${farmDayOf(now)}`,
+              cause: `byHand:${penId ?? "whole-farm"}:${farmDayOf(now)}`,
               graceMinutes: content.graceMinutes,
               assignedRole: content.assignedRole,
               checkerRole: content.checkerRole,

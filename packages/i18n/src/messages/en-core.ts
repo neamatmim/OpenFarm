@@ -769,6 +769,14 @@ export const enCore = {
   "setup.standard.health": "Medicine list and notifiable diseases",
   "setup.standard.healthHint":
     "{drugs, plural, one {# medicine} other {# medicines}} for the vet to finish with their withdrawal days, and the {diseases, plural, one {# disease} other {# diseases}} the DLS must be told of",
+  "setup.standard.products": "What the farm makes",
+  "setup.standard.productsHint":
+    "No animal eats it, and the farm sells it: {names}",
+  "setup.standard.more": "Other feeds you buy",
+  "setup.standard.moreHint":
+    "Tick only those the farm buys. Every feed on the list is counted each week.",
+  "standardPicks.addNone": "Add",
+  "standardPicks.add": "Add {count, plural, one {# thing} other {# things}}",
   "setup.standard.playbook":
     "The standard procedures wait in the Playbook, for you to read and publish one at a time.",
   "setup.standard.start": "Start with these",
@@ -1192,6 +1200,7 @@ export const enCore = {
     "This was written before it could be voided. Correct it instead",
   "refusal.stateChangedSince":
     "Her state has changed since this was made. Look at her page and do it again",
+  "refusal.chooseAPen": "Choose at least one pen first",
   "refusal.noSuchPen": "That pen is no longer on the farm's list",
   "refusal.penNotYours": "That pen isn't one of yours. Ask the manager",
   "refusal.workClosed": "This work was already closed",
@@ -2923,6 +2932,9 @@ export const enCore = {
   "farmProduct.add": "Add a product",
   "farmProduct.addHint":
     "If the animals eat it, add it to the feed items instead.",
+  "farmProduct.addStandard": "Add the standard products",
+  "farmProduct.addStandardHint":
+    "Tick what the farm makes. How much there is, you count and write afterwards.",
   "farmProduct.added": "The product is added",
   "farmProduct.name": "Name",
   "farmProduct.nameLike": "Organic manure, say",
@@ -2996,10 +3008,8 @@ export const enCore = {
   "feed.renameHint":
     "Every ration, purchase and count of this feed takes the new name.",
   "feed.addStandard": "Add the standard feeds",
-  "feed.addStandardTitle":
-    "Add {count, plural, one {# standard feed} other {# standard feeds}}?",
   "feed.addStandardHint":
-    "These are added: {names}. What they cost, how much is in the store and what their bags weigh stay yours to set.",
+    "Tick only what the farm uses: every feed on the list is counted each week. What they cost, how much is in the store and what their bags weigh stay yours to set.",
   "feed.addedStandard": "{count, plural, one {# feed} other {# feeds}} added",
   "feed.rationActions": "What to do with {name}",
   "feed.retireRationBusy":
@@ -4630,6 +4640,8 @@ export const enCore = {
   "work.title": "Today's work",
   "work.raise": "Raise work now",
   "work.raiseTitle": "Raise a piece of the Playbook",
+  "work.raiseWholeFarm":
+    "One piece of work for the whole farm, so there is no pen to choose. It goes on today's list.",
   "work.raiseHint":
     "For work the clock does not raise — a weigh-in, a vaccination campaign, the calving pen, a stock count. It goes on today's list for that pen.",
   "work.raiseSop": "What to do",

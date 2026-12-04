@@ -4,6 +4,7 @@ import {
   PRODUCT_UNITS,
   farmProduct,
 } from "@OpenFarm/db/schema/store-sale";
+import { STANDARD_PRODUCT_KEYS } from "@OpenFarm/domain";
 import { z } from "zod";
 
 import type { Tx } from "../audit";
@@ -35,6 +36,7 @@ import {
 } from "../money-inputs";
 import { requirePersonalSession, requireRole } from "../roles";
 import { saveKeyInput } from "../saved-once";
+import { addStandardProducts, productsToOffer } from "../standard-store";
 import { quantityInput } from "../stock-store";
 import { sellFromTheStore, storeSales } from "../store-sale-store";
 
@@ -126,6 +128,35 @@ export const farmProductsRouter = {
         moves: became.filter((move) => move.productId === one.id),
       }));
     }),
+
+  /** The standard products the farm does not have yet, by their names. */
+  standardMissing: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .handler(async ({ context }) =>
+      productsToOffer(
+        await context.db.query.farmProduct.findMany({
+          where: { farmId: context.farm.id },
+          columns: { id: true, nameBn: true, nameEn: true },
+        })
+      )
+    ),
+
+  /** The standard products ticked, added as if by hand; one the farm already has by name is left as the farm's. */
+  addStandard: keeping
+    .input(z.object({ keys: z.array(z.enum(STANDARD_PRODUCT_KEYS)).min(1) }))
+    .handler(async ({ context, input }) => ({
+      added: await addStandardProducts(
+        context.db,
+        audited(context).recordEvent,
+        {
+          farmId: context.farm.id,
+          actorId: context.actor.id,
+          roleUsed: context.roleUsed,
+          now: context.clock.now(),
+        },
+        input.keys
+      ),
+    })),
 
   create: keeping
     .input(

@@ -717,6 +717,13 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "setup.standard.health": "ওষুধের তালিকা ও যে রোগ জানাতে হয়",
   "setup.standard.healthHint":
     "{drugs}টি ওষুধ — আটকে রাখার সময় লিখে ভেট সম্পূর্ণ করবেন — আর ডিএলএস-কে জানাতে হয় এমন {diseases}টি রোগ",
+  "setup.standard.products": "খামারের পণ্য",
+  "setup.standard.productsHint": "গরু যা খায় না, খামার বিক্রি করে: {names}",
+  "setup.standard.more": "আরও যে খাবার কেনা হয়",
+  "setup.standard.moreHint":
+    "যেগুলো খামারে কেনা হয় শুধু সেগুলোতে টিক দিন। তালিকার প্রতিটি খাবার প্রতি সপ্তাহে গুনতে হয়।",
+  "standardPicks.addNone": "যোগ করুন",
+  "standardPicks.add": "{count}টি যোগ করুন",
   "setup.standard.playbook":
     "প্রচলিত কার্যপ্রণালীগুলো প্লেবুকে অপেক্ষা করছে — একটি একটি করে পড়ে প্রকাশ করুন।",
   "setup.standard.start": "এগুলো দিয়ে শুরু করুন",
@@ -1083,6 +1090,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.cannotBeVoided":
     "বাতিল করা যাওয়ার আগে এটি লেখা হয়েছিল। এর বদলে সংশোধন করুন",
   "refusal.stateChangedSince": "এটি করার পর তার অবস্থা বদলেছে। তার পাতা দেখে আবার করুন",
+  "refusal.chooseAPen": "আগে অন্তত একটি পেন বাছুন",
   "refusal.noSuchPen": "ওই পেন আর খামারের তালিকায় নেই",
   "refusal.penNotYours": "ওই পেন আপনার নয়। ম্যানেজারকে জিজ্ঞেস করুন",
   "refusal.workClosed": "কাজটি আগেই বন্ধ হয়ে গেছে",
@@ -2687,6 +2695,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "farmProduct.none": "এখনো কোনো পণ্য যোগ করা হয়নি",
   "farmProduct.add": "পণ্য যোগ করুন",
   "farmProduct.addHint": "গরুর খাবার হলে এখানে নয়, খাদ্য উপাদানে যোগ করুন।",
+  "farmProduct.addStandard": "প্রচলিত পণ্য যোগ করুন",
+  "farmProduct.addStandardHint":
+    "খামারে যা তৈরি হয় তাতে টিক দিন। কতটা আছে, পরে গুনে লিখবেন।",
   "farmProduct.added": "পণ্য যোগ হয়েছে",
   "farmProduct.name": "নাম",
   "farmProduct.nameLike": "যেমন জৈব সার",
@@ -2755,9 +2766,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "feed.renameTitle": "{name} — নাম বদলান",
   "feed.renameHint": "এই উপাদানের সব রেশন, কেনা আর গণনায় নতুন নাম দেখাবে।",
   "feed.addStandard": "প্রচলিত খাদ্য যোগ করুন",
-  "feed.addStandardTitle": "{count}টি প্রচলিত খাদ্য যোগ করবেন?",
   "feed.addStandardHint":
-    "যোগ হবে: {names}। দাম, গুদামে কতটা আছে আর বস্তার ওজন আপনিই ঠিক করবেন।",
+    "খামারে যেগুলো লাগে শুধু সেগুলোতে টিক দিন: তালিকার প্রতিটি খাদ্য প্রতি সপ্তাহে গুনতে হয়। দাম, মজুদ আর বস্তার ওজন পরে আপনিই ঠিক করবেন।",
   "feed.addedStandard": "{count}টি খাদ্য যোগ হয়েছে",
   "feed.rationActions": "{name} নিয়ে কী করবেন",
   "feed.retireRationBusy": "এতে পেন চলছে — আগে সেগুলো অন্য রেশনে দিন",
@@ -4313,6 +4323,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "work.title": "আজকের কাজ",
   "work.raise": "এখন কাজ তুলুন",
   "work.raiseTitle": "প্লেবুকের একটি কাজ তুলুন",
+  "work.raiseWholeFarm":
+    "পুরো খামারের একটাই কাজ, কোনো পেন বাছতে হবে না। আজকের তালিকায় যোগ হবে।",
   "work.raiseHint":
     "যে কাজ ঘড়ি ধরে আসে না — ওজন নেওয়া, টিকা দেওয়া, প্রসব পেন, গুদাম গণনা। সেই পেনের আজকের তালিকায় যোগ হবে।",
   "work.raiseSop": "কী করতে হবে",

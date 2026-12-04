@@ -235,7 +235,7 @@ export const PageHeader = ({
       </div>
     </div>
     {actions ? (
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
         {actions}
       </div>
     ) : null}
@@ -364,7 +364,7 @@ export const Section = ({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <TitleAndWhy description={description} id={id} title={title} />
         {action ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
             {action}
           </div>
         ) : null}

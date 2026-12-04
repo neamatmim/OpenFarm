@@ -1718,6 +1718,96 @@ const calfBq = (productId: string | undefined): SopContent =>
     CALF_HS_BQ_AFTER_DAYS
   );
 
+/** Under this much the tank is due its nitrogen: the AI companies' own floor is 10 cm, and the extension services say 15 and
+ *  more, which leaves the week before the next look. */
+const NITROGEN_LOW_CM = 15;
+
+/**
+ * Whoever came today written on the Attendance page before the Manager goes home. A day nobody marked is a day's wage asked
+ * about at the end of the month, when nobody remembers. The marks are kept there and not here: a Step answers one question,
+ * and the day asks it of every Wage Earner.
+ */
+const attendanceMarked = (): SopContent => ({
+  name: { bn: "আজকের হাজিরা লেখা", en: "Mark today's attendance" },
+  purpose: {
+    bn: "কে এলেন, কে আধা দিন, কে ছুটিতে: দিনেরটা দিনেই হাজিরা ও মজুরি পাতায় লিখুন। মাস শেষের মজুরি এখান থেকেই আসে",
+    en: "Who came, who came for half the day, who was off: written on the Attendance page the same day. The month's wages come from it",
+  },
+  triggers: [{ kind: "schedule", times: ["18:00"] }],
+  wholeFarm: true,
+  assignedRole: "manager",
+  checkerRole: null,
+  graceMinutes: 180,
+  steps: [
+    {
+      id: "marked",
+      text: {
+        bn: "হাজিরা ও মজুরি পাতায় আজ সবার হাজিরা লেখা হয়েছে",
+        en: "Everybody is marked for today on the Attendance page",
+      },
+      repeatPerAnimal: false,
+      evidence: [{ type: "tick", required: true }],
+      skipReasons: [],
+    },
+  ],
+});
+
+/** The semen tank's nitrogen, once a week: let run dry, every straw in it is lost, and nothing about the tank says so from
+ *  outside but the frost on its neck. How it is measured and what the frost means are the AI companies' own words (Semex,
+ *  Semen tank management, 2018). */
+const semenNitrogen = (): SopContent => ({
+  name: { bn: "সিমেনের নাইট্রোজেন দেখা", en: "Check the semen tank's nitrogen" },
+  purpose: {
+    bn: "ট্যাংকের তরল নাইট্রোজেন মেপে লিখুন। ফুরিয়ে গেলে সব সিমেন নষ্ট হয়",
+    en: "Measure the liquid nitrogen and write it down. Let it run out and every straw is lost",
+  },
+  triggers: [{ kind: "schedule", times: ["10:00"], weekdays: [6] }],
+  wholeFarm: true,
+  assignedRole: "manager",
+  checkerRole: null,
+  graceMinutes: 24 * 60,
+  steps: [
+    {
+      id: "frost",
+      text: {
+        bn: "ট্যাংকের গলার বাইরে বরফ জমেছে কি না দেখুন। জমলে ট্যাংক নষ্ট হচ্ছে: সিমেন তখনই অন্য ট্যাংকে নিন",
+        en: "Look for frost outside the tank's neck. Frost there means the tank is failing: move the semen to another at once",
+      },
+      repeatPerAnimal: false,
+      evidence: [
+        {
+          type: "choice",
+          required: true,
+          choices: [
+            { value: "none", label: { bn: "বরফ নেই", en: "No frost" } },
+            { value: "frost", label: { bn: "বরফ জমেছে", en: "Frost" } },
+          ],
+        },
+      ],
+      skipReasons: [],
+    },
+    {
+      id: "level",
+      text: {
+        bn: "চশমা পরুন। কাঠ বা প্লাস্টিকের কাঠি (ধাতু বা পাইপ নয়) তলায় নামিয়ে বরফ জমা অংশ মাপুন। ১৫ সেমির কম হলে আজই নাইট্রোজেন আনান",
+        en: "Wear glasses. Lower a wooden or plastic stick (never metal or a pipe) to the bottom and measure the frosted part. Under 15 cm, send for nitrogen today",
+      },
+      repeatPerAnimal: false,
+      evidence: [
+        {
+          type: "number",
+          required: true,
+          label: { bn: "নাইট্রোজেন কতটা", en: "Nitrogen" },
+          unit: { bn: "সেমি", en: "cm" },
+          min: NITROGEN_LOW_CM,
+          max: 60,
+        },
+      ],
+      skipReasons: [],
+    },
+  ],
+});
+
 export type PlaybookKey =
   | "morningMilking"
   | "eveningMilking"
@@ -1752,6 +1842,8 @@ export type PlaybookKey =
   | "medicineCount"
   | "headCount"
   | "cashCount"
+  | "attendanceMarked"
+  | "semenNitrogen"
   | "biosecurity"
   | "arrivalCheck"
   | "arrivalDeworming"
@@ -1864,6 +1956,8 @@ export const standardPlaybook = (
   medicineCount: medicineCount(),
   headCount: headCount(),
   cashCount: cashCount(),
+  attendanceMarked: attendanceMarked(),
+  semenNitrogen: semenNitrogen(),
   biosecurity: biosecurity(),
   arrivalCheck: arrivalCheck(),
   arrivalDeworming: arrivalDeworming(chosen.flukeDrench),

@@ -35,6 +35,7 @@ import {
   NativeSelect,
   RowMenu,
 } from "@/components/page-kit";
+import { StandardPicks } from "@/components/standard-picks";
 import { useLanguage } from "@/i18n/language-provider";
 import { namesIn } from "@/lib/names-in";
 import { useRefused } from "@/lib/refused";
@@ -357,6 +358,45 @@ const AddProduct = () => {
   );
 };
 
+/** The standard products the farm does not have yet, to be ticked. */
+const StandardProducts = () => {
+  const { t, language } = useLanguage();
+  const refused = useRefused();
+  const missing = useQuery(orpc.farmProducts.standardMissing.queryOptions());
+  const add = useMutation(
+    orpc.farmProducts.addStandard.mutationOptions({ onError: refused })
+  );
+  const offered = missing.data ?? [];
+  return (
+    <StandardPicks
+      hint={t("farmProduct.addStandardHint")}
+      label={t("farmProduct.addStandard")}
+      onAdd={(keys, close) =>
+        add.mutate(
+          {
+            keys: offered
+              .map((one) => one.key)
+              .filter((key) => keys.includes(key)),
+          },
+          {
+            onSuccess: () => {
+              toast.success(t("farmProduct.added"));
+              close();
+            },
+          }
+        )
+      }
+      pending={add.isPending}
+      picks={offered.map((one) => ({
+        key: one.key,
+        name: language === "bn" ? one.bn : one.en,
+        note: storeUnit(one.unit, language),
+        usual: false,
+      }))}
+    />
+  );
+};
+
 /** What the farm makes and no animal eats, each with how much there is and what became of it. */
 export const ProductsTab = () => {
   const { t } = useLanguage();
@@ -365,7 +405,12 @@ export const ProductsTab = () => {
   return (
     <div className="flex flex-col gap-6">
       <Section
-        action={<AddProduct />}
+        action={
+          <>
+            <StandardProducts />
+            <AddProduct />
+          </>
+        }
         description={t("farmProduct.hint")}
         title={t("feed.tab.products")}
       >

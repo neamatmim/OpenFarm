@@ -67,11 +67,11 @@ Checked against the app on 2026-12-04, and rehearsed on an empty database: 296 m
 
 ## 5. The Playbook
 
-The app offers 47 standard procedures under **Playbook → Standard procedures** (প্লেবুক → প্রচলিত কার্যপ্রণালী). Each is read and published on its own. Publish what the farm does now; one the farm does not do is simply left. — _Owner_
+The app offers 49 standard procedures under **Playbook → Standard procedures** (প্লেবুক → প্রচলিত কার্যপ্রণালী). Each is read and published on its own. Publish what the farm does now; one the farm does not do is simply left. — _Owner_
 
 - [ ] **Every day, both sides:** morning and evening milking, feeding, the health and heat round, seeing to an unwell animal (and its urgent kind), treatment doses (raised by the Vet's prescriptions), carcass disposal, reporting to the Upazila office, and the evening head count.
-- [ ] **Counts:** the weekly store count, the monthly medicine count, the weekly cash count, the biosecurity check and shed disinfection.
-- [ ] **Breeding and calving (dairy):** AI, the pregnancy check, dry-off, calving preparation (it asks which pen is the calving pen), the calving record, newborn calf care, the calf's second colostrum, the cow after calving, weaning (it asks which pen weaned bull calves go to), and the heifer weigh-in.
+- [ ] **Counts:** the weekly store count, the monthly medicine count, the weekly cash count, marking the day's attendance, the biosecurity check and shed disinfection.
+- [ ] **Breeding and calving (dairy):** AI, the pregnancy check, dry-off, calving preparation (it asks which pen is the calving pen), the calving record, newborn calf care, the calf's second colostrum, the cow after calving, the semen tank's nitrogen where the farm keeps straws, weaning (it asks which pen weaned bull calves go to), and the heifer weigh-in.
 - [ ] **Fattening:** the fortnightly weigh-in, the arrival check, quarantine release and the pre-sale check.
 - [ ] **Once the Vet's days are in** (each asks which product on **Medicines** it gives):
   - the herd's FMD, lumpy skin and deworming campaigns

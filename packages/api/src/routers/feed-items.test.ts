@@ -1,4 +1,8 @@
-import { STANDARD_FEED_ITEMS } from "@OpenFarm/domain";
+import {
+  STANDARD_FEED_ITEMS,
+  STANDARD_MORE_FEED_KEYS,
+  STANDARD_MORE_FEEDS,
+} from "@OpenFarm/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { createTestClient } from "../test/client";
@@ -33,13 +37,36 @@ describe("the farm's list of Feed Items", () => {
       standard.filter((name) => name !== "গমের ভুসি").toSorted()
     );
     // What the farm is told is missing is what adding them adds, and afterwards nothing is.
-    expect(missing.map((one) => one.bn).toSorted()).toEqual(
-      first.added.toSorted()
-    );
+    expect(
+      missing
+        .filter((one) => !one.more)
+        .map((one) => one.bn)
+        .toSorted()
+    ).toEqual(first.added.toSorted());
     expect(second.added).toEqual([]);
-    expect(await manager.feed.items.standardMissing()).toEqual([]);
+    const left = await manager.feed.items.standardMissing();
+    expect(left.filter((one) => !one.more)).toEqual([]);
     const items = await manager.feed.items.list();
     expect(items.filter((one) => one.nameBn === "গমের ভুসি")).toHaveLength(1);
+  });
+
+  it("adds a feed chosen on its own only when it is ticked, and each once", async () => {
+    const offered = await manager.feed.items.standardMissing();
+    expect(offered.map((one) => one.key)).toEqual([...STANDARD_MORE_FEED_KEYS]);
+
+    const added = await manager.feed.items.addStandard({
+      keys: ["ricePolish"],
+    });
+    const again = await manager.feed.items.addStandard({
+      keys: ["ricePolish"],
+    });
+
+    expect(added.added).toEqual([STANDARD_MORE_FEEDS.ricePolish.bn]);
+    expect(again.added).toEqual([]);
+    expect(await itemNamed(STANDARD_MORE_FEEDS.ricePolish.bn)).toMatchObject({
+      unit: "kg",
+    });
+    expect(await itemNamed(STANDARD_MORE_FEEDS.urea.bn)).toBeUndefined();
   });
 
   it("refuses a second feed by a name the farm already has, in either language", async () => {
