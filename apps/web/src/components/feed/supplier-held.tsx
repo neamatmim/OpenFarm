@@ -1,5 +1,6 @@
 import type { PaymentMethod } from "@OpenFarm/domain";
 import { farmDayOf } from "@OpenFarm/domain";
+import { formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -665,7 +666,7 @@ export const SupplierHeld = ({
       what: "came" as const,
       day: one.heldOn,
       title: one.goods?.what
-        ? `${t(KIND_WORD[one.kind])} · ${namesIn(one.goods.what, language).shown} ${one.goods.quantity} ${one.goods.unit ?? t("held.doses")}`
+        ? `${t(KIND_WORD[one.kind])} · ${namesIn(one.goods.what, language).shown} ${formatNumber(one.goods.quantity, language)} ${one.goods.unit ?? t("held.doses")}`
         : t(KIND_WORD[one.kind]),
       note: one.note,
       amount: asMoney(one.amountMoney),
