@@ -9,6 +9,7 @@ import {
   capitalEmployedOf,
   cashFlowOf,
   cashPositionOf,
+  cropsOver,
   farmDayOf,
   financialYearsBack,
   financialYearStarting,
@@ -45,6 +46,7 @@ import {
   boughtInOf,
   theFarmsOwn,
 } from "./cost-store";
+import { cropsGaveIn } from "./crop-month-store";
 import { farmAccountsHeldAt } from "./farm-account-store";
 import { bookAt } from "./medicine-stock";
 import { moneyForTheAccountant } from "./money-export-store";
@@ -118,6 +120,9 @@ interface Read {
   /** What stays written off of each Dispatch: milk a buyer never paid for did not fetch its price. */
   writtenOff: ReadonlyMap<string, number>;
   overheadMoney: OverheadMoneyOn[];
+  /** What was spent on the Crops, in none of the Overheads, and what they gave (ADR 0045). */
+  onCrops: OverheadMoneyOn[];
+  cropsGave: Awaited<ReturnType<typeof cropsGaveIn>>;
   /** Where every Animal stood, the Ventures' too: the place and the people keep them all, so an Overhead a head a day
    *  is over all of them, where the Sides' figures are over the Farm's own. */
   everyAnimal: PenHistoryLine[];
@@ -142,6 +147,8 @@ const figuresOver = (
     dispatched,
     writtenOff,
     overheadMoney,
+    onCrops,
+    cropsGave,
     everyAnimal,
     ownersOf,
     now,
@@ -170,6 +177,10 @@ const figuresOver = (
     { from, until },
     now
   );
+  const crops = cropsOver(
+    cropsGave.filter((one) => within(one.occurredAt)),
+    onCrops.filter((one) => within(one.occurredAt)).map((one) => one.amount)
+  );
   const results = sideResultsOf({
     dairy: {
       broughtInMoney: milk?.amount ?? 0,
@@ -181,6 +192,7 @@ const figuresOver = (
       ),
       marginMoney: sold.length === 0 ? null : sides.soldFattening.marginMoney,
     },
+    crops,
     overheadsMoney: overheads.totalMoney,
     // Over the same days the Overheads a head a day are: up to now and no further.
     headDays: headDaysBySide(everyAnimal, ownersOf, {
@@ -247,6 +259,8 @@ const figuresOver = (
       amount: overheads.totalMoney,
       perHeadPerDayMoney: overheads.perHeadPerDayMoney,
     },
+    /** What the Crops gave in it, less what was spent on them in it: in no Side's figure and no Overhead (ADR 0045). */
+    crops,
     /** What each Side came to, before and after its share of the Overheads, and the Farm with them (ADR 0023). */
     results,
   };
@@ -450,7 +464,7 @@ const readOver = async (
   span: { from: Date; until: Date },
   now: Date
 ): Promise<Read> => {
-  const [costs, ownedThenBy, money, dispatched, overheadMoney, changed, owned] =
+  const [costs, ownedThenBy, money, dispatched, place, gave, changed, owned] =
     await Promise.all([
       farmCosts(db, farmId),
       ownedThenByOf(db, farmId),
@@ -471,6 +485,7 @@ const readOver = async (
         with: { buyerStatement: { columns: { recordedAt: true } } },
       }),
       overheadMoneyIn(db, farmId, span),
+      cropsGaveIn(db, farmId, span),
       ownersOverTime(db, farmId),
       db.query.animal.findMany({
         where: { farmId },
@@ -483,7 +498,9 @@ const readOver = async (
     money,
     dispatched,
     writtenOff: await writtenOffByItem(db, farmId),
-    overheadMoney,
+    overheadMoney: place.overheads,
+    onCrops: place.onCrops,
+    cropsGave: gave,
     everyAnimal: costs.history,
     // Never sold between purses, she has had one owner throughout: her owner now.
     ownersOf: (animalId) =>

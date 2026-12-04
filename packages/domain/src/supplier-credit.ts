@@ -67,6 +67,31 @@ export const heldMoneyOf = (
       .reduce((sum, one) => sum + paisa(one.amountMoney), 0)) /
   100;
 
+/**
+ * How much of each sum gone of what a supplier held for one thing was money the farm had given him ahead, rather than a sum
+ * he let off, which the farm never paid. What he let off goes first: it is let off a bill, and most often that day's.
+ */
+export const givenAheadOf = (
+  came: readonly { kind: string; heldOn: string; amountMoney: number }[],
+  gone: readonly { id: string; usedOn: string; amountMoney: number }[]
+): Map<string, number> => {
+  const letOff = came.filter((one) => one.kind === "allowance");
+  let taken = 0;
+  const given = new Map<string, number>();
+  for (const one of gone.toSorted(
+    (a, b) => a.usedOn.localeCompare(b.usedOn) || a.id.localeCompare(b.id)
+  )) {
+    const left =
+      letOff
+        .filter((sum) => sum.heldOn <= one.usedOn)
+        .reduce((sum, row) => sum + paisa(row.amountMoney), 0) - taken;
+    const ofIt = Math.min(Math.max(0, left), paisa(one.amountMoney));
+    taken += ofIt;
+    given.set(one.id, (paisa(one.amountMoney) - ofIt) / 100);
+  }
+  return given;
+};
+
 export const supplierBalance = (
   deliveries: readonly {
     priceMoney: number | null;

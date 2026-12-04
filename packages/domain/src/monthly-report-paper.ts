@@ -3,6 +3,8 @@ import { formatDate, formatNumber } from "@OpenFarm/i18n";
 
 import type { CapitalEmployed, MonthsReturn } from "./capital-employed";
 import type { CashFlow, CashPosition } from "./cash-position";
+import type { CropsOver } from "./crop";
+import { cropsDidAnything } from "./crop";
 import type { FarmIdentity } from "./farm";
 import { startOfFarmDay } from "./farm-clock";
 import { producedSaid } from "./investor-statements";
@@ -57,6 +59,8 @@ export interface MonthFigures {
   };
   /** A head a day is nothing where no animal stood. */
   overheads: { amount: number; perHeadPerDayMoney: number | null };
+  /** What the Crops gave in it, less what was spent on them in it (ADR 0045); none in facts read before it was told apart. */
+  crops?: CropsOver;
   /** What each Side came to, before and after its share of the Overheads, and the Farm with them (ADR 0023). */
   results: SideResults;
   /** Where the Farm stood at the stretch's end — or now, for one still going. */
@@ -221,6 +225,9 @@ const owedSuppliers = (figures: MonthFigures) =>
 const suppliersHold = (figures: MonthFigures) =>
   figures.atEnd.capital.withSuppliersMoney > 0;
 
+/** Whether the Crops gave or cost anything in a month. */
+const hadCrops = (figures: MonthFigures) => cropsDidAnything(figures.crops);
+
 /** The lines of a part said for these two months: each one, unless it is only for months neither of these is. */
 const linesShown = (
   lines: readonly Figure[],
@@ -332,6 +339,12 @@ const SUMMARY: Part = {
       },
       kind: "sum",
       of: (one) => one.results.fattening.afterOverheadsMoney,
+    },
+    {
+      label: { bn: "ফসল", en: "Crops" },
+      kind: "sum",
+      of: (one) => one.crops?.resultMoney ?? 0,
+      onlyWhen: hadCrops,
     },
     {
       label: { bn: "ক্রেতাদের কাছে বাকি", en: "Owed by buyers" },
@@ -776,6 +789,49 @@ const OVERHEADS: Part = {
   ],
 };
 
+/** What the Crops gave, less what was spent on them: in no Side's figure and no Overhead (ADR 0045). */
+const CROPS: Part = {
+  heading: { bn: "ফসল", en: "Crops" },
+  lines: [
+    {
+      label: {
+        bn: "কাটা ফসল, নিজের উৎপাদনের দামে",
+        en: "Cut, at the farm's own fodder price",
+      },
+      kind: "sum",
+      of: (one) => one.crops?.cutWorthMoney ?? 0,
+      onlyWhen: hadCrops,
+    },
+    {
+      label: {
+        bn: "বিক্রিতে সেই দামের চেয়ে বেশি-কম",
+        en: "Sold for over or under that",
+      },
+      kind: "sum",
+      of: (one) => one.crops?.soldOverMoney ?? 0,
+      onlyWhen: hadCrops,
+    },
+    {
+      label: { bn: "ক্ষেত থেকেই বিক্রি", en: "Sold straight off the field" },
+      kind: "sum",
+      of: (one) => one.crops?.takingsMoney ?? 0,
+      onlyWhen: hadCrops,
+    },
+    {
+      label: { bn: "ফসলের খরচ", en: "Spent on them" },
+      kind: "sum",
+      of: (one) => one.crops?.costMoney ?? 0,
+      onlyWhen: hadCrops,
+    },
+    {
+      label: { bn: "ফসলের লাভ-ক্ষতি", en: "What the crops came to" },
+      kind: "sum",
+      of: (one) => one.crops?.resultMoney ?? 0,
+      onlyWhen: hadCrops,
+    },
+  ],
+};
+
 /** The heading of the month's money by Category, which holds this month alone. */
 const BY_CATEGORY: Said = {
   bn: "খাত অনুযায়ী, এই মাসে",
@@ -955,11 +1011,15 @@ const VENTURES_DAYS: Said = {
   bn: "ভেঞ্চারের পশুর দিন",
   en: "The ventures' animals' days",
 };
-/** The rows of what each Side came to, a Side's figures to a row; the Ventures' days hold their share alone. */
-const resultRows = (results: SideResults) => {
+/** The rows of what each Side came to, a Side's figures to a row, and the Crops' beneath where there were any; the Ventures'
+ *  days hold their share alone. */
+const resultRows = (results: SideResults, withCrops: boolean) => {
   const sides = [
     { name: sideSaid("dairy"), result: results.dairy },
     { name: sideSaid("fattening"), result: results.fattening },
+    ...(withCrops && results.crops
+      ? [{ name: CROPS.heading, result: results.crops }]
+      : []),
   ];
   return {
     sides,
@@ -968,9 +1028,21 @@ const resultRows = (results: SideResults) => {
   };
 };
 
+/** What each Side's figures are made of, under them. */
+const RESULTS_NOTE: Said = {
+  bn: "দুগ্ধের আয় বিক্রি করা দুধ, মোটাতাজাকরণের আয় বিক্রি হওয়া পশুর দাম; পরিচালন খরচ ভাগ হয়েছে প্রতিটি বিভাগে খামারের নিজের পশু যত দিন ছিল সেই হিসাবে। এটি খামারের মুনাফা নয়: তা হিসাবরক্ষকের পূর্ণ হিসাব বলবে।",
+  en: "The dairy brought in the milk it sold, the fattening side the prices of the animals it sold; the overheads are shared by the days the farm's own animals stood on each side. Not the farm's profit, which its accountant's full books say.",
+};
+/** And what the Crops' are, where there were any. */
+const CROPS_NOTE: Said = {
+  bn: "ফসলের আয় শুধু বাইরে বিক্রি; খামারের পশু যা খায় তা ফলনের দামে ধরা, আর চাষের খরচ পরিচালন খরচে নেই।",
+  en: "The crops brought in only what was sold outside; what the farm's animals eat is in what was cut, and what growing cost is in no overhead.",
+};
+
 /** What each Side came to this month, before and after its share of the overheads, with the farm's as the total. */
 const resultsPart = ({ figures }: MonthlyReportFacts): PaperSection => {
-  const { sides, rest, farm } = resultRows(figures.results);
+  const withCrops = hadCrops(figures);
+  const { sides, rest, farm } = resultRows(figures.results, withCrops);
   const row = (name: Said, result: SideResult) => [
     name,
     ...RESULT_FIGURES.map((one) => figureSaid(one.kind, one.of(result))),
@@ -994,10 +1066,12 @@ const resultsPart = ({ figures }: MonthlyReportFacts): PaperSection => {
       ],
     ],
     foot: row(farm.name, farm.result),
-    note: {
-      bn: "দুগ্ধের আয় বিক্রি করা দুধ, মোটাতাজাকরণের আয় বিক্রি হওয়া পশুর দাম; পরিচালন খরচ ভাগ হয়েছে প্রতিটি বিভাগে খামারের নিজের পশু যত দিন ছিল সেই হিসাবে। এটি খামারের মুনাফা নয়: তা হিসাবরক্ষকের পূর্ণ হিসাব বলবে।",
-      en: "The dairy brought in the milk it sold, the fattening side the prices of the animals it sold; the overheads are shared by the days the farm's own animals stood on each side. Not the farm's profit, which its accountant's full books say.",
-    },
+    note: withCrops
+      ? {
+          bn: `${RESULTS_NOTE.bn} ${CROPS_NOTE.bn}`,
+          en: `${RESULTS_NOTE.en} ${CROPS_NOTE.en}`,
+        }
+      : RESULTS_NOTE,
   };
 };
 
@@ -1165,6 +1239,7 @@ export const monthlyReportPaper = (
       partOf(DAIRY, facts),
       partOf(FATTENING, facts),
       partOf(OVERHEADS, facts),
+      ...partIfAny(CROPS, facts),
       resultsPart(facts),
       partOf(CASH_FLOW, facts),
       partOf(CASH, facts),
@@ -1253,8 +1328,9 @@ const resultsRows = ({
   figures,
   figuresBefore,
 }: MonthlyReportFacts): MonthlyReportRow[] => {
-  const now = resultRows(figures.results);
-  const before = resultRows(figuresBefore.results);
+  const withCrops = hadCrops(figures) || hadCrops(figuresBefore);
+  const now = resultRows(figures.results, withCrops);
+  const before = resultRows(figuresBefore.results, withCrops);
   const whose = [
     ...now.sides.map((one, index) => ({
       name: one.name,
@@ -1367,6 +1443,7 @@ export const monthlyReportRows = (
     ...rowsOf(DAIRY),
     ...rowsOf(FATTENING),
     ...rowsOf(OVERHEADS),
+    ...rowsOf(CROPS),
     ...resultsRows(facts),
     ...rowsOf(CASH_FLOW),
     ...rowsOf(CASH),

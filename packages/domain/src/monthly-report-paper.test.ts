@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { cropsOver } from "./crop";
 import type { MonthlyReportFacts } from "./monthly-report-paper";
 import { monthlyReportPaper, monthlyReportRows } from "./monthly-report-paper";
 import { paperText } from "./paper-text";
@@ -302,6 +303,47 @@ describe("the Monthly Report of one month, on paper", () => {
     expect(bn).toContain("১২০ কেজি");
     expect(bn).toContain("৩টি ডোজ");
     expect(bn).toContain("২টি টাকার হিসাব");
+  });
+
+  it("says the Crops only where they gave or cost something, apart from the Sides and the Overheads", () => {
+    const crops = cropsOver(
+      [
+        {
+          cutWorthMoney: 41_000,
+          soldMoney: 1800,
+          soldOverMoney: 777,
+          takingsMoney: 0,
+        },
+      ],
+      [12_345]
+    );
+    const withThem = {
+      ...FACTS,
+      figures: {
+        ...FIGURES,
+        crops,
+        results: {
+          ...FIGURES.results,
+          crops: {
+            ...NO_RESULT,
+            broughtInMoney: crops.broughtInMoney,
+            beforeOverheadsMoney: crops.resultMoney,
+            afterOverheadsMoney: crops.resultMoney,
+          },
+        },
+      },
+    };
+    const text = paperText(monthlyReportPaper(withThem), "en");
+    expect(text).toMatch(/Spent on them[^\n]*12,345/u);
+    expect(text).toMatch(/What the crops came to[^\n]*29,432/u);
+    const rows = monthlyReportRows(withThem);
+    expect(
+      rows.find((row) => row.line.en === "Crops — after overheads")
+    ).toMatchObject({ thisMonth: 29_432 });
+    expect(paperText(monthlyReportPaper(FACTS), "en")).not.toContain("rops");
+    expect(
+      monthlyReportRows(FACTS).some((row) => row.part.en === "Crops")
+    ).toBe(false);
   });
 
   it("says a figure nobody made as nothing, never a price of nought", () => {

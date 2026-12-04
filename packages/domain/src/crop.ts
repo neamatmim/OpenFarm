@@ -45,6 +45,18 @@ export interface CropResult {
   costPerUnitMoney: number | null;
 }
 
+/** What a unit of a feed a Crop gave was worth as it was cut, over all of its cuts: what was cut unpriced and then sold is
+ *  worth all it fetched, and once only. */
+export const cutWorthEach = (cuts: readonly CropCut[]): number => {
+  let quantity = 0;
+  let worth = 0;
+  for (const cut of cuts) {
+    quantity += cut.quantity;
+    worth += cut.worthMoney ?? 0;
+  }
+  return quantity > 0 ? worth / quantity : 0;
+};
+
 const ofOneFeed = (
   feedItemId: string,
   cuts: readonly CropCut[],
@@ -67,8 +79,7 @@ const ofOneFeed = (
     soldQuantity += one.quantity;
     soldMoney += one.worthMoney;
   }
-  // Over the whole of what was cut, so what was cut unpriced and then sold is worth all it fetched, and once only.
-  const each = cutQuantity > 0 ? cutWorthMoney / cutQuantity : 0;
+  const each = cutWorthEach(cuts);
   return {
     feedItemId,
     cutQuantity: Math.round(cutQuantity * 10) / 10,
@@ -125,3 +136,53 @@ export const cropResultOf = (crop: {
         : null,
   };
 };
+
+/** What one record gave the Crops, as a stretch of days adds them up. */
+export interface CropGave {
+  /** A cut, at the Fodder Price. */
+  cutWorthMoney: number;
+  /** Feed of it sold out of the store: all it fetched, and what that was over its worth as it was cut. */
+  soldMoney: number;
+  soldOverMoney: number;
+  /** Taken for it straight off the field. */
+  takingsMoney: number;
+}
+
+/** What the Crops came to over a stretch (ADR 0045): what they gave in it, less what was spent on them in it. */
+export interface CropsOver extends CropGave {
+  /** What came from outside the farm: feed sold, and what was taken straight off the field. */
+  broughtInMoney: number;
+  /** All they gave: the cuts at the Fodder Price, what was sold over it, and what was taken off the field. */
+  gaveMoney: number;
+  costMoney: number;
+  resultMoney: number;
+}
+
+/** What all the Crops together came to over a stretch, from what each record of theirs gave or cost in it. */
+export const cropsOver = (
+  gave: readonly CropGave[],
+  costs: readonly number[]
+): CropsOver => {
+  const cutWorthMoney = sumOf(gave.map((one) => one.cutWorthMoney));
+  const soldMoney = sumOf(gave.map((one) => one.soldMoney));
+  const soldOverMoney = sumOf(gave.map((one) => one.soldOverMoney));
+  const takingsMoney = sumOf(gave.map((one) => one.takingsMoney));
+  const costMoney = sumOf(costs);
+  const gaveMoney = sumOf([cutWorthMoney, soldOverMoney, takingsMoney]);
+  return {
+    cutWorthMoney,
+    soldMoney,
+    soldOverMoney,
+    takingsMoney,
+    broughtInMoney: sumOf([soldMoney, takingsMoney]),
+    gaveMoney,
+    costMoney,
+    resultMoney: roundMoney(gaveMoney - costMoney),
+  };
+};
+
+/** Whether the Crops gave or cost anything in a stretch: where they did neither, nothing is said of them. */
+export const cropsDidAnything = (
+  crops: Pick<CropsOver, "gaveMoney" | "costMoney"> | undefined
+): boolean =>
+  crops !== undefined && (crops.gaveMoney !== 0 || crops.costMoney !== 0);

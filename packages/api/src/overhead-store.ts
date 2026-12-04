@@ -8,6 +8,7 @@ import {
 } from "@OpenFarm/domain";
 
 import { herdCostOf } from "./cost-store";
+import { advancesMetCropsBills, spentOnCrops } from "./crop-month-store";
 import {
   isOutsideTheResults,
   mayBeEnteredByHand,
@@ -18,6 +19,19 @@ type Db = Pick<Database, "query">;
 
 /** Money that went on the place and the people, and the day it moved. */
 export type OverheadMoneyOn = OverheadMoney & { occurredAt: Date };
+
+/** Money booked under its Category, as an Overhead is told. */
+const asOverhead = (one: {
+  amountMoney: number;
+  occurredAt: Date;
+  category: { id: string; nameBn: string; nameEn: string | null };
+}): OverheadMoneyOn => ({
+  categoryId: one.category.id,
+  categoryBn: one.category.nameBn,
+  categoryEn: one.category.nameEn,
+  amount: one.amountMoney,
+  occurredAt: one.occurredAt,
+});
 
 /**
  * What suppliers paid back in a stretch of money given them ahead for the place — cement never sent — each less than nothing
@@ -70,12 +84,15 @@ const paidBackIn = async (
  * under a marked Category that named no Side reached no animal, so it is in. A record's money (feed, medicine, cattle)
  * is the animals' by its record — but for a Vet's visit that named none and a Buying Trip that brought none home,
  * which are in — and a Venture's money was never the Farm's. Money outside the results (ADR 0027) is no Overhead.
+ *
+ * What of it was spent on a **Crop** is told apart, and is no Overhead either (ADR 0045): the animals are charged for what
+ * grew. The two together are what they were before a Crop could be named, whichever records are said to be one's.
  */
 export const overheadMoneyIn = async (
   db: Db,
   farmId: string,
   { from, until }: { from: Date; until: Date }
-): Promise<OverheadMoneyOn[]> => {
+): Promise<{ overheads: OverheadMoneyOn[]; onCrops: OverheadMoneyOn[] }> => {
   const rows = await db.query.moneyEvent.findMany({
     where: {
       farmId,
@@ -87,6 +104,9 @@ export const overheadMoneyIn = async (
       occurredAt: { gte: from, lt: until },
     },
     columns: {
+      id: true,
+      source: true,
+      sourceId: true,
       amountMoney: true,
       occurredAt: true,
       side: true,
@@ -126,13 +146,7 @@ export const overheadMoneyIn = async (
               category: { columns: { id: true, nameBn: true, nameEn: true } },
             },
           });
-    return booked.map((one) => ({
-      categoryId: one.category.id,
-      categoryBn: one.category.nameBn,
-      categoryEn: one.category.nameEn,
-      amount: one.amountMoney,
-      occurredAt: one.occurredAt,
-    }));
+    return booked.map(asOverhead);
   };
   // A Vet's own fee for a visit that named no animal.
   const fees = await db.query.vetFee.findMany({
@@ -155,7 +169,10 @@ export const overheadMoneyIn = async (
     "buying_trip",
     trips.filter((one) => one.intakes.length === 0).map((one) => one.id)
   );
-  const handEntered = rows
+  const ofCrops = await spentOnCrops(db, farmId);
+  const isACrops = (one: { id: string; source: string; sourceId: string }) =>
+    ofCrops.has(one.source === "supplier_payment" ? one.sourceId : one.id);
+  const entered = rows
     // Money outside the results (ADR 0027) — a loan, its principal paid back, a machine, the Owner's own — moved the
     // cash and cost the place nothing.
     .filter((one) => !isOutsideTheResults(one.category.key))
@@ -172,20 +189,18 @@ export const overheadMoneyIn = async (
           chargedToAnimals: one.category.chargedToAnimals,
           amount: one.amountMoney,
         }) === null
-    )
-    .map((one) => ({
-      categoryId: one.category.id,
-      categoryBn: one.category.nameBn,
-      categoryEn: one.category.nameEn,
-      amount: one.amountMoney,
-      occurredAt: one.occurredAt,
-    }));
-  return [
-    ...handEntered,
-    ...visits,
-    ...emptyOutings,
-    ...(await paidBackIn(db, farmId, { from, until })),
-  ];
+    );
+  const given = await advancesMetCropsBills(db, farmId, { from, until });
+  return {
+    overheads: [
+      ...entered.filter((one) => !isACrops(one)).map(asOverhead),
+      ...visits,
+      ...emptyOutings,
+      ...(await paidBackIn(db, farmId, { from, until })),
+      ...given.map((one) => ({ ...one, amount: 0 - one.amount })),
+    ],
+    onCrops: [...entered.filter(isACrops).map(asOverhead), ...given],
+  };
 };
 
 /**

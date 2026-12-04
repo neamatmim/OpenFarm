@@ -26,12 +26,10 @@ Asked for by the Owner, after ADR 0043 let the farm sell what it grows: which cr
 - **Three standard Categories** say what growing costs: seed, fertilizer and sprays; plowing, irrigation and field labor; and
   land lease. None may be charged to the animals, who are charged the Fodder Price for what grew.
 
-## What it does not change
+## What it did not change
 
-Money spent on a Crop is still an Overhead, as money for the fields always was. The Monthly Report therefore takes fodder
-off a Side twice: once at its Fodder Price, as it is eaten, and again in its share of the Overheads, as it was grown. Moving a
-Crop's costs out of the Overheads, with a line of its own for what the Crops came to, would change months the Owner has
-read and closed. It waits for the Owner's word.
+Money spent on a Crop stayed an Overhead, so the Monthly Report took fodder off a Side twice. The Owner settled it the same
+day: ADR 0045 gives the Crops a line of their own.
 
 ## Not chosen
 

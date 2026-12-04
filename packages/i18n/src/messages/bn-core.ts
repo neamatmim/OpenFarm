@@ -3346,7 +3346,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "costs.herd": "পশুপালের খরচ",
   "costs.overheads": "পরিচালন খরচ",
   "costs.overheadsHint":
-    "মজুরি, ভাড়া, বিদ্যুৎ আর এমন খরচ। কোনো পশু, মৌসুম বা ভেঞ্চারের হিসাবে যায় না।",
+    "মজুরি, ভাড়া, বিদ্যুৎ আর এমন খরচ। কোনো পশু, মৌসুম বা ভেঞ্চারের হিসাবে যায় না। ফসলের খরচ এখানে নেই।",
   "costs.overheadsTotal": "মোট",
   "costs.perHeadPerDay": "প্রতি পশু প্রতিদিন",
   "costs.headDays": "ভেঞ্চারের পশুসহ খামারের সব পশুর মোট দিনের ওপর হিসাব: {days}।",
@@ -4928,6 +4928,21 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "months.one.overheadsHint": "পরিচালন খরচ, কোনো বিভাগে ধরা নয়; আর মাথাপিছু দিনে কত।",
   "months.one.overheadsAmount": "মাসে মোট",
   "months.one.perHeadPerDay": "মাথাপিছু দিনে",
+  "months.one.crops": "ফসল",
+  "months.one.cropsHint":
+    "“চাষ ও ফসল” পাতায় যা ফসলের নামে লেখা: এই মাসে যা দিয়েছে, যত খরচ হয়েছে। এই খরচ পরিচালন খরচে নেই, কারণ গরু যা খেয়েছে তার দাম বিভাগের খরচে আগেই ধরা। বাকির বিল ধরা হয় যেদিন শোধ হয়।",
+  "months.one.cropsCut": "কাটা ফসল, নিজের উৎপাদনের দামে",
+  "months.one.cropsSoldOver": "বিক্রিতে সেই দামের চেয়ে বেশি-কম",
+  "months.one.cropsTakings": "ক্ষেত থেকেই বিক্রি",
+  "months.one.cropsCost": "ফসলের খরচ",
+  "months.one.cropsResult": "ফসলের লাভ-ক্ষতি",
+  "months.one.cropsInResults":
+    "ফসলের আয় শুধু বাইরে বিক্রি; খামারের পশু যা খায় তা ফলনের দামে ধরা।",
+  "months.yearCrops":
+    "বছরে ফসল দিয়েছে {gave}, খরচ {cost}, থাকল {result}। ওপরের খামারের ফলে এটা ধরা আছে, পরিচালন খরচে নেই।",
+  "months.cardCrops": "ফসল দিয়েছে {gave}, খরচ {cost}",
+  "costs.crops": "ফসল",
+  "costs.cropsHint": "ফসলের নামে লেখা খরচ আর ফলন। কোনো বিভাগে বা পরিচালন খরচে নেই।",
   "months.one.results": "প্রতিটি বিভাগের ফল",
   "months.one.resultsHint":
     "প্রতিটি বিভাগের আয় থেকে তার পশুর খরচ বাদ, তারপর খামারের নিজের পশু সেখানে যত দিন ছিল সেই হিসাবে পরিচালন খরচের ভাগ বাদ। এটি খামারের মুনাফা নয়: তা হিসাবরক্ষকের পূর্ণ হিসাব বলবে।",

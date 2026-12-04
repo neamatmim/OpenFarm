@@ -8,7 +8,9 @@ import { ORPCError } from "@orpc/server";
 
 import type { Tx } from "./audit";
 import { audited } from "./audit";
+import { changeByOf } from "./closed-month-store";
 import type { Context } from "./context";
+import { answerForACrops } from "./crop-month-store";
 import { lockTheFarm } from "./farm-lock";
 import {
   isOutsideTheResults,
@@ -25,6 +27,7 @@ type Db = Pick<Database, "query"> | Tx;
 type Farming = Context & {
   farm: { id: string };
   actor: { id: string };
+  roles: readonly string[];
 };
 
 /** The kinds of record a Crop may have, and where each stands in its line. */
@@ -566,14 +569,16 @@ const assertItsSalesStand = async (
 
 /**
  * Says a record is a Crop's, moves it from another's, or — for no Crop — says it is none's. The record itself is not
- * touched, nor any report of the farm's that reads it.
+ * touched, but the months its figures stand in read otherwise (ADR 0045), so a **Closed Month** is asked. One written as a
+ * Crop's from the first asked as it was written; a cut, like every barn record, asks nothing.
  */
 export const sayWhoseCrop = async (
   tx: Tx,
   context: Farming,
   record: CropRecord,
   cropId: string | null,
-  now: Date
+  now: Date,
+  from: "written" | "said" = "written"
 ): Promise<void> => {
   const farmId = context.farm.id;
   const column = COLUMN[record.what];
@@ -593,6 +598,9 @@ export const sayWhoseCrop = async (
       throw noSuchCrop();
     }
     await MAY_BE_ITS[record.what](tx, farmId, cropId, record.id);
+  }
+  if (from === "said" && (before === null) !== (cropId === null)) {
+    await answerForACrops(tx, changeByOf(context, now), record, !before);
   }
   if (before) {
     await assertItsSalesStand(tx, farmId, before);
@@ -653,7 +661,7 @@ export const sayWhoseCrops = async (
       await lockTheFarm(tx, context.farm.id);
       for (const record of inOrder) {
         // oxlint-disable-next-line no-await-in-loop -- each is asked of the Crop as the one before left it
-        await sayWhoseCrop(tx, context, record, cropId, now);
+        await sayWhoseCrop(tx, context, record, cropId, now, "said");
       }
     })
   );

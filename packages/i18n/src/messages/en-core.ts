@@ -3617,7 +3617,7 @@ export const enCore = {
   "costs.herd": "Herd costs",
   "costs.overheads": "Overheads",
   "costs.overheadsHint":
-    "Wages, rent, electricity and the like. Not charged to any animal, season or venture.",
+    "Wages, rent, electricity and the like. Not charged to any animal, season or venture. What was spent on crops is not here.",
   "costs.overheadsTotal": "All of it",
   "costs.perHeadPerDay": "A head a day",
   "costs.headDays":
@@ -5303,6 +5303,22 @@ export const enCore = {
     "What running the place cost, charged to no side; and what that came to a head a day.",
   "months.one.overheadsAmount": "In the month",
   "months.one.perHeadPerDay": "A head a day",
+  "months.one.crops": "Crops",
+  "months.one.cropsHint":
+    "What is written as a crop's on the Crops page: what it gave this month and what was spent on it. That spending is in no overhead, because what the animals ate of it is in their side's charges already. A bill on credit counts the day it is paid.",
+  "months.one.cropsCut": "Cut, at the farm's own fodder price",
+  "months.one.cropsSoldOver": "Sold for over or under that",
+  "months.one.cropsTakings": "Sold straight off the field",
+  "months.one.cropsCost": "Spent on them",
+  "months.one.cropsResult": "What the crops came to",
+  "months.one.cropsInResults":
+    "The crops brought in only what was sold outside; what the farm's animals eat is in what was cut.",
+  "months.yearCrops":
+    "Over the year the crops gave {gave} and cost {cost}, which came to {result}. It is in the farm's result above, and in no overhead.",
+  "months.cardCrops": "Crops gave {gave}, cost {cost}",
+  "costs.crops": "Crops",
+  "costs.cropsHint":
+    "What was spent on the crops and what they gave. In no side's costs and no overhead.",
   "months.one.results": "What each side came to",
   "months.one.resultsHint":
     "What each side brought in, less what its animals were charged, then less its share of the overheads by the days the farm's own animals stood on it. Not the farm's profit, which its accountant's full books say.",
