@@ -53,6 +53,16 @@ export const createQueryClient = () =>
     mutationCache: new MutationCache({ onSuccess: refreshAfterASave }),
     queryCache: new QueryCache({
       onError: (error, query) => {
+        // No signal is how a shed is, not something gone wrong: the bar says there is none, and what was read before is
+        // still on the screen. Said in red at every read, it covered the page the work was on.
+        const unreachable =
+          typeof (error as { code?: unknown }).code !== "string";
+        if (
+          query.meta?.quiet === true ||
+          (unreachable && (query.state.data !== undefined || !navigator.onLine))
+        ) {
+          return;
+        }
         const language = pageLanguage();
         const failure = sayFailure(error);
         if (!failure) {

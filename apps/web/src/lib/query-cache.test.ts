@@ -57,6 +57,16 @@ const answered = (queryKey: readonly unknown[]) => ({
   state: { status: "success" },
 });
 
+/** Whether who is signed in is kept, keptAfter again and failing so. */
+const keptAfter = (error: unknown) =>
+  keptOnDevice(
+    {
+      queryKey: orpc.people.me.queryKey(),
+      state: { status: "error", data: { id: "u" }, error },
+    },
+    "farm"
+  );
+
 describe("what a phone keeps", () => {
   it("keeps the farm's answers, for a shed with no signal", () => {
     expect(
@@ -147,6 +157,13 @@ describe("what a phone keeps", () => {
         },
         "farm"
       )
+    ).toBe(false);
+  });
+
+  it("keeps what it last answered when the farm could not be asked since, and not once the farm has refused it", () => {
+    expect(keptAfter(new TypeError("Failed to fetch"))).toBe(true);
+    expect(
+      keptAfter(Object.assign(new Error("no"), { code: "FORBIDDEN" }))
     ).toBe(false);
   });
 

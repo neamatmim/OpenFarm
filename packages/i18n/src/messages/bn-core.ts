@@ -4536,6 +4536,12 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "review.takenIn": "রেকর্ডে নেওয়া হয়েছে",
   "review.oldestOf":
     "অপেক্ষায় থাকা {waiting}টির মধ্যে সবচেয়ে পুরনো {shown}টি। এগুলো নিষ্পত্তি করলে পরেরগুলো আসবে।",
+  "common.notKept": "নেট নেই, আর এটা এই ফোনে রাখা নেই",
+  "common.notKeptHint": "নেট থাকতে একবার খুললে পরে নেট ছাড়াও দেখা যাবে।",
+  "outbox.stillHere": "এই ফোনে রাখা আছে, হারাবে না। নেট এলে নিজেই যাবে।",
+  "outbox.noSignal": "নেট নেই",
+  "outbox.noSignalHeld": "নেট নেই, {count}টি জমা",
+  "outbox.writeOn": "নেট এলে যাবে",
   "outbox.allSent": "পাঠানোর বাকি নেই",
   "outbox.herdFresh": "পশুর তালিকা হালনাগাদ {ago}",
   "nav.group.today": "আজ",

@@ -30,6 +30,7 @@ import {
   Page,
   PageHeader,
   SegmentedControl,
+  NotKept,
 } from "@/components/page";
 import type { Figure } from "@/components/page-kit";
 import { FilterBar, NativeSelect, SummaryFigures } from "@/components/page-kit";
@@ -376,6 +377,7 @@ const AnimalsPage = () => {
           </div>
         ) : null}
 
+        <NotKept query={animals} />
         {animals.isPending && !animals.data ? (
           <div className="flex flex-col gap-3">
             {Array.from({ length: 8 }, (_, n) => (

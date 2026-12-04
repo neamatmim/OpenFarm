@@ -18,6 +18,7 @@ import { useT } from "@/i18n/language-provider";
 import { authClient } from "@/lib/auth-client";
 import { useInTheBrowser } from "@/lib/in-the-browser";
 import { initialsOf } from "@/lib/initials";
+import { useOnline } from "@/lib/online";
 import { phoneOutbox } from "@/lib/outbox-client";
 import {
   lockAndPutAway,
@@ -48,11 +49,24 @@ export const Initials = ({
   </span>
 );
 
+/**
+ * Who is signed in. Asked with no signal, or with bars and nothing coming, nobody answers, and the phone still knows: it is
+ * who it was. Only where the farm answered that nobody is, or nobody is known, is there nobody.
+ */
+const useSignedIn = () => {
+  const { data: session, error, isPending } = authClient.useSession();
+  const online = useOnline();
+  const me = useQuery(orpc.people.me.queryOptions());
+  const unanswered = !online || Boolean(error);
+  const kept = unanswered && me.data ? { name: me.data.name, email: "" } : null;
+  return { person: session?.user ?? kept, isPending };
+};
+
 /** Who is signed in on this phone, what they may do here, and the way out. */
 const UserMenu = () => {
   const navigate = useNavigate();
   const t = useT();
-  const { data: session, isPending } = authClient.useSession();
+  const { person, isPending } = useSignedIn();
   const me = useQuery(orpc.people.me.queryOptions());
   const inTheBrowser = useInTheBrowser();
   const isShedPhone = useIsShedPhone();
@@ -109,7 +123,7 @@ const UserMenu = () => {
     return <Skeleton className="h-9 w-28 rounded-md" />;
   }
 
-  if (!session) {
+  if (!person) {
     return (
       <Link className={buttonVariants({ variant: "outline" })} to="/sign-in">
         {t("auth.signIn")}
@@ -117,7 +131,7 @@ const UserMenu = () => {
     );
   }
 
-  const { name, email } = session.user;
+  const { name, email } = person;
   const roles = me.data?.roles ?? [];
 
   return (

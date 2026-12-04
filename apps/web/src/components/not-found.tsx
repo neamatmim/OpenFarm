@@ -1,9 +1,10 @@
 import { buttonVariants } from "@OpenFarm/ui/components/button";
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
-import { CircleAlert, MapPinOff, RotateCw } from "lucide-react";
+import { CircleAlert, CloudOff, MapPinOff, RotateCw } from "lucide-react";
 
 import { EmptyState } from "@/components/page";
 import { useT } from "@/i18n/language-provider";
+import { useOnline } from "@/lib/online";
 
 /** Where somebody lost goes back to: the portal's start for a portal page, the farm's for everything else. */
 const useStart = (): "/" | "/portal" => {
@@ -37,11 +38,13 @@ const NotFound = () => {
 
 /**
  * Something failed while a page was being drawn: said in the reader's language, with the page tried again and the way
- * back to the start — never the router's own English, and never a blank screen.
+ * back to the start — never the router's own English, and never a blank screen. With no signal it is a page this phone has
+ * never had, and nothing to tell the Owner of.
  */
 export const PageFailed = () => {
   const t = useT();
   const router = useRouter();
+  const online = useOnline();
   const start = useStart();
   return (
     <div className="flex min-h-[60svh] items-center justify-center px-4 py-10">
@@ -64,9 +67,9 @@ export const PageFailed = () => {
           </div>
         }
         className="w-full max-w-md"
-        description={t("common.errorHint")}
-        icon={CircleAlert}
-        title={t("common.error")}
+        description={t(online ? "common.errorHint" : "common.notKeptHint")}
+        icon={online ? CircleAlert : CloudOff}
+        title={t(online ? "common.error" : "common.notKept")}
       />
     </div>
   );

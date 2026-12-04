@@ -4886,6 +4886,14 @@ export const enCore = {
   "review.takenIn": "Taken into the records",
   "review.oldestOf":
     "The oldest {shown} of {waiting} waiting. Close these, and the next come up.",
+  "common.notKept": "No signal, and this is not kept on this phone",
+  "common.notKeptHint":
+    "Opened once with signal, it can be read later without.",
+  "outbox.stillHere":
+    "It is kept on this phone and not lost. It is sent by itself when there is signal.",
+  "outbox.noSignal": "No signal",
+  "outbox.noSignalHeld": "No signal, {count} kept",
+  "outbox.writeOn": "Sent later",
   "outbox.allSent": "Nothing waiting to send",
   "outbox.herdFresh": "Herd refreshed {ago}",
   "nav.group.today": "Today",

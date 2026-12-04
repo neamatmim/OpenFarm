@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useOutboxSender } from "@/components/sync-banner";
 import { useLanguage } from "@/i18n/language-provider";
 import { useFinishedHere } from "@/lib/finished-here";
+import { useKeepTheWork } from "@/lib/keep-the-work";
 import { useShedPhoneKeeper } from "@/lib/shed-phone";
 import { useNow } from "@/lib/use-now";
 import { owedNowBy } from "@/lib/work-groups";
@@ -137,6 +138,11 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
   });
   const roles = (me.data?.roles ?? []) as Role[];
   const [sidebarOpen, setSidebarOpen] = useSidebarOpen();
+  // For those whose work is in the sheds: an Owner who is nothing else does none of it from a list.
+  useKeepTheWork({
+    me: me.data?.id,
+    enabled: roles.some((role) => role !== "owner"),
+  });
 
   return (
     <SidebarProvider onOpenChange={setSidebarOpen} open={sidebarOpen}>

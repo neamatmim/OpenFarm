@@ -9,6 +9,8 @@ import { persistQueryClient } from "@tanstack/query-persist-client-core";
 import type { QueryClient } from "@tanstack/react-query";
 import { dehydrate, hydrate } from "@tanstack/react-query";
 
+import { pinAnswerOf } from "./pin-answer";
+
 /** A fortnight. A phone can be out of signal for days, and what it read before that is the
  *  only picture of the farm it has. */
 const KEEP_FOR_MS = 14 * 24 * 60 * 60 * 1000;
@@ -80,6 +82,33 @@ export const readKept = (raw: string): PersistedClient =>
 type KeptStorage = Pick<IndexedDBAdapter, "get" | "set" | "delete">;
 
 /**
+ * Whether the farm's last answer still stands: it was the last thing heard, or the farm could not be reached since. Asked
+ * again with no signal, a question fails and keeps what it last answered — and dropped for failing, everything on the phone
+ * was gone the second time the app was opened in a shed with no bars, who is signed in among it. One the farm itself has
+ * since refused — a Role taken away — does not stand.
+ */
+const stillStands = (state: {
+  status: string;
+  data?: unknown;
+  error?: unknown;
+}): boolean =>
+  state.status === "success" ||
+  (state.data !== undefined && pinAnswerOf(state.error) === "no_signal");
+
+/** An answer that stands, as it is brought back: an answer, with nothing of the time nobody could be asked. */
+const asAnswered = <Q extends { state: object }>(query: Q): Q => ({
+  ...query,
+  state: {
+    ...query.state,
+    status: "success",
+    error: null,
+    fetchFailureCount: 0,
+    fetchFailureReason: null,
+    fetchStatus: "idle",
+  },
+});
+
+/**
  * What was kept, as it is read back: every answer in it to be asked again as soon as a screen shows it. It is drawn at
  * once — a phone with no signal opens on what it last knew — but it is not taken as the farm's answer today. Kept
  * with the time it was fetched, an answer under a minute old counted as fresh, so a reload asked the farm nothing and
@@ -89,10 +118,10 @@ const toBeAskedAgain = (kept: PersistedClient): PersistedClient => ({
   ...kept,
   clientState: {
     ...kept.clientState,
-    queries: kept.clientState.queries.map((query) => ({
-      ...query,
-      state: { ...query.state, isInvalidated: true },
-    })),
+    queries: kept.clientState.queries.map((query) => {
+      const back = asAnswered(query);
+      return { ...back, state: { ...back.state, isInvalidated: true } };
+    }),
   },
 });
 
@@ -207,7 +236,7 @@ const isWholePhoto = (query: {
 };
 
 /**
- * Whether an answer is kept on the device: only what actually answered — a query that failed is not a picture of the
+ * Whether an answer is kept on the device: only what actually answered — a query that never did is not a picture of the
  * farm — never a photo whole (an Animal's thumbnail is kept, so a shed with no signal still shows her face), and never
  * an Investor's. An Investor has no shed with no signal to read in, and their capital, their record
  * and their papers left on a phone for a fortnight after they sign out are anybody's who picks it up (the exposure
@@ -216,12 +245,12 @@ const isWholePhoto = (query: {
 export const keptOnDevice = (
   query: {
     queryKey: readonly unknown[];
-    state: { status: string; data?: unknown };
+    state: { status: string; data?: unknown; error?: unknown };
   },
   host: Host
 ): boolean =>
   host === "farm" &&
-  query.state.status === "success" &&
+  stillStands(query.state) &&
   !isWholePhoto(query) &&
   !isPortalQuery(query.queryKey);
 
@@ -307,7 +336,7 @@ export const putAwayFor = async (
       timestamp: Date.now(),
       buster: CACHE_SHAPE,
       clientState: dehydrate(queryClient, {
-        shouldDehydrateQuery: (query) => query.state.status === "success",
+        shouldDehydrateQuery: (query) => stillStands(query.state),
       }),
     };
     try {
@@ -335,9 +364,9 @@ export const handOverThisPhone = async (
     if (kept && shelvedInThisShape(kept)) {
       // Only what was actually read from the farm in the last fortnight: putting a screen away and bringing it back
       // does not make what is on it any newer.
-      const fresh = kept.clientState.queries.filter(
-        (query) => Date.now() - query.state.dataUpdatedAt < KEEP_FOR_MS
-      );
+      const fresh = kept.clientState.queries
+        .filter((query) => Date.now() - query.state.dataUpdatedAt < KEEP_FOR_MS)
+        .map(asAnswered);
       hydrate(queryClient, { ...kept.clientState, queries: fresh });
     }
   } catch {
