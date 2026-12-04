@@ -35,6 +35,7 @@ import {
   rememberHerdTried,
 } from "@/lib/herd-cache";
 import { herdReadIsDue } from "@/lib/herd-refresh";
+import { useOnline } from "@/lib/online";
 import type { OutboxState } from "@/lib/outbox";
 import { phoneOutbox } from "@/lib/outbox-client";
 import { client, orpc } from "@/utils/orpc";
@@ -56,9 +57,9 @@ const readableDate = (kept: unknown): Date | null => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
-const SyncIcon = ({ held }: { held: OutboxState }) => {
+const SyncIcon = ({ held, online }: { held: OutboxState; online: boolean }) => {
   const className = "size-4 shrink-0";
-  if (held.paused === "signed_out") {
+  if (held.paused === "signed_out" || !online) {
     return <CloudOff aria-hidden className={className} />;
   }
   if (held.pending > 0 || held.rejected > 0) {
@@ -215,6 +216,7 @@ export const SyncBanner = () => {
     select: (herd) => (typeof herd?.at === "string" ? herd.at : null),
   });
 
+  const online = useOnline();
   const held = state.data;
   if (!held) {
     return null;
@@ -252,6 +254,13 @@ export const SyncBanner = () => {
     if (held.pending === 0 && held.reviewed > 0) {
       return reviewed;
     }
+    if (!online) {
+      return held.pending === 0
+        ? t("outbox.noSignal")
+        : t("outbox.noSignalHeld", {
+            count: formatNumber(held.pending, language),
+          });
+    }
     if (held.pending === 0) {
       return t("outbox.allSent");
     }
@@ -271,11 +280,12 @@ export const SyncBanner = () => {
   // Today's sending by its time alone: the whole date was cut on a phone's bar before it reached the time.
   const sentToday =
     syncedAt !== null && farmDayOf(syncedAt) === farmDayOf(new Date());
-  const sent = syncedAt
+  const lastSent = syncedAt
     ? t("outbox.synced", {
         ago: formatDate(syncedAt, language, sentToday ? "time" : "dateTime"),
       })
     : t("outbox.never");
+  const sent = online ? lastSent : t("outbox.writeOn");
   const herdKeptAt = readableDate(herdAt.data);
   const fresh = herdKeptAt
     ? t("outbox.herdFresh", {
@@ -293,7 +303,7 @@ export const SyncBanner = () => {
       )}
       title={[sent, fresh].filter(Boolean).join(" · ")}
     >
-      <SyncIcon held={held} />
+      <SyncIcon held={held} online={online} />
       {/* On a phone, when it was last sent goes under what is waiting: the bar is the pill's there, and a title is
           read only by a pointer that can hover. */}
       <span className="flex min-w-0 flex-col lg:flex-row lg:items-center lg:gap-2">
@@ -345,7 +355,7 @@ export const SyncBanner = () => {
           <Link className="underline underline-offset-2" to="/outbox">
             {reviewed}
           </Link>
-          <p className="text-muted-foreground">{sent}</p>
+          <p className="text-muted-foreground">{lastSent}</p>
           <p className="text-muted-foreground">{fresh}</p>
         </DialogContent>
       </Dialog>

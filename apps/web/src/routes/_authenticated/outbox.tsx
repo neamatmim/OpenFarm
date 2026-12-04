@@ -13,6 +13,7 @@ import { RecoverEntry } from "@/components/outbox/recover-entry";
 import {
   EmptyState,
   Loaded,
+  Notice,
   Page,
   PageHeader,
   Section,
@@ -25,6 +26,29 @@ import type { Held, OutboxEntry } from "@/lib/outbox";
 import { phoneOutbox } from "@/lib/outbox-client";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
+
+/** How much the phone has still to send, said first: somebody who opens this with no signal wants to know that what they wrote
+ *  is here, and only then what came back. */
+const StillHere = () => {
+  const { t, language } = useLanguage();
+  const state = useQuery({
+    queryKey: ["outbox", "still-here"],
+    queryFn: async () => {
+      const outbox = await phoneOutbox()?.state();
+      return outbox?.pending ?? 0;
+    },
+    networkMode: "always",
+    refetchInterval: 15_000,
+  });
+  return state.data ? (
+    <Notice
+      title={t("outbox.pending", { count: formatNumber(state.data, language) })}
+      tone="info"
+    >
+      {t("outbox.stillHere")}
+    </Notice>
+  ) : null;
+};
 
 /** What each kind of entry is called, so one with nothing typed in it still says what it was. */
 const KIND_WORD: Record<OutboxEntry["kind"], MessageKey> = {
@@ -258,6 +282,7 @@ const OutboxPage = () => {
         description={t("outbox.heldHint")}
         title={t("outbox.heldTitle")}
       />
+      <StillHere />
       <Loaded query={held}>
         <Section plain>
           <HeldList

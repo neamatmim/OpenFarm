@@ -691,14 +691,29 @@ const OwedBadges = ({ owed, late }: { owed: number; late: number }) => {
   );
 };
 
+/**
+ * The day's list, of every Pen or of the one chosen, and everything this person works today for the row of Pens — the same
+ * question when no Pen is chosen. One Pen never asked for with signal is still in the whole day's list, which the phone has.
+ */
+const useTheDaysList = (pen: string | undefined) => {
+  const ofThePen = useQuery(
+    orpc.work.today.queryOptions({ input: pen ? { penId: pen } : {} })
+  );
+  const everything = useQuery(orpc.work.today.queryOptions({ input: {} }));
+  const listed =
+    ofThePen.data ??
+    (pen ? everything.data?.filter((one) => one.penId === pen) : undefined);
+  return {
+    listed,
+    asking: ofThePen.isPending && !listed,
+    everything: everything.data ?? [],
+  };
+};
+
 const TodayPage = () => {
   const { t, language } = useLanguage();
   const { pen } = Route.useSearch();
-  const work = useQuery(
-    orpc.work.today.queryOptions({ input: pen ? { penId: pen } : {} })
-  );
-  // Everything this person works today, for the row of Pens: the same question as the list when no Pen is chosen.
-  const everything = useQuery(orpc.work.today.queryOptions({ input: {} }));
+  const { listed, asking, everything } = useTheDaysList(pen);
   const finishedHere = useFinishedHere();
   const me = useQuery(orpc.people.me.queryOptions());
   const runsTheFarm = (me.data?.roles ?? []).some(
@@ -709,19 +724,19 @@ const TodayPage = () => {
 
   useRaiseTheDay(me.data);
 
-  const day = groupTheDay(work.data ?? [], { now, finishedHere });
+  const day = groupTheDay(listed ?? [], { now, finishedHere });
   const late = day.now.filter((instance) => instance.overdue).length;
   const done = useDoneToday(pen, day.finishedHere, now);
   // Just finished something: the next free work where the person already is.
   const next = justFinished
-    ? nextInPen(everything.data ?? [], {
+    ? nextInPen(everything, {
         ...justFinished,
         me: me.data?.id,
         now,
         finishedHere,
       })
     : null;
-  const pens = pensOf(everything.data ?? []);
+  const pens = pensOf(everything);
   // A row of one Pen is no choice, unless somebody arrived here narrowed to it and wants the rest back.
   const choosing = pens.length > 1 || pen !== undefined;
 
@@ -737,13 +752,9 @@ const TodayPage = () => {
       <AlertList />
       <WorkDeliveryNotice />
       {choosing ? (
-        <PenChips
-          chosen={pen}
-          pens={pens}
-          total={everything.data?.length ?? 0}
-        />
+        <PenChips chosen={pen} pens={pens} total={everything.length} />
       ) : null}
-      {work.isPending && !work.data ? (
+      {asking ? (
         <div className="flex flex-col gap-3">
           {[0, 1, 2].map((n) => (
             <Skeleton className="h-24 rounded-xl" key={n} />
@@ -751,7 +762,7 @@ const TodayPage = () => {
         </div>
       ) : null}
       {next ? <NextCard next={next} onOpen={takenUp} /> : null}
-      {work.data ? (
+      {listed ? (
         <TheDay day={day} done={done} unassigned={noPenAssignment(me.data)} />
       ) : null}
     </Page>

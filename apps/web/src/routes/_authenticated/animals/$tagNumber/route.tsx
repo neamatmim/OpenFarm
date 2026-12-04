@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import {
   Baby,
+  CloudOff,
   FileText,
   LayoutList,
   Scale,
@@ -39,6 +40,10 @@ import { PageTabs } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { TAB_SWITCH, useTabOfPath } from "@/lib/path-tabs";
 import { orpc } from "@/utils/orpc";
+
+/** Whether the farm answered that there is none. */
+const saysThereIsNone = (error: unknown): boolean =>
+  (error as { code?: unknown } | null)?.code === "NOT_FOUND";
 
 const TABS = [
   "overview",
@@ -79,6 +84,8 @@ const AnimalPage = () => {
   const powers = useAnimalPowers(animal.data);
 
   if (animal.isError && !animal.data) {
+    // Only the farm can say there is no such animal. Not reached, all that is known is that her page is not on the phone.
+    const notThere = saysThereIsNone(animal.error);
     return (
       <Page>
         <EmptyState
@@ -90,8 +97,9 @@ const AnimalPage = () => {
               {t("nav.animals")}
             </Link>
           }
-          icon={SearchX}
-          title={t("animals.notFound")}
+          description={notThere ? undefined : t("common.notKeptHint")}
+          icon={notThere ? SearchX : CloudOff}
+          title={t(notThere ? "animals.notFound" : "common.notKept")}
         />
       </Page>
     );

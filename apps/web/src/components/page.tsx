@@ -23,6 +23,7 @@ import {
   OctagonX,
   RotateCw,
   TriangleAlert,
+  CloudOff,
 } from "lucide-react";
 import type { AnchorHTMLAttributes, ReactNode, Ref } from "react";
 import { useState } from "react";
@@ -717,6 +718,24 @@ export const TableSkeleton = ({ rows = SKELETON_ROWS }: { rows?: number }) => (
     </div>
   </div>
 );
+
+/** Said where a page has nothing to show because the farm could not be reached and the phone never kept it: not that there is
+ *  nothing, which only the farm can say. */
+export const NotKept = ({
+  query,
+}: {
+  query: { data: unknown; isError: boolean };
+}) => {
+  const t = useT();
+  return query.isError && query.data === undefined ? (
+    <EmptyState
+      bare
+      description={t("common.notKeptHint")}
+      icon={CloudOff}
+      title={t("common.notKept")}
+    />
+  ) : null;
+};
 
 /**
  * What a list shows before the farm has answered: a placeholder while it is being asked, a failure with a way to ask
