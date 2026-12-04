@@ -362,7 +362,8 @@ const listed = (row: ApplicationRow) => ({
 /** The farm's Applications, newest first, with where each stands. */
 export const applicationsOf = async (context: Owned) => {
   const rows = await context.db.query.investorApplication.findMany({
-    where: { farmId: context.farm.id },
+    // One emptied by a Data Erasure is nobody's (ADR 0050).
+    where: { farmId: context.farm.id, phone: { ne: "" } },
     orderBy: { sentAt: "desc", id: "desc" },
   });
   return rows.map(listed);
@@ -482,7 +483,7 @@ export const APPLICATION_LAPSES_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 export const APPLICATION_CLEARED_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** What clearing an Application empties: everything about them but the name, the mobile, the dates and the answer. */
-const CLEARED = {
+export const CLEARED = {
   email: null,
   address: null,
   nid: null,

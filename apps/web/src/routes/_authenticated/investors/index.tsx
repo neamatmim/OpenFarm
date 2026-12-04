@@ -9,6 +9,7 @@ import { useState } from "react";
 
 import { ApplicationsSection } from "@/components/investors/applications";
 import { DetailsFormAct } from "@/components/investors/details-form";
+import { ErasureAnswer, ErasuresSection } from "@/components/investors/erasure";
 import { InvestorSheet } from "@/components/investors/investor-sheet";
 import type { Investor } from "@/components/investors/investor-types";
 import { matching } from "@/components/investors/investor-types";
@@ -213,6 +214,9 @@ const InvestorsPage = () => {
           </Section>
         )}
       </Loaded>
+      {/* Whom the farm has erased because they asked, and the answer to send the last of them (ADR 0050). */}
+      <ErasuresSection />
+      <ErasureAnswer />
       {/* What invited Investors see is set with the farm's settings, once; the way there stays where they are listed. */}
       <p className="text-muted-foreground text-sm">
         <Link

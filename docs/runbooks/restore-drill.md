@@ -191,7 +191,9 @@ Work in this order:
    everybody out — as the owner, in the restored database: `DELETE FROM session;`. Everybody signs
    in again; the Shed Phones keep their enrollment, and each person PINs in afresh.
    After any restore, **erase again** anybody who asked to be erased since the copy was taken: a
-   copy keeps what the farm erased after it.
+   copy keeps what the farm erased after it. They are in the Owner's file of signed answers (ADR
+   0050): each one dated after the copy is erased again from **Investors** (বিনিয়োগকারী), before
+   anybody else signs in.
 6. **Re-enter what the phones had already sent.** A phone keeps an entry only until the farm has
    taken it: everything recorded between the copy and the failure — up to a day of milk, feed and
    doses — was taken by the old farm and is not on any phone. It comes back from the paper the

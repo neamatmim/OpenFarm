@@ -62,6 +62,7 @@ export type ExportedPaper =
   | "welcome_letter"
   | "code_slip"
   | "data_copy"
+  | "erasure_answer"
   | "dls_letter"
   | "joining_letter"
   | "progress_statement"

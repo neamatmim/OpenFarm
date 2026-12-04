@@ -901,6 +901,12 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.nominationPaper.nominationId,
     }),
   },
+  dataErasure: {
+    investor: r.one.investor({
+      from: r.dataErasure.investorId,
+      to: r.investor.id,
+    }),
+  },
   investorAccess: {
     investor: r.one.investor({
       from: r.investorAccess.investorId,

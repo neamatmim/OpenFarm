@@ -15,6 +15,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO :"app_rol
 -- through. Every table the database guards is named here, and a test says so when one is not.
 REVOKE UPDATE, DELETE, TRUNCATE ON audit_event, sop_version, ration_version, animal_feed_plan FROM :"app_role";
 REVOKE DELETE, TRUNCATE ON paper_template_version, signing_proof FROM :"app_role";
+-- Somebody who asked to be erased is taken out of the trail by the database's own act, and no other way (ADR 0050).
+GRANT EXECUTE ON FUNCTION erase_from_the_trail(text) TO :"app_role";
 -- Readiness asks which migration the database has applied.
 GRANT USAGE ON SCHEMA drizzle TO :"app_role";
 GRANT SELECT ON drizzle.__drizzle_migrations TO :"app_role";

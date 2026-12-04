@@ -46,6 +46,8 @@ import type { OwnWords } from "@/lib/saying";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
+import { ApplicantErasure } from "./erasure";
+
 // Applications by link (ADR 0034), the Owner's side: a link made for somebody she knows and emailed to them, and the
 // Application it brings back — read with its photographs, then approved, which makes them an Investor and texts their
 // first code, or declined with a line.
@@ -283,7 +285,7 @@ export const MakeLinkAct = () => {
   );
 };
 
-/** One link not yet used: who it is for, where it stands, and the Owner's acts on it. */
+/** One link that brought nothing back: who it is for, where it stands, and the Owner's acts on it. */
 const LinkRow = ({ link }: { link: Link }) => {
   const { t, language } = useLanguage();
   const refused = useRefused(REFUSALS);
@@ -365,8 +367,11 @@ const LinkRow = ({ link }: { link: Link }) => {
             <X aria-hidden data-icon="inline-start" />
             {t("investors.applications.withdraw")}
           </Button>
+          <ApplicantErasure linkId={link.id} name={link.name} />
         </div>
-      ) : null}
+      ) : (
+        <ApplicantErasure linkId={link.id} name={link.name} />
+      )}
       <ConfirmDialog
         confirmLabel={t("investors.applications.withdraw")}
         description={t("investors.applications.withdrawWhy")}
@@ -502,6 +507,18 @@ const ApplicationFacts = ({ application }: { application: OneApplication }) => {
     </>
   );
 };
+
+/** Somebody whose Application came to nothing may ask for it to be erased before the month is up, and their name with it. */
+const EraseTheAnswered = ({
+  application,
+}: {
+  application: Pick<Listed, "linkId" | "name" | "state">;
+}) =>
+  application.state === "declined" || application.state === "lapsed" ? (
+    <div className="flex justify-end">
+      <ApplicantErasure linkId={application.linkId} name={application.name} />
+    </div>
+  ) : null;
 
 /**
  * One Application to answer: what they filled in, the Nominees they would name, the photographs to check the NID
@@ -640,6 +657,7 @@ const ApplicationDialog = ({
             {application.answerLine ? (
               <p className="text-sm italic">{application.answerLine}</p>
             ) : null}
+            <EraseTheAnswered application={application} />
             {waiting ? (
               <div className="flex flex-wrap justify-end gap-2">
                 <Button
@@ -777,6 +795,10 @@ export const ApplicationsSection = ({ taking }: { taking: boolean }) => {
   const all = applications.data ?? [];
   const waiting = all.filter((one) => one.state === "waiting");
   const answered = all.filter((one) => one.state !== "waiting").slice(0, 10);
+  // Made for somebody who never sent anything back: still their name and number, until they ask for it to go.
+  const pastLinks = (links.data ?? [])
+    .filter((one) => one.standing === "withdrawn" || one.standing === "ran_out")
+    .slice(0, 10);
   if (!taking && openLinks.length === 0 && all.length === 0) {
     return null;
   }
@@ -787,7 +809,11 @@ export const ApplicationsSection = ({ taking }: { taking: boolean }) => {
       id="applications"
       title={t("investors.applications.title")}
     >
-      {waiting.length + openLinks.length + answered.length === 0 ? (
+      {waiting.length +
+        openLinks.length +
+        answered.length +
+        pastLinks.length ===
+      0 ? (
         <p className="text-muted-foreground text-sm">
           {t("investors.applications.none")}
         </p>
@@ -827,6 +853,18 @@ export const ApplicationsSection = ({ taking }: { taking: boolean }) => {
                 key={one.id}
                 onRead={() => setReading(one.id)}
               />
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {pastLinks.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <h3 className="text-muted-foreground text-xs font-medium">
+            {t("investors.applications.pastLinks")}
+          </h3>
+          <ul className="divide-border divide-y">
+            {pastLinks.map((one) => (
+              <LinkRow key={one.id} link={one} />
             ))}
           </ul>
         </div>

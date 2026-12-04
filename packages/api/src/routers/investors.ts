@@ -22,6 +22,12 @@ import { lockTheFarm } from "../farm-lock";
 import { protectedProcedure } from "../index";
 import { emailChanged, forgetEmailCode } from "../investor-email";
 import {
+  eraseInvestor,
+  erasureAskedInput,
+  erasureStanding,
+  erasuresMade,
+} from "../investor-erasure";
+import {
   investorInput,
   organizationInput,
   personInput,
@@ -178,7 +184,11 @@ const assertAPerson = async (
     where: { id, farmId: context.farm.id, isFarm: true },
     columns: { id: true },
   });
-  if (theFarm) {
+  const erased = await context.db.query.investor.findFirst({
+    where: { id, farmId: context.farm.id, erasedAt: { isNotNull: true } },
+    columns: { id: true },
+  });
+  if (theFarm ?? erased) {
     throw new ORPCError("NOT_FOUND", { message: "No such Investor" });
   }
 };
@@ -231,7 +241,12 @@ export const investorsRouter = {
     .handler(async ({ context }) => {
       // People only: the Farm's own partner record, for its own capital in a Venture, is no Investor to list.
       const rows = await context.db.query.investor.findMany({
-        where: { farmId: context.farm.id, isFarm: false },
+        where: {
+          farmId: context.farm.id,
+          isFarm: false,
+          // One erased is nobody: their row holds together what names it, and is shown to no one.
+          erasedAt: { isNull: true },
+        },
         orderBy: { name: "asc", id: "asc" },
       });
       const [
@@ -971,6 +986,34 @@ export const investorsRouter = {
     .handler(async ({ context, input }) => ({
       document: await dataCopyOf(context, input.id),
     })),
+
+  /** What erasing an Investor would come to now: whether it may be done, how much would go, and until when the rest is kept. */
+  erasure: protectedProcedure
+    .use(requireOnly("owner", OWNER_ONLY))
+    .use(requirePersonalSession())
+    .input(z.object({ id: z.string().min(1) }))
+    .handler(({ context, input }) => erasureStanding(context, input.id)),
+
+  /**
+   * Erases what the farm holds on an Investor, because they asked in writing (Personal Data Protection Act 2026 s.13; ADR
+   * 0050): everything of somebody who never signed, and all but their Agreements and money of somebody who did. Not while
+   * their money is in a Venture still running. Answers with the paper to send them, made this once. Never undone, so the
+   * Owner's alone, with their password.
+   */
+  erase: protectedProcedure
+    .use(requireOnly("owner", OWNER_ONLY))
+    .use(requirePersonalSession())
+    .use(requirePasswordGiven())
+    .input(z.object({ id: z.string().min(1), ...erasureAskedInput }))
+    .handler(({ context, input: { id, ...asked } }) =>
+      eraseInvestor(context, id, asked)
+    ),
+
+  /** Every Data Erasure the farm has made, the latest first. */
+  erasures: protectedProcedure
+    .use(requireOnly("owner", OWNER_ONLY))
+    .use(requirePersonalSession())
+    .handler(({ context }) => erasuresMade(context)),
 
   /**
    * The Portal Consent sheet for one Investor, to print and have them sign in front of the Owner before any code: the

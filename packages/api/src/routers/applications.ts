@@ -18,6 +18,8 @@ import {
   withdrawApplicationLink,
 } from "../application-links";
 import { protectedProcedure } from "../index";
+import { eraseApplicant, erasureAskedInput } from "../investor-erasure";
+import { requirePasswordGiven } from "../password-again";
 import { OWNER_ONLY, requireOnly, requirePersonalSession } from "../roles";
 
 /** The Owner's, from a sign-in of their own: whom the farm asks to apply, and what comes back (ADR 0034). */
@@ -87,6 +89,17 @@ export const applicationsRouter = {
     )
     .handler(({ context, input }) =>
       declineApplication(context, input.id, input.line || null)
+    ),
+
+  /**
+   * Erases somebody the farm asked to apply who never became an Investor, because they asked in writing: the link made for
+   * them and what they sent by it (`eraseApplicant`). Never undone, so it asks for the password.
+   */
+  erase: owners
+    .use(requirePasswordGiven())
+    .input(z.object({ linkId: z.string().min(1), ...erasureAskedInput }))
+    .handler(({ context, input: { linkId, ...asked } }) =>
+      eraseApplicant(context, linkId, asked)
     ),
 
   /** Withdraws a link not yet used. */

@@ -2093,6 +2093,37 @@ export const enDesk = {
   "investors.detailsFormTitle": "Investor details form",
   "investors.detailsFormHint":
     "Fill it in with them at the first meeting, from their NID and bank papers; then record them from the sheet, part by part, in the same order. Nothing is signed on it.",
+  "erasure.section": "Erase their data",
+  "erasure.hint":
+    "For when they ask in writing for what the farm holds on them to be erased. You have thirty days to answer.",
+  "erasure.erase": "Erase",
+  "erasure.title": "Erase {name}'s data?",
+  "erasure.keepsNothing":
+    "They signed no Agreement, so everything goes: their name, mobile, NID, bank account, papers and photographs. Only the days they asked and it was done are kept.",
+  "erasure.keepsSigned":
+    "Their email, portal sign-in, photographs and messages go. Their Agreements, the money under them and who they are on them stay until {day}, as the law asks.",
+  "erasure.forGood": "This cannot be undone",
+  "erasure.forGoodWhy":
+    "If they also want a copy of their data, make it first.",
+  "erasure.askedOn": "The day they asked",
+  "erasure.askedHow": "How they asked",
+  "erasure.stillIn":
+    "Their money is in a Venture still running, so this cannot be done yet. Write and tell them so. You can take their portal access away now if they ask.",
+  "erasure.done": "Erased",
+  "erasure.answerTitle": "The answer to send them",
+  "erasure.answerHint":
+    "What was erased, what is kept and why. Print it, sign it and send it.",
+  "erasure.answerOnce": "Print it before you close it",
+  "erasure.answerOnceWhy":
+    "It is made only this once. Keep a signed copy with their letter.",
+  "erasure.made": "Data erased",
+  "erasure.madeHint":
+    "Everybody who asked to be erased, and when it was done. The law asks the farm to be able to show this.",
+  "erasure.nobody": "Nothing of them is kept",
+  "erasure.askedLine": "Asked {day}, {how}",
+  "erasure.doneOn": "Done",
+  "erasure.restUntil": "Agreements kept until {day}",
+  "investors.applications.pastLinks": "Links never used",
   "investors.dataCopy": "Their data held by the farm",
   "investors.dataCopyTitle": "What the farm holds about {name}",
   "investors.dataCopyHint":
@@ -2374,6 +2405,13 @@ export const enDesk = {
   "auditField.codeExpiresAt": "Code good until",
   "auditField.signedOn": "Day signed",
   "auditField.nominationHow": "Which paper",
+  "auditField.erased": "Erased",
+  "auditField.askedOn": "The day they asked",
+  "auditField.askedHow": "How they asked",
+  "auditField.scope": "How much went",
+  "auditField.keptUntil": "The rest kept until",
+  "auditField.erasedAt": "Erased on",
+  "auditField.investorId": "Investor",
   "auditField.nominees": "Nominees",
   "auditField.photoKeptAt": "Photo of the signed paper",
   "auditField.withdrawnOn": "Day withdrawn",
@@ -2432,6 +2470,7 @@ export const enDesk = {
   "audit.entity.treatment": "Treatment",
   "audit.entity.request_to_join": "Request to join",
   "audit.entity.application_link": "Application link",
+  "audit.entity.data_erasure": "Data erased",
   "audit.entity.investor_application": "Application",
   "audit.entity.pay_in_note": "Pay-in note",
   "audit.entity.password_guess": "Wrong passwords",

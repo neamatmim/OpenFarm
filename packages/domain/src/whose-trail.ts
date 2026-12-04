@@ -110,6 +110,7 @@ export const WHOSE_TRAIL = {
   // Who the Owner asked to apply online, and what they sent back (ADR 0034): an Investor's record before it is one.
   application_link: "owner",
   investor_application: "owner",
+  data_erasure: "owner",
   investor_access: "owner",
   investment_agreement: "owner",
   nomination: "owner",
