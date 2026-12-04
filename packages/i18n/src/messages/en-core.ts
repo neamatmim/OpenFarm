@@ -1393,6 +1393,19 @@ export const enCore = {
     "The venture taking her on is past taking animals on",
   "refusal.nothingToReimburse":
     "Its animals consumed nothing of the farm's that month",
+  "refusal.noAnimalStoodThatMonth":
+    "None of this venture's animals were on the farm that month, so the cost would fall on nobody. Take the animals in first",
+  "refusal.earlierKeepPaidForNothing":
+    "Where it was paid, write the feed or the medicine it paid for",
+  "refusal.madeByTheEarlierKeep":
+    "This was written with a month before the app. Open “Months before the app” in the venture's menu to put it right",
+  "refusal.weighSheetNoTag": "No animal is named",
+  "refusal.weighSheetDay": "The date could not be read",
+  "refusal.weighSheetWeight": "The weight could not be read",
+  "refusal.weighSheetTooLong":
+    "At most {most, plural, one {# weight} other {# weights}} can be taken at once. Send them in parts",
+  "refusal.weighedThatDayAlready":
+    "There is another weight for that day already. If it is wrong, put it right on the animal's page",
   "refusal.monthAlreadyReimbursed": "That month has been reimbursed already",
   "refusal.monthNotOver": "That month is not over yet",
   "refusal.monthClosed": "This month is closed — ask the owner",
@@ -1771,6 +1784,30 @@ export const enCore = {
   "herd.row.registerNoCalvingDate":
     "{tag} added with no calved_at — how long she has been in milk cannot be said",
   "herd.line": "Line {line}",
+  "weighSheet.title": "Add old weights",
+  "weighSheet.description":
+    "Take in the earlier weights from your notebook or spreadsheet at once. Each stands on its own day.",
+  "weighSheet.twoWays":
+    "Copy the cells out of your spreadsheet and paste them below, laid out either way: dates along the top and tags down the side, or one weight to a row.",
+  "weighSheet.aDayToAColumn":
+    "tag,3/10/2026,18/10/2026\nF-0001,205,214\nF-0002,,190",
+  "weighSheet.aReadingToARow":
+    "tag,date,weight\nF-0001,3/10/2026,205\nF-0001,18/10/2026,214",
+  "weighSheet.days":
+    "Dates are day, month, year: 3/10/2026 is 3 October. Bangla numerals are read too. Leave a cell blank where an animal was not weighed. The same list sent twice takes no weight twice.",
+  "weighSheet.box": "The weights",
+  "weighSheet.check": "Check without adding",
+  "weighSheet.take": "Add the weights",
+  "weighSheet.checked":
+    "{count, plural, one {# weight} other {# weights}} would be added. Nothing has been added yet",
+  "weighSheet.taken": "{count, plural, one {# weight} other {# weights}} added",
+  "weighSheet.already":
+    "{count, plural, one {# was} other {# were}} there already and not added again.",
+  "weighSheet.refused":
+    "{count, plural, one {# weight} other {# weights}} could not be taken",
+  "weighSheet.noSuchTag": "No animal on the farm has this tag",
+  "weighSheet.doubted":
+    "{count, plural, one {# weight looks} other {# weights look}} doubtful: check",
   "herd.penCount": "{count, plural, one {# pen} other {# pens}}",
   "herd.noPens": "No pens in this shed yet",
   "herd.col.pen": "Pen",

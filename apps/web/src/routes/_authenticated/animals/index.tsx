@@ -24,6 +24,7 @@ import { GroupMove, useHerdTicking } from "@/components/animal/group-move";
 import type { HerdRow } from "@/components/animal/herd-list";
 import { HerdTable } from "@/components/animal/herd-list";
 import { DataFreshness } from "@/components/data-freshness";
+import { ImportWeights } from "@/components/herd/weigh-sheet";
 import {
   EmptyState,
   Page,
@@ -273,7 +274,14 @@ const AnimalsPage = () => {
   return (
     <Page>
       <PageHeader
-        actions={runsTheFarm ? <RegisterAnimal /> : null}
+        actions={
+          runsTheFarm ? (
+            <>
+              <ImportWeights />
+              <RegisterAnimal />
+            </>
+          ) : null
+        }
         description={t("animals.subtitle")}
         freshness={<DataFreshness reads={[animals]} />}
         title={t("animals.title")}

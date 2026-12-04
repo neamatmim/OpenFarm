@@ -8,6 +8,7 @@ import { Link } from "@tanstack/react-router";
 import {
   Gavel,
   HandCoins,
+  History,
   Landmark,
   Pencil,
   PenLine,
@@ -199,6 +200,8 @@ export interface VentureActs {
   advance: (venture: Venture) => void;
   prepay: (venture: Venture) => void;
   prepayBack: (venture: Venture) => void;
+  /** What its animals were kept on in the months before the app. */
+  earlierKeep: (venture: Venture) => void;
   checkTheBank: (venture: Venture) => void;
   amend: (venture: Venture) => void;
   changeTerms: (venture: Venture) => void;
@@ -701,6 +704,18 @@ export const actsInTheMenu = (
       label: t("ventures.reimburse"),
       icon: Receipt,
       handleSelect: () => acts.reimburse(venture),
+    });
+  }
+  // A Venture with animals of its own, which may have been fed before the app was: never one still Open, which has none.
+  if (
+    stillRunning(venture) &&
+    venture.state !== "open" &&
+    !settlementApproved(venture)
+  ) {
+    inTheMenu.push({
+      label: t("ventures.earlierKeep.act"),
+      icon: History,
+      handleSelect: () => acts.earlierKeep(venture),
     });
   }
   // Each Investor's papers are in his row on the Investors tab, and what each animal made in hers on the Animals

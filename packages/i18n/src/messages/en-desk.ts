@@ -1691,6 +1691,20 @@ export const enDesk = {
     "It earns nothing and costs the venture nothing; it comes back first, at what you put in",
   "ventures.owedToYou": "Owed to you",
   /** Keep money the Farm takes ahead of the feed and medicine it is for (ADR 0040). */
+  "ventures.earlierKeep.act": "Months before the app",
+  "ventures.earlierKeep.hint":
+    "{venture}: what went on feed and medicine in each month before it was in the app. It falls on this venture's own animals alone, by the days each was here.",
+  "ventures.earlierKeep.onlyPaper":
+    "Leave out feed and medicine already recorded in the app, or it is counted twice. Take every animal in first.",
+  "ventures.earlierKeep.feed": "Feed",
+  "ventures.earlierKeep.medicine": "Medicine and treatment",
+  "ventures.earlierKeep.paid": "The venture has already paid the farm",
+  "ventures.earlierKeep.reimbursedHere":
+    "This month was reimbursed in the app. Anything added here goes on the next month's reimbursement.",
+  "ventures.earlierKeep.noneStood":
+    "None of the venture's animals were here in {months}. If any are still to be taken in, do that first.",
+  "ventures.earlierKeep.save": "Save",
+  "ventures.earlierKeep.saved": "The earlier months are written down",
   "ventures.prepay.act": "Take feed and medicine money ahead",
   "ventures.prepay.hint":
     "Money from {venture}'s account to the farm's, ahead of the feed and medicine its animals will need.",
@@ -2259,6 +2273,9 @@ export const enDesk = {
   "auditField.perYear": "Rate a year",
   "auditField.fromDay": "Holds from",
   "auditField.untilDay": "Last day",
+  "auditField.earlierKeep": "Months before the app",
+  "auditField.feedMoney": "Feed cost",
+  "auditField.medicineMoney": "Medicine cost",
   "auditField.openedOn": "Opened",
   "auditField.movedOn": "Day moved",
   "auditField.counterpartyId": "With",

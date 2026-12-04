@@ -585,6 +585,7 @@ export {
   costOfGainOf,
   costPerLiterOf,
   dosePriceOf,
+  earlierKeepShares,
   feedShares,
   herdShares,
   marginOf,

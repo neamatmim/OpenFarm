@@ -39,6 +39,7 @@ const findMovement = (tx: Tx, farmId: string, id: string) =>
       internalSaleId: true,
       saleId: true,
       intakeId: true,
+      paidBeforeTheBooks: true,
       amountMoney: true,
       movedOn: true,
       reference: true,
@@ -79,6 +80,8 @@ export const whyItStands = (
     internalSaleId: string | null;
     saleId: string | null;
     intakeId: string | null;
+    /** A month paid for before the farm's books here, written with that month's keep. */
+    paidBeforeTheBooks: boolean;
     /** Whether it moved the Farm's own capital, whose Money Event stands on the Farm's books beside it: put right
      *  together with it, so no longer a reason it stands. */
     farmsOwn?: boolean;
@@ -125,6 +128,13 @@ export const whyItStands = (
     return {
       message: "That is what a Reimbursement took; put the Reimbursement right",
       refusal: "made_by_the_reimbursement",
+    };
+  }
+  if (row.paidBeforeTheBooks) {
+    // Written with what the month cost, and put right with it: its amount is that month's, and no Money Event is beside it.
+    return {
+      message: "That paid for a month before the app; put that month right",
+      refusal: "made_by_the_earlier_keep",
     };
   }
   if (row.intakeId) {

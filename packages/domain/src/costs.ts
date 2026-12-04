@@ -271,6 +271,56 @@ export const herdShares = ({
   return { shares, unallocated };
 };
 
+/** What one Venture's animals were kept on in a month before the farm's books here, as its own money paid for it. */
+export interface EarlierKeep {
+  ventureId: string;
+  /** "YYYY-MM". */
+  month: string;
+  amount: number;
+}
+
+/**
+ * A month of a Venture's keep from before the books, charged to that Venture's animals alone by the days each stood here
+ * as its own that month (the Owner, 2026-12-04): never a Side's, as a Herd Cost is, so two Ventures running the same month
+ * carry none of each other's. Dated inside each animal's days. A month none of them stood charges nobody.
+ */
+export const earlierKeepShares = ({
+  keep,
+  history,
+  owners,
+  ownedThenBy,
+}: {
+  keep: EarlierKeep;
+  history: readonly PenHistoryLine[];
+  owners: OwnersOverTime;
+  ownedThenBy: (animalId: string, at: Date) => string | null;
+}): {
+  animalId: string;
+  side: Side;
+  at: Date;
+  amount: number;
+  over: { from: Date; until: Date };
+}[] => {
+  const side: Side = "fattening";
+  const month = monthRangeOf(keep.month);
+  const stood = [...groupedBy(history, (line) => line.animalId)].flatMap(
+    ([animalId, lines]) =>
+      standingIn(lines, side, month, owners.get(animalId) ?? [])
+        .filter(
+          (one) => ownedThenBy(animalId, new Date(one.since)) === keep.ventureId
+        )
+        .map((one) => ({ animalId, ...one }))
+  );
+  const total = stood.reduce((sum, one) => sum + one.ms, 0);
+  return stood.map((one) => ({
+    animalId: one.animalId,
+    side,
+    at: new Date(one.since),
+    amount: (keep.amount * one.ms) / total,
+    over: { from: new Date(one.since), until: new Date(one.until) },
+  }));
+};
+
 /** A Feeding nobody can be found standing for: charged to nobody, and said. */
 export interface UnallocatedFeeding {
   at: Date;

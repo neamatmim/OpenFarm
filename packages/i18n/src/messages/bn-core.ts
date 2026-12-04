@@ -1258,6 +1258,17 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "বিনিয়োগের {currencySum} মোটাতাজাকরণে যায়, আর দুধের গাভি খামারের নিজের",
   "refusal.buyerCannotTrade": "যে ভেঞ্চার নিচ্ছে, তার গরু নেওয়ার সময় পার হয়ে গেছে",
   "refusal.nothingToReimburse": "ওই মাসে এর গরু খামারের কিছুই খায়নি",
+  "refusal.noAnimalStoodThatMonth":
+    "ওই মাসে এই ভেঞ্চারের কোনো গরু খামারে ছিল না, তাই খরচ কারও গায়ে পড়ে না। গরুগুলো আগে তুলুন",
+  "refusal.earlierKeepPaidForNothing": "টাকা দেওয়া হয়ে থাকলে খাবার বা ওষুধের অঙ্কও লিখুন",
+  "refusal.madeByTheEarlierKeep":
+    "এটি অ্যাপের আগের মাসের খরচ থেকে লেখা। ভেঞ্চারের মেনু থেকে “অ্যাপের আগের মাসের খরচ” খুলে ঠিক করুন",
+  "refusal.weighSheetNoTag": "কোন গরু তা লেখা নেই",
+  "refusal.weighSheetDay": "তারিখটি পড়া যায়নি",
+  "refusal.weighSheetWeight": "ওজনটি পড়া যায়নি",
+  "refusal.weighSheetTooLong": "একবারে সর্বোচ্চ {most}টি ওজন তোলা যায়। ভাগ করে দিন",
+  "refusal.weighedThatDayAlready":
+    "ওই দিনের আরেকটি ওজন আগে থেকেই আছে। সেটি ভুল হলে গরুর পাতায় ঠিক করুন",
   "refusal.monthAlreadyReimbursed": "ওই মাসের হিসাব আগেই ফেরত হয়েছে",
   "refusal.monthNotOver": "ওই মাস এখনো শেষ হয়নি",
   "refusal.monthClosed": "এই মাস বন্ধ — মালিককে বলুন",
@@ -1617,6 +1628,26 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "herd.row.registerNoCalvingDate":
     "{tag} যোগ হয়েছে, কিন্তু calved_at নেই — কত দিন দুধ দিচ্ছে বলা যাবে না",
   "herd.line": "সারি {line}",
+  "weighSheet.title": "পুরোনো ওজন তুলুন",
+  "weighSheet.description":
+    "খাতা বা এক্সেলে থাকা আগের ওজন একবারে তুলুন। প্রতিটি নিজের দিনে বসবে।",
+  "weighSheet.twoWays":
+    "এক্সেল থেকে ঘরগুলো কপি করে নিচে পেস্ট করুন। দুই ভাবে সাজানো যায়: ওপরে তারিখ, পাশে ট্যাগ; অথবা প্রতি সারিতে একটি ওজন।",
+  "weighSheet.aDayToAColumn":
+    "ট্যাগ,3/10/2026,18/10/2026\nF-0001,205,214\nF-0002,,190",
+  "weighSheet.aReadingToARow":
+    "ট্যাগ,তারিখ,ওজন\nF-0001,3/10/2026,205\nF-0001,18/10/2026,214",
+  "weighSheet.days":
+    "তারিখ দিন-মাস-বছর, যেমন 3/10/2026 মানে ৩ অক্টোবর। বাংলা সংখ্যাও চলে। যেদিন ওজন হয়নি সেই ঘর খালি রাখুন। একই তালিকা দুবার দিলে ওজন দুবার ওঠে না।",
+  "weighSheet.box": "ওজনগুলো",
+  "weighSheet.check": "না তুলে আগে যাচাই করুন",
+  "weighSheet.take": "ওজন তুলুন",
+  "weighSheet.checked": "{count}টি ওজন উঠবে। এখনো কিছু তোলা হয়নি",
+  "weighSheet.taken": "{count}টি ওজন উঠেছে",
+  "weighSheet.already": "{count}টি আগে থেকেই ছিল, আবার তোলা হয়নি।",
+  "weighSheet.refused": "{count}টি ওজন নেওয়া যায়নি",
+  "weighSheet.noSuchTag": "এই নম্বরের কোনো পশু খামারে নেই",
+  "weighSheet.doubted": "{count}টি ওজন সন্দেহজনক, মিলিয়ে দেখুন",
   "herd.penCount": "{count}টি পেন",
   "herd.noPens": "এই শেডে এখনো কোনো পেন নেই",
   "herd.col.pen": "পেন",

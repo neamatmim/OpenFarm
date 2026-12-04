@@ -1581,6 +1581,20 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.advanceEarnsNothing":
     "এতে কোনো লাভ নেই, ভেঞ্চারেরও খরচ নেই; যা দিয়েছেন তা-ই সবার আগে ফেরত",
   "ventures.owedToYou": "আপনার পাওনা",
+  "ventures.earlierKeep.act": "অ্যাপের আগের মাসের খরচ",
+  "ventures.earlierKeep.hint":
+    "{venture}: অ্যাপে তোলার আগে কোন মাসে খাবার আর ওষুধে কত গেছে। খরচ পড়বে শুধু এই ভেঞ্চারের গরুর ওপর, যে যত দিন ছিল সেই হিসাবে।",
+  "ventures.earlierKeep.onlyPaper":
+    "যে খাবার আর ওষুধ অ্যাপে তোলা আছে তা এখানে লিখবেন না, তাহলে দুবার ধরা হবে। আগে সব গরু তুলে নিন।",
+  "ventures.earlierKeep.feed": "খাবার",
+  "ventures.earlierKeep.medicine": "ওষুধ ও চিকিৎসা",
+  "ventures.earlierKeep.paid": "ভেঞ্চার থেকে খামারকে দেওয়া হয়ে গেছে",
+  "ventures.earlierKeep.reimbursedHere":
+    "এই মাসের খরচ অ্যাপে ফেরত হয়েছে। এখানে কিছু বাড়ালে তা পরের মাসের ফেরতের সঙ্গে যোগ হবে।",
+  "ventures.earlierKeep.noneStood":
+    "এই মাসগুলোতে ভেঞ্চারের কোনো গরু খামারে ছিল না: {months}। গরু তোলা বাকি থাকলে আগে তুলুন।",
+  "ventures.earlierKeep.save": "সংরক্ষণ",
+  "ventures.earlierKeep.saved": "আগের মাসের খরচ লেখা হয়েছে",
   "ventures.prepay.act": "খাবার-ওষুধের অগ্রিম নিন",
   "ventures.prepay.hint":
     "{venture}-এর হিসাব থেকে খামারের হিসাবে {currencySum}, এর পশুর খাবার ও ওষুধের খরচের আগেই।",
@@ -2109,6 +2123,9 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "auditField.perYear": "বছরে হার",
   "auditField.fromDay": "যেদিন থেকে",
   "auditField.untilDay": "যেদিন পর্যন্ত",
+  "auditField.earlierKeep": "অ্যাপের আগের মাসের খরচ",
+  "auditField.feedMoney": "খাবারের খরচ",
+  "auditField.medicineMoney": "ওষুধের খরচ",
   "auditField.openedOn": "খোলার দিন",
   "auditField.movedOn": "যেদিন সরানো হয়",
   "auditField.counterpartyId": "কার সাথে",
