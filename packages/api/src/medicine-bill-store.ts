@@ -10,7 +10,7 @@ import {
   changeByOfBooking,
   forgetTheMoneyOf,
 } from "./money-store";
-import { numberOf } from "./supplier-bill-store";
+import { dueWhereUnsaid, numberOf } from "./supplier-bill-store";
 import {
   assertInvoicePayments,
   deliveryInvoice,
@@ -73,7 +73,8 @@ export const medicineBill = async (
       (await numberOf(tx, farmId, sellerId, { day: input.purchasedOn })) ??
       "",
     invoicedOn: input.purchasedOn,
-    dueOn: dueOn ?? input.purchasedOn,
+    dueOn:
+      dueOn ?? (await dueWhereUnsaid(tx, farmId, sellerId, input.purchasedOn)),
   };
   const owed = await deliveryInvoice(
     tx,

@@ -120,7 +120,11 @@ const OnCredit = ({
                 value={typed.paidNow}
               />
             </FormField>
-            <FormField id="buy-due" label={t("bills.due")}>
+            <FormField
+              hint={t("bills.dueHint")}
+              id="buy-due"
+              label={t("bills.due")}
+            >
               <Input
                 id="buy-due"
                 min={purchasedOn}

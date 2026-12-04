@@ -230,7 +230,11 @@ const TheRow = ({
             value={row.owedOn}
           />
         </FormField>
-        <FormField id={`${id}-by`} label={t(words.by)}>
+        <FormField
+          hint={who === "supplier" ? t("bills.dueHint") : undefined}
+          id={`${id}-by`}
+          label={t(words.by)}
+        >
           <Input
             id={`${id}-by`}
             min={row.owedOn || undefined}

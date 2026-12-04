@@ -2,6 +2,7 @@ import type { Database } from "@OpenFarm/db";
 import { uuidv7 } from "@OpenFarm/db/ids";
 import { supplierInvoice } from "@OpenFarm/db/schema/supplier";
 import type { Side } from "@OpenFarm/domain";
+import { addDays } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
 import type { Tx } from "./audit";
@@ -141,6 +142,24 @@ export const numberOf = async (
   return next;
 };
 
+/** The days a bill is given where neither its paper nor its supplier's terms say any: a shop that named no day is not owed
+ *  by tomorrow. */
+const DAYS_WHERE_NONE_SAID = 30;
+
+/** When a bill with no day on it falls due: by its supplier's own credit days, or else in thirty. */
+export const dueWhereUnsaid = async (
+  tx: Tx,
+  farmId: string,
+  counterpartyId: string,
+  day: string
+): Promise<string> => {
+  const terms = await tx.query.supplierProfile.findFirst({
+    where: { farmId, counterpartyId },
+    columns: { creditDays: true },
+  });
+  return addDays(day, terms?.creditDays || DAYS_WHERE_NONE_SAID);
+};
+
 /** Writes bills that stand by what they say, all of them or none, once however often the same form arrives. */
 export const writeBills = (
   context: Keeping,
@@ -171,7 +190,9 @@ export const writeBills = (
       counterpartyId,
       number,
       invoicedOn: one.owedOn,
-      dueOn: one.dueOn ?? one.owedOn,
+      dueOn:
+        one.dueOn ??
+        (await dueWhereUnsaid(tx, farmId, counterpartyId, one.owedOn)),
       statedMoney: one.amountMoney,
       categoryId: category.id,
       // Only a Category charged to the animals is split over a Side's.

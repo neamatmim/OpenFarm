@@ -127,7 +127,12 @@ describe("a bill that stands by what it says", () => {
       ],
     });
     const [bill] = await billsOf(MASON);
-    expect(bill?.category?.nameBn).toBe("মেরামত");
+    // No day was named: he is not owed by tomorrow.
+    expect(bill).toMatchObject({
+      category: { nameBn: "মেরামত" },
+      dueOn: "2056-07-02",
+      aging: "current",
+    });
     const { client } = await as("owner");
     const overheads = async () => {
       const report = await client.monthlyReport.month({ month: "2056-06" });

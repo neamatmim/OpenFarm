@@ -5417,6 +5417,7 @@ export const enCore = {
   "bills.name": "Who is owed",
   "bills.for": "What for",
   "bills.due": "Due by (if set)",
+  "bills.dueHint": "Left blank, their credit days, or else 30 days.",
   "bills.number": "Bill number (if any)",
   "bills.another": "Another bill",
   "bills.saved": "The bills are written down",

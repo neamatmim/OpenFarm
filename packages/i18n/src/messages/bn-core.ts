@@ -5049,6 +5049,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "bills.name": "কার কাছে দেনা",
   "bills.for": "কী বাবদ",
   "bills.due": "কবের মধ্যে দেবেন (থাকলে)",
+  "bills.dueHint": "খালি রাখলে তার বাকির মেয়াদ, নইলে ৩০ দিন।",
   "bills.number": "বিলের নম্বর (থাকলে)",
   "bills.another": "আরেকটি বিল",
   "bills.saved": "বাকির বিল লেখা হয়েছে",
