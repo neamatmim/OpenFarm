@@ -2,20 +2,24 @@ import { farmDayOf } from "@OpenFarm/domain";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { cn } from "@OpenFarm/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { BookOpenCheck, Plus, X } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { PersonPicker } from "@/components/counterparties/person-picker";
+import type { SideChoice } from "@/components/money/side-field";
+import { SideField } from "@/components/money/side-field";
 import { FormField, FormSheet, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
+import { namesIn } from "@/lib/names-in";
 import { useSaveKey } from "@/lib/save-key";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
-// What was owed before the farm's books here began, written many at once: what buyers owe it, or what it owes its
-// suppliers. One form for both, since the paper it is read from is one list of names and sums either way.
+// What is owed, written many at once: what buyers owed the farm before it used the app, or what the farm owes anybody —
+// before the app or since — on a bill with no load written here behind it. One form for both, since the paper it is read
+// from is one list of names and sums either way.
 
 /** One of them as it is typed. */
 interface Row {
@@ -23,6 +27,9 @@ interface Row {
   name: string;
   phone: string;
   kind: "cattle" | "milk";
+  /** What a bill is for, by its Category: the first offered, feed, until another is chosen. */
+  categoryId: string;
+  side: SideChoice;
   amount: string;
   owedOn: string;
   /** The day a buyer promised, or a bill falls due. */
@@ -36,6 +43,8 @@ const emptyRow = (id: number): Row => ({
   name: "",
   phone: "",
   kind: "cattle",
+  categoryId: "",
+  side: "",
   amount: "",
   owedOn: "",
   by: "",
@@ -66,6 +75,11 @@ const rowOf = (error: unknown): number | null => {
 
 type Who = "buyer" | "supplier";
 
+/** A Category a supplier may be owed under. */
+type BillCategory = Awaited<
+  ReturnType<typeof orpc.suppliers.billCategories.call>
+>[number];
+
 /** What the form calls each thing, for a buyer who owes the farm and for a supplier it owes. */
 const WORDS = {
   buyer: {
@@ -75,26 +89,74 @@ const WORDS = {
     by: "receivable.promisedByOptional",
     words: "opening.buyers.for",
     another: "opening.buyers.another",
+    saved: "opening.saved",
   },
   supplier: {
-    open: "opening.suppliers.open",
-    hint: "opening.suppliers.hint",
-    name: "opening.suppliers.name",
-    by: "opening.suppliers.due",
-    words: "opening.suppliers.number",
-    another: "opening.suppliers.another",
+    open: "bills.open",
+    hint: "bills.hint",
+    name: "bills.name",
+    by: "bills.due",
+    words: "bills.number",
+    another: "bills.another",
+    saved: "bills.saved",
   },
 } as const;
+
+/** What a supplier's bill is for, and — where that is charged to the animals — whose Side's. */
+const WhatFor = ({
+  id,
+  row,
+  categories,
+  onTyped,
+}: {
+  id: string;
+  row: Row;
+  categories: readonly BillCategory[];
+  onTyped: (typed: Partial<Row>) => void;
+}) => {
+  const { t, language } = useLanguage();
+  const chosen =
+    categories.find((one) => one.id === row.categoryId) ?? categories[0];
+  return (
+    <>
+      <FormField id={`${id}-category`} label={t("bills.for")}>
+        <NativeSelect
+          id={`${id}-category`}
+          onChange={(event) =>
+            onTyped({ categoryId: event.target.value, side: "" })
+          }
+          value={chosen?.id ?? ""}
+        >
+          {categories.map((one) => (
+            <option key={one.id} value={one.id}>
+              {namesIn(one, language).shown}
+            </option>
+          ))}
+        </NativeSelect>
+      </FormField>
+      {chosen?.chargedToAnimals ? (
+        <SideField
+          id={`${id}-side`}
+          onChange={(side) => onTyped({ side })}
+          value={row.side}
+        />
+      ) : null}
+    </>
+  );
+};
 
 const TheRow = ({
   who,
   row,
+  categories,
   wrong,
   onTyped,
   onRemove,
 }: {
   who: Who;
   row: Row;
+  /** What a supplier's bill may be for; none asked of a buyer. */
+  categories: readonly BillCategory[];
   /** The farm refused what this one says. */
   wrong: boolean;
   onTyped: (typed: Partial<Row>) => void;
@@ -168,7 +230,11 @@ const TheRow = ({
             value={row.owedOn}
           />
         </FormField>
-        <FormField id={`${id}-by`} label={t(words.by)}>
+        <FormField
+          hint={who === "supplier" ? t("bills.dueHint") : undefined}
+          id={`${id}-by`}
+          label={t(words.by)}
+        >
           <Input
             id={`${id}-by`}
             min={row.owedOn || undefined}
@@ -192,7 +258,14 @@ const TheRow = ({
               <option value="milk">{t("receivable.kind.milk")}</option>
             </NativeSelect>
           </FormField>
-        ) : null}
+        ) : (
+          <WhatFor
+            categories={categories}
+            id={id}
+            onTyped={onTyped}
+            row={row}
+          />
+        )}
         <FormField id={`${id}-words`} label={t(words.words)}>
           <Input
             autoComplete="off"
@@ -230,10 +303,11 @@ const useRows = () => {
 };
 
 /**
- * The Opening Balances form and the button that opens it, beside the list they will stand in. The Owner's alone: drawn
- * for nobody else. All of it is written or none, and a row the farm refuses is marked.
+ * The form many sums owed are written in and the button that opens it, beside the list they will stand in: buyers' from
+ * before the app, the Owner's alone, or suppliers' bills, the Manager's too. All of it is written or none, and a row the
+ * farm refuses is marked.
  */
-export const OpeningBalances = ({ who }: { who: Who }) => {
+export const OwedForm = ({ who }: { who: Who }) => {
   const { t } = useLanguage();
   const asMoney = useMoney();
   const words = WORDS[who];
@@ -241,6 +315,10 @@ export const OpeningBalances = ({ who }: { who: Who }) => {
   const [wrongRow, setWrongRow] = useState<number | null>(null);
   const form = useRows();
   const save = useSaveKey();
+  const categories = useQuery({
+    ...orpc.suppliers.billCategories.queryOptions(),
+    enabled: open && who === "supplier",
+  });
   const handlers = {
     onError: (error: unknown) => {
       setWrongRow(rowOf(error));
@@ -251,14 +329,14 @@ export const OpeningBalances = ({ who }: { who: Who }) => {
       setWrongRow(null);
       form.handleClear();
       setOpen(false);
-      toast.success(t("opening.saved"));
+      toast.success(t(words.saved));
     },
   };
   const buyers = useMutation(
     orpc.receivables.writeOpening.mutationOptions(handlers)
   );
   const suppliers = useMutation(
-    orpc.suppliers.writeOpening.mutationOptions(handlers)
+    orpc.suppliers.writeBills.mutationOptions(handlers)
   );
   // A row nobody touched is not one: the last one added, left empty, stops nothing.
   const written = form.rows.filter((one) => !isUntouched(one));
@@ -282,6 +360,8 @@ export const OpeningBalances = ({ who }: { who: Who }) => {
         ...asSent(one),
         ...(one.by === "" ? {} : { dueOn: one.by }),
         ...(one.words.trim() === "" ? {} : { number: one.words.trim() }),
+        ...(one.categoryId === "" ? {} : { categoryId: one.categoryId }),
+        ...(one.side === "" ? {} : { side: one.side }),
       })),
     });
   };
@@ -314,6 +394,7 @@ export const OpeningBalances = ({ who }: { who: Who }) => {
                     }
               }
               onTyped={(typed) => form.type(row.id, typed)}
+              categories={categories.data ?? []}
               row={row}
               who={who}
               wrong={wrongRow !== null && written[wrongRow - 1]?.id === row.id}

@@ -7,7 +7,7 @@ export const enDesk = {
   "payables.tab": "Supplier payments",
   "payables.title": "Supplier payment plan",
   "payables.hint":
-    "Unpaid feed invoices, grouped by supplier and ordered by their due date.",
+    "Unpaid bills, grouped by supplier and ordered by their due date.",
   "payables.asOf": "As of {date}",
   "payables.outstanding": "Total outstanding: {money}",
   "payables.beforeToday": "Due before today",

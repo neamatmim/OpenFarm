@@ -67,6 +67,13 @@ const SAID_OTHERWISE = {
   // A product retired from the Drug List since the list was read: why it may not be prescribed.
   retired: "refusal.productRetired",
   wrong_pin: "device.wrongPin",
+  // A supplier's bill, met from the medicine sheet and a Correction as well as from the feed's own.
+  supplier_payment_limit: "suppliers.paymentLimit",
+  supplier_retired: "suppliers.retiredRefusal",
+  supplier_invoice_days: "suppliers.invoiceDays",
+  supplier_invoice_changed: "suppliers.invoiceChanged",
+  supplier_invoice_supplier: "suppliers.invoiceSupplier",
+  supplier_invoice_other_kind: "suppliers.invoiceOtherKind",
   nominees_too_many: "nominees.problem.too_many",
   nominees_name_missing: "nominees.problem.name_missing",
   nominees_born_missing: "nominees.problem.born_missing",

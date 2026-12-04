@@ -1,11 +1,11 @@
 import { FakeClock, scratchDb } from "@OpenFarm/test-harness";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { createTestClient } from "../test/client";
 import { appRouter } from "./index";
 
-// What buyers already owed the farm, and what it already owed its suppliers, when its books here began: each stands where
-// one written since would, moves no money until it is paid, and is put right by the Owner alone.
+// What buyers already owed the farm when its books here began: each stands where one written since would, moves no money
+// until it is paid, and is put right by the Owner alone.
 
 const suffix = `opening-${Date.now()}`;
 const NOW = "2055-06-10T06:00:00.000Z";
@@ -14,18 +14,11 @@ const as = (role: "owner" | "manager", at = NOW) =>
   createTestClient(appRouter, { as: role, clock: new FakeClock(at) });
 
 const BUYER = `রহিম ব্যাপারী ${suffix}`;
-const SUPPLIER = `করিম ফিড ${suffix}`;
 
 const buyerOwes = async () => {
   const { client } = await as("owner");
   const list = await client.receivables.list();
   return list.find((one) => one.name === BUYER);
-};
-
-const supplierIsOwed = async () => {
-  const { client } = await as("owner");
-  const list = await client.suppliers.list();
-  return list.find((one) => one.name === SUPPLIER);
 };
 
 const moneyEvents = () =>
@@ -169,124 +162,6 @@ describe("what a buyer already owed when the books began", () => {
     await expect(
       client.receivables.writeOpening({ rows })
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await expect(
-      client.suppliers.writeOpening({
-        rows: [{ name: SUPPLIER, amountMoney: 10, owedOn: "2055-05-01" }],
-      })
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
-  });
-});
-
-describe("what the farm already owed a supplier when the books began", () => {
-  let billId = "";
-
-  beforeAll(async () => {
-    const { client } = await as("owner");
-    await client.suppliers.writeOpening({
-      rows: [
-        {
-          name: SUPPLIER,
-          phone: "01811000000",
-          amountMoney: 30_000,
-          owedOn: "2055-04-01",
-          dueOn: "2055-05-01",
-        },
-        {
-          name: SUPPLIER,
-          amountMoney: 12_000,
-          owedOn: "2055-05-10",
-          number: "INV-77",
-        },
-      ],
-    });
-  });
-
-  it("is a bill of his with no load behind it, aged by its day, and no money moved", async () => {
-    const his = await supplierIsOwed();
-    expect(his).toMatchObject({
-      owingMoney: 42_000,
-      overdueMoney: 42_000,
-      purchaseCount: 0,
-    });
-    const { client } = await as("owner");
-    const bills = await client.suppliers.invoices({
-      supplierId: his?.id ?? "",
-    });
-    expect(bills.map((one) => [one.number, one.owingMoney])).toEqual([
-      ["INV-77", 12_000],
-      ["OB-2055-04-01", 30_000],
-    ]);
-    billId = bills[1]?.id ?? "";
-    const plan = await client.suppliers.paymentPlan();
-    expect(JSON.stringify(plan)).toContain("OB-2055-04-01");
-  });
-
-  it("is paid as any bill is, and never for more than it comes to", async () => {
-    const { client } = await as("owner");
-    const pay = (amountMoney: number, paidOn = "2055-06-10") =>
-      client.suppliers.pay({
-        id: crypto.randomUUID(),
-        invoiceId: billId,
-        amountMoney,
-        paidOn,
-      });
-    await expect(pay(30_001)).rejects.toMatchObject({
-      data: { refusal: "supplier_payment_limit" },
-    });
-    await pay(10_000);
-    const his = await supplierIsOwed();
-    expect(his?.owingMoney).toBe(32_000);
-  });
-
-  it("is in what the farm owed its suppliers at a month's end, from the month it was owed", async () => {
-    const { client } = await as("owner");
-    const owedAt = async (month: string) => {
-      const report = await client.monthlyReport.month({ month });
-      return JSON.stringify(report).includes('"owingMoney":30000');
-    };
-    expect([await owedAt("2055-03"), await owedAt("2055-04")]).toEqual([
-      false,
-      true,
-    ]);
-  });
-
-  it("is put right to no less than was paid on it, and not taken off once it was", async () => {
-    const { client } = await as("owner");
-    const correct = (
-      changes: Parameters<typeof client.suppliers.correctOpening>[0]["changes"]
-    ) =>
-      client.suppliers.correctOpening({
-        id: billId,
-        reason: "খাতা দেখে",
-        changes,
-      });
-    await expect(
-      correct({ amountMoney: { from: 30_000, to: 9000 } })
-    ).rejects.toMatchObject({ data: { refusal: "supplier_payment_limit" } });
-    await expect(
-      correct({ voided: { from: false, to: true } })
-    ).rejects.toMatchObject({ data: { refusal: "opening_bill_in_use" } });
-    await correct({ amountMoney: { from: 30_000, to: 28_000 } });
-    const his = await supplierIsOwed();
-    expect(his?.owingMoney).toBe(30_000);
-  });
-
-  it("is refused under a number that supplier has already", async () => {
-    const { client } = await as("owner");
-    await expect(
-      client.suppliers.writeOpening({
-        rows: [
-          {
-            name: SUPPLIER,
-            amountMoney: 5,
-            owedOn: "2055-05-11",
-            number: "inv-77",
-          },
-        ],
-      })
-    ).rejects.toMatchObject({
-      data: { refusal: "opening_bill_there_already", row: 1 },
-    });
   });
 });
 

@@ -17,10 +17,11 @@ import {
 } from "@/components/data-table";
 import { LotAndExpiry } from "@/components/expiry";
 import { Nothing, SaidDate } from "@/components/list-cells";
+import { useIsOwner } from "@/components/money";
 import { EmptyState, Loaded } from "@/components/page";
 import { FilterBar, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
-import { amount as amountHeld, day, voiding } from "@/lib/correcting";
+import { amount as amountHeld, day, figure, voiding } from "@/lib/correcting";
 import { orpc } from "@/utils/orpc";
 
 import type { DrugProduct, Purchase } from "./drug-types";
@@ -33,10 +34,14 @@ const HISTORY_PAGE = 20;
  *  right with it. */
 const PurchaseCorrection = ({ purchase }: { purchase: Purchase }) => {
   const { t } = useLanguage();
+  const owner = useIsOwner();
+  // Missing from an answer cached before medicine could be bought on credit.
+  const paidNow = purchase.paidAtDeliveryMoney ?? null;
   const correcting = useCorrecting({
     voided: voiding(),
     doses: amountHeld(purchase.doses),
     priceMoney: amountHeld(purchase.priceMoney),
+    paidAtDeliveryMoney: figure(paidNow),
     purchasedOn: day(purchase.purchasedOn),
   });
   const correct = useMutation(orpc.drugs.correctPurchase.mutationOptions({}));
@@ -67,6 +72,16 @@ const PurchaseCorrection = ({ purchase }: { purchase: Purchase }) => {
         type="number"
         value={correcting.typed.priceMoney ?? ""}
       />
+      {/* What was paid that day of one on a bill is the Owner's to put right, as on a feed lorry's. */}
+      {owner && paidNow !== null ? (
+        <CorrectionAnswer
+          inputMode="decimal"
+          label={t("drugs.paidNow")}
+          onChange={(value) => correcting.set("paidAtDeliveryMoney", value)}
+          type="number"
+          value={correcting.typed.paidAtDeliveryMoney ?? ""}
+        />
+      ) : null}
       <CorrectionAnswer
         label={t("drugs.boughtOn")}
         onChange={(value) => correcting.set("purchasedOn", value)}

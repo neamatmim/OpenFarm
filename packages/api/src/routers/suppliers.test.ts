@@ -152,6 +152,7 @@ describe("suppliers, invoices and payments", () => {
       purchasedMoney: 30_000,
       paidMoney: 6000,
       owingMoney: 24_000,
+      category: null,
       supplier: {
         id: input.id,
         name: input.name,

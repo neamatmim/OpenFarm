@@ -2,9 +2,9 @@ import type { Database } from "@OpenFarm/db";
 import { and, eq, sql } from "@OpenFarm/db/operators";
 import { counterparty, intake, sale } from "@OpenFarm/db/schema/fattening";
 import { feedIn, feedPurchaseOrder } from "@OpenFarm/db/schema/feed";
+import { medicinePurchase } from "@OpenFarm/db/schema/medicine-purchase";
 import { buyerStatement, dispatch } from "@OpenFarm/db/schema/milk";
 import {
-  medicinePurchase,
   moneyEvent,
   openingReceivable,
   receivablePayment,

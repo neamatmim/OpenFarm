@@ -83,7 +83,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "suppliers.view": "হিসাব দেখুন",
   "suppliers.closeDetails": "হিসাব বন্ধ করুন",
   "suppliers.history": "কেনাকাটার ইতিহাস",
-  "suppliers.noPurchases": "এখনো খাদ্য কেনা নথিভুক্ত হয়নি।",
+  "suppliers.noPurchases": "এখনো কোনো খাবার বা ওষুধ কেনা নথিভুক্ত হয়নি।",
   "suppliers.purchaseCount": "{count}টি ক্রয়",
   "suppliers.paymentTerms": "পরিশোধের শর্ত",
   "suppliers.fullyPaid": "সম্পূর্ণ পরিশোধিত",
@@ -140,6 +140,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "এই ইনভয়েস নম্বরের তারিখ আলাদা। সংরক্ষিত তারিখ বা অন্য ইনভয়েস নম্বর দিন।",
   "suppliers.invoiceRequired": "বাকি বা আংশিক পরিশোধের আগে সরবরাহকারীর ইনভয়েস দিন।",
   "suppliers.invoicePurchase": "শুধু কেনা খাদ্যের সাথে সরবরাহকারীর ইনভয়েস দেওয়া যায়।",
+  "suppliers.invoiceOtherKind": "ওই নম্বরের বিলটি অন্য বাবদের। আলাদা নম্বর দিন।",
   "suppliers.invoiceSupplier": "সরবরাহের সরবরাহকারী ইনভয়েসের সাথে মিলতে হবে।",
   "suppliers.paymentLimit":
     "সেদিনের সরবরাহকৃত মূল্য বা বিলের বকেয়ার বেশি পরিশোধ করা যায় না।",
@@ -1283,9 +1284,10 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "ওই দিন পশুটি অ্যাপে তোলা হয়ে গেছে। টিক তুলে দিয়ে লিখুন",
   "refusal.openingBalanceInTheFuture": "বাকির দিনটি এখনো আসেনি",
   "refusal.openingBalanceDueBefore": "দেওয়ার তারিখ বাকির দিনের আগে হতে পারে না",
-  "refusal.openingBillThereAlready":
+  "refusal.billThereAlready":
     "এই সরবরাহকারীর ওই নম্বরের বিল আগে থেকেই আছে। অন্য নম্বর দিন",
-  "refusal.openingBillInUse":
+  "refusal.categoryNotOnCredit": "এই খাতে সরবরাহকারীর বাকি রাখা যায় না",
+  "refusal.billInUse":
     "এই বিলে মাল, পরিশোধ বা ছবি আছে, তাই সরানো যায় না। অঙ্কটি ঠিক করুন",
   "refusal.monthBeforeTheVenture": "এই ভেঞ্চার শুরুর আগের মাস",
   "refusal.sayWhatYouFoundOut": "যে মাসে মেলেনি, সে বিষয়ে কী জেনেছেন লিখুন",
@@ -3786,6 +3788,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "drugs.addHint": "লেবেলে যেমন লেখা সেই নাম। দিন পরে ভেট লিখবেন।",
   "drugs.buyHint":
     "বাক্স আর রসিদে যেমন লেখা। ওষুধের {currencyOf} হিসাব এখান থেকেই হয়।",
+  "drugs.credit": "কিছু বা পুরোটা বাকি",
+  "drugs.paidNow": "এখন কত দিলেন ({currencySign})",
+  "drugs.stillOwed": "বাকি রইল {amount}",
   "drugs.perDose": "প্রতি ডোজ {currencySign}{amount}",
   "drugs.noneBought": "এই ওষুধ এখনও কেনা হয়নি",
   "drugs.boughtSummary":
@@ -4803,7 +4808,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "months.one.ofItOverdue": "এর মধ্যে মেয়াদ পেরোনো",
   "months.one.owedToSuppliersByAge": "মাস শেষে সরবরাহকারীদের কাছে দেনা, কত দিনের",
   "months.one.owedToSuppliersHint":
-    "মাসের শেষ দিনে সরবরাহকারীদের বিলে খাদ্যের জন্য খামারের যত দেনা, প্রতিটি বিলের তারিখের পর কত দিন হলো সেই হিসাবে; আর তার কতটা পরিশোধের দিন পেরিয়েছে।",
+    "মাসের শেষ দিনে সরবরাহকারীদের বিলে খামারের যত দেনা, প্রতিটি বিলের তারিখের পর কত দিন হলো সেই হিসাবে; আর তার কতটা পরিশোধের দিন পেরিয়েছে।",
   "months.one.owedToSuppliersInAll": "সরবরাহকারীদের কাছে মোট দেনা",
   "months.one.pastItsDueDay": "এর মধ্যে পরিশোধের দিন পেরোনো",
   "months.one.store": "মাস শেষে ভান্ডার",
@@ -4888,6 +4893,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "months.closing.from.receivableWriteOff": "বাকি বাদ দেওয়া",
   "months.closing.from.cashCount": "নগদ গণনা",
   "months.closing.from.bankCheck": "ব্যাংক মিলানো",
+  "months.closing.from.supplierInvoice": "সরবরাহকারীর বিল",
   "months.closing.from.openingBalance": "আগের বাকি",
   "months.closing.from.buyerStatement": "ক্রেতার বিল",
   "months.closing.col.record": "কোন হিসাব",
@@ -5037,13 +5043,18 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "অ্যাপ ব্যবহারের আগে থেকে যাদের কাছে খামারের {currencySum} বাকি। কোনো {currencySum} এখন নড়ে না; ক্রেতা দিলে তখন হিসাবে ওঠে।",
   "opening.buyers.for": "বিবরণ (না লিখলেও চলে)",
   "opening.buyers.another": "আরেকজন ক্রেতা",
-  "opening.suppliers.open": "আগের দেনা তুলুন",
-  "opening.suppliers.hint":
-    "অ্যাপ ব্যবহারের আগে থেকে খাবারের সরবরাহকারীরা যা পাবেন। প্রতিটি একটি বিল হয়ে বসে, পরে অন্য বিলের মতোই পরিশোধ করবেন।",
-  "opening.suppliers.name": "সরবরাহকারী",
-  "opening.suppliers.due": "কবের মধ্যে দেবেন (থাকলে)",
-  "opening.suppliers.number": "বিলের নম্বর (থাকলে)",
-  "opening.suppliers.another": "আরেকজন সরবরাহকারী",
+  "bills.open": "বাকির বিল লিখুন",
+  "bills.hint":
+    "যার কাছে খামারের দেনা: ওষুধের দোকান, মিস্ত্রি, ভেট, বা অ্যাপের আগের পুরোনো বাকি। এখন কোনো {currencySum} নড়ে না; পরিশোধ করলে ওই খাতে খরচ ওঠে।",
+  "bills.name": "কার কাছে দেনা",
+  "bills.for": "কী বাবদ",
+  "bills.due": "কবের মধ্যে দেবেন (থাকলে)",
+  "bills.dueHint": "খালি রাখলে তার বাকির মেয়াদ, নইলে ৩০ দিন।",
+  "bills.number": "বিলের নম্বর (থাকলে)",
+  "bills.another": "আরেকটি বিল",
+  "bills.saved": "বাকির বিল লেখা হয়েছে",
+  "bills.correct": "বিলটি ঠিক করুন",
+  "bills.amount": "বিলের অঙ্ক ({currencySign})",
   "opening.amount": "কত বাকি ({currencySign})",
   "opening.phone": "ফোন (থাকলে)",
   "opening.owedOn": "কবে থেকে বাকি",

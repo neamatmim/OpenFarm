@@ -76,7 +76,8 @@ Beside the animals, the Owner writes what was still owed, on her own phone:
 
 - **Money → Receivables → Add earlier receivables** (টাকার হিসাব → বাকি → আগের বাকি তুলুন): each buyer who owed the farm,
   for cattle or for milk, how much and since when.
-- **Feed → Suppliers → Add earlier bills** (খাবার → সরবরাহকারী → আগের দেনা তুলুন): each feed supplier the farm owed.
+- **Money → Supplier payments → Write a bill owed** (টাকার হিসাব → সরবরাহকারীকে পরিশোধ → বাকির বিল লিখুন): everybody the
+  farm owed — a feed seller, the medicine shop, a mason — and what for.
 
 Neither moves any money: it is counted the day it is paid. Sixty at a time, all of them or none.
 

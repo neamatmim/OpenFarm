@@ -17,6 +17,7 @@ export * from "./milk";
 export * from "./milk-destinations";
 export * from "./cash";
 export * from "./head-count";
+export * from "./medicine-purchase";
 export * from "./missing";
 export * from "./money";
 export * from "./observation";

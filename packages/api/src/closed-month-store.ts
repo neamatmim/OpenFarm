@@ -294,6 +294,7 @@ export const RECORD_WORD = {
   bank_check: "months.closing.from.bankCheck",
   buyer_statement: "months.closing.from.buyerStatement",
   opening_balance: "months.closing.from.openingBalance",
+  supplier_invoice: "months.closing.from.supplierInvoice",
 } as const satisfies Record<ClosedMonthSource, MessageKey>;
 
 /** How many of the Farm's own Money Events dated in a month still wait for the Owner's word. */

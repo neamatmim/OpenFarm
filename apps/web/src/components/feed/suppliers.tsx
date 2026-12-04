@@ -7,8 +7,8 @@ import { Contact } from "lucide-react";
 import { useId, useState } from "react";
 
 import { SaidDate } from "@/components/list-cells";
-import { OpeningBalances } from "@/components/money/opening-balances";
-import { OpeningBillCorrection } from "@/components/money/receivable-corrections";
+import { OwedForm } from "@/components/money/owed-form";
+import { BillCorrection } from "@/components/money/receivable-corrections";
 import { Loaded, Notice, Section } from "@/components/page";
 import { FormField, NativeSelect, SummaryFigures } from "@/components/page-kit";
 import { PAYMENT_METHOD_WORD } from "@/components/payment-method";
@@ -114,10 +114,11 @@ export const SupplierInvoiceCard = ({
   onPay: () => void;
   onVoid: (payment: Invoice["payments"][number]) => void;
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const asMoney = useMoney();
-  // Missing from an answer cached before a bill could stand from before the books.
-  const openingMoney = invoice.openingMoney ?? null;
+  // Both missing from an answer cached before a bill could be for anything but feed written here.
+  const statedMoney = invoice.statedMoney ?? null;
+  const category = invoice.category ?? null;
   const overdue = invoice.owingMoney !== 0 && invoice.aging !== "current";
   const stillOwing = invoice.owingMoney > 0;
   // In place of the button the Manager never sees: who does pay it, so the bill is not paid by some other road.
@@ -134,9 +135,9 @@ export const SupplierInvoiceCard = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="min-w-0 font-semibold break-words">
           {invoice.number}
-          {openingMoney === null ? null : (
+          {category === null ? null : (
             <span className="text-muted-foreground ml-2 text-sm font-normal">
-              {t("opening.before")}
+              {namesIn(category, language).shown}
             </span>
           )}
         </h3>
@@ -162,18 +163,16 @@ export const SupplierInvoiceCard = ({
           ]}
         />
       </div>
-      {owner ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {stillOwing ? (
-            <Button size="sm" onClick={onPay}>
-              {t("suppliers.pay")}
-            </Button>
-          ) : null}
-          {openingMoney === null ? null : (
-            <OpeningBillCorrection bill={{ ...invoice, openingMoney }} />
-          )}
-        </div>
-      ) : null}
+      <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
+        {stillOwing && owner ? (
+          <Button size="sm" onClick={onPay}>
+            {t("suppliers.pay")}
+          </Button>
+        ) : null}
+        {statedMoney === null ? null : (
+          <BillCorrection bill={{ ...invoice, statedMoney }} />
+        )}
+      </div>
       {toldWhoPays ? (
         <p className="text-muted-foreground mt-3 text-xs">
           {t("suppliers.ownerPays")}
@@ -187,6 +186,10 @@ export const SupplierInvoiceCard = ({
           {invoice.deliveries.map((delivery) => (
             <div className="bg-muted/40 rounded-lg p-3" key={delivery.id}>
               <SaidDate at={delivery.receivedOn} />
+              {/* Missing from an answer cached before a bill said what came on it. */}
+              {delivery.what
+                ? ` · ${namesIn(delivery.what, language).shown}`
+                : null}
               <p>
                 {t("suppliers.purchased")}: {asMoney(delivery.priceMoney ?? 0)}{" "}
                 · {t("suppliers.paidNow")}:{" "}
@@ -237,22 +240,43 @@ export const SupplierInvoiceCard = ({
   );
 };
 
+/** The feed and the medicine bought from him together, the latest first. */
+const boughtFrom = (details: SupplierDetails) =>
+  [
+    ...details.purchases.map((row) => ({
+      id: row.id,
+      on: row.receivedOn,
+      what: row.feedItem,
+      quantity: `${row.quantity} ${row.feedItem.unit}`,
+      priceMoney: row.priceMoney,
+      supplierInvoiceId: row.supplierInvoiceId,
+    })),
+    // Missing from an answer cached before medicine was listed here.
+    ...(details.medicines ?? []).map((row) => ({
+      id: row.id,
+      on: row.purchasedOn,
+      what: row.product,
+      quantity: row.quantity,
+      priceMoney: row.priceMoney,
+      supplierInvoiceId: row.supplierInvoiceId,
+    })),
+  ].toSorted((a, b) => new Date(b.on).getTime() - new Date(a.on).getTime());
+
 const SupplierHistory = ({ details }: { details: SupplierDetails }) => {
   const { t, language } = useLanguage();
   const asMoney = useMoney();
+  const bought = boughtFrom(details);
   return (
     <Section title={t("suppliers.history")}>
       <div className="flex flex-col gap-3">
-        {details.purchases.length ? (
-          details.purchases.map((row) => (
+        {bought.length ? (
+          bought.map((row) => (
             <article className="rounded-lg border p-3 text-sm" key={row.id}>
               <p className="font-medium">
-                {namesIn(row.feedItem, language).shown} · {row.quantity}{" "}
-                {row.feedItem.unit}
+                {namesIn(row.what, language).shown} · {row.quantity}
               </p>
               <p>
-                <SaidDate at={row.receivedOn} /> ·{" "}
-                {asMoney(row.priceMoney ?? 0)}
+                <SaidDate at={row.on} /> · {asMoney(row.priceMoney ?? 0)}
               </p>
               <p className="text-muted-foreground">
                 {row.supplierInvoiceId
@@ -363,7 +387,7 @@ export const SuppliersTab = () => {
             <Button onClick={() => setEditing("new")}>
               {t("suppliers.add")}
             </Button>
-            {owner ? <OpeningBalances who="supplier" /> : null}
+            <OwedForm who="supplier" />
           </div>
           <Loaded query={suppliers}>
             <div className="grid gap-3 sm:grid-cols-2">

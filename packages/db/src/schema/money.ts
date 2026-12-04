@@ -2,7 +2,6 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
-  integer,
   pgTable,
   primaryKey,
   text,
@@ -14,7 +13,6 @@ import {
 import { user } from "./auth";
 import { ROLES, farm } from "./farm";
 import { counterparty } from "./fattening";
-import { drugProduct } from "./health";
 import { SIDES, animal } from "./herd";
 import { numericMoney } from "./numeric-columns";
 import { buyingTrip } from "./trip";
@@ -430,49 +428,6 @@ export const moneyReceipt = pgTable("money_receipt", {
 });
 
 /**
- * Medicine bought for the Drug List: which product, how much of it in the words on the box, what it
- * cost, who sold it, and roughly how many doses it holds — which is what a dose given is costed from
- * (the Owner's decision, 2026-09-13).
- */
-export const medicinePurchase = pgTable(
-  "medicine_purchase",
-  {
-    id: text("id").primaryKey(),
-    farmId: text("farm_id")
-      .notNull()
-      .references(() => farm.id, { onDelete: "cascade" }),
-    drugProductId: text("drug_product_id")
-      .notNull()
-      .references(() => drugProduct.id),
-    /** How much, as the box or the shop says it: "10 vials", "500 ml". */
-    quantity: text("quantity").notNull(),
-    doses: integer("doses").notNull(),
-    priceMoney: numericMoney("price_money").notNull(),
-    counterpartyId: text("counterparty_id")
-      .notNull()
-      .references(() => counterparty.id),
-    /** The farm's day it was bought. */
-    purchasedOn: timestamp("purchased_on", { withTimezone: true }).notNull(),
-    /** The Lot Number printed on the box, which traces a dose back to what was in it. Null for medicine
-     *  written down before the farm asked. */
-    lotNumber: text("lot_number"),
-    /** The last day the box says it may be used, as the farm's own day ("2039-08-31"). What the store is
-     *  warned about, and what a dose given after it is said of. */
-    expiresOn: text("expires_on"),
-    recordedBy: text("recorded_by").references(() => user.id),
-    recordedByRole: text("recorded_by_role", { enum: ROLES }).notNull(),
-    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
-  },
-  (table) => [
-    index("medicine_purchase_product_idx").on(
-      table.farmId,
-      table.drugProductId,
-      table.purchasedOn
-    ),
-  ]
-);
-
-/**
  * The Vet's own fee for a visit, entered by the Vet: how much, the day, and the animals seen when the
  * Vet names them — which is what the fee is charged to.
  */
@@ -680,6 +635,7 @@ export const CLOSED_MONTH_SOURCES = [
   "bank_check",
   "buyer_statement",
   "opening_balance",
+  "supplier_invoice",
 ] as const;
 export type ClosedMonthSource = (typeof CLOSED_MONTH_SOURCES)[number];
 
