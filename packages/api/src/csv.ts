@@ -76,7 +76,7 @@ export interface CsvRecord {
 }
 
 /** Cells copied out of a spreadsheet and pasted come separated by tabs: a header with tabs and no commas is read so. */
-const separatorOf = (text: string): string => {
+export const separatorOf = (text: string): string => {
   const [header = ""] = text.split("\n", 1);
   return header.includes("\t") && !header.includes(",") ? "\t" : ",";
 };

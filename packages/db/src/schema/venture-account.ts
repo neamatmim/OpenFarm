@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {
+  boolean,
   check,
   foreignKey,
   index,
@@ -25,6 +26,50 @@ import { investmentAgreement, investor, venture } from "./venture";
 // the Settlement that closes it with each Investor's share. Kept apart from the Venture's own records so that a
 // movement may point at the Sale, the Internal Sale, the Intake or the Handover it came from: those live with the
 // fattening and the money records, which the Venture's own records sit beneath.
+
+/**
+ * What a Venture's animals were kept on in a month before the farm's books here: the feed and the medicine, each one sum,
+ * as the Owner's paper says (the Owner, 2026-12-04). A month here is counted in what its animals cost and in what the
+ * Venture owes the Farm, as a month fed in the app is; written once for a month and put right in place, each change in
+ * the trail.
+ */
+export const ventureEarlierKeep = pgTable(
+  "venture_earlier_keep",
+  {
+    id: text("id").primaryKey(),
+    farmId: text("farm_id")
+      .notNull()
+      .references(() => farm.id, { onDelete: "cascade" }),
+    ventureId: text("venture_id")
+      .notNull()
+      .references(() => venture.id),
+    /** "YYYY-MM". */
+    forMonth: text("for_month").notNull(),
+    feedMoney: numericMoney("feed_money").notNull(),
+    medicineMoney: numericMoney("medicine_money").notNull(),
+    recordedBy: text("recorded_by").references(() => user.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check(
+      "venture_earlier_keep_month",
+      sql`${table.forMonth} ~ '^[0-9]{4}-[0-9]{2}$'`
+    ),
+    check(
+      "venture_earlier_keep_feed_money_not_negative",
+      sql`${table.feedMoney} >= 0`
+    ),
+    check(
+      "venture_earlier_keep_medicine_money_not_negative",
+      sql`${table.medicineMoney} >= 0`
+    ),
+    uniqueIndex("venture_earlier_keep_month_uidx").on(
+      table.ventureId,
+      table.forMonth
+    ),
+    index("venture_earlier_keep_farm_idx").on(table.farmId),
+  ]
+);
 
 /**
  * What a Venture Movement is for: capital in, the refund that undoes it, the Buying Float drawn for one
@@ -117,6 +162,11 @@ export const ventureMovement = pgTable(
     movedOn: text("moved_on").notNull(),
     /** Bank channels only: the transfer, the check or the deposit slip, and what it is numbered. */
     reference: text("reference").notNull(),
+    /** A Reimbursement made before the farm's books here began, as the Owner wrote it with the month's keep: it left the
+     *  Venture Account, and no Money Event of the Farm's stands beside it. */
+    paidBeforeTheBooks: boolean("paid_before_the_books")
+      .notNull()
+      .default(false),
     /** The movement this one sends back: a refund is tied to the capital it returns, and the cash off a
      *  Buying Float to the Float that took it to the livestock market. What a Reimbursement took of a Prepayment is tied
      *  to that Reimbursement. */

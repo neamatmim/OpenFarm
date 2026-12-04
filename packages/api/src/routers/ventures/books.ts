@@ -25,7 +25,12 @@ import {
   ventureMovementCorrectionInput,
   whyItStands,
 } from "../../corrections/venture-movement";
-import { economicsOfHerd, farmCosts } from "../../cost-store";
+import {
+  EARLIER_FEED,
+  EARLIER_MEDICINE,
+  economicsOfHerd,
+  farmCosts,
+} from "../../cost-store";
 import { toCsv } from "../../csv";
 import { stampedFileName } from "../../export-name";
 import { assertRegistered, recordExport } from "../../export-store";
@@ -90,6 +95,12 @@ const assertStillRunning = (row: { state: VentureRow["state"] }) => {
   }
 };
 
+/** What a month's keep from before the books is called, where a feed's or a medicine's own name would be. */
+const EARLIER_NAMES = {
+  feed: { bn: "অ্যাপের আগের খাবার", en: "Feed from before the app" },
+  medicine: { bn: "অ্যাপের আগের ওষুধ", en: "Medicine from before the app" },
+} satisfies Record<string, { bn: string; en: string | null }>;
+
 /**
  * What one Venture's Animals consumed of what the Farm bought, over one month.
  *
@@ -144,15 +155,21 @@ const whatItsAnimalsConsumed = async (
     madeOf: {
       feed: named(
         consumed.madeOf.feed,
-        new Map(
-          items.map((one) => [one.id, { bn: one.nameBn, en: one.nameEn }])
-        )
+        new Map([
+          [EARLIER_FEED, EARLIER_NAMES.feed],
+          ...items.map(
+            (one) => [one.id, { bn: one.nameBn, en: one.nameEn }] as const
+          ),
+        ])
       ),
       medicine: named(
         consumed.madeOf.medicine,
-        new Map(
-          drugs.map((one) => [one.id, { bn: one.nameBn, en: one.nameEn }])
-        )
+        new Map([
+          [EARLIER_MEDICINE, EARLIER_NAMES.medicine],
+          ...drugs.map(
+            (one) => [one.id, { bn: one.nameBn, en: one.nameEn }] as const
+          ),
+        ])
       ),
       herd: named(
         consumed.madeOf.herd,

@@ -66,7 +66,6 @@ import {
 import { csvLineAsWritten, parseCsvTable, toCsv } from "../csv";
 import { tellOfTheDeath } from "../death-notice";
 import { adultDeathsOf, herdHealthOf } from "../deaths-store";
-import { assertWeighableAt, weighHerByHand } from "../effects/weigh-in";
 import { animalPhotoEntry, animalPhotoInput } from "../entries/animal-photo";
 import { recordNow } from "../entries/entry";
 import { moveEntry, moveInput } from "../entries/move";
@@ -131,6 +130,7 @@ import {
   requireLookUp,
 } from "../scope";
 import { aimedAs, theirVenturesWindowsOn } from "../venture-store";
+import { takeWeighSheet, weighedOnPaper } from "../weigh-sheet-store";
 import { causeOf, heatKeyOf } from "../work-cause";
 import { giveStandardBreeds } from "./breeds";
 
@@ -1594,41 +1594,32 @@ export const animalsRouter = {
         weighedAt: z.coerce.date(),
       })
     )
+    .handler(({ context, input }) =>
+      weighedOnPaper(context, input, context.clock.now())
+    ),
+
+  /**
+   * The farm's paper weigh-ins, many at once: pasted from a spreadsheet, a reading to a row or a day over each column
+   * (`weigh-sheet.ts`). Each is written as one typed on her page is, oldest first, so every one is judged against those
+   * before it. One she already has for that day at that weight is passed over, so the same sheet may be sent again; every
+   * one not taken is named, and its row handed back. A check says what it would come to, with nothing kept.
+   */
+  importWeighIns: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .use(requirePersonalSession())
+    .input(
+      z.object({
+        sheet: z.string().min(1).max(200_000),
+        check: z.boolean().default(false),
+      })
+    )
     .handler(async ({ context, input }) => {
-      const now = context.clock.now();
-      const tagNumber = tagNumberAsWritten(input.tagNumber);
-      // Known once the reading is written; the trail entry and its snapshot are read after `apply`.
-      let reading = { id: "", flaggedNote: null as string | null };
-      await audited(context).write(
-        {
-          entity: "weigh_in",
-          entityId: () => reading.id,
-          action: "create",
-          after: async (tx) =>
-            (await tx.query.weighIn.findFirst({
-              where: { id: reading.id },
-              columns: { weightKg: true, weighedAt: true, flaggedNote: true },
-            })) ?? null,
-        },
-        async (tx) => {
-          const her = await loadLiveAnimal(tx, context.farm.id, tagNumber);
-          await assertWeighableAt(
-            tx,
-            { farmId: context.farm.id, animalId: her.id },
-            input.weighedAt,
-            now
-          );
-          reading = await weighHerByHand(tx, {
-            farmId: context.farm.id,
-            animalId: her.id,
-            weightKg: input.weightKg,
-            weighedAt: input.weighedAt,
-            recordedBy: context.actor.id,
-            now,
-          });
-        }
-      );
-      return reading;
+      const taken = input.check
+        ? await asACheck(context, (checking) =>
+            takeWeighSheet(checking, input.sheet)
+          )
+        : await takeWeighSheet(context, input.sheet);
+      return { ...taken, checked: input.check };
     }),
 
   /** The day of a Move put right, with why: the Owner's and the Manager's (`move-correction.ts`). */

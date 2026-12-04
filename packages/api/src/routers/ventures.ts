@@ -1,6 +1,7 @@
 import { agreementsProcedures } from "./ventures/agreements";
 import { booksProcedures } from "./ventures/books";
 import { capitalProcedures } from "./ventures/capital";
+import { earlierKeepProcedures } from "./ventures/earlier-keep";
 import { lifecycleProcedures } from "./ventures/lifecycle";
 import { settlementProcedures } from "./ventures/settlement";
 import { tradingProcedures } from "./ventures/trading";
@@ -17,4 +18,5 @@ export const venturesRouter = {
   ...tradingProcedures,
   ...settlementProcedures,
   ...booksProcedures,
+  ...earlierKeepProcedures,
 };

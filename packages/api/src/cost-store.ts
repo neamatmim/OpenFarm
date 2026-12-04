@@ -16,7 +16,9 @@ import {
   costPerLiterOf,
   costsOf,
   dosePriceOf,
+  earlierKeepShares,
   exitOf,
+  farmDayOf,
   feedShares,
   groupedBy,
   handedOverAt,
@@ -39,7 +41,7 @@ import { THE_FARMS_PURSE } from "./money-store";
 import { writtenOffByItem } from "./receivable-store";
 import { movementsByItem } from "./stock-store";
 import { tripCostOf } from "./trip-store";
-import { ownersOverTime, whenEachCame } from "./venture-store";
+import { ownedThenByOf, ownersOverTime, whenEachCame } from "./venture-store";
 import { insideATransaction, keptUntilAWrite } from "./writes-seen";
 
 type Db = Pick<Database, "query" | "execute">;
@@ -185,6 +187,75 @@ const linesOf = (lines: unknown): FeedingToCost["lines"] =>
           : [];
       })
     : [];
+
+/** What a charge from before the books is of, where a feed's or a medicine's own id would be. */
+export const EARLIER_FEED = "earlier:feed";
+export const EARLIER_MEDICINE = "earlier:medicine";
+
+/**
+ * Every month of a Venture's keep from before the books, charged to its animals as feed and as medicine; and which doses
+ * of those months that medicine already paid for: one written up from the paper with no Medicine Purchase behind it
+ * costs nothing more, and holds no Reimbursement waiting for a price.
+ */
+const earlierKeepCharges = async (
+  db: Db,
+  farmId: string,
+  history: readonly PenHistoryLine[],
+  owners: Awaited<ReturnType<typeof ownersOverTime>>
+): Promise<{
+  charges: Charge[];
+  paidForBy: (animalId: string, at: Date) => boolean;
+}> => {
+  const months = await db.query.ventureEarlierKeep.findMany({
+    where: { farmId },
+    columns: {
+      ventureId: true,
+      forMonth: true,
+      feedMoney: true,
+      medicineMoney: true,
+    },
+  });
+  if (months.length === 0) {
+    return { charges: [], paidForBy: () => false };
+  }
+  const ownedThenBy = await ownedThenByOf(db, farmId);
+  const medicated = new Set(
+    months
+      .filter((one) => one.medicineMoney > 0)
+      .map((one) => `${one.ventureId}:${one.forMonth}`)
+  );
+  const charges = months.flatMap((one) =>
+    (
+      [
+        ["feed", EARLIER_FEED, one.feedMoney],
+        ["dose", EARLIER_MEDICINE, one.medicineMoney],
+      ] as const
+    ).flatMap(([kind, fromId, amount]) =>
+      amount > 0
+        ? earlierKeepShares({
+            keep: { ventureId: one.ventureId, month: one.forMonth, amount },
+            history,
+            owners,
+            ownedThenBy,
+          }).map((share): Charge => ({
+            ...share,
+            kind,
+            fromId,
+            unpricedKg: 0,
+            priced: true,
+          }))
+        : []
+    )
+  );
+  return {
+    charges,
+    paidForBy: (animalId, at) =>
+      medicated.size > 0 &&
+      medicated.has(
+        `${ownedThenBy(animalId, at) ?? ""}:${farmDayOf(at).slice(0, 7)}`
+      ),
+  };
+};
 
 /**
  * Everything the farm's costs are worked out from, charged to its animals: every Feeding split across the
@@ -390,22 +461,30 @@ const workOutFarmCosts = async (db: Db, farmId: string) => {
     })),
     (one) => one.drugProductId
   );
+  // Who owned whom, and what each Venture's animals were kept on before these books, its own animals' alone.
+  const owners = await ownersOverTime(db, farmId);
+  const earlier = await earlierKeepCharges(db, farmId, history, owners);
   const dosed: DoseShare[] = doses.flatMap((one) => {
     const animal = byId.get(one.animalId);
-    return animal && one.givenAt
-      ? [
-          {
-            animalId: one.animalId,
-            side: sideOf(animal, one.givenAt),
-            at: one.givenAt,
-            drugProductId: one.productId,
-            medicineMoney: dosePriceOf(
-              purchasesOf.get(one.productId) ?? [],
-              one.givenAt
-            ),
-          },
-        ]
-      : [];
+    if (!(animal && one.givenAt)) {
+      return [];
+    }
+    const price = dosePriceOf(
+      purchasesOf.get(one.productId) ?? [],
+      one.givenAt
+    );
+    return [
+      {
+        animalId: one.animalId,
+        side: sideOf(animal, one.givenAt),
+        at: one.givenAt,
+        drugProductId: one.productId,
+        medicineMoney:
+          price === null && earlier.paidForBy(one.animalId, one.givenAt)
+            ? 0
+            : price,
+      },
+    ];
   });
 
   const visited: VetShare[] = fees.flatMap((fee) =>
@@ -501,7 +580,6 @@ const workOutFarmCosts = async (db: Db, farmId: string) => {
 
   // What the farm spent on the animals without naming any of them, by the days each stood here — cut between her
   // owners where an Internal Sale fell in the month, so each owner carries the days it held her.
-  const owners = await ownersOverTime(db, farmId);
   const herdCosts = herdShares({
     owners,
     costs: enteredByHand.flatMap((one) => {
@@ -537,18 +615,21 @@ const workOutFarmCosts = async (db: Db, farmId: string) => {
   const sellingTripNames = new Map(
     sellingTrips.map((one) => [one.id, one.wentTo] as const)
   );
-  const charges = chargesFrom(
-    {
-      feed: fed.shares,
-      doses: dosed,
-      vet: visited,
-      marketToll,
-      trips: outings.shares,
-      brokers,
-      herd,
-    },
-    sellingTripNames
-  );
+  const charges = [
+    ...chargesFrom(
+      {
+        feed: fed.shares,
+        doses: dosed,
+        vet: visited,
+        marketToll,
+        trips: outings.shares,
+        brokers,
+        herd,
+      },
+      sellingTripNames
+    ),
+    ...earlier.charges,
+  ];
 
   return {
     animals,
