@@ -5401,7 +5401,7 @@ export const enCore = {
   "opening.buyers.open": "Add earlier receivables",
   "opening.buyers.hint":
     "Buyers who owed the farm {currencySum} before it used the app. No {currencySum} moves now: it is counted the day a buyer pays.",
-  "opening.buyers.for": "What it was for (optional)",
+  "opening.buyers.for": "Details (optional)",
   "opening.buyers.another": "Another buyer",
   "opening.suppliers.open": "Add earlier bills",
   "opening.suppliers.hint":

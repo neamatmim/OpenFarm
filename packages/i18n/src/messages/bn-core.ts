@@ -5035,13 +5035,13 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "opening.buyers.open": "আগের বাকি তুলুন",
   "opening.buyers.hint":
     "অ্যাপ ব্যবহারের আগে থেকে যাদের কাছে খামারের {currencySum} বাকি। কোনো {currencySum} এখন নড়ে না; ক্রেতা দিলে তখন হিসাবে ওঠে।",
-  "opening.buyers.for": "কী বাবদ (না লিখলেও চলে)",
+  "opening.buyers.for": "বিবরণ (না লিখলেও চলে)",
   "opening.buyers.another": "আরেকজন ক্রেতা",
   "opening.suppliers.open": "আগের দেনা তুলুন",
   "opening.suppliers.hint":
     "অ্যাপ ব্যবহারের আগে থেকে খাবারের সরবরাহকারীরা যা পাবেন। প্রতিটি একটি বিল হয়ে বসে, পরে অন্য বিলের মতোই পরিশোধ করবেন।",
   "opening.suppliers.name": "সরবরাহকারী",
-  "opening.suppliers.due": "কবের মধ্যে দিতে হবে (না লিখলেও চলে)",
+  "opening.suppliers.due": "কবের মধ্যে দেবেন (থাকলে)",
   "opening.suppliers.number": "বিলের নম্বর (থাকলে)",
   "opening.suppliers.another": "আরেকজন সরবরাহকারী",
   "opening.amount": "কত বাকি ({currencySign})",

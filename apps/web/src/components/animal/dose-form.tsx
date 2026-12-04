@@ -125,6 +125,7 @@ export const DoseFields = ({ form, id }: { form: DoseForm; id: string }) => {
         <Input
           id={`${id}-when`}
           onChange={(event) => form.setGivenAt(event.target.value)}
+          required={form.beforeHerRecord}
           type="datetime-local"
           value={form.givenAt}
         />
