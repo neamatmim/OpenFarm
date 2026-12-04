@@ -1,0 +1,2 @@
+ALTER TABLE "wage_earner" ADD CONSTRAINT "wage_earner_earlier_rate_money_not_negative" CHECK ("earlier_rate_money" >= 0);--> statement-breakpoint
+ALTER TABLE "wage_earner" DROP CONSTRAINT "wage_earner_earlier_rate", ADD CONSTRAINT "wage_earner_earlier_rate" CHECK (("rate_from_month" is null) = ("earlier_rate_money" is null) and ("rate_from_month" is null or ("rate_from_month" ~ '^[0-9]{4}-[0-9]{2}$' and "paid_by" = 'month')));

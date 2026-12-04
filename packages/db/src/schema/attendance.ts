@@ -62,8 +62,12 @@ export const wageEarner = pgTable(
     ),
     check("wage_earner_rate_money_not_negative", sql`${table.rateMoney} >= 0`),
     check(
+      "wage_earner_earlier_rate_money_not_negative",
+      sql`${table.earlierRateMoney} >= 0`
+    ),
+    check(
       "wage_earner_earlier_rate",
-      sql`(${table.rateFromMonth} is null) = (${table.earlierRateMoney} is null) and (${table.rateFromMonth} is null or (${table.rateFromMonth} ~ '^[0-9]{4}-[0-9]{2}$' and ${table.paidBy} = 'month' and ${table.earlierRateMoney} >= 0))`
+      sql`(${table.rateFromMonth} is null) = (${table.earlierRateMoney} is null) and (${table.rateFromMonth} is null or (${table.rateFromMonth} ~ '^[0-9]{4}-[0-9]{2}$' and ${table.paidBy} = 'month'))`
     ),
     check(
       "wage_earner_paid_days_off",
