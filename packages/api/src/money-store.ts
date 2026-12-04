@@ -214,6 +214,11 @@ const CATEGORIES: Record<
     direction: "out",
   },
   land_lease: { nameBn: "জমির লিজ", nameEn: "Land lease", direction: "out" },
+  breeding_costs: {
+    nameBn: "সিমেন ও প্রজনন",
+    nameEn: "Semen and breeding",
+    direction: "out",
+  },
   // Money that moves the cash and is never the Farm's income or its cost (ADR 0027).
   owner_money_in: {
     nameBn: "মালিকের টাকা খামারে",

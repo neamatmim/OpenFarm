@@ -120,6 +120,8 @@ export const CATEGORY_KEYS = [
   "crop_inputs",
   "crop_work",
   "land_lease",
+  // Semen bought and what an insemination costs (ADR 0049).
+  "breeding_costs",
   // Money that moves the cash and is never income or cost (ADR 0027), and the interest a loan costs, which is.
   "owner_money_in",
   "owner_drawings",

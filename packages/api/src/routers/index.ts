@@ -56,6 +56,7 @@ import { returnsRouter } from "./returns";
 import { reviewQueueRouter } from "./review-queue";
 import { salesRouter } from "./sales";
 import { sellingTripsRouter } from "./selling-trips";
+import { semenRouter } from "./semen";
 import { shedsRouter } from "./sheds";
 import { sopsRouter } from "./sops";
 import { stockRouter } from "./stock";
@@ -96,6 +97,7 @@ type AppRouterShape = {
   feedMaking: typeof feedMakingRouter;
   feedPurchasing: typeof feedPurchasingRouter;
   feedingPlans: typeof feedingPlansRouter;
+  semen: typeof semenRouter;
   sheds: typeof shedsRouter;
   home: typeof homeRouter;
   overview: typeof overviewRouter;
@@ -166,6 +168,7 @@ export const appRouter: AppRouterShape = {
   feedMaking: feedMakingRouter,
   feedPurchasing: feedPurchasingRouter,
   feedingPlans: feedingPlansRouter,
+  semen: semenRouter,
   sheds: shedsRouter,
   home: homeRouter,
   overview: overviewRouter,

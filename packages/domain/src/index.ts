@@ -1224,6 +1224,15 @@ export type {
 } from "./capital-employed";
 export { capitalEmployedOf, monthsReturnOf } from "./capital-employed";
 export { changeBetween } from "./month-change";
+export { semenResults, strawKeyOf, strawNamed, strawsLeft } from "./semen";
+export type { CowServed, SemenResults, StrawMoved } from "./semen";
+export { CALENDAR_KINDS, calendarOf, hasHappened } from "./breeding-calendar";
+export type {
+  CalendarDays,
+  CalendarEvent,
+  CalendarKind,
+  CowOnCalendar,
+} from "./breeding-calendar";
 export {
   FORECAST_KINDS,
   cashForecastOf,

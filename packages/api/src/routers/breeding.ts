@@ -26,8 +26,10 @@ import {
   loadLiveAnimal,
 } from "../herd-store";
 import { protectedProcedure } from "../index";
+import { monthInput } from "../money-inputs";
 import { requireOnly, requirePersonalSession, requireRole } from "../roles";
 import { requireClinicalInScope } from "../scope";
+import { breedingCalendar } from "../semen-store";
 
 const tagInput = z.string().trim().min(1).max(32);
 
@@ -149,6 +151,20 @@ export const breedingRouter = {
     .use(requireRole("owner", "manager", "vet"))
     .handler(({ context }) =>
       heifersOn(context.db, context.farm.id, context.clock.now())
+    ),
+
+  /**
+   * Each cow's days between two: to be looked at for heat, checked, dried off, made ready and calved, with what has happened
+   * among them. Worked out from what is recorded of her, for those who breed the herd.
+   */
+  calendar: protectedProcedure
+    .use(requireRole("owner", "manager", "vet"))
+    .input(z.object({ month: monthInput }))
+    .handler(({ context, input }) =>
+      breedingCalendar(context.db, context.farm, {
+        from: `${input.month}-01`,
+        to: `${input.month}-31`,
+      })
     ),
 
   /** The heat watch: open cows the farm expects in heat and nobody has seen, for the Manager and the Vet. */

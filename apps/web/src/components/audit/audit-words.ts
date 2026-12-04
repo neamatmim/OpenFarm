@@ -59,6 +59,8 @@ export const ENTITIES = [
   "store_sale",
   "reservation",
   "wage_earner",
+  "semen",
+  "straw_movement",
   "planned_money",
   "attendance",
   "earnest_money",
