@@ -74,6 +74,9 @@ export const RECORD_SOURCES = [
   "venture_prepaid_back",
   // What a supplier held of the farm's, paid back to it (ADR 0042): money in, for goods sent back or never sent.
   "supplier_refund",
+  // Feed or a Farm Product sold out of the store (ADR 0043): what was paid for it there and then.
+  "feed_sale",
+  "product_sale",
 ] as const;
 export type RecordSource = (typeof RECORD_SOURCES)[number];
 

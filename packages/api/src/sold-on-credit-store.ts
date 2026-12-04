@@ -34,15 +34,21 @@ import { seenWhenDone } from "./writes-seen";
 // Anything but cattle and milk sold on credit (the Owner, 2026-12-04): manure, empty sacks. What the buyer paid there and
 // then is money entered by hand; the rest stands in his Receivable under the same Category, and is money as he pays.
 
+/** What a Store Sale books under, and so what a buyer may still owe for out of the farm's stores. */
+const SOLD_FROM_THE_STORE: ReadonlySet<CategoryKey> = new Set<CategoryKey>([
+  "feed_sale",
+  "product_sale",
+]);
+
 /** Whether a buyer may owe under this Category: money coming in that no record books and that is the farm's income — not
- *  the Owner's own money, nor a loan. */
+ *  the Owner's own money, nor a loan — or what was sold out of the store. */
 const mayBeSoldOnCredit = (category: {
   key: CategoryKey | null;
   direction: MoneyDirection;
 }): boolean =>
   category.direction === "in" &&
-  mayBeEnteredByHand(category.key) &&
-  !isOutsideTheResults(category.key);
+  ((category.key !== null && SOLD_FROM_THE_STORE.has(category.key)) ||
+    (mayBeEnteredByHand(category.key) && !isOutsideTheResults(category.key)));
 
 /** What else a buyer may owe for, by name. */
 export const soldOtherwise = async (
@@ -115,7 +121,7 @@ export interface SoldOnCredit {
   receipt?: z.infer<typeof receiptInput>;
 }
 
-type Selling = Context & {
+export type Selling = Context & {
   farm: NonNullable<Context["farm"]>;
   actor: NonNullable<Context["actor"]>;
   roles: readonly string[];
@@ -161,6 +167,62 @@ const bookWhatHePaid = async (
   });
 };
 
+/** Writes what a buyer was left owing, with no Sale or Dispatch behind it: its Closed Month asked, the trail kept, and the
+ *  Owner told where he was once written off. */
+export const writeWhatIsOwed = async (
+  tx: Tx,
+  context: Selling,
+  owed: ReceivableFor & {
+    id: string;
+    counterpartyId: string;
+    amountMoney: number;
+    owedOn: string;
+    promisedBy?: string | undefined;
+    note?: string | undefined;
+  },
+  now: Date
+): Promise<void> => {
+  const farmId = context.farm.id;
+  const row = {
+    id: owed.id,
+    farmId,
+    counterpartyId: owed.counterpartyId,
+    kind: owed.kind,
+    categoryId: owed.categoryId,
+    amountMoney: owed.amountMoney,
+    owedOn: owed.owedOn,
+    promisedBy: owed.promisedBy ?? null,
+    note: owed.note ?? null,
+    recordedBy: context.actor.id,
+    recordedAt: now,
+  };
+  await answerForOwed(
+    tx,
+    changeByOf(context, now),
+    "stated_receivable",
+    row.id,
+    null,
+    row
+  );
+  await tx.insert(statedReceivable).values(row);
+  await audited(context).recordEvent(tx, {
+    entity: "stated_receivable",
+    entityId: row.id,
+    action: "create",
+    after: row,
+  });
+  await tellIfLentAfterWriteOff(
+    tx,
+    farmId,
+    {
+      id: row.id,
+      counterpartyId: row.counterpartyId,
+      receivableMoney: row.amountMoney,
+    },
+    now
+  );
+};
+
 /** Sells something else on credit, once however often its form arrives: what he paid is money, and the rest is owed. */
 export const sellOnCredit = (
   context: Selling,
@@ -190,15 +252,16 @@ export const sellOnCredit = (
             kind: "other",
             categoryId: input.categoryId,
           });
-          const retired = await tx.query.moneyCategory.findFirst({
+          const category = await tx.query.moneyCategory.findFirst({
             where: {
               id: input.categoryId,
               farmId,
-              retiredAt: { isNotNull: true },
+              retiredAt: { isNull: true },
             },
-            columns: { id: true },
+            columns: { key: true },
           });
-          if (retired) {
+          // Retired, or sold out of the store: that is a Store Sale, which takes it out of the store too.
+          if (!(category && mayBeEnteredByHand(category.key))) {
             throw notOnCredit();
           }
           const counterpartyId = await counterpartyNamed(
@@ -207,42 +270,23 @@ export const sellOnCredit = (
             input.buyer,
             now
           );
-          const row = {
-            id,
-            farmId,
-            counterpartyId,
-            ...what,
-            amountMoney: owedMoney,
-            owedOn: input.soldOn,
-            promisedBy: input.promisedBy ?? null,
-            note: input.note ?? null,
-            recordedBy: context.actor.id,
-            recordedAt: now,
-          };
-          await answerForOwed(
+          await writeWhatIsOwed(
             tx,
-            changeByOf(context, now),
-            "stated_receivable",
-            id,
-            null,
-            row
+            context,
+            {
+              ...what,
+              id,
+              counterpartyId,
+              amountMoney: owedMoney,
+              owedOn: input.soldOn,
+              promisedBy: input.promisedBy,
+              note: input.note,
+            },
+            now
           );
-          await tx.insert(statedReceivable).values(row);
-          await audited(context).recordEvent(tx, {
-            entity: "stated_receivable",
-            entityId: id,
-            action: "create",
-            after: row,
-          });
           if (input.paidNowMoney > 0) {
             await bookWhatHePaid(tx, context, input, counterpartyId, now);
           }
-          await tellIfLentAfterWriteOff(
-            tx,
-            farmId,
-            { id, counterpartyId, receivableMoney: owedMoney },
-            now
-          );
         })
       )
   );

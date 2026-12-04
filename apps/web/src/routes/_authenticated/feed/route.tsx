@@ -11,6 +11,8 @@ import {
   CalendarDays,
   Coins,
   CookingPot,
+  HandCoins,
+  Leaf,
   PackagePlus,
   ShoppingCart,
   TriangleAlert,
@@ -21,6 +23,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { ProductsTab } from "@/components/feed/farm-products";
 import { ArrivalsTab, CountsTab } from "@/components/feed/feed-history";
 import { ItemsTab } from "@/components/feed/feed-items";
 import { LeftoversTab } from "@/components/feed/feed-leftovers";
@@ -38,6 +41,7 @@ import { valueOf } from "@/components/feed/feed-types";
 import { FeedingPlansTab } from "@/components/feed/feeding-plans";
 import { MonthlyEstimateTab } from "@/components/feed/monthly-estimate";
 import { ReceiveFeedEntry } from "@/components/feed/receive-feed-entry";
+import { SoldTab } from "@/components/feed/store-sale";
 import { SuppliersTab } from "@/components/feed/suppliers";
 import { Loaded, Page, PageHeader } from "@/components/page";
 import type { Figure, PageTab, TabGroup } from "@/components/page-kit";
@@ -52,6 +56,8 @@ import { orpc } from "@/utils/orpc";
 
 const TABS = [
   "stock",
+  "sold",
+  "products",
   "estimate",
   "planning",
   "purchases",
@@ -68,6 +74,8 @@ type Tab = (typeof TABS)[number];
 /** Each tab at its own address, the first at the page's own. */
 const TAB_PATHS = {
   stock: "/feed",
+  sold: "/feed/sold",
+  products: "/feed/products",
   estimate: "/feed/monthly-estimate",
   planning: "/feed/feeding-plans",
   purchases: "/feed/purchases",
@@ -87,7 +95,7 @@ const GROUPS = [
     value: "store",
     label: "feed.group.store",
     icon: Warehouse,
-    tabs: ["stock", "counts", "leftovers"],
+    tabs: ["stock", "sold", "products", "counts", "leftovers"],
   },
   {
     value: "buying",
@@ -271,6 +279,18 @@ const FeedPage = () => {
                 />
               </Loaded>
             ),
+          },
+          {
+            value: "sold",
+            label: t("feed.tab.sold"),
+            icon: HandCoins,
+            content: <SoldTab />,
+          },
+          {
+            value: "products",
+            label: t("feed.tab.products"),
+            icon: Leaf,
+            content: <ProductsTab />,
           },
           {
             value: "estimate",
