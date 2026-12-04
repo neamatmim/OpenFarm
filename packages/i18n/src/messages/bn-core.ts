@@ -3266,6 +3266,10 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "money.subtitle":
     "খামারের নিজের রেকর্ড থেকে প্রতিটি {currencyOf} আয়-ব্যয় — আর যা মালিকের অনুমোদনের অপেক্ষায়।",
   "money.period": "সময়কাল",
+  "money.months": "মাস",
+  "money.thisMonth": "এই মাস",
+  "money.lastMonth": "গত মাস",
+  "money.waitingBefore": "আগের সময়ের {currencySum} এখনো আপনার অনুমোদনের অপেক্ষায়",
   "money.thisFinancialYear": "এই অর্থবছর",
   "money.lastFinancialYear": "গত অর্থবছর",
   "money.totalIn": "নগদ এসেছে",

@@ -45,7 +45,7 @@ const listed = async (
     in: read.totals.inMoney,
     out: read.totals.outMoney,
     categories: read.categories.length,
-    awaiting: read.awaitingInPeriod,
+    waiting: read.waiting,
   };
 };
 
@@ -108,8 +108,8 @@ describe("the money register, narrowed", () => {
       await listed({ direction: "out", paymentMethod: "cash" })
     ).toMatchObject({ sums: [2500], in: 0, out: 2500, categories: 3 });
     const waiting = await listed({ approval: "awaiting" });
-    expect(waiting.awaiting).toBe(whole.awaiting);
-    expect(waiting.sums).toHaveLength(whole.awaiting);
+    expect(waiting.waiting).toEqual(whole.waiting);
+    expect(waiting.sums).toHaveLength(whole.waiting.count);
   });
 
   it("finds an entry by whom it was with, its Category in either language, its note, its animal or the sum", async () => {
@@ -126,5 +126,21 @@ describe("the money register, narrowed", () => {
     // A percent sign is what it says, not everything.
     expect(await found("%")).toEqual([700]);
     expect(await found("নেই এমন কেউ")).toEqual([]);
+  });
+
+  it("says what has waited for the Owner since before the period shown", async () => {
+    const { client } = await as("owner");
+    await client.farm.setParameters({ approvalThresholdMoney: 50_000 });
+    const { client: manager } = await as("manager");
+    await manager.money.enter({
+      categoryId: category.repairs,
+      amountMoney: 60_000,
+      occurredOn: "2085-04-20",
+      counterparty: { name: `শেড মিস্ত্রি ${suffix}` },
+      paymentMethod: "cash",
+    });
+    const may = await client.money.list(MAY);
+    expect(may.waiting.since).toBe("2085-04-20");
+    expect(may.waiting.count).toBe(may.totals.awaiting + 1);
   });
 });

@@ -18,7 +18,6 @@ import {
   HerdPanel,
   MoneyMonth,
   OpenWords,
-  thisMonth,
   useMoney,
 } from "@/components/home/farm-panels";
 import { LossesPanel } from "@/components/home/losses-panel";
@@ -56,6 +55,7 @@ import type { Figure } from "@/components/page-kit";
 import { SummaryFigures } from "@/components/page-kit";
 import { useLanguage, useT } from "@/i18n/language-provider";
 import { onlyFor } from "@/lib/guard";
+import { thisMonth } from "@/lib/money-period";
 import { moneyTotals } from "@/lib/money-totals";
 import { TAB_SWITCH } from "@/lib/path-tabs";
 import { venturesNeedingHer } from "@/lib/ventures";

@@ -1,5 +1,4 @@
 import {
-  farmDayOf,
   feedUnitWord,
   LIVE_STATES,
   SIDES,
@@ -32,6 +31,7 @@ import { FigureTerm } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { feedsInUse, shortFeedLines } from "@/lib/feed-shortages";
 import { useMoney } from "@/lib/money";
+import { thisMonth } from "@/lib/money-period";
 import { moneyTotals } from "@/lib/money-totals";
 import { namesIn } from "@/lib/names-in";
 import { orpc } from "@/utils/orpc";
@@ -43,12 +43,6 @@ const TOP_SPENDING = 4;
 
 /** How many feeds running low a panel names before the store page says the rest. */
 const LOW_FEEDS_NAMED = 3;
-
-/** The first of this month to today, on the farm's clock: the period the home reads money by. */
-export const thisMonth = () => {
-  const today = farmDayOf(new Date());
-  return { from: `${today.slice(0, "YYYY-MM".length)}-01`, to: today };
-};
 
 /** The words on the way from a panel to the page that holds all of it. */
 export const OpenWords = () => {

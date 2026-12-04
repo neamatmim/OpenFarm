@@ -23,9 +23,10 @@ import {
   referenceInput,
 } from "../money-inputs";
 import {
+  categoriesIn,
   narrowedTo,
-  periodAtLarge,
   registerFilterInput,
+  waitingForTheOwner,
 } from "../money-register";
 import {
   THE_FARMS_PURSE,
@@ -200,14 +201,21 @@ export const moneyRouter = {
       }));
       // Told from every entry the list is narrowed to, not from the rows above: what the screens' totals read.
       const whose = { ventureId: input.ventureId, from, until };
-      const [totals, atLarge] = await Promise.all([
+      const [totals, categories, waiting] = await Promise.all([
         moneyTotalsOf(context.db, context.farm.id, {
           ...whose,
           narrowed: narrow(moneyEvent),
         }),
-        periodAtLarge(context.db, context.farm.id, whose),
+        categoriesIn(context.db, context.farm.id, whose),
+        waitingForTheOwner(context.db, context.farm.id, input.ventureId),
       ]);
-      return { events, more: rows.length > LISTED, totals, ...atLarge };
+      return {
+        events,
+        more: rows.length > LISTED,
+        totals,
+        categories,
+        waiting,
+      };
     }),
 
   /**

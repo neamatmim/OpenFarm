@@ -1,4 +1,3 @@
-import { farmDayOf } from "@OpenFarm/domain";
 import type { MessageKey } from "@OpenFarm/i18n";
 import { formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
@@ -35,13 +34,14 @@ import { RegisterTab } from "@/components/money/register";
 import { SupplierPaymentPlanner } from "@/components/money/supplier-payment-planner";
 import { WageDrawsTab } from "@/components/money/wage-draws";
 import { WageRunSheet } from "@/components/money/wage-run-sheet";
-import { Notice, Page, PageHeader, TableSkeleton } from "@/components/page";
+import { Notice, Page, PageHeader } from "@/components/page";
 import type { Figure, PageTab, TabGroup } from "@/components/page-kit";
 import { GroupedTabs, SummaryFigures } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { wordedRefusal } from "@/lib/correction-refusal";
 import { useMoney } from "@/lib/money";
-import { readsMoneyFrom } from "@/lib/money-period";
+import type { Period } from "@/lib/money-period";
+import { thisMonth } from "@/lib/money-period";
 import { readsThePeriod } from "@/lib/money-tabs";
 import type { MoneyTab as Tab } from "@/lib/money-tabs";
 import { moneyTotals, totalsPartial } from "@/lib/money-totals";
@@ -161,24 +161,18 @@ const useMoneyFigures = (
 
 /**
  * The period the page reads: the one the address names — the home sends the Owner to the money waiting for her, however
- * old — or this financial year up to today, until another is chosen. No first day while the farm's years are being read.
+ * old — or this month up to today, until another is chosen.
  */
 const usePeriod = () => {
-  const asked = Route.useSearch();
-  const years = useQuery(orpc.financialYears.list.queryOptions());
-  const [chosen, setChosen] = useState({
-    from: asked.from,
-    to: asked.to ?? farmDayOf(new Date()),
-  });
+  const named = Route.useSearch();
+  const [period, setPeriod] = useState<Period>(() => ({
+    ...thisMonth(),
+    ...named,
+  }));
   return {
-    from: readsMoneyFrom(
-      chosen.from,
-      { current: years.data?.current, failed: years.isError },
-      new Date()
-    ),
-    to: chosen.to,
-    handleFrom: (from: string) => setChosen((now) => ({ ...now, from })),
-    handleTo: (to: string) => setChosen((now) => ({ ...now, to })),
+    period,
+    handlePeriod: (chosen: Partial<Period>) =>
+      setPeriod((now) => ({ ...now, ...chosen })),
   };
 };
 
@@ -186,10 +180,12 @@ const usePeriod = () => {
  *  they are from one to the next. */
 const PeriodAndFigures = ({
   period,
+  onPeriod,
   money,
   narrowed = false,
 }: {
-  period: ReturnType<typeof usePeriod>;
+  period: Period;
+  onPeriod: (period: Partial<Period>) => void;
   money: {
     data: MoneyList | undefined;
     isError: boolean;
@@ -203,12 +199,7 @@ const PeriodAndFigures = ({
   const figures = useMoneyFigures(money.data, narrowed);
   return (
     <div className="flex flex-col gap-4">
-      <PeriodBar
-        from={period.from ?? ""}
-        onFromChange={period.handleFrom}
-        onToChange={period.handleTo}
-        to={period.to}
-      />
+      <PeriodBar onPeriod={onPeriod} period={period} />
       {/* Only where the totals are the rows' sum: a year has more entries than the register is sent, and the farm
           totals them all. The register says for itself that it is cut short. */}
       {money.data && totalsPartial(money.data) ? (
@@ -235,6 +226,33 @@ const PeriodAndFigures = ({
   );
 };
 
+/** Money that has waited for the Owner since before the period shown, and the way to it. */
+const WaitingBefore = ({
+  since,
+  onShow,
+}: {
+  since: string;
+  onShow: (since: string) => void;
+}) => {
+  const { t } = useLanguage();
+  return (
+    <Notice
+      action={
+        <Button
+          onClick={() => onShow(since)}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          {t("common.view")}
+        </Button>
+      }
+      title={t("money.waitingBefore")}
+      tone="warning"
+    />
+  );
+};
+
 /**
  * The farm's money in a period, by what somebody came to it for: the register of every taka in and out — and, for the
  * Owner, what waits for their approval — what each Side cost, the accountant's export, and the Categories money is
@@ -246,7 +264,7 @@ const MoneyPage = () => {
   const navigate = useNavigate({ from: Route.fullPath });
   const tab = useTabOfPath(TAB_PATHS) ?? "register";
   const me = useQuery(orpc.people.me.queryOptions());
-  const period = usePeriod();
+  const { period, handlePeriod } = usePeriod();
   const { from, to } = period;
   const [entering, setEntering] = useState(false);
   const [payingWages, setPayingWages] = useState(false);
@@ -257,25 +275,27 @@ const MoneyPage = () => {
     tab === "register" ? filtersAsked({ ...filters, search }) : {};
   const money = useQuery({
     ...orpc.money.list.queryOptions({
-      input: { from: from ?? to, to, ...narrowing },
+      input: { from, to, ...narrowing },
     }),
     // What was shown stays until the farm answers, so the page does not empty and refill at each choice.
     placeholderData: keepPreviousData,
-    // Read only under a tab that reads the period. The register's count of money waiting is the period's, so on another
-    // tab it is the last read of it this visit, or none until the register is opened.
-    enabled: readsThePeriod(tab) && from !== null,
+    // Read only under a tab that reads the period. The count of money waiting comes with it, so on another tab it is the
+    // last read of it this visit, or none until the register is opened.
+    enabled: readsThePeriod(tab),
   });
   const isOwner = me.data?.roles.includes("owner") ?? false;
   const entersMoney = isOwner || (me.data?.roles.includes("manager") ?? false);
-  // The farm's own count: a year may hold more entries than the register is sent.
-  // Of the whole period, whatever the register is narrowed to; an answer kept from before the farm said so has its total.
-  const awaiting =
-    money.data?.awaitingInPeriod ??
-    moneyTotals(money.data ?? { events: [] }).awaiting;
+  // Everything waiting, whatever the period: money waiting since last month is not out of sight in this one. An answer kept
+  // from before the farm said so has only its period's.
+  const waiting = money.data?.waiting ?? {
+    count: moneyTotals(money.data ?? { events: [] }).awaiting,
+    since: null,
+  };
   const figures = (
     <PeriodAndFigures
       money={money}
       narrowed={Object.keys(narrowing).length > 0}
+      onPeriod={handlePeriod}
       period={period}
     />
   );
@@ -312,10 +332,19 @@ const MoneyPage = () => {
             label: t("money.register"),
             icon: BookOpen,
             // Money waiting is the Owner's to approve, so it asks for their attention alone.
-            count: isOwner ? awaiting : undefined,
+            count: isOwner ? waiting.count : undefined,
             content: (
               <div className="flex flex-col gap-4">
                 {figures}
+                {isOwner && waiting.since !== null && waiting.since < from ? (
+                  <WaitingBefore
+                    onShow={(since) => {
+                      handlePeriod({ from: since, to: thisMonth().to });
+                      setFilters({ ...NO_FILTERS, status: "awaiting" });
+                    }}
+                    since={waiting.since}
+                  />
+                ) : null}
                 <RegisterTab
                   entersMoney={entersMoney}
                   filters={filters}
@@ -357,11 +386,7 @@ const MoneyPage = () => {
             content: (
               <div className="flex flex-col gap-4">
                 {figures}
-                {from === null ? (
-                  <TableSkeleton />
-                ) : (
-                  <CostsBySide from={from} to={to} />
-                )}
+                <CostsBySide from={from} to={to} />
               </div>
             ),
           },
@@ -372,11 +397,7 @@ const MoneyPage = () => {
             content: (
               <div className="flex flex-col gap-4">
                 {figures}
-                {from === null ? (
-                  <TableSkeleton />
-                ) : (
-                  <AccountantExport from={from} to={to} />
-                )}
+                <AccountantExport from={from} to={to} />
               </div>
             ),
           },
