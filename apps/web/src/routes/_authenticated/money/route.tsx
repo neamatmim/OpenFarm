@@ -3,7 +3,8 @@ import type { MessageKey } from "@OpenFarm/i18n";
 import { formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Skeleton } from "@OpenFarm/ui/components/skeleton";
-import { useQuery } from "@tanstack/react-query";
+import { cn } from "@OpenFarm/ui/lib/utils";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -45,6 +46,8 @@ import { readsThePeriod } from "@/lib/money-tabs";
 import type { MoneyTab as Tab } from "@/lib/money-tabs";
 import { moneyTotals, totalsPartial } from "@/lib/money-totals";
 import { TAB_SWITCH, useTabOfPath } from "@/lib/path-tabs";
+import { NO_FILTERS, filtersAsked } from "@/lib/register-filters";
+import { useSettled } from "@/lib/settled";
 import { orpc } from "@/utils/orpc";
 
 /** Each tab at its own address, the first at the page's own. */
@@ -108,7 +111,10 @@ const moneyGroups = (
 
 /** The four figures a period's money is judged by: what came in, what went out, what that leaves, and how much waits
  *  for the Owner — the farm's own totals, from every entry in the period however many the register shows. */
-const useMoneyFigures = (list: MoneyList | undefined): Figure[] => {
+const useMoneyFigures = (
+  list: MoneyList | undefined,
+  narrowed: boolean
+): Figure[] => {
   const { t, language } = useLanguage();
   const asMoney = useMoney();
   const {
@@ -117,9 +123,11 @@ const useMoneyFigures = (list: MoneyList | undefined): Figure[] => {
     awaiting,
   } = moneyTotals(list ?? { events: [] });
   const net = moneyIn - moneyOut;
-  const partial =
-    list && totalsPartial(list) ? t("money.shownOnly") : undefined;
-  const loading = <Skeleton className="h-8 w-28" />;
+  // Always said, so the tiles are as tall either way and the list under them stays where it is.
+  const ofWhat = narrowed ? t("money.ofNarrowed") : t("money.ofPeriod");
+  const partial = list && totalsPartial(list) ? t("money.shownOnly") : ofWhat;
+  // As tall as the figure it stands for.
+  const loading = <Skeleton className="h-7 w-28 md:h-9" />;
   return [
     {
       label: t("money.totalIn"),
@@ -174,16 +182,25 @@ const usePeriod = () => {
   };
 };
 
-/** The period over the tabs that read it, and what its money comes to. */
+/** The period at the head of each tab that reads it, and what its money comes to — under the tabs, which so stay where
+ *  they are from one to the next. */
 const PeriodAndFigures = ({
   period,
   money,
+  narrowed = false,
 }: {
   period: ReturnType<typeof usePeriod>;
-  money: { data: MoneyList | undefined; isError: boolean; error: unknown };
+  money: {
+    data: MoneyList | undefined;
+    isError: boolean;
+    isPlaceholderData: boolean;
+    error: unknown;
+  };
+  /** Whether the money is narrowed to some of the period's. */
+  narrowed?: boolean;
 }) => {
   const { t } = useLanguage();
-  const figures = useMoneyFigures(money.data);
+  const figures = useMoneyFigures(money.data, narrowed);
   return (
     <div className="flex flex-col gap-4">
       <PeriodBar
@@ -205,7 +222,15 @@ const PeriodAndFigures = ({
           tone="danger"
         />
       ) : null}
-      <SummaryFigures figures={figures} />
+      <div
+        aria-busy={money.isPlaceholderData}
+        className={cn(
+          "transition-opacity",
+          money.isPlaceholderData && "opacity-60"
+        )}
+      >
+        <SummaryFigures figures={figures} />
+      </div>
     </div>
   );
 };
@@ -213,8 +238,8 @@ const PeriodAndFigures = ({
 /**
  * The farm's money in a period, by what somebody came to it for: the register of every taka in and out — and, for the
  * Owner, what waits for their approval — what each Side cost, the accountant's export, and the Categories money is
- * entered under. Money entered by hand is one button away from every tab, and the period above the figures stands over
- * the tabs that read it (`readsThePeriod`). The tab is kept in the address, so a page comes back as it was left.
+ * entered under. Money entered by hand is one button away from every tab, and the period and its figures stand at the
+ * head of the tabs that read it (`readsThePeriod`). The tab is kept in the address, so a page comes back as it was left.
  */
 const MoneyPage = () => {
   const { t } = useLanguage();
@@ -225,8 +250,17 @@ const MoneyPage = () => {
   const { from, to } = period;
   const [entering, setEntering] = useState(false);
   const [payingWages, setPayingWages] = useState(false);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const search = useSettled(filters.search);
+  // Narrowed for the register alone: what each Side cost and the accountant's export are of the whole period.
+  const narrowing =
+    tab === "register" ? filtersAsked({ ...filters, search }) : {};
   const money = useQuery({
-    ...orpc.money.list.queryOptions({ input: { from: from ?? to, to } }),
+    ...orpc.money.list.queryOptions({
+      input: { from: from ?? to, to, ...narrowing },
+    }),
+    // What was shown stays until the farm answers, so the page does not empty and refill at each choice.
+    placeholderData: keepPreviousData,
     // Read only under a tab that reads the period. The register's count of money waiting is the period's, so on another
     // tab it is the last read of it this visit, or none until the register is opened.
     enabled: readsThePeriod(tab) && from !== null,
@@ -234,13 +268,23 @@ const MoneyPage = () => {
   const isOwner = me.data?.roles.includes("owner") ?? false;
   const entersMoney = isOwner || (me.data?.roles.includes("manager") ?? false);
   // The farm's own count: a year may hold more entries than the register is sent.
-  const { awaiting } = moneyTotals(money.data ?? { events: [] });
+  // Of the whole period, whatever the register is narrowed to; an answer kept from before the farm said so has its total.
+  const awaiting =
+    money.data?.awaitingInPeriod ??
+    moneyTotals(money.data ?? { events: [] }).awaiting;
+  const figures = (
+    <PeriodAndFigures
+      money={money}
+      narrowed={Object.keys(narrowing).length > 0}
+      period={period}
+    />
+  );
 
   return (
     <Page>
       <PageHeader
         actions={
-          entersMoney && tab !== "supplierPayments" ? (
+          entersMoney ? (
             <>
               <Button
                 onClick={() => setPayingWages(true)}
@@ -261,10 +305,6 @@ const MoneyPage = () => {
         title={t("nav.money")}
       />
 
-      {readsThePeriod(tab) ? (
-        <PeriodAndFigures money={money} period={period} />
-      ) : null}
-
       <GroupedTabs
         groups={moneyGroups(t, [
           {
@@ -274,11 +314,16 @@ const MoneyPage = () => {
             // Money waiting is the Owner's to approve, so it asks for their attention alone.
             count: isOwner ? awaiting : undefined,
             content: (
-              <RegisterTab
-                entersMoney={entersMoney}
-                isOwner={isOwner}
-                money={money}
-              />
+              <div className="flex flex-col gap-4">
+                {figures}
+                <RegisterTab
+                  entersMoney={entersMoney}
+                  filters={filters}
+                  isOwner={isOwner}
+                  money={money}
+                  onFilters={setFilters}
+                />
+              </div>
             ),
           },
           {
@@ -309,23 +354,31 @@ const MoneyPage = () => {
             value: "costs",
             label: t("costs.bySide"),
             icon: PieChart,
-            content:
-              from === null ? (
-                <TableSkeleton />
-              ) : (
-                <CostsBySide from={from} to={to} />
-              ),
+            content: (
+              <div className="flex flex-col gap-4">
+                {figures}
+                {from === null ? (
+                  <TableSkeleton />
+                ) : (
+                  <CostsBySide from={from} to={to} />
+                )}
+              </div>
+            ),
           },
           {
             value: "accountant",
             label: t("accountant.title"),
             icon: Calculator,
-            content:
-              from === null ? (
-                <TableSkeleton />
-              ) : (
-                <AccountantExport from={from} to={to} />
-              ),
+            content: (
+              <div className="flex flex-col gap-4">
+                {figures}
+                {from === null ? (
+                  <TableSkeleton />
+                ) : (
+                  <AccountantExport from={from} to={to} />
+                )}
+              </div>
+            ),
           },
         ])}
         onChange={(value) => navigate({ ...TAB_SWITCH, to: TAB_PATHS[value] })}

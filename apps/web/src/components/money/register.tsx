@@ -6,7 +6,6 @@ import { Input } from "@OpenFarm/ui/components/input";
 import { cn } from "@OpenFarm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Hourglass, Search, Wallet } from "lucide-react";
-import { useState } from "react";
 
 import {
   ActionsHeader,
@@ -36,9 +35,9 @@ import { saidMonth } from "@/lib/months";
 import type { Filters } from "@/lib/register-filters";
 import {
   NO_FILTERS,
+  isNarrowed,
   paidThroughOf,
   paidThroughValue,
-  passes,
 } from "@/lib/register-filters";
 import { orpc } from "@/utils/orpc";
 
@@ -341,7 +340,8 @@ const RegisterFilters = ({
   onChange,
 }: {
   filters: Filters;
-  categories: string[];
+  /** The Categories the period's money was booked under, whatever it is narrowed to now. */
+  categories: { id: string; name: string }[];
   /** The Farm Accounts the period's money went through, so the book can be read against one statement. */
   accounts: { id: string; name: string }[];
   onChange: (filters: Filters) => void;
@@ -351,7 +351,7 @@ const RegisterFilters = ({
     onChange({ ...filters, [key]: value });
   return (
     <FilterBar className="border-b pb-4">
-      <div className="relative sm:w-64">
+      <div className="relative sm:w-72">
         <Search
           aria-hidden
           className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
@@ -373,9 +373,9 @@ const RegisterFilters = ({
           value={filters.category}
         >
           <option value="">{t("money.allCategories")}</option>
-          {categories.map((name) => (
-            <option key={name} value={name}>
-              {name}
+          {categories.map((one) => (
+            <option key={one.id} value={one.id}>
+              {one.name}
             </option>
           ))}
         </NativeSelect>
@@ -426,7 +426,16 @@ const RegisterFilters = ({
           ))}
         </NativeSelect>
       </div>
-      <div className="sm:ml-auto">
+      <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+        {/* Its room is kept while there is nothing to clear, so the bar does not wrap and push the list down. */}
+        <Button
+          className={cn(!isNarrowed(filters) && "hidden sm:invisible sm:flex")}
+          onClick={() => onChange(NO_FILTERS)}
+          type="button"
+          variant="ghost"
+        >
+          {t("money.clearFilters")}
+        </Button>
         <SegmentedControl
           label={t("byHand.direction")}
           name="money-direction"
@@ -450,20 +459,27 @@ const RegisterFilters = ({
  */
 export const RegisterTab = ({
   money,
+  filters,
+  onFilters,
   isOwner,
   entersMoney,
 }: {
+  /** The period's money as the farm narrowed it to the filters. */
   money: {
     data: MoneyList | undefined;
     isError: boolean;
+    /** Whether what is shown is the last answer, while this one is on its way. */
+    isPlaceholderData: boolean;
     refetch: () => unknown;
   };
+  /** Kept by the page, so they are as they were left when the reader comes back from another tab. */
+  filters: Filters;
+  onFilters: (filters: Filters) => void;
   isOwner: boolean;
   entersMoney: boolean;
 }) => {
   const { t, language } = useLanguage();
   const approve = useApproveMoney();
-  const [filters, setFilters] = useState(NO_FILTERS);
   const events = money.data?.events ?? [];
   const rows = events.map((event) => ({
     id: event.id,
@@ -481,13 +497,13 @@ export const RegisterTab = ({
         ...(one.termsRead ? { termsRead: one.termsRead } : {}),
       }),
   }));
-  const shown = rows.filter((row) => passes(filters, row.event, row.what));
-  const categories = [...new Set(rows.map((row) => row.what))].toSorted(
-    (a, b) => a.localeCompare(b, language)
-  );
+  // Not in an answer kept from before the farm named them.
+  const categories = (money.data?.categories ?? [])
+    .map((one) => ({ id: one.id, name: categoryName(one, language) }))
+    .toSorted((a, b) => a.name.localeCompare(b.name, language));
   const table = useListTable({
     columns: moneyColumns,
-    data: shown,
+    data: rows,
     getRowId: (row) => row.id,
   });
   // The farm's own accounts, read from its list rather than from the period's money: one chosen stays to choose when
@@ -495,15 +511,15 @@ export const RegisterTab = ({
   const farmAccounts = useQuery(orpc.farmAccounts.list.queryOptions());
   const accounts = farmAccounts.data ?? [];
   const oneAccount = filters.paidThrough.kind === "account";
-  const nothingInPeriod = events.length === 0;
-  const nothingFiltered = !nothingInPeriod && shown.length === 0;
+  const nothing = events.length === 0;
+  const narrowed = isNarrowed(filters);
   return (
     <div className="surface flex flex-col gap-4 p-4 md:p-5">
       <RegisterFilters
         accounts={accounts}
         categories={categories}
         filters={filters}
-        onChange={setFilters}
+        onChange={onFilters}
       />
       {oneAccount ? (
         <Notice title={t("money.handoversOnCash")} tone="info" />
@@ -517,20 +533,28 @@ export const RegisterTab = ({
         />
       ) : null}
       <Loaded query={money} skeleton={<TableSkeleton />}>
-        {nothingInPeriod ? (
+        {nothing && !narrowed ? (
           <EmptyState bare icon={Wallet} title={t("money.none")} />
         ) : null}
-        {nothingFiltered ? (
+        {nothing && narrowed ? (
           <EmptyState bare icon={Search} title={t("audit.empty")} />
         ) : null}
-        {shown.length === 0 ? null : (
-          <DataTable
-            card={moneyCard}
-            key={JSON.stringify(filters)}
-            minWidth="60rem"
-            pageSize={REGISTER_PAGE}
-            table={table}
-          />
+        {nothing ? null : (
+          <div
+            aria-busy={money.isPlaceholderData}
+            className={cn(
+              "transition-opacity",
+              money.isPlaceholderData && "opacity-60"
+            )}
+          >
+            <DataTable
+              card={moneyCard}
+              key={JSON.stringify(filters)}
+              minWidth="60rem"
+              pageSize={REGISTER_PAGE}
+              table={table}
+            />
+          </div>
         )}
       </Loaded>
     </div>

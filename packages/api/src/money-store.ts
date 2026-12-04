@@ -32,6 +32,7 @@ import {
   termsUnchanged,
 } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
+import type { SQL } from "drizzle-orm";
 
 import type { Tx } from "./audit";
 import type { ChangeBy, ChangeToWeigh } from "./closed-month-store";
@@ -623,7 +624,14 @@ export const moneyTotalsOf = async (
     ventureId,
     from,
     until,
-  }: { ventureId: string | undefined; from: Date; until: Date }
+    narrowed,
+  }: {
+    ventureId: string | undefined;
+    from: Date;
+    until: Date;
+    /** What the register above the totals is narrowed to (`narrowedTo`); left out, everything in the period. */
+    narrowed?: SQL;
+  }
 ): Promise<MoneyTotals> => {
   const rows = await db
     .select({
@@ -639,7 +647,8 @@ export const moneyTotalsOf = async (
           ? isNull(moneyEvent.purseVentureId)
           : eq(moneyEvent.purseVentureId, ventureId),
         gte(moneyEvent.occurredAt, from),
-        lt(moneyEvent.occurredAt, until)
+        lt(moneyEvent.occurredAt, until),
+        narrowed
       )
     )
     .groupBy(moneyEvent.direction);

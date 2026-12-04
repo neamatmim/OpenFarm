@@ -15,6 +15,7 @@ export type PaidThrough =
 
 export interface Filters {
   direction: DirectionFilter;
+  /** The Category's id; "" for all of them. */
   category: string;
   status: StatusFilter;
   search: string;
@@ -54,47 +55,25 @@ export const paidThroughOf = (value: string): PaidThrough => {
   return method ? { kind: "method", method } : { kind: "any" };
 };
 
-/** As much of a Money Event as the filters read. */
-interface Filtered {
-  direction: "in" | "out";
-  approval: string;
-  counterpartyName: string | null;
-  note: string | null;
-  paymentMethod: string;
-  farmAccountId: string | null;
-}
-
-/** Whether an entry went the way, or through the account, the register is narrowed to. */
-const paidThat = (paidThrough: PaidThrough, event: Filtered): boolean => {
-  switch (paidThrough.kind) {
-    case "method": {
-      return event.paymentMethod === paidThrough.method;
-    }
-    case "account": {
-      return event.farmAccountId === paidThrough.accountId;
-    }
-    default: {
-      return true;
-    }
-  }
+/** The filters as the farm is asked them, with nothing said of what is not narrowed: the register with none chosen is asked
+ *  for as it always was, and read from what the phone kept of it. */
+export const filtersAsked = (filters: Filters) => {
+  const search = filters.search.trim();
+  const { paidThrough } = filters;
+  return {
+    ...(filters.direction ? { direction: filters.direction } : {}),
+    ...(filters.category ? { categoryId: filters.category } : {}),
+    ...(filters.status ? { approval: filters.status } : {}),
+    ...(paidThrough.kind === "method"
+      ? { paymentMethod: paidThrough.method }
+      : {}),
+    ...(paidThrough.kind === "account"
+      ? { farmAccountId: paidThrough.accountId }
+      : {}),
+    ...(search ? { search } : {}),
+  };
 };
 
-/** Whether an entry is one the filters let through: which way, its Category, where it stands, how it was paid, and
- *  words in it. */
-export const passes = (
-  filters: Filters,
-  event: Filtered,
-  what: string
-): boolean => {
-  const words = filters.search.trim().toLowerCase();
-  const said = [what, event.counterpartyName ?? "", event.note ?? ""]
-    .join(" ")
-    .toLowerCase();
-  return (
-    (filters.direction === "" || event.direction === filters.direction) &&
-    (filters.category === "" || what === filters.category) &&
-    (filters.status === "" || event.approval === filters.status) &&
-    paidThat(filters.paidThrough, event) &&
-    (words === "" || said.includes(words))
-  );
-};
+/** Whether the register is narrowed to anything at all. */
+export const isNarrowed = (filters: Filters): boolean =>
+  Object.keys(filtersAsked(filters)).length > 0;

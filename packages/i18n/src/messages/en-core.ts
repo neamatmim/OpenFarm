@@ -3564,8 +3564,11 @@ export const enCore = {
   "money.handoversOnCash":
     "Money handed into or out of this account is on the Cash in hand tab, not here: count it too before reading this against the statement.",
   "money.newestOnly":
-    "This period has more entries than the list holds: only the newest are shown, at most {count}. A filter may miss older ones; choose a shorter period to see them.",
-  "money.search": "Search who, what or a note",
+    "Only the newest are listed, at most {count}, and there are more. The totals above count them all; choose a category or a shorter period to see the older ones.",
+  "money.clearFilters": "Clear filters",
+  "money.ofPeriod": "Everything in this period",
+  "money.ofNarrowed": "Only what is filtered",
+  "money.search": "Search a name, tag, amount or note",
   "byHand.hint": "For money no other record makes: wages, dung sold, repairs.",
   "money.partialTotals": "These totals cover only the entries shown",
   "money.partialHint":
