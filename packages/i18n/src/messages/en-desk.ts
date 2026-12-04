@@ -37,6 +37,8 @@ export const enDesk = {
   "audit.entity.counterparty": "Buyer or seller",
   "audit.entity.supplier": "Supplier",
   "audit.entity.supplier_invoice": "Supplier invoice",
+  "audit.entity.supplier_held": "Held by a supplier",
+  "audit.entity.supplier_held_use": "Gone of what a supplier held",
   "audit.entity.supplier_payment": "Supplier payment",
 
   "audit.entity.feed_purchase_order": "Feed order",

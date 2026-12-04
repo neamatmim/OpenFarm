@@ -31,5 +31,7 @@ export const MONEY_SOURCE_WORD = {
   venture_prepaid_back: "money.from.venturePrepaidBack",
   receivable_payment: "money.from.receivablePayment",
   supplier_payment: "suppliers.payment",
+  supplier_advance: "money.from.supplierAdvance",
+  supplier_refund: "money.from.supplierRefund",
   by_hand: "money.from.byHand",
 } as const satisfies Record<string, MessageKey>;

@@ -38,6 +38,35 @@ export const whatABillIsFor = (bill: {
   })),
 ];
 
+/**
+ * What was paid on a bill: each payment, and what was taken off it of what its supplier held of the farm's — an advance,
+ * goods sent back, a sum let off (ADR 0042).
+ */
+export const whatWasPaid = (bill: {
+  payments: readonly { paidOn: string; amountMoney: number }[];
+  heldUses: readonly { usedOn: string; amountMoney: number }[];
+}): { paidOn: string; amountMoney: number }[] => [
+  ...bill.payments.map(({ paidOn, amountMoney }) => ({ paidOn, amountMoney })),
+  ...bill.heldUses.map(({ usedOn, amountMoney }) => ({
+    paidOn: usedOn,
+    amountMoney,
+  })),
+];
+
+/** What a supplier holds of the farm's: every sum he came to hold, less every one gone — all of it, or as at a day's end. */
+export const heldMoneyOf = (
+  came: readonly { heldOn: string; amountMoney: number }[],
+  gone: readonly { usedOn: string; amountMoney: number }[],
+  asOf?: string
+): number =>
+  (came
+    .filter((one) => asOf === undefined || one.heldOn <= asOf)
+    .reduce((sum, one) => sum + paisa(one.amountMoney), 0) -
+    gone
+      .filter((one) => asOf === undefined || one.usedOn <= asOf)
+      .reduce((sum, one) => sum + paisa(one.amountMoney), 0)) /
+  100;
+
 export const supplierBalance = (
   deliveries: readonly {
     priceMoney: number | null;
@@ -126,3 +155,17 @@ export const supplierPaymentsFit = (
   }
   return true;
 };
+
+/** Whether nothing goes of what a supplier holds before he holds it: read day by day, as a bill's payments are. */
+export const heldFits = (
+  came: readonly { heldOn: string; amountMoney: number }[],
+  gone: readonly { usedOn: string; amountMoney: number }[]
+): boolean =>
+  supplierPaymentsFit(
+    came.map((one) => ({
+      receivedOn: one.heldOn,
+      priceMoney: one.amountMoney,
+      paidAtDeliveryMoney: 0,
+    })),
+    gone.map((one) => ({ paidOn: one.usedOn, amountMoney: one.amountMoney }))
+  );

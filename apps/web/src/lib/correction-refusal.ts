@@ -70,6 +70,7 @@ const SAID_OTHERWISE = {
   // A supplier's bill, met from the medicine sheet and a Correction as well as from the feed's own.
   supplier_payment_limit: "suppliers.paymentLimit",
   supplier_retired: "suppliers.retiredRefusal",
+  supplier_missing: "suppliers.missing",
   supplier_invoice_days: "suppliers.invoiceDays",
   supplier_invoice_changed: "suppliers.invoiceChanged",
   supplier_invoice_supplier: "suppliers.invoiceSupplier",

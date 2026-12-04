@@ -61,7 +61,11 @@ type AtEnd = Figures["atEnd"];
  *  its Suppliers has neither that nor the capital's taking it off. */
 type KeptAtEnd = Omit<AtEnd, "owedToSuppliers" | "capital"> & {
   owedToSuppliers?: AtEnd["owedToSuppliers"];
-  capital: Omit<AtEnd["capital"], "owedToSuppliersMoney"> & {
+  capital: Omit<
+    AtEnd["capital"],
+    "owedToSuppliersMoney" | "withSuppliersMoney"
+  > & {
+    withSuppliersMoney?: number;
     owedToSuppliersMoney?: number;
   };
 };
@@ -181,6 +185,10 @@ export const useMonthLines = (now: KeptFigures, before: KeptFigures) => {
   const percent = usePercent();
   // What the farm owed its Suppliers is said only where this month or the month before owed them something.
   const owesSuppliers = owedSuppliersIn(now, before);
+  // And what Suppliers held of the farm's, only where one held any at either end.
+  const suppliersHold = [now, before].some(
+    (one) => (one.atEnd?.capital.withSuppliersMoney ?? 0) > 0
+  );
   // Milk sent with its price to follow is said only where this month or the month before sent some.
   const sentToFollow = toFollow(now) > 0 || toFollow(before) > 0;
   const pricedAfterAny = pricedAfterOf(now) > 0 || pricedAfterOf(before) > 0;
@@ -425,6 +433,16 @@ export const useMonthLines = (now: KeptFigures, before: KeptFigures) => {
           one.atEnd ? asMoney(one.atEnd.capital[key]) : null
         )
       ),
+      // Only where a Supplier held any; missing from an answer kept from before one could.
+      ...(suppliersHold
+        ? [
+            both(t("months.one.withSuppliers"), (one) =>
+              one.atEnd?.capital.withSuppliersMoney === undefined
+                ? null
+                : asMoney(one.atEnd.capital.withSuppliersMoney)
+            ),
+          ]
+        : []),
       // Below nought, so the lines add up to the whole; missing from an answer kept from before the capital took off
       // what was owed to Suppliers.
       ...(owesSuppliers

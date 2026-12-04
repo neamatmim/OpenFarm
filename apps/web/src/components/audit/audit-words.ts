@@ -53,6 +53,8 @@ export const ENTITIES = [
   "counterparty",
   "supplier_invoice",
   "supplier_payment",
+  "supplier_held",
+  "supplier_held_use",
   "dls_report",
   "abortion",
   "withdrawal",

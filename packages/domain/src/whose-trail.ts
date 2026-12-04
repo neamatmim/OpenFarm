@@ -38,6 +38,8 @@ export const WHOSE_TRAIL = {
   supplier: "farm",
   supplier_invoice: "farm",
   supplier_payment: "farm",
+  supplier_held: "farm",
+  supplier_held_use: "farm",
   feed_item: "farm",
   animal_feed_plan: "farm",
   handover: "farm",

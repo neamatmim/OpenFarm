@@ -39,6 +39,11 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.supplierInvoice.id,
       to: r.supplierPayment.invoiceId,
     }),
+    /** What was taken off it of what he held. */
+    heldUses: r.many.supplierHeldUse({
+      from: r.supplierInvoice.id,
+      to: r.supplierHeldUse.invoiceId,
+    }),
     photo: r.one.supplierInvoicePhoto({
       from: r.supplierInvoice.id,
       to: r.supplierInvoicePhoto.invoiceId,
@@ -266,6 +271,40 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.weaning.animalId,
       to: r.animal.id,
       optional: false,
+    }),
+  },
+  supplierHeld: {
+    supplier: r.one.counterparty({
+      from: r.supplierHeld.counterpartyId,
+      to: r.counterparty.id,
+      optional: false,
+    }),
+    category: r.one.moneyCategory({
+      from: r.supplierHeld.categoryId,
+      to: r.moneyCategory.id,
+    }),
+    feedIn: r.one.feedIn({
+      from: r.supplierHeld.feedInId,
+      to: r.feedIn.id,
+    }),
+    medicinePurchase: r.one.medicinePurchase({
+      from: r.supplierHeld.medicinePurchaseId,
+      to: r.medicinePurchase.id,
+    }),
+  },
+  supplierHeldUse: {
+    supplier: r.one.counterparty({
+      from: r.supplierHeldUse.counterpartyId,
+      to: r.counterparty.id,
+      optional: false,
+    }),
+    category: r.one.moneyCategory({
+      from: r.supplierHeldUse.categoryId,
+      to: r.moneyCategory.id,
+    }),
+    invoice: r.one.supplierInvoice({
+      from: r.supplierHeldUse.invoiceId,
+      to: r.supplierInvoice.id,
     }),
   },
   openingReceivable: {

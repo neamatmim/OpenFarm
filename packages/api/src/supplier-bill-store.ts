@@ -85,7 +85,7 @@ export const billCategories = async (
 
 /** The Category a bill is for as it is kept: nothing for feed, as every bill once was; refused where no supplier may be
  *  owed under it. */
-const categoryOf = async (
+export const billCategoryOf = async (
   tx: Tx,
   farmId: string,
   categoryId: string | undefined,
@@ -171,7 +171,7 @@ export const writeBills = (
   /** One after another, in one transaction: the same new supplier twice in one form is one. */
   const writeOne = async (tx: Tx, one: BillSaid, id: string, row: number) => {
     assertItsDays({ owedOn: one.owedOn, by: one.dueOn }, now, row);
-    const category = await categoryOf(tx, farmId, one.categoryId, row);
+    const category = await billCategoryOf(tx, farmId, one.categoryId, row);
     const counterpartyId = await supplierNamed(tx, farmId, one, now);
     const number = await numberOf(tx, farmId, counterpartyId, {
       ...(one.number ? { number: one.number } : {}),

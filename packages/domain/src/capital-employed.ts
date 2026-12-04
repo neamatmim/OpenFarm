@@ -17,7 +17,7 @@ export interface CapitalAnimal {
  * The Farm's own money tied up at a moment, at cost (CONTEXT.md: **Capital Employed**; ADR 0023): each fattening
  * Animal standing at her price and every charge to her before it — she is stock; each dairy Animal standing at her entry
  * price and what she was charged until she first calved, or so far — she is the herd; the Farm Capital in Ventures still
- * running, the store and what buyers owe — less what the Farm owed its Suppliers, whose feed stands in the store at its
+ * running, the store, what buyers owe and what Suppliers hold of the Farm's — less what the Farm owed its Suppliers, whose feed stands in the store at its
  * price but was not yet paid for with the Farm's own money (ADR 0026). Cash is not among it. One never priced counts
  * nothing, and is counted.
  */
@@ -27,6 +27,7 @@ export const capitalEmployedOf = ({
   venturesMoney,
   storeMoney,
   receivablesMoney,
+  withSuppliersMoney,
   owedToSuppliersMoney,
 }: {
   at: Date;
@@ -34,6 +35,8 @@ export const capitalEmployedOf = ({
   venturesMoney: number;
   storeMoney: number;
   receivablesMoney: number;
+  /** What Suppliers held of the Farm's at the moment: paid ahead of the goods, or for goods sent back (ADR 0042). */
+  withSuppliersMoney: number;
   /** What the Farm owed its Suppliers at the moment, for feed come on credit. */
   owedToSuppliersMoney: number;
 }) => {
@@ -65,13 +68,15 @@ export const capitalEmployedOf = ({
     venturesMoney,
     storeMoney,
     receivablesMoney,
+    withSuppliersMoney,
     owedToSuppliersMoney,
     totalMoney: roundMoney(
       dairyMoney +
         fatteningMoney +
         venturesMoney +
         storeMoney +
-        receivablesMoney -
+        receivablesMoney +
+        withSuppliersMoney -
         owedToSuppliersMoney
     ),
     /** Animals standing, on either Side, with no price the Owner entered: counted at their charges alone above. */

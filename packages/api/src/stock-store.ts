@@ -193,6 +193,22 @@ const everyMovement = async (
       quantity: Number(row.given),
     });
   }
+  const sentBack = await db.query.supplierHeld.findMany({
+    where: { farmId, feedInId: { isNotNull: true } },
+    columns: { feedQuantity: true, heldOn: true, recordedAt: true },
+    with: { feedIn: { columns: { feedItemId: true } } },
+  });
+  for (const one of sentBack) {
+    if (one.feedIn) {
+      add(one.feedIn.feedItemId, {
+        kind: "out",
+        // Gone by its day, as what came in came by its own.
+        at: cameInAt(startOfFarmDay(one.heldOn), one.recordedAt),
+        quantity: Number(one.feedQuantity),
+        back: true,
+      });
+    }
+  }
   const makings = await loadMakings(db, farmId, excludingMaking);
   return {
     movements: byItem,
