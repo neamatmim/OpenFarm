@@ -39,6 +39,8 @@ export const enDesk = {
   "audit.entity.supplier_invoice": "Supplier invoice",
   "audit.entity.farm_product": "Farm product",
   "audit.entity.farm_product_movement": "Product made or used",
+  "audit.entity.crop": "Crop",
+  "audit.entity.crop_line": "Entry of a crop",
   "audit.entity.store_sale": "Sold out of the store",
   "audit.entity.supplier_held": "Held by a supplier",
   "audit.entity.supplier_held_use": "Gone of what a supplier held",

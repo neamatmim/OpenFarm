@@ -186,6 +186,18 @@ const CATEGORIES: Record<
     nameEn: "Bank and mobile money charges",
     direction: "out",
   },
+  // What growing the farm's own fodder and crops costs: a Crop's, where the entry says which (ADR 0044).
+  crop_inputs: {
+    nameBn: "বীজ, সার ও কীটনাশক",
+    nameEn: "Seed, fertilizer and sprays",
+    direction: "out",
+  },
+  crop_work: {
+    nameBn: "জমির চাষ, সেচ ও মজুরি",
+    nameEn: "Plowing, irrigation and field labor",
+    direction: "out",
+  },
+  land_lease: { nameBn: "জমির লিজ", nameEn: "Land lease", direction: "out" },
   // Money that moves the cash and is never the Farm's income or its cost (ADR 0027).
   owner_money_in: {
     nameBn: "মালিকের টাকা খামারে",
@@ -299,7 +311,7 @@ export const wagesCategoryOf = async (
  * The standard Categories the animals never carry: the place, the people and the kit, which are the
  * Farm's and are how it earns its share.
  *
- * All six have a key for this reason. Shed hygiene and equipment are as much the Farm's as wages are —
+ * The first six have a key for this reason. Shed hygiene and equipment are as much the Farm's as wages are —
  * spec story 45 and CONTEXT.md's **Herd Cost** both say so — but until they were standard Categories a
  * farm had to invent its own to record them, and a farm's own Category may be marked. The key is what
  * lets this list reach them, and `isStandardName` is what stops the same name being added around it.
@@ -311,6 +323,10 @@ const NEVER_THE_ANIMALS: ReadonlySet<CategoryKey> = new Set<CategoryKey>([
   "repairs",
   "hygiene",
   "equipment",
+  // What the fields cost: the animals are charged for what grew there at its Fodder Price (ADR 0044).
+  "crop_inputs",
+  "crop_work",
+  "land_lease",
 ]);
 
 /**

@@ -9,6 +9,7 @@ import type { Tx } from "../audit";
 import { changeByOf } from "../closed-month-store";
 import { herdCostOf } from "../cost-store";
 import { counterpartyNamed } from "../counterparty-store";
+import { assertStillACrops } from "../crop-store";
 import { farmDay } from "../farm-clock";
 import {
   assertWageNotYetEntered,
@@ -263,6 +264,9 @@ export const moneyByHandCorrection: CorrectionKind<
         side: to.side === undefined ? row.side : to.side,
       }
     );
+    if (to.side !== undefined || to.categoryId !== undefined) {
+      await assertStillACrops(tx, row.farmId, row.id);
+    }
     if (extra.receipt) {
       await keepReceipt(tx, row.farmId, row.id, extra.receipt, now);
     }

@@ -11,6 +11,7 @@ import { cashRouter } from "./cash";
 import { costsRouter } from "./costs";
 import { counterpartiesRouter } from "./counterparties";
 import { coversRouter } from "./covers";
+import { cropsRouter } from "./crops";
 import { cullListRouter } from "./cull-list";
 import { devicesRouter } from "./devices";
 import { diagnosesRouter } from "./diagnoses";
@@ -83,6 +84,7 @@ type AppRouterShape = {
   licenses: typeof licensesRouter;
   financialYears: typeof financialYearsRouter;
   farmAccounts: typeof farmAccountsRouter;
+  crops: typeof cropsRouter;
   farmProducts: typeof farmProductsRouter;
   fattening: typeof fatteningRouter;
   goingLive: typeof goingLiveRouter;
@@ -149,6 +151,7 @@ export const appRouter: AppRouterShape = {
   licenses: licensesRouter,
   financialYears: financialYearsRouter,
   farmAccounts: farmAccountsRouter,
+  crops: cropsRouter,
   farmProducts: farmProductsRouter,
   fattening: fatteningRouter,
   goingLive: goingLiveRouter,

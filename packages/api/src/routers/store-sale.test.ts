@@ -38,7 +38,8 @@ const owes = async () => {
 
 const money = (source: "feed_sale" | "product_sale") =>
   scratchDb().query.moneyEvent.findMany({
-    where: { source },
+    // This file's own: the database is every file's.
+    where: { source, counterparty: { name: BUYER } },
     columns: { amountMoney: true, direction: true },
     with: { category: { columns: { key: true } } },
     orderBy: { recordedAt: "asc", id: "asc" },

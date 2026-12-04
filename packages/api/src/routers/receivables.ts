@@ -344,6 +344,7 @@ export const receivablesRouter = {
         reference: referenceInput,
         heldBy: z.string().optional(),
         side: sideInput.optional(),
+        cropId: z.string().optional(),
         note: noteInput.optional(),
         /** Of what was paid there and then. */
         receipt: receiptInput.optional(),

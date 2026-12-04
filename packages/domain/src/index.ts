@@ -1214,3 +1214,5 @@ export type {
 } from "./capital-employed";
 export { capitalEmployedOf, monthsReturnOf } from "./capital-employed";
 export { changeBetween } from "./month-change";
+export { cropResultOf } from "./crop";
+export type { CropCut, CropFeed, CropResult, CropSold } from "./crop";

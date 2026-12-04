@@ -11,6 +11,7 @@ import type { Tx } from "./audit";
 import { audited } from "./audit";
 import { assertTheHand } from "./cash-store";
 import { counterpartyNamed } from "./counterparty-store";
+import { sayWhoseCrop } from "./crop-store";
 import { lockTheFarm } from "./farm-lock";
 import {
   assertHasCome,
@@ -46,6 +47,8 @@ export interface StoreSaleSaid extends Sold {
   farmAccountId?: string;
   reference?: string;
   heldBy?: string;
+  /** The Crop it was cut from, for feed of the farm's own. */
+  cropId?: string;
   note?: string;
 }
 
@@ -201,6 +204,10 @@ export const sellFromTheStore = (
             action: "create",
             after: row,
           });
+          if (input.cropId) {
+            const record = { what: "sale", id } as const;
+            await sayWhoseCrop(tx, context, record, input.cropId, now);
+          }
           if (paidMoney > 0) {
             await bookWhatWasPaid(
               tx,

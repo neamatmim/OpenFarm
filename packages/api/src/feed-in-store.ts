@@ -5,6 +5,7 @@ import { ORPCError } from "@orpc/server";
 
 import { audited } from "./audit";
 import type { Context } from "./context";
+import { sayWhoseCrop } from "./crop-store";
 import { lockTheFarm } from "./farm-lock";
 import {
   lockFeedOrder,
@@ -50,6 +51,8 @@ export interface FeedInSaid {
     reference?: string;
     lotNumber?: string;
     expiresOn?: string;
+    /** The Crop it was cut from, for a Harvest. */
+    cropId?: string;
   };
   item: {
     id: string;
@@ -168,6 +171,9 @@ export const recordFeedIn = async (
         action: "create",
         after: await readFeedArrival(tx, id),
       });
+      if (input.cropId) {
+        await sayWhoseCrop(tx, context, { what: "cut", id }, input.cropId, now);
+      }
     })
   );
 };

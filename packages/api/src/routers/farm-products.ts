@@ -15,6 +15,7 @@ import {
   storeSaleCorrection,
   storeSaleCorrectionInput,
 } from "../corrections/store-sale";
+import { sayWhoseCrop } from "../crop-store";
 import { farmDay } from "../farm-clock";
 import type { FarmList } from "../farm-list";
 import { assertNameFree, bringBackToList, retireFromList } from "../farm-list";
@@ -183,6 +184,8 @@ export const farmProductsRouter = {
         kind: z.enum(PRODUCT_MOVES),
         quantity: z.number().min(0).max(1_000_000),
         movedOn: farmDay,
+        /** The Crop whose land it went on. */
+        cropId: z.string().optional(),
         note: noteInput.optional(),
       })
     )
@@ -205,6 +208,10 @@ export const farmProductsRouter = {
             { ...input, by: context.actor.id, role: context.roleUsed },
             now
           );
+          if (input.cropId) {
+            const record = { what: "manure", id } as const;
+            await sayWhoseCrop(tx, context, record, input.cropId, now);
+          }
         }
       );
       return { id };
@@ -234,6 +241,8 @@ export const farmProductsRouter = {
         worthMoney: amountInput.multipleOf(0.01),
         buyer: counterpartyInput,
         soldOn: farmDay,
+        /** The Crop it was cut from, for feed of the farm's own. */
+        cropId: z.string().optional(),
         credit: z
           .object({
             paidNowMoney: z.number().min(0).max(100_000_000).multipleOf(0.01),
