@@ -66,6 +66,7 @@ import {
 import { csvLineAsWritten, parseCsvTable, toCsv } from "../csv";
 import { tellOfTheDeath } from "../death-notice";
 import { adultDeathsOf, herdHealthOf } from "../deaths-store";
+import { earnestMetOn } from "../earnest-store";
 import { animalPhotoEntry, animalPhotoInput } from "../entries/animal-photo";
 import { recordNow, recordNowOnce } from "../entries/entry";
 import { moveEntry, moveInput } from "../entries/move";
@@ -254,9 +255,16 @@ const saleShown = async (
   row: Parameters<typeof saleView>[0]
 ) => {
   const shown = saleView(row);
-  return shown
-    ? { ...shown, owingMoney: await owingOnHerSale(db, farmId, row) }
-    : null;
+  if (!shown) {
+    return null;
+  }
+  const earnest = await earnestMetOn(db, farmId, [shown.id]);
+  return {
+    ...shown,
+    owingMoney: await owingOnHerSale(db, farmId, row),
+    // What he had paid ahead on her, which is no part of what he paid on the day.
+    earnestMoney: earnest.get(shown.id) ?? 0,
+  };
 };
 
 /** More calvings than any cow has in her working life. */

@@ -1,4 +1,5 @@
-import { paidAtTheGate } from "@OpenFarm/domain";
+import { paidAtTheGate, roundMoney } from "@OpenFarm/domain";
+import { formatNumber } from "@OpenFarm/i18n";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import {
@@ -7,7 +8,7 @@ import {
   CorrectionDialog,
   useCorrecting,
 } from "@/components/correction-dialog";
-import { useT } from "@/i18n/language-provider";
+import { useLanguage } from "@/i18n/language-provider";
 import {
   amount,
   counterparty,
@@ -34,6 +35,8 @@ export const SaleCorrection = ({
     buyerName: string;
     // Left out of an answer cached before Receivable was written down: paid in full, as every such Sale was.
     receivableMoney?: number;
+    // What he had paid ahead on her; left out of an answer cached before the correction told the two apart.
+    earnestMoney?: number;
     promisedBy?: string | null;
     // Left out of an answer cached before a broker was written on a Sale: none was.
     brokerMoney?: number;
@@ -43,17 +46,20 @@ export const SaleCorrection = ({
     soldAt?: Date | string;
   };
 }) => {
-  const t = useT();
+  const { t, language } = useLanguage();
   // The Owner's alone: a Sale written against the wrong animal is voided, and she comes back as she was.
   const me = useQuery(orpc.people.me.queryOptions());
   const mayVoid = me.data?.roles.includes("owner") ?? false;
+  const earnestMoney = sale.earnestMoney ?? 0;
   const correcting = useCorrecting({
     ...(sale.soldAt ? { soldAt: moment(sale.soldAt) } : {}),
     ...(mayVoid ? { voided: voiding() } : {}),
     priceMoney: amount(sale.priceMoney),
     buyer: counterparty(sale.buyerName),
     paidNowMoney: figure(
-      paidAtTheGate(sale.priceMoney, sale.receivableMoney ?? 0)
+      roundMoney(
+        paidAtTheGate(sale.priceMoney, sale.receivableMoney ?? 0) - earnestMoney
+      )
     ),
     promisedBy: day(sale.promisedBy ?? null),
     brokerMoney: figure(sale.brokerMoney ?? 0),
@@ -95,6 +101,13 @@ export const SaleCorrection = ({
       <div className="grid gap-4 sm:grid-cols-2">
         <CorrectionAnswer
           inputMode="numeric"
+          hint={
+            earnestMoney > 0
+              ? t("sale.earnestBeside", {
+                  amount: formatNumber(earnestMoney, language),
+                })
+              : undefined
+          }
           label={t("receivable.paidNow")}
           onChange={(value) => correcting.set("paidNowMoney", value)}
           type="number"

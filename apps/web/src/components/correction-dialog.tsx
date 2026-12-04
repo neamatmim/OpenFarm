@@ -138,12 +138,15 @@ export const CorrectionDialog = ({
 /** A labeled box inside a correction, filled with what the record says now. */
 export const CorrectionAnswer = ({
   label,
+  hint,
   value,
   onChange,
   type = "text",
   inputMode,
 }: {
   label: string;
+  /** What the figure leaves out, where the same words might be read to hold it. */
+  hint?: string;
   value: string;
   onChange: (value: string) => void;
   type?: "text" | "number" | "date" | "datetime-local" | "tel";
@@ -151,7 +154,7 @@ export const CorrectionAnswer = ({
 }) => {
   const id = useId();
   return (
-    <FormField id={id} label={label}>
+    <FormField hint={hint} id={id} label={label}>
       <Input
         id={id}
         inputMode={inputMode}

@@ -143,13 +143,14 @@ const fromMilk = async (
   };
 };
 
+/** The suppliers' bills with something owing on them. */
+type OwingBill = ReturnType<
+  typeof billsOwingAt<Awaited<ReturnType<typeof supplierBillsOf>>[number]>
+>[number];
+
 /** What is owed on each supplier's bill, the day it is due. */
-const toSuppliers = async (
-  db: Database,
-  farmId: string,
-  today: string
-): Promise<DatedMoney[]> =>
-  billsOwingAt(await supplierBillsOf(db, farmId), today).map((one) =>
+const toSuppliers = (bills: readonly OwingBill[]): DatedMoney[] =>
+  bills.map((one) =>
     said(one.dueOn, "suppliers", one.owingMoney, one.supplierName)
   );
 
@@ -272,12 +273,43 @@ const theRest = async (
   });
 };
 
+/**
+ * What is still looked for of a cost paid every month, on each of its days, once its bills in hand are told of by themselves:
+ * a bill is the cost of the first of those days from the month it was written to the month it is due, so this month's
+ * electricity is not counted by its bill and again by its habit. What the bill leaves of the day's sum is still looked for —
+ * the water, where only the light has been billed.
+ */
+const pastItsBills = (
+  days: readonly string[],
+  amountMoney: number,
+  bills: readonly OwingBill[]
+): { day: string; amountMoney: number }[] => {
+  const looked = days.map((day) => ({ day, amountMoney }));
+  for (const bill of bills.toSorted((a, b) =>
+    a.invoicedOn.localeCompare(b.invoicedOn)
+  )) {
+    const its = looked.find(
+      ({ day }) =>
+        day.slice(0, 7) >= bill.invoicedOn.slice(0, 7) &&
+        day.slice(0, 7) <= bill.dueOn.slice(0, 7)
+    );
+    if (its) {
+      its.amountMoney = Math.max(
+        0,
+        roundMoney(its.amountMoney - bill.owingMoney)
+      );
+    }
+  }
+  return looked.filter((one) => one.amountMoney > 0);
+};
+
 /** What the farm pays every month, at what it last came to, on the day of the month it was last paid. */
 const everyMonth = async (
   db: Database,
   farmId: string,
   today: string,
-  last: string
+  last: string,
+  bills: readonly OwingBill[]
 ): Promise<DatedMoney[]> => {
   const categories = await db.query.moneyCategory.findMany({
     where: {
@@ -324,11 +356,15 @@ const everyMonth = async (
     // Its day this month went by and nothing was entered: still to be paid.
     const late =
       !paidThisMonth && !days.some((day) => day.startsWith(thisMonth));
-    return [...(late ? [today] : []), ...ahead].map((day) =>
+    return pastItsBills(
+      [...(late ? [today] : []), ...ahead],
+      roundMoney(amount),
+      bills.filter((one) => one.categoryId === category.id)
+    ).map((one) =>
       said(
-        day,
+        one.day,
         "monthly_costs",
-        roundMoney(amount),
+        one.amountMoney,
         category.nameBn,
         category.nameEn
       )
@@ -590,11 +626,11 @@ export const cashForecast = async (
   const kept = await daysKept(db, farm.id, today);
   const hasAPace = kept >= FEWEST_DAYS;
   const paceDays = Math.min(PACE_DAYS, kept);
+  const bills = billsOwingAt(await supplierBillsOf(db, farm.id), today);
   const [
     { position, notReadNames },
     buyers,
     milk,
-    suppliers,
     bought,
     rest,
     monthly,
@@ -606,10 +642,9 @@ export const cashForecast = async (
     farmsOwnMoneyAt(db, farm.id, now),
     fromBuyers(db, farm, today),
     hasAPace ? fromMilk(db, farm, today, paceDays) : { dated: [], daily: null },
-    toSuppliers(db, farm.id, today),
     hasAPace ? boughtLately(db, farm.id, today, paceDays) : [],
     hasAPace ? theRest(db, farm.id, today, Math.min(REST_DAYS, kept)) : [],
-    everyMonth(db, farm.id, today, last),
+    everyMonth(db, farm.id, today, last, bills),
     wagesAhead(db, farm.id, now, last),
     fromVentures(db, farm.id, today, last),
     fromReservations(db, farm.id, now),
@@ -624,7 +659,7 @@ export const cashForecast = async (
       dated: [
         ...buyers.dated,
         ...milk.dated,
-        ...suppliers,
+        ...toSuppliers(bills),
         ...monthly,
         ...wages,
         ...ventures,

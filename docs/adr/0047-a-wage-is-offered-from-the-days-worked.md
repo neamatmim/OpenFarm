@@ -26,7 +26,8 @@ last month. Who came on which day was in a notebook, and a day laborer's wage wa
 - **Paid through the month is a Wage Draw.** One wage a person a month stands. A day laborer paid on Thursdays draws each time,
   and the month's wage takes the draws off.
 - **A month's days stand once its wage is paid.** Changing them would leave a wage that its days do not explain. The wage is
-  taken off the books first, which is on the trail.
+  taken off the books first, which is on the trail. What it took of the person's draws is owed again with it, and the wage paid
+  in its place takes them (2026-12-05).
 
 ## What it does not do
 

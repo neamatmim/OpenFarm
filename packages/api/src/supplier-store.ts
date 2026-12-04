@@ -104,6 +104,11 @@ export const invoiceInputOf = async (
     if (existing.categoryId !== categoryId) {
       supplierRefused("supplier_invoice_other_kind");
     }
+    // A bill written by its sum is for the goods on it already: one of them joined to it would have it owed twice, once as
+    // the sum and once as the goods (ADR 0041).
+    if (existing.statedMoney !== null) {
+      supplierRefused("supplier_invoice_stated");
+    }
     return { invoice: existing, created: false };
   }
   const [invoice] = await tx
@@ -429,7 +434,12 @@ export const WHAT_IT_IS_FOR = {
 export const supplierBillsOf = async (db: Database | Tx, farmId: string) => {
   const invoices = await db.query.supplierInvoice.findMany({
     where: { farmId },
-    columns: { invoicedOn: true, dueOn: true, statedMoney: true },
+    columns: {
+      invoicedOn: true,
+      dueOn: true,
+      statedMoney: true,
+      categoryId: true,
+    },
     with: {
       supplier: { columns: { name: true } },
       ...WHAT_IT_IS_FOR,

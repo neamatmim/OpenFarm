@@ -1337,6 +1337,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.bundlesAreWhole": "আঁটি পূর্ণ সংখ্যায় লিখুন",
   "refusal.itsStoreSaleSays":
     "এই বাকি গুদামের বিক্রি থেকে এসেছে। সেই বিক্রিটি বাতিল করে আবার লিখুন",
+  "refusal.supplierInvoiceStated":
+    "ওই বিলটি মোট টাকায় লেখা আছে, তাই এর মালের টাকা আগেই বাকি ধরা। মাল ধরে লিখতে চাইলে আগে বিলটি বাতিল করুন, নয়তো অন্য বিল নম্বর দিন",
   "refusal.goneSinceItWasMade":
     "এর কিছু পরে বিক্রি বা ব্যবহার হয়েছে। আগে সেটি বাতিল করুন",
   "refusal.farmProductExists": "এই নামের পণ্য আগে থেকেই আছে",
@@ -5486,6 +5488,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "sale.missing.buyer": "ক্রেতার নাম লিখুন।",
   "sale.missing.price": "বিক্রয়মূল্য লিখুন।",
   "sale.missing.weight": "বিক্রয়ের দিনের ওজন লিখুন।",
+  "sale.earnestBeside": "বায়নার {currencySign}{amount} এর বাইরে",
   "sale.missing.paidNow": "ক্রেতা এখন কত দিয়েছে লিখুন — কিছু না দিলে শূন্য।",
   "sale.missing.destination": "কোথায় যাচ্ছে লিখুন।",
   "sale.missing.vehicle": "গাড়ির নম্বর লিখুন।",
@@ -6067,7 +6070,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.noFloatOnTheTrip":
     "এই যাত্রায় এর নিজের কোনো {currencySum} যায়নি: আগে এই যাত্রার জন্য {currencySum} তুলুন, অথবা যাত্রা ছাড়া ব্যাংকে কিনুন",
   "refusal.wageTookDraws":
-    "এই বেতন থেকে বেতনের অগ্রিম কাটা হয়েছে, তাই এর {currencySum}, মানুষ আর মাস যেমন ছিল তেমনই থাকবে",
+    "এই বেতন থেকে বেতনের অগ্রিম কাটা হয়েছে, তাই এর {currencySum}, মানুষ বা মাস একা বদলানো যায় না। বেতনটি বাতিল করে আবার দিন: অগ্রিম আবার বাকি দেখাবে, আর নতুন বেতন থেকে কাটা যাবে।",
   "refusal.drawAlreadyTaken":
     "এই অগ্রিমের এতটা বেতন থেকে কাটা হয়ে গেছে; এর চেয়ে কমানো বা অন্যের নামে নেওয়া যায় না",
   "wageDraw.tab": "বেতনের অগ্রিম",

@@ -5,7 +5,10 @@ import {
   isMadeFeed,
   roundMoney,
   startOfFarmDay,
+  wentShortFrom,
 } from "@OpenFarm/domain";
+import type { StockMovement } from "@OpenFarm/domain";
+import { cameInAt } from "@OpenFarm/domain/lots";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -27,10 +30,12 @@ import {
   forgetTheMoneyOf,
   paymentMethodOf,
 } from "../money-store";
+import { answerForLoadOwed, loadOwedOf } from "../owed-on-its-day";
 import {
   assertShapeOf,
   bookPurchaseMoney,
   feedPriceInput,
+  feedStoreOf,
   quantityInput,
   readFeedArrival,
   receivedDay,
@@ -55,6 +60,60 @@ const revalued = (
     return row.priceMoney;
   }
   return roundMoney((row.priceMoney / was) * quantity);
+};
+
+/**
+ * The store of this feed before it is put right, where some of that feed was sold since it came in: nothing where none was,
+ * or where less of it or a later day is not what is being said.
+ */
+const storeWhereSoldSince = async (
+  tx: Tx,
+  row: { farmId: string; feedItemId: string; receivedOn: Date },
+  to: { quantity?: number; receivedOn?: string; voided?: true }
+): Promise<StockMovement[] | null> => {
+  if (!(to.voided || to.quantity !== undefined || to.receivedOn)) {
+    return null;
+  }
+  const sold = await tx.query.storeSale.findFirst({
+    where: {
+      farmId: row.farmId,
+      feedItemId: row.feedItemId,
+      soldOn: { gte: farmDayOf(row.receivedOn) },
+    },
+    columns: { id: true },
+  });
+  if (!sold) {
+    return null;
+  }
+  const { movements } = await feedStoreOf(tx, row.farmId);
+  return movements.get(row.feedItemId) ?? [];
+};
+
+/**
+ * Refused where what was sold since would then never have been there: a buyer carried it away, so it came. What was fed is
+ * not asked about — the store's count settles that — but a sale of feed the farm never had is money for nothing.
+ */
+const assertStillThereToSell = async (
+  tx: Tx,
+  row: {
+    farmId: string;
+    feedItemId: string;
+    receivedOn: Date;
+    recordedAt: Date;
+  },
+  before: StockMovement[] | null
+): Promise<void> => {
+  if (!before) {
+    return;
+  }
+  const { movements } = await feedStoreOf(tx, row.farmId);
+  const after = movements.get(row.feedItemId) ?? [];
+  if (wentShortFrom(before, after, cameInAt(row.receivedOn, row.recordedAt))) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "Some of it was sold or used since: take that back first",
+      data: { refusal: "gone_since_it_was_made" },
+    });
+  }
 };
 
 const loadArrival = (tx: Tx, farmId: string, id: string) =>
@@ -144,14 +203,19 @@ export const feedArrivalCorrection: CorrectionKind<
       { source: "feed", id: row.id },
       { ...to, quantity: to.quantity }
     );
+    const by = changeByOf(context, now);
+    const owedBefore = await loadOwedOf(tx, "feed_in", row.id);
+    const soldSince = await storeWhereSoldSince(tx, row, to);
     if (to.voided) {
       if (row.supplierInvoiceId) {
         await assertInvoicePayments(tx, row.farmId, row.supplierInvoiceId, {
           delivery: { id: row.id, voided: true },
         });
       }
-      await forgetTheMoneyOf(tx, changeByOf(context, now), "feed_in", row.id);
+      await forgetTheMoneyOf(tx, by, "feed_in", row.id);
       await tx.delete(feedIn).where(eq(feedIn.id, row.id));
+      await assertStillThereToSell(tx, row, soldSince);
+      await answerForLoadOwed(tx, by, "feed_in", row.id, owedBefore);
       await clearNoticesAbout(tx, row.farmId, [row.id], now);
       return;
     }
@@ -229,6 +293,8 @@ export const feedArrivalCorrection: CorrectionKind<
       row.id,
       to.paymentMethod
     );
+    await assertStillThereToSell(tx, row, soldSince);
+    await answerForLoadOwed(tx, by, "feed_in", row.id, owedBefore);
     // A price put right — or a quantity — may now make it dearer than the last lot; told once for the arrival.
     await tellIfTheFeedCameDearer(tx, context.farm, row.id, now);
   },

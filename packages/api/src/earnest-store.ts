@@ -74,6 +74,19 @@ const wayItWent = async (
   };
 };
 
+/** What Earnest Money met of each of these Sales' prices: paid ahead, and so no part of what the buyer paid on the day. */
+export const earnestMetOn = async (
+  db: Pick<Tx, "query">,
+  farmId: string,
+  saleIds: readonly string[]
+): Promise<Map<string, number>> => {
+  const met = await db.query.earnestMoney.findMany({
+    where: { farmId, saleId: { in: [...saleIds] } },
+    columns: { saleId: true, amountMoney: true },
+  });
+  return new Map(met.map((one) => [one.saleId ?? "", one.amountMoney]));
+};
+
 /**
  * Books what the Earnest Money met of a Sale's price, as the Sale now says it: nothing where none did. Refused where it
  * would have met more than was paid, which is a price put right to less than he had paid ahead.

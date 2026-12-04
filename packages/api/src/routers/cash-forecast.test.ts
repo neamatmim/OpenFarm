@@ -158,6 +158,37 @@ describe("the Cash Forecast", () => {
     );
   });
 
+  it("counts a cost paid every month once where its bill is in hand already", async () => {
+    const owner = await as("owner");
+    const electricity = await keyed("utilities");
+    const before = await forecast();
+    const { client } = owner;
+    await client.suppliers.writeBills({
+      rows: [
+        {
+          name: `বিদ্যুৎ অফিস ${suffix}`,
+          amountMoney: 2600,
+          owedOn: "2082-06-08",
+          dueOn: "2082-06-25",
+          categoryId: electricity.id,
+        },
+      ],
+    });
+    const bill = await datedOf("suppliers");
+    expect(bill.map(([day, money]) => [day, money])).toContainEqual([
+      "2082-06-25",
+      2600,
+    ]);
+    // June's is the bill; what it leaves of June's usual ৳3,000 is the water's, and July's is looked for as before.
+    const costs = await datedOf("monthly_costs");
+    expect(costs.map(([day, money]) => [day, money])).toEqual([
+      [TODAY, 400],
+      ["2082-07-05", 3000],
+    ]);
+    const after = await forecast();
+    expect(after.endMoney).toBe(before.endMoney);
+  });
+
   it("has what the Owner plans, until its day goes by or it is taken off", async () => {
     const { client } = await as("owner");
     const before = await forecast();

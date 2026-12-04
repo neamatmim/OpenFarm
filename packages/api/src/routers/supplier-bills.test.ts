@@ -1,6 +1,7 @@
-import { FakeClock, scratchDb } from "@OpenFarm/test-harness";
+import { FakeClock, scratchDb, theFarm } from "@OpenFarm/test-harness";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { moneyForTheAccountant } from "../money-export-store";
 import { createTestClient } from "../test/client";
 import { appRouter } from "./index";
 
@@ -265,6 +266,14 @@ describe("a bill for what is charged to the animals", () => {
     expect(await pay(bill?.id ?? "", 900)).toMatchObject({ side: "dairy" });
     const after = await cost();
     expect(after).toMatchObject({ herdMoney: 900 });
+    // And so the accountant reads it: that Side's, not the whole farm's.
+    const rows = await moneyForTheAccountant(scratchDb(), theFarm().id, {
+      from: new Date("2056-06-01T00:00:00.000Z"),
+      until: new Date("2056-07-01T00:00:00.000Z"),
+    });
+    expect(rows.find((one) => one.counterpartyName === name)?.sides).toEqual([
+      { side: "dairy", amountMoney: 900 },
+    ]);
   });
 });
 
@@ -272,16 +281,20 @@ describe("medicine bought on credit", () => {
   let productId = "";
   const buy = async (
     credit: { paidNowMoney: number; number?: string; dueOn?: string },
-    priceMoney = 1000
+    priceMoney = 1000,
+    {
+      role = "manager",
+      purchasedOn = "2056-06-05",
+    }: { role?: "manager" | "owner"; purchasedOn?: string } = {}
   ) => {
-    const { client } = await as("manager");
+    const { client } = await as(role);
     const bought = await client.drugs.purchase({
       drugProductId: productId,
       quantity: "১০ ভায়াল",
       doses: 10,
       priceMoney,
       seller: { name: SHOP },
-      purchasedOn: "2056-06-05",
+      purchasedOn,
       expiresOn: "2057-06-05",
       credit,
     });
@@ -358,6 +371,71 @@ describe("medicine bought on credit", () => {
     await expect(
       correct({ seller: { from: SHOP, to: { name: `অন্য ${suffix}` } } })
     ).rejects.toMatchObject({ data: { refusal: "supplier_invoice_supplier" } });
+  });
+
+  it("does not join a bill written by its total, whose goods are owed already", async () => {
+    const { client } = await as("owner");
+    const medicine = await categoryKeyed("medicine_purchase");
+    await client.suppliers.writeBills({
+      rows: [
+        {
+          name: SHOP,
+          amountMoney: 5000,
+          owedOn: "2056-06-05",
+          number: "M-TOTAL",
+          categoryId: medicine,
+        },
+      ],
+    });
+    const before = await owedTo(SHOP);
+    await expect(
+      buy({ paidNowMoney: 0, number: "M-TOTAL" }, 5000)
+    ).rejects.toMatchObject({ data: { refusal: "supplier_invoice_stated" } });
+    const after = await owedTo(SHOP);
+    expect(after?.owingMoney).toBe(before?.owingMoney);
+  });
+
+  it("taken wholly on credit is the Owner's in a closed month, and listed, as money would be", async () => {
+    const owner = await as("owner");
+    await owner.client.monthlyReport.close({ month: "2056-03" });
+    const inMarch = { purchasedOn: "2056-03-12" };
+    await expect(
+      buy({ paidNowMoney: 0, number: "M-MAR" }, 1000, inMarch)
+    ).rejects.toMatchObject({ data: { refusal: "month_closed" } });
+    const id = await buy({ paidNowMoney: 0, number: "M-MAR" }, 1000, {
+      ...inMarch,
+      role: "owner",
+    });
+    const correct = (
+      client: typeof owner.client,
+      changes: Parameters<typeof client.drugs.correctPurchase>[0]["changes"]
+    ) => client.drugs.correctPurchase({ id, reason: "রসিদ দেখে", changes });
+    await correct(owner.client, { priceMoney: { from: 1000, to: 1100 } });
+    await correct(owner.client, { voided: { from: false, to: true } });
+    const changes = await scratchDb().query.closedMonthChange.findMany({
+      where: { recordId: id },
+      columns: {
+        month: true,
+        change: true,
+        beforeMoney: true,
+        afterMoney: true,
+        about: true,
+      },
+      orderBy: { changedAt: "asc", id: "asc" },
+    });
+    expect(changes).toEqual(
+      [
+        ["entered", null, 1000],
+        ["corrected", 1000, 1100],
+        ["voided", 1100, null],
+      ].map(([change, beforeMoney, afterMoney]) => ({
+        month: "2056-03",
+        change,
+        beforeMoney,
+        afterMoney,
+        about: SHOP,
+      }))
+    );
   });
 
   it("is refused where more was paid than it cost, or on a feed bill's number", async () => {

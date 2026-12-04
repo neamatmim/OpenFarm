@@ -62,7 +62,8 @@ export const termsUnchanged = sameTerms;
 
 /** Taka to the poisha, as money is kept. */
 export const roundMoney = (amount: number): number =>
-  Math.round(amount * 100) / 100;
+  // Nothing is nought, and never "-0".
+  Math.round(amount * 100) / 100 + 0;
 
 /** A name as two entries of the same person are compared: one Unicode form, trimmed, whatever the capitals. */
 const personKey = (name: string): string =>

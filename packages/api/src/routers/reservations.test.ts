@@ -276,6 +276,54 @@ describe("a Reservation", () => {
     expect(totalMoney).toBe(208_000);
   });
 
+  it("puts right what he paid on the day, and charges him nothing again that he had paid ahead", async () => {
+    const buyer = `আগাম ${suffix}`;
+    const hers = await reserve([price(tagOf(3), 100_000)], {
+      earnest: 30_000,
+      buyer,
+    });
+    const manager = await as("manager");
+    const { id: saleId } = await manager.client.sales.recordTogether({
+      animals: [{ tagNumber: tagOf(3), priceMoney: 100_000, weightKg: 300 }],
+      buyer: { name: buyer },
+      ...LORRY,
+      paymentMethod: "cash",
+      earnestMoney: 30_000,
+      paidNowMoney: 50_000,
+      promisedBy: "2064-04-25",
+    });
+    const day = await manager.client.papers.day({ day: "2064-04-10" });
+    const sold = day.find((one) => one.id === saleId);
+    expect(sold).toMatchObject({
+      earnestMoney: 30_000,
+      receivableMoney: 20_000,
+    });
+
+    // ৳55,000 was in the hand, not ৳50,000: ৳15,000 is owed, with the ৳30,000 paid ahead still paid.
+    const owner = await as("owner");
+    await owner.client.sales.correct({
+      id: saleId,
+      reason: "নগদ ভুল লেখা",
+      changes: { paidNowMoney: { from: 50_000, to: 55_000 } },
+    });
+    const buyers = await manager.client.receivables.list();
+    expect(buyers.find((one) => one.name === buyer)?.owingMoney).toBe(15_000);
+    await owner.client.sales.correct({
+      id: saleId,
+      reason: "পরের পরীক্ষার জন্য",
+      changes: { voided: { from: false, to: true } },
+    });
+    await manager.client.reservations.callOff({
+      id: hers,
+      reason: "পরের পরীক্ষার জন্য",
+      returned: {
+        amountMoney: 30_000,
+        paymentMethod: "cash",
+        movedOn: "2064-04-10",
+      },
+    });
+  });
+
   it("promises her again, and holds the money again, where her Sale is voided", async () => {
     const other = await reserve([price(tagOf(3), 100_000)], {
       earnest: 10_000,

@@ -123,7 +123,7 @@ const GAVE_NOTHING: CropGave = {
 /**
  * What the Crops gave in a stretch, record by record: a cut at the Fodder Price the day it came in, feed of it sold the day
  * it was, what was taken for it off the field. What a sale fetched over the cut's worth is told as the Crop's own page tells
- * it, over all of that Crop's cuts, so its months add up to it.
+ * it, over that Crop's cuts up to the day of the sale, so its months add up to it and stay as they were.
  */
 export const cropsGaveIn = async (
   db: Db,
@@ -156,7 +156,10 @@ export const cropsGaveIn = async (
       },
     },
   });
-  const eachOf = (cropId: string, feedItemId: string | null) =>
+  const eachOf = (
+    cropId: string,
+    { feedItemId, soldOn }: { feedItemId: string | null; soldOn: string }
+  ) =>
     cutWorthEach(
       lines.flatMap(({ cropId: whose, feedIn }) =>
         feedIn && whose === cropId && feedIn.feedItemId === feedItemId
@@ -165,10 +168,12 @@ export const cropsGaveIn = async (
                 feedItemId: feedIn.feedItemId,
                 quantity: Number(feedIn.quantity),
                 worthMoney: feedIn.priceMoney,
+                cutOn: farmDayOf(feedIn.receivedOn),
               },
             ]
           : []
-      )
+      ),
+      soldOn
     );
   const took = (amountMoney: number, occurredAt: Date) => ({
     ...GAVE_NOTHING,
@@ -192,8 +197,7 @@ export const cropsGaveIn = async (
               ...GAVE_NOTHING,
               soldMoney: sale.worthMoney,
               soldOverMoney:
-                sale.worthMoney -
-                eachOf(cropId, sale.feedItemId) * Number(sale.quantity),
+                sale.worthMoney - eachOf(cropId, sale) * Number(sale.quantity),
               occurredAt: startOfFarmDay(sale.soldOn),
             },
           ]

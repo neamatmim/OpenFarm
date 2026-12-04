@@ -462,8 +462,6 @@ export const moneyForTheAccountant = async (
   return events.map((one) => {
     const fact = facts.get(factKey(one.source, one.sourceId));
     const byHand = one.source === "by_hand";
-    // A Wage Draw says its own Side, as its wage does: the two are one wage, on one Side.
-    const saysItsSide = byHand || one.source === "wage_draw";
     const { amountMoney } = one;
     return {
       id: one.id,
@@ -478,9 +476,11 @@ export const moneyForTheAccountant = async (
       sourceId: one.sourceId,
       sides: sharesOf(
         amountMoney,
-        saysItsSide
-          ? [{ side: one.side, part: 1 }]
-          : (fact?.sides ?? WHOLE_FARM)
+        // One entered by hand says its own Side, and a Wage Draw as its wage does, and what met a bill for one Side's animals
+        // as that bill did: where a record says one, it is that one.
+        one.side === null
+          ? (fact?.sides ?? WHOLE_FARM)
+          : [{ side: one.side, part: 1 }]
       ),
       reference: byHand ? one.wageMonth : (fact?.reference ?? null),
       transactionId: one.reference,

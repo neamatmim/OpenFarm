@@ -80,6 +80,8 @@ export const productMoveCorrection: CorrectionKind<
 > = {
   entity: "farm_product_movement",
   table: farmProductMovement,
+  // It is weighed against what was sold of it, so it waits behind the Farm's one lock as a sale does.
+  money: true,
   roles: ["owner", "manager"],
   missing: "No such entry",
   load: loadMove,
