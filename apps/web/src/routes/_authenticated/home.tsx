@@ -17,6 +17,7 @@ import { DataFreshness } from "@/components/data-freshness";
 import { FeedPurchaseAttention } from "@/components/feed/feed-purchase-attention";
 import { SupplierAttention } from "@/components/feed/supplier-attention";
 import { AdultDeathsSection } from "@/components/home/adult-deaths";
+import { AttendanceToday } from "@/components/home/attendance-today";
 import { CalfLossesSection } from "@/components/home/calf-losses";
 import { CoveringToday } from "@/components/home/covering-today";
 import { HerdHealthSection } from "@/components/home/herd-health";
@@ -190,6 +191,7 @@ const ManagerHome = () => {
 
       <SetupLeft reader={isOwner ? "owner" : "manager"} />
       <SummaryFigures figures={figures} />
+      <AttendanceToday />
       <CoveringToday />
       <FeedPurchaseAttention />
       <SupplierAttention />

@@ -1,5 +1,6 @@
 import type { WageRunRow } from "@OpenFarm/domain";
 import { farmDayOf, monthBefore } from "@OpenFarm/domain";
+import { formatNumber } from "@OpenFarm/i18n";
 import { Checkbox } from "@OpenFarm/ui/components/checkbox";
 import { Input } from "@OpenFarm/ui/components/input";
 import { Label } from "@OpenFarm/ui/components/label";
@@ -17,6 +18,36 @@ import { useRefused } from "@/lib/refused";
 import { toast } from "@/lib/toast";
 import { drawsOffOf, paidNowOf, wagesToSend } from "@/lib/wage-run";
 import { orpc } from "@/utils/orpc";
+
+/** What a wage offered from Attendance was worked from: the days worked, or what days off took off a month's wage — and the
+ *  days nobody marked, which a daily wage is short by. */
+const FromDays = ({
+  from,
+}: {
+  from: NonNullable<WageRunRow["attendance"]>;
+}) => {
+  const { t, language } = useLanguage();
+  const asMoney = useMoney();
+  const days = (count: number) =>
+    t("attendance.days", { amount: formatNumber(count, language) });
+  const worked =
+    from.paidBy === "day" || from.daysNotWorked === 0
+      ? `${t("attendance.worked")} ${days(from.daysWorked)}`
+      : `${t("attendance.notWorked")} ${days(from.daysNotWorked)}`;
+  const besides = [
+    from.cutMoney > 0
+      ? t("attendance.cut", { amount: asMoney(from.cutMoney) })
+      : null,
+    from.unmarked > 0
+      ? t("attendance.daysUnmarked", { count: from.unmarked })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <span className="block">{besides ? `${worked} · ${besides}` : worked}</span>
+  );
+};
 
 /**
  * What a row says under the person's name: entered already; not paid, its box emptied; what payday takes off the draws
@@ -48,7 +79,9 @@ const RowSaid = ({
       ? `${off} ${t("wageRun.drawsLeft", { left: asMoney(draws.leftMoney) })}`
       : off;
   }
-  return t("wageRun.lastMonth", { amount: asMoney(row.wageMoney) });
+  return row.attendance
+    ? null
+    : t("wageRun.lastMonth", { amount: asMoney(row.wageMoney) });
 };
 
 /**
@@ -178,6 +211,7 @@ export const WageRunSheet = ({
               <div className="flex min-w-0 flex-col">
                 <Label className="truncate">{row.name}</Label>
                 <span className="text-muted-foreground text-xs">
+                  {row.attendance ? <FromDays from={row.attendance} /> : null}
                   <RowSaid row={row} typed={typed[row.personId]} />
                 </span>
               </div>

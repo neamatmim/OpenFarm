@@ -48,16 +48,19 @@ import { orpc } from "@/utils/orpc";
 
 /** Money a person takes ahead of payday, written down: who, how much, the day, and how it was paid. A record of money
  *  of its own, with as many fields as any other, so in a sheet as every money record is. */
-const DrawSheet = ({
+export const DrawSheet = ({
   open,
   onOpenChange,
+  startWith,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Whose, and the Side they work on, where another page opens it for one person. */
+  startWith?: { name: string; side: SideChoice };
 }) => {
   const { t } = useLanguage();
   const onError = useRefused();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(startWith?.name ?? "");
   const [amount, setAmount] = useState("");
   const [day, setDay] = useState(() => farmDayOf(new Date()));
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
@@ -66,7 +69,7 @@ const DrawSheet = ({
   // Whose hand it came out of, where the Owner writes up somebody else's draw: hers where nothing is chosen.
   const [heldBy, setHeldBy] = useState("");
   // The Side the person works on, as their wage will say it: a draw is part of the wage.
-  const [side, setSide] = useState<SideChoice>("");
+  const [side, setSide] = useState<SideChoice>(startWith?.side ?? "");
   const drawWage = useMutation(
     orpc.money.drawWage.mutationOptions({
       onSuccess: () => {

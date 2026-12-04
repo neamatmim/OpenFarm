@@ -729,12 +729,13 @@ export const moneyEntryProcedures = {
     .use(requirePersonalSession())
     .handler(({ context }) => drawsByPerson(context.db, context.farm.id)),
 
-  /** A month's wages as the farm would pay them: everybody paid the month before, at that wage, less their draws. */
+  /** A month's wages as the farm would pay them: each Wage Earner's by their Attendance, everybody else paid the month before
+   *  at that wage, less their draws. */
   wageRun: protectedProcedure
     .use(requireRole("owner", "manager"))
     .input(z.object({ month: monthInput }))
     .handler(({ context, input }) =>
-      wageRunFor(context.db, context.farm.id, input.month)
+      wageRunFor(context.db, context.farm.id, input.month, context.clock.now())
     ),
 
   /**

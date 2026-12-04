@@ -1,5 +1,6 @@
 import type { Database } from "@OpenFarm/db";
 import { and, eq, sql } from "@OpenFarm/db/operators";
+import { wageEarner } from "@OpenFarm/db/schema/attendance";
 import { counterparty, intake, sale } from "@OpenFarm/db/schema/fattening";
 import { feedIn, feedPurchaseOrder } from "@OpenFarm/db/schema/feed";
 import { medicinePurchase } from "@OpenFarm/db/schema/medicine-purchase";
@@ -378,6 +379,16 @@ const assertNothingClashes = async (
   farmId: string,
   { fromId, intoId }: { fromId: string; intoId: string }
 ) => {
+  const earners = await tx.query.wageEarner.findMany({
+    where: { farmId, counterpartyId: { in: [fromId, intoId] } },
+    columns: { id: true },
+  });
+  if (earners.length > 1) {
+    throw refused(
+      "both_wage_earners",
+      "Both are on the attendance list: whose days are whose is not the app's to choose"
+    );
+  }
   const [profiles, invoices, statements, wages] = await Promise.all([
     tx.query.supplierProfile.findMany({
       where: { farmId, counterpartyId: { in: [fromId, intoId] } },
@@ -468,6 +479,7 @@ const MOVED_PLAIN = [
   supplierHeldUse,
   storeSale,
   reservation,
+  wageEarner,
   supplierProfile,
   buyerStatement,
 ] as const;

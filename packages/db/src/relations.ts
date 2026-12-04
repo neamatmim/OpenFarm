@@ -307,6 +307,24 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.supplierInvoice.id,
     }),
   },
+  wageEarner: {
+    person: r.one.counterparty({
+      from: r.wageEarner.counterpartyId,
+      to: r.counterparty.id,
+      optional: false,
+    }),
+    attendance: r.many.attendance({
+      from: r.wageEarner.id,
+      to: r.attendance.wageEarnerId,
+    }),
+  },
+  attendance: {
+    wageEarner: r.one.wageEarner({
+      from: r.attendance.wageEarnerId,
+      to: r.wageEarner.id,
+      optional: false,
+    }),
+  },
   reservation: {
     buyer: r.one.counterparty({
       from: r.reservation.counterpartyId,
