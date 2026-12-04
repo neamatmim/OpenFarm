@@ -20,6 +20,7 @@ vi.mock("@/i18n/language-provider", () => ({
 }));
 vi.mock("@/utils/orpc", () => ({ client: {} }));
 vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => () => Promise.resolve(),
   Link: ({ to, children }: { to: string; children: ReactNode }) =>
     createElement("a", { href: to }, children),
 }));

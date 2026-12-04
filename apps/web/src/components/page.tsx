@@ -672,7 +672,7 @@ export const Notice = ({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 rounded-xl border px-4 py-3",
+        "flex items-start gap-3 rounded-xl border px-4 py-3 text-start",
         NOTICE_TONE[tone]
       )}
       // Only what has gone wrong interrupts: a warning standing on a page as it opens is read in its turn (WCAG 4.1.3),

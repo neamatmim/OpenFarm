@@ -22,7 +22,6 @@ import { useOnline } from "@/lib/online";
 import { phoneOutbox } from "@/lib/outbox-client";
 import {
   lockAndPutAway,
-  lockOnTheFarm,
   useActiveWorker,
   useIsShedPhone,
 } from "@/lib/shed-phone";
@@ -105,7 +104,6 @@ const UserMenu = () => {
           <DropdownMenuItem
             onClick={() => {
               void lockAndPutAway(queryClient);
-              void lockOnTheFarm();
               void navigate({ to: "/shed-phone" });
             }}
           >

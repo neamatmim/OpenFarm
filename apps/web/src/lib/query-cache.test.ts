@@ -167,6 +167,22 @@ describe("what a phone keeps", () => {
     ).toBe(false);
   });
 
+  it("keeps a Shed Phone's when the farm only wanted the PIN again, and never an own phone's signed out", () => {
+    const refused = {
+      queryKey: [["work", "today"], { type: "query" }],
+      state: { status: "error", data: [1], error: { code: "UNAUTHORIZED" } },
+    };
+    expect(keptOnDevice(refused, "farm")).toBe(false);
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) =>
+          key === "openfarm.device.token" ? "a-shed-phone" : null,
+      },
+    });
+    expect(keptOnDevice(refused, "farm")).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
   it("keeps nothing at all on the Investor address, whatever was asked", () => {
     // The portal's own origin (ADR 0009): a shared family phone keeps no answer of anybody's there.
     for (const queryKey of [

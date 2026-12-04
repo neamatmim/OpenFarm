@@ -9,6 +9,7 @@ import { persistQueryClient } from "@tanstack/query-persist-client-core";
 import type { QueryClient } from "@tanstack/react-query";
 import { dehydrate, hydrate } from "@tanstack/react-query";
 
+import { getDeviceToken } from "./device";
 import { pinAnswerOf } from "./pin-answer";
 
 /** A fortnight. A phone can be out of signal for days, and what it read before that is the
@@ -81,11 +82,17 @@ export const readKept = (raw: string): PersistedClient =>
 /** Where the kept cache is written: the device's database, or a stand-in for it. */
 type KeptStorage = Pick<IndexedDBAdapter, "get" | "set" | "delete">;
 
+/** Whether the farm refused a question for want of anybody asking it. */
+const isAskedOfNobody = (error: unknown): boolean =>
+  (error as { code?: unknown } | null)?.code === "UNAUTHORIZED";
+
 /**
  * Whether the farm's last answer still stands: it was the last thing heard, or the farm could not be reached since. Asked
  * again with no signal, a question fails and keeps what it last answered — and dropped for failing, everything on the phone
  * was gone the second time the app was opened in a shed with no bars, who is signed in among it. One the farm itself has
- * since refused — a Role taken away — does not stand.
+ * since refused — a Role taken away — does not stand. On a Shed Phone, a question refused because the farm had nobody
+ * switched in is no refusal of the person: their PIN had run out while there was no signal, and what they read before is
+ * theirs when they enter it again.
  */
 const stillStands = (state: {
   status: string;
@@ -93,7 +100,9 @@ const stillStands = (state: {
   error?: unknown;
 }): boolean =>
   state.status === "success" ||
-  (state.data !== undefined && pinAnswerOf(state.error) === "no_signal");
+  (state.data !== undefined &&
+    (pinAnswerOf(state.error) === "no_signal" ||
+      (getDeviceToken() !== null && isAskedOfNobody(state.error))));
 
 /** An answer that stands, as it is brought back: an answer, with nothing of the time nobody could be asked. */
 const asAnswered = <Q extends { state: object }>(query: Q): Q => ({

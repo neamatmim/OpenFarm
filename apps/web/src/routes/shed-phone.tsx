@@ -38,7 +38,9 @@ import {
   getRoster,
   clearHeldStint,
   holdUnprovedSwitch,
+  proveWhatWasLeft,
   isLocked,
+  isPinBehindThem,
   setActiveUser,
   setAutoLockMinutes,
   setDeviceToken,
@@ -55,11 +57,13 @@ import {
   offlineLockedOut,
 } from "@/lib/offline-pin-guesses";
 import { phoneOutbox } from "@/lib/outbox-client";
+import { answeredWithin } from "@/lib/patience";
 import { pinAnswerOf } from "@/lib/pin-answer";
+import { usePrepareThisPhone } from "@/lib/prepare-this-phone";
 import { currentListener } from "@/lib/push";
 import { handOverThisPhone } from "@/lib/query-cache";
 import { useRefused } from "@/lib/refused";
-import { lockAndPutAway, lockOnTheFarm } from "@/lib/shed-phone";
+import { lockAndPutAway } from "@/lib/shed-phone";
 import { codeAsTyped, codeInTheLink } from "@/lib/shed-phone-link";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
@@ -174,6 +178,53 @@ const PinPad = ({
   );
 };
 
+/** Somebody is switched in: whose phone it is now, the way to their work, and the way to let the next person have it. */
+const WorkingAs = ({
+  name,
+  phone,
+  nothingKept,
+}: {
+  name: string;
+  phone: string | undefined;
+  nothingKept: boolean;
+}) => {
+  const t = useT();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  return (
+    <div className={cn(CARD, "items-center text-center")}>
+      <Initial name={name} size="lg" />
+      <FlowHead centered title={t("device.workingAs", { name })}>
+        {phone ? (
+          <p className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
+            <Smartphone aria-hidden className="size-4" />
+            {phone}
+          </p>
+        ) : null}
+      </FlowHead>
+      {nothingKept ? (
+        <Notice icon={WifiOff} title={t("outbox.noSignal")} tone="warning">
+          {t("device.nothingKept", { name })}
+        </Notice>
+      ) : null}
+      <Button className={BIG_BUTTON} onClick={() => navigate({ to: "/work" })}>
+        {t("device.startWork")}
+        <ChevronRight data-icon="inline-end" />
+      </Button>
+      <Button
+        variant="outline"
+        className="h-12 w-full text-base md:h-12 md:text-base"
+        onClick={() => {
+          void lockAndPutAway(queryClient);
+        }}
+      >
+        <Lock data-icon="inline-start" />
+        {t("device.lock")}
+      </Button>
+    </div>
+  );
+};
+
 /** The Shed Phone's own screen: set the phone up once, then PIN Switch between people.
  *  Everything after enrollment works with no signal (ADR 0003). */
 const DevicePage = () => {
@@ -201,6 +252,7 @@ const DevicePage = () => {
   const code = typedCode ?? "";
   const [chosen, setChosen] = useState<RosterEntry | null>(null);
   const [pin, setPin] = useState("");
+  const [checking, setChecking] = useState(false);
   const [, forceTick] = useState(0);
 
   const where = useQuery({
@@ -274,18 +326,33 @@ const DevicePage = () => {
   const switchUser = useMutation(orpc.devices.switchUser.mutationOptions({}));
   const listenAgain = useMutation(orpc.push.subscribe.mutationOptions({}));
 
-  const submitPin = useCallback(
+  // The handset speaks for whoever is on it now: leaving its subscription under whoever last held it would send one
+  // milker's work to the next one's pocket (ADR 0003). Never waited for: it needs a worker a phone just set up has not
+  // got yet, and a farm that answers, and the person's work needs neither.
+  const speakForThem = useCallback(async () => {
+    try {
+      const browser = await currentListener();
+      if (browser) {
+        await listenAgain.mutateAsync(browser);
+      }
+    } catch {
+      // No signal, or this browser is not listening. Either way the Alert is still in the app, and nobody needs
+      // telling about it.
+    }
+  }, [listenAgain]);
+
+  const checkPin = useCallback(
     async (entry: RosterEntry, typed: string) => {
-      setPin("");
       // Asked of the farm first, so its count of wrong PINs counts every one and a lockout starts; the phone checks
       // against the roster it holds only when the farm cannot answer (ADR 0003).
       try {
-        const proved = await switchUser.mutateAsync({
-          userId: entry.userId,
-          pin: typed,
-        });
+        const proved = await answeredWithin(() =>
+          switchUser.mutateAsync({ userId: entry.userId, pin: typed })
+        );
         setSwitchToken(proved.token);
         clearHeldStint();
+        // Before the Outbox is let go: what they did before the phone was restarted goes with it, proved.
+        await proveWhatWasLeft(entry.userId, proved.token);
       } catch (error) {
         const answer = pinAnswerOf(error);
         if (answer === "revoked") {
@@ -329,22 +396,36 @@ const DevicePage = () => {
       await handOverThisPhone(queryClient, leaving, entry.userId);
       // Somebody is signed in again, so whatever the Outbox stopped holding back can go.
       await phoneOutbox()?.resume();
-      // And this handset now speaks for them: leaving its subscription under whoever last
-      // held it would send one milker's work to the next one's pocket (ADR 0003).
-      const browser = await currentListener();
-      if (browser) {
-        try {
-          await listenAgain.mutateAsync(browser);
-        } catch {
-          // No signal, or this browser is not listening. Either way the Alert is still in
-          // the app, and nobody needs telling about it.
-        }
-      }
+      void speakForThem();
       setChosen(null);
       await navigate({ href: afterUnlock(lockedOn, entry.userId) });
     },
-    [switchUser, listenAgain, queryClient, t, navigate, lockedOn, refused]
+    [switchUser, speakForThem, queryClient, t, navigate, lockedOn, refused]
   );
+  const submitPin = useCallback(
+    async (entry: RosterEntry, typed: string) => {
+      setChecking(true);
+      try {
+        await checkPin(entry, typed);
+      } catch (error) {
+        refused(error);
+      }
+      setPin("");
+      setChecking(false);
+    },
+    [checkPin, refused]
+  );
+
+  // Opened again with somebody's name still on it and nothing behind the name: it asks for the PIN, as it would once
+  // they went on to their work.
+  useEffect(() => {
+    const askIfNothingIsBehindThem = async () => {
+      if (getActiveUser() && !(await isPinBehindThem())) {
+        await lockAndPutAway(queryClient);
+      }
+    };
+    void askIfNothingIsBehindThem();
+  }, [queryClient]);
 
   if (!token) {
     return (
@@ -392,35 +473,11 @@ const DevicePage = () => {
 
   if (!locked && active) {
     return (
-      <div className={cn(CARD, "items-center text-center")}>
-        <Initial name={active.name} size="lg" />
-        <FlowHead centered title={t("device.workingAs", { name: active.name })}>
-          {where.data?.device?.name ? (
-            <p className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
-              <Smartphone aria-hidden className="size-4" />
-              {where.data.device.name}
-            </p>
-          ) : null}
-        </FlowHead>
-        <Button
-          className={BIG_BUTTON}
-          onClick={() => navigate({ to: "/work" })}
-        >
-          {t("device.startWork")}
-          <ChevronRight data-icon="inline-end" />
-        </Button>
-        <Button
-          variant="outline"
-          className="h-12 w-full text-base md:h-12 md:text-base"
-          onClick={() => {
-            void lockAndPutAway(queryClient);
-            void lockOnTheFarm();
-          }}
-        >
-          <Lock data-icon="inline-start" />
-          {t("device.lock")}
-        </Button>
-      </div>
+      <WorkingAs
+        name={active.name}
+        nothingKept={lockedOn.nothingKept === true}
+        phone={where.data?.device?.name}
+      />
     );
   }
 
@@ -428,6 +485,9 @@ const DevicePage = () => {
     // Typed on the phone's keyboard or tapped on the pad, the PIN goes the same way: digits only, four of them, and
     // checked as soon as the fourth is in.
     const typePin = (typed: string) => {
+      if (checking) {
+        return;
+      }
       // A Bangla keyboard's ১২৩৪ is the PIN 1234.
       const next = numberAsTyped(typed)
         .replaceAll(/\D/gu, "")
@@ -455,7 +515,10 @@ const DevicePage = () => {
           <FlowHead centered title={chosen.name} />
         </div>
         <div className="flex flex-col items-center gap-3">
-          <Label htmlFor="pin">{t("device.enterPin")}</Label>
+          <Label htmlFor="pin">
+            {checking ? <Spinner /> : null}
+            {t(checking ? "device.checkingPin" : "device.enterPin")}
+          </Label>
           {/* Four dots that fill as the digits go in: how many there are, and how many are in, at a glance. The field
               under them is what a plugged-in keyboard types into and a screen reader reads. */}
           <div className="relative flex h-12 items-center gap-4">
@@ -533,12 +596,18 @@ const DevicePage = () => {
 const DeviceScreen = () => {
   const t = useT();
   const farmName = useFarmName();
-  useOutboxSender();
   const token = useSyncExternalStore(
     subscribeDevice,
     getDeviceToken,
     () => null
   );
+  // Put back on the shelf while the Outbox was waiting for its person's PIN: what their token proves goes without it, and
+  // what nothing proves waits again.
+  useEffect(() => {
+    void phoneOutbox()?.resume();
+  }, []);
+  useOutboxSender();
+  usePrepareThisPhone(token !== null);
   // Setting a phone up is reached from the sign-in, so it is drawn as the sign-in is: what a Shed Phone is for on the
   // dark side, the code on the other. Once it is set up, the names and the PIN pad have the whole screen: on a phone
   // the dark side is hidden anyway, and on a tablet in the shed it would take half the room from the pad.
@@ -581,8 +650,11 @@ export const Route = createFileRoute("/shed-phone")({
   /** Where the phone was, and whose it was, when it locked: unlocked by the same person, it goes back there. */
   validateSearch: (search: Record<string, unknown>): LockedOn => {
     const back = insideTheApp(search.back);
-    return back && typeof search.for === "string"
-      ? { back, for: search.for }
-      : {};
+    return {
+      ...(back && typeof search.for === "string"
+        ? { back, for: search.for }
+        : {}),
+      ...(search.nothingKept === true ? { nothingKept: true } : {}),
+    };
   },
 });

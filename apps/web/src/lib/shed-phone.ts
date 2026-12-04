@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { client } from "@/utils/orpc";
 
@@ -10,6 +10,7 @@ import {
   getAutoLockMinutes,
   getDeviceToken,
   getSwitchToken,
+  isStintEnded,
   clearHeldStint,
   heldSwitches,
   isHeldStint,
@@ -27,28 +28,38 @@ const LOCK_CHECK_MS = 15_000;
 /** Well inside the farm's shortest lock window, so the farm's side of the switch never runs out under someone. */
 const KEEP_AWAKE_MS = 2 * 60_000;
 
-/** Tells the farm this phone is locked, when there is signal to tell it; the phone is locked either way. */
-export const lockOnTheFarm = async () => {
+/** Tells the farm this phone is locked, when there is signal to tell it; the phone is locked either way. Sent with the
+ *  switch token of whoever was on it, which the phone itself has let go of by then: without it the farm ended nothing. */
+const lockOnTheFarm = async (switchToken: string) => {
   try {
-    await client.devices.lock();
+    await client.devices.lock(undefined, { context: { switchToken } });
   } catch {
     // No signal: the farm's side of the switch runs out on its own.
   }
 };
 
-/** Locks the phone at once, then puts away what was on its screen under the person who was working, so the next
+/** Locks the phone at once, tells the farm so, then puts away what was on its screen under the person who was working, so the next
  *  person sees none of it and the same person finds it again. */
 export const lockAndPutAway = async (queryClient: QueryClient) => {
   const leaving = getActiveUser()?.userId;
+  const switchToken = getSwitchToken();
   lockThisPhone();
+  if (switchToken) {
+    void lockOnTheFarm(switchToken);
+  }
   await putAwayFor(queryClient, leaving);
 };
 
 const proveAll = async () => {
+  // One PIN asked of the farm once, however many stints it stands for.
+  const asked = new Map<string, ReturnType<typeof client.devices.switchUser>>();
   for (const [ref, proof] of heldSwitches()) {
     try {
+      const key = `${proof.userId}:${proof.pin}`;
+      const answer = asked.get(key) ?? client.devices.switchUser(proof);
+      asked.set(key, answer);
       // oxlint-disable-next-line no-await-in-loop
-      const proved = await client.devices.switchUser(proof);
+      const proved = await answer;
       // oxlint-disable-next-line no-await-in-loop
       await markProved(ref, proved.token);
       if (isHeldStint(ref) && getActiveUser()?.userId === proof.userId) {
@@ -94,6 +105,25 @@ export const useIsShedPhone = (): boolean =>
     () => false
   );
 
+/** Whether the farm wants the PIN again from the person this Shed Phone shows. */
+export const usePinWanted = (): boolean =>
+  useSyncExternalStore(subscribeDevice, isStintEnded, () => false);
+
+/** Locks this Shed Phone and goes to its PIN screen, which brings the same person back to where they were. */
+export const useLockHere = () => {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  return useCallback(async () => {
+    const active = getActiveUser();
+    const back = `${window.location.pathname}${window.location.search}`;
+    void lockAndPutAway(queryClient);
+    await navigate({
+      to: "/shed-phone",
+      search: { back, for: active?.userId },
+    });
+  }, [navigate, queryClient]);
+};
+
 /** Who is switched in on this Shed Phone, if anyone. */
 export const useActiveWorker = () =>
   useSyncExternalStore(subscribeDevice, getActiveUser, () => null);
@@ -105,7 +135,7 @@ export const useActiveWorker = () =>
  */
 export const useShedPhoneKeeper = () => {
   const isShedPhone = useIsShedPhone();
-  const navigate = useNavigate();
+  const lockHere = useLockHere();
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -116,21 +146,8 @@ export const useShedPhoneKeeper = () => {
     const lockIfIdle = () => {
       // Tells any other tab sending this phone's Outbox that the PINs held here are still on their way.
       touchHeldSwitches();
-      const active = getActiveUser();
-      if (isLocked(active, getAutoLockMinutes())) {
-        const hadToken = Boolean(getSwitchToken());
-        void lockAndPutAway(queryClient);
-        if (hadToken) {
-          void lockOnTheFarm();
-        }
-        // Where they were, and who they were, so the same person's PIN takes them back there.
-        void navigate({
-          to: "/shed-phone",
-          search: {
-            back: `${window.location.pathname}${window.location.search}`,
-            for: active?.userId,
-          },
-        });
+      if (isLocked(getActiveUser(), getAutoLockMinutes())) {
+        void lockHere();
       }
     };
     const keepAwake = async () => {
@@ -161,5 +178,5 @@ export const useShedPhoneKeeper = () => {
       window.clearInterval(locking);
       window.clearInterval(awake);
     };
-  }, [isShedPhone, navigate, queryClient]);
+  }, [isShedPhone, lockHere, queryClient]);
 };
