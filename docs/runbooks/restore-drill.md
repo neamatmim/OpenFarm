@@ -45,9 +45,10 @@ Nothing takes a copy until something is scheduled to. On a host with systemd:
 
 ```sh
 # The timers run the scripts from here; a deploy copies only the app, so this is done once
-# and again whenever scripts/ changes.
-sudo install -d -o root -g root -m 0755 /srv/openfarm/scripts
-sudo install -o root -g root -m 0755 scripts/backup.sh scripts/restore.sh /srv/openfarm/scripts/
+# and again whenever scripts/ changes. Not under /srv/openfarm, which the app's user owns and
+# could swap for another: these run holding the database owner's password.
+sudo install -d -o root -g root -m 0755 /usr/local/lib/openfarm
+sudo install -o root -g root -m 0755 scripts/backup.sh scripts/restore.sh /usr/local/lib/openfarm/
 sudo cp deploy/openfarm-backup.* deploy/openfarm-backup-monthly.* /etc/systemd/system/
 sudo systemctl enable --now openfarm-backup.timer openfarm-backup-monthly.timer
 systemctl list-timers 'openfarm-backup*'      # and see them listed
@@ -66,7 +67,15 @@ sudo install -o openfarm-backup -g openfarm-backup -m 0400 backup.env /etc/openf
 sudo -u openfarm-backup rclone config      # the off-site remote, kept in that user's own home
 ```
 
-`/etc/openfarm/backup.env` holds `DATABASE_URL` (the owner's), `BACKUP_AGE_RECIPIENT` and
+**The key to the off-site storage may write and list, and never delete.** With a key that deletes,
+whoever took the server over could take every copy with it. So the storage keeps its own house: turn
+on its versioning or object lock, give it two lifecycle rules — `nightly/` gone after 90 days,
+`monthly/` after twelve years — and put `BACKUP_PRUNED_BY=storage` in `backup.env`, which tells the
+job to delete nothing. Check the key cannot: `sudo -u openfarm-backup rclone deletefile <remote>/nightly/<a copy>`
+is refused. A provider with no such rules leaves the job deleting old copies itself, as it does
+with the line left out.
+
+`/etc/openfarm/backup.env` holds `DATABASE_URL` (the owner's), `BACKUP_AGE_RECIPIENT`, `BACKUP_PRUNED_BY` and
 `BACKUP_DESTINATION`; neither it nor `/var/lib/openfarm-backup` is readable by `openfarm`.
 
 **Then check the app.** **Farm settings → Backups** is where you see the timer doing its job, and a timer

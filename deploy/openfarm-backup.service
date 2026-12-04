@@ -12,6 +12,6 @@ WorkingDirectory=/srv/openfarm
 # Everything the copy needs, and nothing the app does not: DATABASE_URL, the age public key,
 # and the rclone remote. Root-owned, readable only by openfarm-backup.
 EnvironmentFile=/etc/openfarm/backup.env
-ExecStart=/srv/openfarm/scripts/backup.sh nightly
+ExecStart=/usr/local/lib/openfarm/backup.sh nightly
 # A failed copy is a thing to see, not a thing to retry into the morning milking.
 Restart=no

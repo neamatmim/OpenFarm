@@ -49,6 +49,16 @@ case "$DATABASE_URL" in
   *@localhost[:/]* | *@127.0.0.1[:/]* | *@\[::1\][:/]* | *:///*) ;;
   *) export PGSSLMODE="${PGSSLMODE:-require}" ;;
 esac
+# "storage" where the off-site storage lets old copies go by its own rules, and this job's key may not delete at all: a key
+# that can delete takes every copy with the server it is stolen from.
+PRUNED_BY="${BACKUP_PRUNED_BY:-job}"
+case "$PRUNED_BY" in
+  job | storage) ;;
+  *)
+    echo "backup: BACKUP_PRUNED_BY is 'job' or 'storage'" >&2
+    exit 2
+    ;;
+esac
 NIGHTLIES_KEPT="${BACKUP_NIGHTLIES_KEPT:-90}"
 # Monthlies are kept as long as the farm's privacy notice says it keeps a person's records, and no longer (the Owner,
 # 2026-10-07): twelve years.
@@ -171,7 +181,7 @@ fi
 
 # Nightlies age out by count; monthlies after twelve years.
 pruned="yes"
-if [ "$KIND" = "nightly" ]; then
+if [ "$KIND" = "nightly" ] && [ "$PRUNED_BY" = "job" ]; then
   # Kept by count, not by age. "Ninety nightlies" has to mean ninety: after a fortnight of
   # failures, deleting everything older than ninety days would leave the farm with the one
   # copy that happened to work.
@@ -192,7 +202,7 @@ if [ "$KIND" = "nightly" ]; then
   fi
 fi
 
-if [ "$KIND" = "monthly" ]; then
+if [ "$KIND" = "monthly" ] && [ "$PRUNED_BY" = "job" ]; then
   # Older than twelve years by the stamp in its name, which sorts as it reads: openfarm-monthly-YYYYMMDDTHHMMSSZ.
   cutoff="$(( $(date -u +%Y) - MONTHLY_YEARS_KEPT ))$(date -u +%m%d)"
   if ! rclone lsf "$BACKUP_DESTINATION/monthly/" > "$work/monthlies.txt" 2>/dev/null; then

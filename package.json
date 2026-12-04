@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "vp run -r dev",
     "build": "vp run -r build",
-    "release:check": "oxlint && pnpm check-types && pnpm test && pnpm build",
+    "audit:ships": "pnpm audit --prod --audit-level high",
+    "release:check": "pnpm audit:ships && oxlint && pnpm check-types && pnpm test && pnpm build",
     "check-types": "vp run -r check-types",
     "check": "ultracite check",
     "check:changed": "scripts/check-changed.sh",
@@ -44,8 +45,8 @@
   "devDependencies": {
     "@OpenFarm/config": "workspace:*",
     "@types/node": "catalog:",
-    "oxfmt": "latest",
-    "oxlint": "latest",
+    "oxfmt": "0.68.0",
+    "oxlint": "1.83.0",
     "rolldown": "1.2.8",
     "typescript": "catalog:",
     "ultracite": "7.11.1",

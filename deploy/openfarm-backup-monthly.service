@@ -12,7 +12,7 @@ Type=oneshot
 User=openfarm-backup
 WorkingDirectory=/srv/openfarm
 EnvironmentFile=/etc/openfarm/backup.env
-ExecStart=/srv/openfarm/scripts/backup.sh monthly
+ExecStart=/usr/local/lib/openfarm/backup.sh monthly
 # The copy kept for years is tried again, two hours apart, up to four times: one failed night is no reason to have no
 # copy of that month at all. The Owner is told of a failure either way.
 Restart=on-failure
