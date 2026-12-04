@@ -633,7 +633,8 @@ export const EnterMoneySheet = ({
           </div>
           <EntrySummary
             direction={chosen.direction === "in" ? "in" : "out"}
-            typedAmount={typed.amount}
+            // What comes in today: of a sale left owing, what he paid there and then.
+            typedAmount={onCredit.owed ? onCredit.typed.paidNow : typed.amount}
           />
 
           <div className="grid gap-4 sm:grid-cols-3">
