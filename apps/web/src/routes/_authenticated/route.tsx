@@ -3,9 +3,7 @@ import {
   createFileRoute,
   redirect,
   useLocation,
-  useRouter,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
 
 import { PasswordAgainDialog } from "@/components/password-again-dialog";
 import { AppShell } from "@/components/shell/app-shell";
@@ -15,16 +13,67 @@ import {
   getAutoLockMinutes,
   getDeviceToken,
   isLocked,
+  isPinBehindThem,
   setSignedInPerson,
 } from "@/lib/device";
-import { installShell, keepStorage } from "@/lib/install";
-import { keepThisBuild } from "@/lib/keep-the-build";
 import { phoneOutbox } from "@/lib/outbox-client";
+import { answeredOrGoOn, answeredWithin } from "@/lib/patience";
+import { pinAnswerOf } from "@/lib/pin-answer";
+import { usePrepareThisPhone } from "@/lib/prepare-this-phone";
+import { lockAndPutAway } from "@/lib/shed-phone";
 import { whoTheyAre } from "@/lib/who-they-are";
+import type { RouterAppContext } from "@/routes/__root";
 
 /** How long the farm's answer about who somebody is stands before it is asked again. Long enough that moving
  *  between screens does not ask on every one; short enough that access taken away stops letting them in. */
 const WHO_THEY_ARE_FRESH_MS = 60_000;
+
+/**
+ * A Shed Phone has no personal sign-in: it works as whoever is PIN-switched in, and a locked phone goes back to its PIN screen
+ * rather than to a login it has no account for (ADR 0003).
+ */
+const whoIsOnTheShedPhone = async (
+  { orpc, queryClient }: Pick<RouterAppContext, "orpc" | "queryClient">,
+  location: { href: string }
+) => {
+  const active = getActiveUser();
+  // Where they were, and who they were, so the same person's PIN takes them back there.
+  const thePinScreen = () =>
+    redirect({
+      to: "/shed-phone",
+      search: { back: location.href, for: active?.userId },
+    });
+  if (isLocked(active, getAutoLockMinutes())) {
+    throw thePinScreen();
+  }
+  // Their name is on the phone and nothing is behind it: restarted with no signal, which loses a PIN the farm has not
+  // seen, or out of signal so long that the farm has ended their stint. Asked for now, between two screens, rather than
+  // under somebody writing.
+  if (!(await isPinBehindThem())) {
+    await lockAndPutAway(queryClient);
+    throw thePinScreen();
+  }
+  const known = queryClient.getQueryData(orpc.people.me.queryKey());
+  if (known && known.id === active?.userId) {
+    return known;
+  }
+  try {
+    return await answeredWithin(() =>
+      queryClient.fetchQuery({
+        ...orpc.people.me.queryOptions(),
+        staleTime: 0,
+      })
+    );
+  } catch (error) {
+    if (pinAnswerOf(error) !== "no_signal") {
+      await lockAndPutAway(queryClient);
+      throw thePinScreen();
+    }
+    // No signal and nothing read for this person yet: the phone still holds their work, but it has no screen to show
+    // until the farm has said who they are. The PIN screen says so.
+    throw redirect({ to: "/shed-phone", search: { nothingKept: true } });
+  }
+};
 
 /**
  * Every screen behind a sign-in sits in the app shell: the farm's menu, and — in its top bar — what this phone is
@@ -32,18 +81,8 @@ const WHO_THEY_ARE_FRESH_MS = 60_000;
  * never more than a glance away.
  */
 const AuthLayout = () => {
-  const router = useRouter();
-  useEffect(() => {
-    // Asked once the person is signed in, which is when a barn phone starts holding work
-    // that only exists here.
-    const prepare = async () => {
-      await installShell();
-      await keepStorage();
-      // The shed's screens kept on the phone for this build, and older builds' files let go.
-      await keepThisBuild(router.ssr?.manifest, router);
-    };
-    prepare();
-  }, [router]);
+  // Asked once the person is signed in, which is when a barn phone starts holding work that only exists here.
+  usePrepareThisPhone(true);
 
   // Somebody with an invite still to take up, or a farm still to set up, has nothing on the farm's menus yet: those two
   // pages are doors of their own, drawn as the sign-in is.
@@ -71,35 +110,17 @@ export const Route = createFileRoute("/_authenticated")({
     const known = context.queryClient.getQueryData(
       context.orpc.people.me.queryKey()
     );
-    // A Shed Phone has no personal sign-in: it works as whoever is PIN-switched in, and a locked phone goes back to
-    // its PIN screen rather than to a login it has no account for (ADR 0003).
     if (getDeviceToken()) {
-      const active = getActiveUser();
-      if (isLocked(active, getAutoLockMinutes())) {
-        // Where they were, and who they were, so the same person's PIN takes them back there.
-        throw redirect({
-          to: "/shed-phone",
-          search: { back: location.href, for: active?.userId },
-        });
-      }
-      if (known && known.id === active?.userId) {
-        return { session: null, me: known };
-      }
-      try {
-        const me = await context.queryClient.fetchQuery({
-          ...context.orpc.people.me.queryOptions(),
-          staleTime: 0,
-        });
-        return { session: null, me };
-      } catch {
-        // No signal and nothing read for this person yet: the phone still holds their work, but it has no screen
-        // to show until the farm has said who they are.
-        throw redirect({ to: "/shed-phone" });
-      }
+      return {
+        session: null,
+        me: await whoIsOnTheShedPhone(context, location),
+      };
     }
     let session: Awaited<ReturnType<typeof getUser>> = null;
     try {
-      session = await getUser();
+      // With something to go on with, the farm is given a few seconds and no more: bars and no data answer nothing, and
+      // the app stood at its spinner for as long as the person would look at it.
+      session = known ? await answeredOrGoOn(getUser) : await getUser();
     } catch {
       // No signal. A phone that cannot ask who is signed in is not a phone that has been
       // signed out — and sending a milker to the login screen mid-shift, with a morning's
@@ -118,11 +139,14 @@ export const Route = createFileRoute("/_authenticated")({
     // for within the last minute is not asked for again, so moving between screens does not ask on every one.
     const me = await whoTheyAre({
       known,
-      ask: () =>
-        context.queryClient.fetchQuery({
-          ...context.orpc.people.me.queryOptions(),
-          staleTime: WHO_THEY_ARE_FRESH_MS,
-        }),
+      ask: () => {
+        const ask = () =>
+          context.queryClient.fetchQuery({
+            ...context.orpc.people.me.queryOptions(),
+            staleTime: WHO_THEY_ARE_FRESH_MS,
+          });
+        return known ? answeredOrGoOn(ask) : ask();
+      },
     });
     if (!me) {
       throw redirect({ to: "/sign-in" });

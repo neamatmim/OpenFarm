@@ -15,8 +15,14 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 
-import { getDeviceToken, getSwitchToken, setDeviceToken } from "@/lib/device";
+import {
+  farmEndedStint,
+  getDeviceToken,
+  getSwitchToken,
+  setDeviceToken,
+} from "@/lib/device";
 import { askForPassword } from "@/lib/password-again";
+import { farmAnswered, fetchInTime } from "@/lib/patience";
 import { pinAnswerOf } from "@/lib/pin-answer";
 import { refreshAfterASave } from "@/lib/refresh";
 import { wordOf } from "@/lib/saying";
@@ -36,6 +42,10 @@ const sayFailure = (
     return { key: "common.forbidden", retry: false };
   }
   if (code === "UNAUTHORIZED") {
+    // A Shed Phone's person never signs in: the farm wants their PIN again, and the bar says so beside the way to it.
+    if (getDeviceToken()) {
+      return null;
+    }
     return { key: "common.signedOut", retry: false };
   }
   return { key: "common.loadFailed", retry: true };
@@ -99,21 +109,26 @@ export const createQueryClient = () =>
     },
   });
 
+/** What one call may say of itself: the switch token it goes under, where that is not whoever is on the phone now. */
+interface CallContext {
+  switchToken?: string;
+}
+
 const getORPCClient = createIsomorphicFn()
   .server(() =>
     createRouterClient(appRouter, {
       context: () => createContext({ req: getRequest() }),
     })
   )
-  .client((): RouterClient<typeof appRouter> => {
-    const link = new RPCLink({
+  .client((): RouterClient<typeof appRouter, CallContext> => {
+    const link = new RPCLink<CallContext>({
       url: "/api/rpc",
       origin: window.location.origin,
-      fetch(url, options) {
+      async fetch(url, options, { context }, path) {
         // A Shed Phone identifies itself by its device token and the switch token it got
         // by proving a PIN; a personal session sends neither and uses its cookie.
         const token = getDeviceToken();
-        const switchToken = getSwitchToken();
+        const switchToken = context.switchToken ?? getSwitchToken();
         const headers = new Headers(options?.headers);
         if (token) {
           headers.set(DEVICE_TOKEN_HEADER, token);
@@ -121,7 +136,22 @@ const getORPCClient = createIsomorphicFn()
             headers.set(SWITCH_TOKEN_HEADER, switchToken);
           }
         }
-        return fetch(url, { ...options, headers, credentials: "include" });
+        const answer = await fetchInTime(url, {
+          ...options,
+          headers,
+          credentials: "include",
+        });
+        farmAnswered();
+        // Refused with the switch token of whoever is on the phone: their stint is over on the farm's side. A PIN being
+        // proved is somebody's own question, and its refusal says nothing of who is switched in.
+        if (
+          answer.status === 401 &&
+          switchToken &&
+          path.join(".") !== "devices.switchUser"
+        ) {
+          farmEndedStint(switchToken);
+        }
+        return answer;
       },
       interceptors: [
         // A Shed Phone the Manager took off the farm's list is told so on whatever it asks: it forgets its token there
@@ -157,6 +187,7 @@ const getORPCClient = createIsomorphicFn()
     return createORPCClient(link);
   });
 
-export const client: RouterClient<typeof appRouter> = getORPCClient();
+export const client: RouterClient<typeof appRouter, CallContext> =
+  getORPCClient();
 
 export const orpc = createTanstackQueryUtils(client);

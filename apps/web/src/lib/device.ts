@@ -10,6 +10,7 @@ const ACTIVE_KEY = "openfarm.device.active";
 const SWITCH_KEY = "openfarm.device.switch";
 const PERSON_KEY = "openfarm.person";
 const LOCK_KEY = "openfarm.device.lockMinutes";
+const ENDED_KEY = "openfarm.device.ended";
 const CHANGED = "openfarm:device";
 
 export interface RosterEntry {
@@ -154,7 +155,8 @@ const letGo = new Map<string, () => void>();
 const PROOF_KEPT_MS = 14 * 24 * 60 * 60_000;
 
 type ProofRecord =
-  | { state: "held"; seenAt: number; at: number }
+  // Whose PIN it was, so the same person entering it again can stand for work a restart left with nothing to prove it.
+  | { state: "held"; seenAt: number; at: number; userId?: string }
   | { state: "proved"; token: string; at: number }
   | { state: "unproved"; at: number };
 
@@ -187,11 +189,8 @@ const forgetOldProofs = () => {
   }
 };
 
-/** Holds a PIN entered with no signal, and starts the stint its work is recorded under. Every stint is its own: a
- *  second person switching in after the first does not lose the first person's proof — their work still needs it. */
-export const holdUnprovedSwitch = (proof: { userId: string; pin: string }) => {
-  forgetOldProofs();
-  const ref = `${HELD}${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`;
+/** Holds one stint's PIN in this tab, and the lock that says so. */
+const holdInThisTab = (ref: string, proof: { userId: string; pin: string }) => {
   unproved.set(ref, proof);
   // A lock held for as long as this tab holds the PIN: the browser lets go of it when the tab is closed or reloaded,
   // and not while the phone merely sleeps — which is exactly the question another tab needs answered.
@@ -204,8 +203,45 @@ export const holdUnprovedSwitch = (proof: { userId: string; pin: string }) => {
     `${PIN_LOCK}${ref}`,
     () => released
   );
+};
+
+/** The stints this person worked whose PIN this tab does not hold, and nobody has settled: the phone was restarted, or the
+ *  app put away by it, before the farm had seen the PIN. */
+const leftUnproved = (userId: string): string[] => {
+  try {
+    return Object.keys(window.localStorage)
+      .filter((key) => key.startsWith(PROOF_KEY))
+      .map((key) => key.slice(PROOF_KEY.length))
+      .filter((ref) => {
+        const record = readProof(ref);
+        return (
+          record?.state === "held" &&
+          record.userId === userId &&
+          !unproved.has(ref)
+        );
+      });
+  } catch {
+    return [];
+  }
+};
+
+/** Holds a PIN entered with no signal, and starts the stint its work is recorded under. Every stint is its own: a
+ *  second person switching in after the first does not lose the first person's proof — their work still needs it. What
+ *  the same person did before the phone was restarted is proved by this PIN too. */
+export const holdUnprovedSwitch = (proof: { userId: string; pin: string }) => {
+  forgetOldProofs();
+  for (const ref of leftUnproved(proof.userId)) {
+    holdInThisTab(ref, proof);
+  }
+  const ref = `${HELD}${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`;
+  holdInThisTab(ref, proof);
   const now = Date.now();
-  writeProof(ref, { state: "held", seenAt: now, at: now });
+  writeProof(ref, {
+    state: "held",
+    seenAt: now,
+    at: now,
+    userId: proof.userId,
+  });
   write(HELD_STINT_KEY, ref);
   return ref;
 };
@@ -227,6 +263,7 @@ export const touchHeldSwitches = () => {
       state: "held",
       seenAt: Date.now(),
       at: record?.at ?? Date.now(),
+      userId: unproved.get(ref)?.userId,
     });
   }
 };
@@ -260,6 +297,17 @@ export const markProved = async (ref: string, token: string | null) => {
   });
   letGo.get(ref)?.();
   letGo.delete(ref);
+};
+/** The farm has just taken this person's PIN: what they did on this phone before it was restarted is proved by it. */
+export const proveWhatWasLeft = async (
+  userId: string,
+  token: string
+): Promise<void> => {
+  for (const ref of leftUnproved(userId)) {
+    // Sequential: a handful at most, each settled for the whole phone before the next.
+    // oxlint-disable-next-line no-await-in-loop
+    await markProved(ref, token);
+  }
 };
 export const isHeldStint = (ref: string) => read(HELD_STINT_KEY) === ref;
 
@@ -309,6 +357,65 @@ export const tokenForProof = (
     writeProof(proof, { state: "unproved", at: Date.now() });
     return { waiting: false };
   });
+};
+
+/** The stint the farm said is over, though the phone still shows its person: named by its token, so the next PIN starts
+ *  afresh without anybody clearing it. */
+export const farmEndedStint = (token: string) => write(ENDED_KEY, token);
+
+/** Whether the farm no longer takes what the person switched in does: out of signal longer than it keeps a phone unlocked,
+ *  or locked from somewhere else. */
+export const isStintEnded = (): boolean => {
+  const token = getSwitchToken();
+  return token !== null && read(ENDED_KEY) === token;
+};
+
+/** How long the page before this one may take to let go of the PIN it held. */
+const LETTING_GO_MS = 700;
+/** The stint another tab was found to hold, once it had been given time to be a page that was only just left. */
+let heldElsewhere: string | null = null;
+
+/** Whether a tab holds this stint's PIN, and not merely the page this one has just taken the place of: reloaded, a page is
+ *  asked so early that the one before it still has its lock. */
+const heldForSure = async (
+  ref: string,
+  record: ProofRecord | null
+): Promise<boolean> => {
+  if (unproved.has(ref) || !(await heldByATab(ref, record))) {
+    return unproved.has(ref);
+  }
+  if (heldElsewhere !== ref) {
+    // oxlint-disable-next-line promise/avoid-new -- a timer made into a promise
+    await new Promise((resolve) => {
+      setTimeout(resolve, LETTING_GO_MS);
+    });
+    if (!(await heldByATab(ref, record))) {
+      return false;
+    }
+    heldElsewhere = ref;
+  }
+  return true;
+};
+
+/**
+ * Whether anything proves the person this phone shows: a switch token the farm still takes, or a PIN a tab on it holds.
+ * Restarted with no signal, the phone still had their name on it and nothing behind it — what they went on recording could
+ * never be shown to be theirs, and with the signal back every screen was refused.
+ */
+export const isPinBehindThem = async (): Promise<boolean> => {
+  if (getSwitchToken()) {
+    return !isStintEnded();
+  }
+  const ref = read(HELD_STINT_KEY);
+  if (!ref) {
+    return false;
+  }
+  const record = readProof(ref);
+  if (record?.state === "unproved") {
+    return false;
+  }
+  // Proved a moment ago, its token about to be written: the farm has taken it.
+  return record?.state === "proved" || (await heldForSure(ref, record));
 };
 
 /** Locks the phone on the phone: nobody is switched in, and no token names anyone. */

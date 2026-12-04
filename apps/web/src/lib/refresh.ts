@@ -62,5 +62,9 @@ export const refreshAfterASave = (
 ): void => {
   if (refreshesTheScreen(mutation)) {
     refreshTheScreen(context.client);
+    return;
   }
+  // Kept on the phone, then: the bar counts it at once rather than at its next look, or somebody who has just written
+  // something down sees nothing waiting and writes it again.
+  void context.client.invalidateQueries({ queryKey: ["outbox"] });
 };

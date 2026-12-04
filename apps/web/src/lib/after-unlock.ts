@@ -4,6 +4,8 @@
 export interface LockedOn {
   back?: string;
   for?: string;
+  /** With no signal, and nothing of this person's read on the phone yet: there is no screen to show them. */
+  nothingKept?: boolean;
 }
 
 /** A path inside the farm's app, safe to send somebody back to: never another site, and never the PIN screen itself. */

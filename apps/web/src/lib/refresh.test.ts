@@ -122,4 +122,16 @@ describe("a save refreshes the screen", () => {
     expect(work.asked()).toBe(1);
     work.unsubscribe();
   });
+
+  it("counts again what the phone is holding when a save only went into its Outbox, and reads nothing else", async () => {
+    const client = aClient();
+    const money = await onScreen(client, ["money", "list"]);
+    client.setQueryData(["outbox"], { pending: 0 });
+
+    await save(client, null);
+
+    expect(client.getQueryState(["outbox"])?.isInvalidated).toBe(true);
+    expect(money.asked()).toBe(1);
+    money.unsubscribe();
+  });
 });

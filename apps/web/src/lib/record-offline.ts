@@ -4,6 +4,7 @@ import type { client } from "@/utils/orpc";
 
 import type { EntryBody } from "./outbox";
 import { phoneOutbox } from "./outbox-client";
+import { answeredOrGoOn, SAVING_PATIENCE_MS } from "./patience";
 import { pinAnswerOf } from "./pin-answer";
 
 /**
@@ -213,7 +214,7 @@ export const queueAnimalPhoto = async (
  * Sends a sighting, a Move or an animal's photo now when the farm answers, and keeps it on the phone when it does not.
  * Asking the browser first is not enough: a phone with bars and no data says it is online, the send fails, and the
  * person had to type it again. Only the farm's own no comes back as a refusal; not being answered is kept, as one made
- * out of signal is.
+ * out of signal is — and nor is being answered only after a wait nobody in a shed stands through.
  */
 export const sendOrKeep = async ({
   online,
@@ -229,7 +230,7 @@ export const sendOrKeep = async ({
     return "kept";
   }
   try {
-    await send();
+    await answeredOrGoOn(send, SAVING_PATIENCE_MS);
     return "sent";
   } catch (error) {
     if (pinAnswerOf(error) !== "no_signal") {

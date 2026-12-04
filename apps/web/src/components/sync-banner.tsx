@@ -38,6 +38,7 @@ import { herdReadIsDue } from "@/lib/herd-refresh";
 import { useOnline } from "@/lib/online";
 import type { OutboxState } from "@/lib/outbox";
 import { phoneOutbox } from "@/lib/outbox-client";
+import { useIsShedPhone, useLockHere, usePinWanted } from "@/lib/shed-phone";
 import { client, orpc } from "@/utils/orpc";
 
 /** How often the phone tries what it is holding. Sending is cheap when there is nothing to
@@ -57,9 +58,17 @@ const readableDate = (kept: unknown): Date | null => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
-const SyncIcon = ({ held, online }: { held: OutboxState; online: boolean }) => {
+const SyncIcon = ({
+  held,
+  online,
+  waiting,
+}: {
+  held: OutboxState;
+  online: boolean;
+  waiting: boolean;
+}) => {
   const className = "size-4 shrink-0";
-  if (held.paused === "signed_out" || !online) {
+  if (waiting || !online) {
     return <CloudOff aria-hidden className={className} />;
   }
   if (held.pending > 0 || held.rejected > 0) {
@@ -179,6 +188,62 @@ export const useOutboxSender = () => {
 };
 
 /**
+ * The way back for whoever the farm is waiting for. A Shed Phone signs its person back in with a PIN; a personal phone signs
+ * in. Sending a milker to the wrong one of those, with a morning's work in the queue, is the kind of dead end that ends with
+ * the work being re-typed on paper — and the PIN screen of a phone still showing somebody asks for nothing, so the phone is
+ * locked on the way to it.
+ */
+const SignBackIn = () => {
+  const { t } = useLanguage();
+  const queryClient = useQueryClient();
+  const lockHere = useLockHere();
+  if (useIsShedPhone()) {
+    return (
+      <button
+        className="min-h-11 shrink-0 font-medium underline underline-offset-2 md:min-h-0"
+        onClick={() => {
+          void lockHere();
+        }}
+        type="button"
+      >
+        {t("outbox.enterPin")}
+      </button>
+    );
+  }
+  return (
+    <>
+      <Link className="font-medium underline underline-offset-2" to="/sign-in">
+        {t("outbox.signIn")}
+      </Link>
+      <Button
+        aria-label={t("outbox.retry")}
+        // A thumb's width on a phone, the bar's small icon on a desk.
+        className="-mr-2 size-11 rounded-full md:size-7"
+        onClick={async () => {
+          await phoneOutbox()?.resume();
+          await queryClient.invalidateQueries({ queryKey: ["outbox"] });
+        }}
+        size="icon-sm"
+        variant="ghost"
+      >
+        <RefreshCw />
+      </Button>
+    </>
+  );
+};
+
+/** Whether what this phone holds waits for its person, and what that is called: their PIN on a Shed Phone, signing in on
+ *  their own. */
+const useWaitingForThem = (paused: OutboxState["paused"] | undefined) => {
+  const isShedPhone = useIsShedPhone();
+  const pinWanted = usePinWanted();
+  return {
+    waiting: paused === "signed_out" || pinWanted,
+    words: isShedPhone ? "outbox.pinAgain" : "outbox.signedOut",
+  } as const;
+};
+
+/**
  * What this phone is still holding, on every screen a Staff member works from — a calm pill in the top bar: all
  * sent, a count waiting, or what needs the person (signed out, work sent back). Its details carry when the phone
  * last sent and, separately, when it last refreshed the herd: sending and fresh data are different questions.
@@ -186,7 +251,6 @@ export const useOutboxSender = () => {
  */
 export const SyncBanner = () => {
   const { t, language } = useLanguage();
-  const queryClient = useQueryClient();
 
   const state = useQuery({
     queryKey: ["outbox"],
@@ -218,10 +282,11 @@ export const SyncBanner = () => {
 
   const online = useOnline();
   const held = state.data;
+  const { waiting, words } = useWaitingForThem(held?.paused);
   if (!held) {
     return null;
   }
-  const waiting = held.paused === "signed_out";
+  const signedOut = t(words);
   const hasHeld = held.rejected > 0 || held.reviewed > 0;
   const rejected = t("outbox.rejected", {
     count: formatNumber(held.rejected, language),
@@ -229,10 +294,6 @@ export const SyncBanner = () => {
   const reviewed = t("outbox.awaitingReview", {
     count: formatNumber(held.reviewed, language),
   });
-  // A Shed Phone signs its person back in with a PIN; a personal phone signs in. Sending a
-  // milker to the wrong one of those, with a morning's work in the queue, is the kind of
-  // dead end that ends with the work being re-typed on paper.
-  const signBackIn = getDeviceToken() ? "/shed-phone" : "/sign-in";
   // Being out of signal is normal on a farm, so the calm state is calm: only something the person must act on —
   // signed out, or work the farm sent back — is drawn as needing attention.
   const attention = waiting || held.rejected > 0;
@@ -240,7 +301,7 @@ export const SyncBanner = () => {
     hasHeld && !waiting && (held.rejected > 0 || held.pending === 0);
   const label = (() => {
     if (waiting) {
-      return t("outbox.signedOut");
+      return signedOut;
     }
     if (held.rejected > 0 && held.reviewed > 0) {
       return t("outbox.heldCounts", {
@@ -303,7 +364,7 @@ export const SyncBanner = () => {
       )}
       title={[sent, fresh].filter(Boolean).join(" · ")}
     >
-      <SyncIcon held={held} online={online} />
+      <SyncIcon held={held} online={online} waiting={waiting} />
       {/* On a phone, when it was last sent goes under what is waiting: the bar is the pill's there, and a title is
           read only by a pointer that can hover. */}
       <span className="flex min-w-0 flex-col lg:flex-row lg:items-center lg:gap-2">
@@ -343,7 +404,7 @@ export const SyncBanner = () => {
           <DialogHeader>
             <DialogTitle>{t("outbox.details")}</DialogTitle>
           </DialogHeader>
-          {waiting ? <p>{t("outbox.signedOut")}</p> : null}
+          {waiting ? <p>{signedOut}</p> : null}
           <p>
             {t("outbox.pending", {
               count: formatNumber(held.pending, language),
@@ -359,29 +420,7 @@ export const SyncBanner = () => {
           <p className="text-muted-foreground">{fresh}</p>
         </DialogContent>
       </Dialog>
-      {waiting ? (
-        <Link
-          className="font-medium underline underline-offset-2"
-          to={signBackIn}
-        >
-          {t("outbox.signIn")}
-        </Link>
-      ) : null}
-      {waiting ? (
-        <Button
-          aria-label={t("outbox.retry")}
-          // A thumb's width on a phone, the bar's small icon on a desk.
-          className="-mr-2 size-11 rounded-full md:size-7"
-          onClick={async () => {
-            await phoneOutbox()?.resume();
-            await queryClient.invalidateQueries({ queryKey: ["outbox"] });
-          }}
-          size="icon-sm"
-          variant="ghost"
-        >
-          <RefreshCw />
-        </Button>
-      ) : null}
+      {waiting ? <SignBackIn /> : null}
     </output>
   );
 };

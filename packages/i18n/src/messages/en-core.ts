@@ -2100,6 +2100,9 @@ export const enCore = {
   "device.enroll": "Set up",
   "device.enrolled": "This phone is ready",
   "device.whoAreYou": "Who is working?",
+  "device.checkingPin": "Checking the PIN…",
+  "device.nothingKept":
+    "{name}’s work is not on this phone yet. Open it once where there is signal; after that it works without.",
   "device.enterPin": "Enter your PIN",
   "device.wrongPin": "That PIN is not right",
   "device.pinDelete": "Delete the last digit",
@@ -4920,6 +4923,8 @@ export const enCore = {
   "outbox.signedOut": "Sign in again to send what is waiting",
   "outbox.rejected": "{count} the farm sent back",
   "outbox.retry": "Try again",
+  "outbox.pinAgain": "PIN needed",
+  "outbox.enterPin": "Enter PIN",
   "outbox.signIn": "Sign in",
   "outbox.heldTitle": "Sent back",
   "outbox.heldNone": "Nothing sent back",

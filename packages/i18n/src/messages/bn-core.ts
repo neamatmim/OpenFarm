@@ -1917,6 +1917,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "device.enroll": "সেট করুন",
   "device.enrolled": "এই ফোন প্রস্তুত",
   "device.whoAreYou": "কে কাজ করছেন?",
+  "device.checkingPin": "পিন মেলানো হচ্ছে…",
+  "device.nothingKept":
+    "{name}-এর কাজ এখনো এই ফোনে রাখা নেই। নেট আছে এমন জায়গায় গিয়ে একবার কাজ খুলুন; তারপর নেট ছাড়াও চলবে।",
   "device.enterPin": "আপনার পিন দিন",
   "device.wrongPin": "পিন ঠিক নয়",
   "device.pinDelete": "শেষ সংখ্যাটি মুছুন",
@@ -4567,6 +4570,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "outbox.signedOut": "বাকিগুলো পাঠাতে আবার সাইন ইন করুন",
   "outbox.rejected": "{count}টি খামার ফেরত পাঠিয়েছে",
   "outbox.retry": "আবার চেষ্টা",
+  "outbox.pinAgain": "পিন দরকার",
+  "outbox.enterPin": "পিন দিন",
   "outbox.signIn": "সাইন ইন",
   "outbox.heldTitle": "ফেরত এসেছে",
   "outbox.heldNone": "কিছু ফেরত আসেনি",
