@@ -12,6 +12,7 @@ import {
   useCorrecting,
 } from "@/components/correction-dialog";
 import { PersonPicker } from "@/components/counterparties/person-picker";
+import { CropField, useCropsToName } from "@/components/crops/crop-field";
 import {
   ActionsHeader,
   DataTable,
@@ -151,6 +152,20 @@ const useWorth = (quantity: string) => {
   };
 };
 
+/** The Crop what is sold was cut from, among those that gave any: the one, where only one did, until another is chosen. */
+const useCropSoldOf = (thing: Sellable | undefined) => {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const crops = useCropsToName(
+    thing?.source === "feed" ? thing.id : "none of them"
+  );
+  const cropId = chosen ?? (crops.length === 1 ? (crops[0]?.id ?? "") : "");
+  return {
+    crops,
+    cropId: crops.some((one) => one.id === cropId) ? cropId : "",
+    handleChoose: setChosen,
+  };
+};
+
 /**
  * Feed or a Farm Product sold out of the store: how much, at what rate, to whom, and what of it is left owing. What would be
  * left for the farm's own animals is said as it is typed. Opened from a row, with that thing already chosen.
@@ -179,6 +194,7 @@ export const SellSheet = ({
   const worth = useWorth(quantity);
   const once = useSaveKey();
   const thing = things.find((one) => keyOf(one) === chosenKey) ?? things[0];
+  const ofCrop = useCropSoldOf(thing);
   const sell = useMutation(
     orpc.farmProducts.sell.mutationOptions({
       onError: once.refused,
@@ -215,6 +231,7 @@ export const SellSheet = ({
           worthMoney: worth.money,
           buyer: { name: buyer.trim() },
           soldOn,
+          cropId: ofCrop.cropId || undefined,
           ...(sent.paidNowMoney === undefined
             ? {}
             : {
@@ -314,6 +331,12 @@ export const SellSheet = ({
             </FormField>
           </div>
           {amount > 0 ? <WhatIsLeft quantity={amount} thing={thing} /> : null}
+          <CropField
+            crops={ofCrop.crops}
+            id="store-sale-crop"
+            onChange={ofCrop.handleChoose}
+            value={ofCrop.cropId}
+          />
           <FormField id="store-sale-buyer" label={t("receivable.buyer")}>
             <PersonPicker
               as="buyer"

@@ -15,6 +15,7 @@ import { Input } from "@OpenFarm/ui/components/input";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { CropField, useCropsToName } from "@/components/crops/crop-field";
 import { Notice, SegmentedControl } from "@/components/page";
 import {
   FormField,
@@ -78,6 +79,8 @@ interface Draft extends SupplierInvoiceDraft {
   expiresOn: string;
   /** What the farm's scale showed, in kilos, where the lot was weighed as it came; empty where it was not. */
   weighed: string;
+  /** The Crop it was cut from, for a Harvest; empty for none named. */
+  cropId: string;
 }
 
 const freshDraft = (feedItemId: string): Draft => ({
@@ -96,6 +99,7 @@ const freshDraft = (feedItemId: string): Draft => ({
   lotNumber: "",
   expiresOn: "",
   weighed: "",
+  cropId: "",
 });
 
 /** What the scale showed, where a Purchase of feed bought by the kilo was weighed; nothing where it was not. */
@@ -377,9 +381,12 @@ const LotSummary = ({
 const receivingDraft = (
   feedItemId: string | undefined,
   items: FeedItemRow[],
-  order?: FeedPurchase
+  order?: FeedPurchase,
+  cropId?: string
 ): Draft => ({
   ...freshDraft(feedItemId ?? items[0]?.id ?? ""),
+  // Written from a Crop's own page, it is a cut of it.
+  ...(cropId ? { kind: "harvest" as const, cropId } : {}),
   ...(order
     ? {
         seller: order.supplierName,
@@ -461,7 +468,7 @@ const receiveInputOf = (
         expiresOn: draft.expiresOn || undefined,
         weighed: weighedOf(draft, item) ?? undefined,
       }
-    : {}),
+    : { cropId: draft.cropId || undefined }),
 });
 
 const invoiceFitsDraft = (draft: Draft) =>
@@ -500,18 +507,22 @@ export const ReceiveFeedSheet = ({
   onOpenChange,
   feedItemId,
   purchaseOrder,
+  cropId,
 }: {
   items: FeedItemRow[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   feedItemId?: string;
   purchaseOrder?: FeedPurchase;
+  /** The Crop it is a cut of, where it is written from the Crop's own page. */
+  cropId?: string;
 }) => {
   const { t, language } = useLanguage();
+  const crops = useCropsToName();
   const refused = useRefused({ ...PURCHASING_WORDS, ...SUPPLIER_WORDS });
   const live = items.filter((item) => !item.retiredAt);
   const [draft, setDraft] = useState(() =>
-    receivingDraft(feedItemId, live, purchaseOrder)
+    receivingDraft(feedItemId, live, purchaseOrder, cropId)
   );
   // One id per filling-in of the sheet: a second tap is the same lorry, not another.
   const [entryId, setEntryId] = useState(() => crypto.randomUUID());
@@ -689,7 +700,14 @@ export const ReceiveFeedSheet = ({
                     value={draft.price}
                   />
                 </FormField>
-              ) : null}
+              ) : (
+                <CropField
+                  crops={crops}
+                  id="receive-crop"
+                  onChange={(value) => set("cropId", value)}
+                  value={draft.cropId}
+                />
+              )}
             </div>
 
             {draft.kind === "purchase" ? (

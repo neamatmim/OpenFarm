@@ -18,6 +18,7 @@ import {
   wageDrawCorrectionInput,
 } from "../corrections/wage-draw";
 import { counterpartyNamed } from "../counterparty-store";
+import { sayWhoseCrop } from "../crop-store";
 import { farmDay } from "../farm-clock";
 import type { FarmList } from "../farm-list";
 import {
@@ -545,6 +546,8 @@ export const moneyEntryProcedures = {
         note: noteInput.optional(),
         wageMonth: monthInput.optional(),
         side: sideInput.optional(),
+        /** The Crop it was spent on or taken for, where it was one's. */
+        cropId: z.string().optional(),
         receipt: receiptInput.optional(),
         /** Whose hand the cash is in, where it is not the writer's: the Owner writing up the Manager's takings. */
         heldBy: z.string().optional(),
@@ -623,6 +626,10 @@ export const moneyEntryProcedures = {
           );
           if (input.receipt) {
             await keepReceipt(tx, context.farm.id, id, input.receipt, now);
+          }
+          if (input.cropId) {
+            const record = { what: "money", id } as const;
+            await sayWhoseCrop(tx, context, record, input.cropId, now);
           }
         }
       );

@@ -16,6 +16,7 @@ import { audited } from "./audit";
 import { changeByOf } from "./closed-month-store";
 import type { Context } from "./context";
 import { counterpartyNamed } from "./counterparty-store";
+import { sayWhoseCrop } from "./crop-store";
 import { lockTheFarm } from "./farm-lock";
 import {
   bookEnteredByHand,
@@ -117,6 +118,8 @@ export interface SoldOnCredit {
   reference?: string;
   heldBy?: string;
   side?: Side;
+  /** The Crop it was taken for: a field of grass sold standing. */
+  cropId?: string;
   note?: string;
   receipt?: z.infer<typeof receiptInput>;
 }
@@ -165,6 +168,9 @@ const bookWhatHePaid = async (
     action: "create",
     after: await readEntered(tx, context.farm.id, id),
   });
+  if (input.cropId) {
+    await sayWhoseCrop(tx, context, { what: "money", id }, input.cropId, now);
+  }
 };
 
 /** Writes what a buyer was left owing, with no Sale or Dispatch behind it: its Closed Month asked, the trail kept, and the
@@ -284,6 +290,10 @@ export const sellOnCredit = (
             },
             now
           );
+          if (input.cropId) {
+            const record = { what: "receivable", id } as const;
+            await sayWhoseCrop(tx, context, record, input.cropId, now);
+          }
           if (input.paidNowMoney > 0) {
             await bookWhatHePaid(tx, context, input, counterpartyId, now);
           }

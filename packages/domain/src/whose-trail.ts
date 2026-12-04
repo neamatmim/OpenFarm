@@ -42,6 +42,8 @@ export const WHOSE_TRAIL = {
   farm_product: "farm",
   farm_product_movement: "farm",
   store_sale: "farm",
+  crop: "farm",
+  crop_line: "farm",
   supplier_held_use: "farm",
   feed_item: "farm",
   animal_feed_plan: "farm",

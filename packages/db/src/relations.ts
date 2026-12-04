@@ -307,6 +307,40 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.supplierInvoice.id,
     }),
   },
+  crop: {
+    lines: r.many.cropLine(),
+  },
+  cropLine: {
+    crop: r.one.crop({
+      from: r.cropLine.cropId,
+      to: r.crop.id,
+      optional: false,
+    }),
+    money: r.one.moneyEvent({
+      from: r.cropLine.moneyEventId,
+      to: r.moneyEvent.id,
+    }),
+    bill: r.one.supplierInvoice({
+      from: r.cropLine.supplierInvoiceId,
+      to: r.supplierInvoice.id,
+    }),
+    receivable: r.one.statedReceivable({
+      from: r.cropLine.receivableId,
+      to: r.statedReceivable.id,
+    }),
+    feedIn: r.one.feedIn({
+      from: r.cropLine.feedInId,
+      to: r.feedIn.id,
+    }),
+    sale: r.one.storeSale({
+      from: r.cropLine.storeSaleId,
+      to: r.storeSale.id,
+    }),
+    movement: r.one.farmProductMovement({
+      from: r.cropLine.productMovementId,
+      to: r.farmProductMovement.id,
+    }),
+  },
   farmProductMovement: {
     product: r.one.farmProduct({
       from: r.farmProductMovement.productId,

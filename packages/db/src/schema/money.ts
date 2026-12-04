@@ -111,6 +111,10 @@ export const CATEGORY_KEYS = [
   "transport",
   "manure_sales",
   "bank_charges",
+  // What growing the farm's own fodder and crops costs (ADR 0044).
+  "crop_inputs",
+  "crop_work",
+  "land_lease",
   // Money that moves the cash and is never income or cost (ADR 0027), and the interest a loan costs, which is.
   "owner_money_in",
   "owner_drawings",

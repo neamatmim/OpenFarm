@@ -25,6 +25,7 @@ import {
   CorrectionDialog,
   useCorrecting,
 } from "@/components/correction-dialog";
+import { CropField, useCropsToName } from "@/components/crops/crop-field";
 import { HowPaid } from "@/components/how-paid";
 import { categoryName } from "@/components/money";
 import { SideField } from "@/components/money/side-field";
@@ -187,7 +188,10 @@ export type EnterMoneyStart = Partial<
     typeof NOTHING_TYPED,
     "categoryId" | "counterparty" | "wageMonth" | "amount"
   >
->;
+> & {
+  /** The Crop it is of, where it is written from a Crop's own page. */
+  cropId?: string;
+};
 
 /** The entry the farm says this one looks like a second of, as it said it. */
 interface LooksLike {
@@ -329,6 +333,7 @@ interface Sending {
   heldBy?: string;
   note?: string;
   side?: "dairy" | "fattening";
+  cropId?: string;
   receipt?: Photo;
 }
 
@@ -387,6 +392,7 @@ const useCreditSale = (
         reference: sending.reference,
         heldBy: sending.heldBy,
         side: sending.side,
+        cropId: sending.cropId,
         note: sending.note,
         receipt: nothingPaid ? undefined : sending.receipt,
       }),
@@ -410,6 +416,82 @@ const LeftOwing = ({
       worthMoney={worthMoney}
     />
   ) : null;
+
+/** The Category the sheet opens on: the one chosen, or — from a Crop's own page — what most of a Crop's costs are. */
+const openingCategory = <T extends { id: string; key: string | null }>(
+  usable: readonly T[],
+  chosenId: string,
+  fromACrop: boolean
+): T | undefined =>
+  usable.find((one) => one.id === chosenId) ??
+  (fromACrop ? usable.find((one) => one.key === "crop_inputs") : undefined) ??
+  usable[0];
+
+/** What the sheet starts with: the Crop it is written from, if any, and its boxes. */
+const startOf = ({ cropId = "", ...typed }: EnterMoneyStart = {}) => ({
+  startingCrop: cropId,
+  startTyped: { ...NOTHING_TYPED, ...typed },
+});
+
+/** Whether money under the Category chosen is a wage, and whether it may be a Crop's: no wage is, nor money that is no cost
+ *  or income at all. */
+const kindOf = (
+  chosen:
+    | { key: string | null; outsideTheResults?: boolean | undefined }
+    | undefined
+) => {
+  const isWage = chosen?.key === "wages";
+  return {
+    isWage,
+    mayBeACrops: !isWage && chosen?.outsideTheResults !== true,
+  };
+};
+
+/** Whose it is as the sheet keeps it: the Side or the Crop chosen, and what of them is sent. */
+const useWhoseItWas = (startingCrop: string) => {
+  const crops = useCropsToName();
+  const [side, setSide] = useState<SideChoice>("");
+  const [cropId, setCropId] = useState(startingCrop);
+  return {
+    crops,
+    side,
+    cropId,
+    handleSide: setSide,
+    handleCrop: setCropId,
+    startAnother: () => {
+      setSide("");
+      setCropId(startingCrop);
+    },
+    sent: (mayBeACrops: boolean) => ({
+      side: side || undefined,
+      cropId: (mayBeACrops && side === "" && cropId) || undefined,
+    }),
+  };
+};
+
+/** Whose it was: a Side's, a Crop's, or the whole farm's. One or the other, so a Side chosen leaves no Crop to ask, and a
+ *  Crop chosen no Side. */
+const WhoseItWas = ({
+  whose: { side, cropId, crops, handleSide, handleCrop },
+  mayBeACrops,
+}: {
+  whose: ReturnType<typeof useWhoseItWas>;
+  mayBeACrops: boolean;
+}) => (
+  <>
+    {mayBeACrops && cropId !== "" ? null : (
+      <SideField id="entry-side" onChange={handleSide} value={side} />
+    )}
+    {mayBeACrops && side === "" ? (
+      <CropField
+        crops={crops}
+        id="entry-crop"
+        onChange={handleCrop}
+        value={cropId}
+      />
+    ) : null}
+  </>
+);
 
 /**
  * Money no record catches, entered by hand by the Manager in a sheet beside the register: how much, the day, the
@@ -435,24 +517,20 @@ export const EnterMoneySheet = ({
     ...orpc.money.categories.list.queryOptions(),
     enabled: open,
   });
-  const [typed, setTyped] = useState(() => ({
-    ...NOTHING_TYPED,
-    ...startWith,
-  }));
+  const { startingCrop, startTyped } = startOf(startWith);
+  const [typed, setTyped] = useState(startTyped);
+  const whose = useWhoseItWas(startingCrop);
   const [occurredOn, setOccurredOn] = useState(() => farmDayOf(new Date()));
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [account, setAccount] = useState<AccountTyped>(NO_ACCOUNT);
   const [receipt, setReceipt] = useState<Photo | null>(null);
-  const [side, setSide] = useState<SideChoice>("");
   // Whose hand the cash is in, where the Owner writes up somebody else's: hers where nothing is chosen.
   const [heldBy, setHeldBy] = useState("");
   const usable = (categories.data ?? []).filter(
     (one) => one.enterable && !one.retiredAt
   );
-  const chosen = usable.find(
-    (one) => one.id === (typed.categoryId || usable[0]?.id)
-  );
-  const isWage = chosen?.key === "wages";
+  const chosen = openingCategory(usable, typed.categoryId, startingCrop !== "");
+  const { isWage, mayBeACrops } = kindOf(chosen);
   // Asked only of a wage: no other money names a person from the farm's list.
   const wagePeople = useQuery({
     ...orpc.money.wagePeople.queryOptions(),
@@ -473,7 +551,7 @@ export const EnterMoneySheet = ({
     setOccurredOn(farmDayOf(new Date()));
     setPaymentMethod("cash");
     setAccount(NO_ACCOUNT);
-    setSide("");
+    whose.startAnother();
     setHeldBy("");
     setTwin(null);
     handleOpenChange(false);
@@ -507,7 +585,7 @@ export const EnterMoneySheet = ({
           ...(paymentMethod === "cash" && heldBy ? { heldBy } : {}),
           note: typed.note.trim() || undefined,
           wageMonth: isWage ? typed.wageMonth : undefined,
-          side: side || undefined,
+          ...whose.sent(mayBeACrops),
           receipt: receipt ?? undefined,
           ...(sameAgain ? { sameAgain } : {}),
         }
@@ -607,7 +685,7 @@ export const EnterMoneySheet = ({
             {isWage ? (
               <WageMonth onChange={set("wageMonth")} value={typed.wageMonth} />
             ) : null}
-            <SideField id="entry-side" onChange={setSide} value={side} />
+            <WhoseItWas mayBeACrops={mayBeACrops} whose={whose} />
           </div>
           {isWage ? (
             <NewPersonNotice

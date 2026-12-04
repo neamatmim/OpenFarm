@@ -18,6 +18,7 @@ import {
   CorrectionDialog,
   useCorrecting,
 } from "@/components/correction-dialog";
+import { CropField, useCropsToName } from "@/components/crops/crop-field";
 import { SellButton } from "@/components/feed/store-sale";
 import { SaidDate } from "@/components/list-cells";
 import {
@@ -80,6 +81,8 @@ const MoveButton = ({ product, kind }: { product: Product; kind: Move }) => {
   const [quantity, setQuantity] = useState("");
   const [day, setDay] = useState(() => farmDayOf(new Date()));
   const [note, setNote] = useState("");
+  const [cropId, setCropId] = useState("");
+  const crops = useCropsToName();
   const write = useMutation(
     orpc.farmProducts.move.mutationOptions({
       onError: refused,
@@ -111,6 +114,7 @@ const MoveButton = ({ product, kind }: { product: Product; kind: Move }) => {
             kind,
             quantity: amount,
             movedOn: day,
+            cropId: (kind === "used" && cropId) || undefined,
             note: note.trim() || undefined,
           })
         }
@@ -149,6 +153,14 @@ const MoveButton = ({ product, kind }: { product: Product; kind: Move }) => {
             value={day}
           />
         </FormField>
+        {kind === "used" ? (
+          <CropField
+            crops={crops}
+            id={`${id}-crop`}
+            onChange={setCropId}
+            value={cropId}
+          />
+        ) : null}
         <FormField id={`${id}-note`} label={t(words.note)}>
           <Input
             id={`${id}-note`}

@@ -339,6 +339,8 @@ export const stockRouter = {
         farmAccountId: farmAccountIdInput,
         /** Its transaction ID, or the check's or slip's number. */
         reference: referenceInput,
+        /** The Crop it was cut from, for a Harvest. */
+        cropId: z.string().optional(),
         ...lotFields,
       })
     )
