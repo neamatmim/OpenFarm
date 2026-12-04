@@ -55,6 +55,29 @@ export const rememberHerdTried = async (at: Date): Promise<void> => {
 export const herdLastTried = async (): Promise<string | null> =>
   (await herdStore()?.get(TRIED_AT)) ?? null;
 
+/**
+ * The phone in somebody else's hands: what it holds of the herd becomes theirs, as they last read it, or nothing where they never
+ * did on this phone — and is read again as soon as there is signal, however lately it was read for the person before. Their Pens
+ * were not this person's, and a cow dosed in theirs stood unlocked on the board.
+ */
+export const handOverTheHerd = async (
+  theirs: { animals: CachedAnimal[]; at: string | null } | undefined
+): Promise<void> => {
+  const storage = herdStore();
+  if (!storage) {
+    return;
+  }
+  await storage.delete(TRIED_AT);
+  if (theirs?.at) {
+    await storage.set(HERD, JSON.stringify(theirs.animals));
+    // As old as it is, and so due: what is kept is shown, and never taken for read.
+    await storage.set(CACHED_AT, theirs.at);
+    return;
+  }
+  await storage.delete(HERD);
+  await storage.delete(CACHED_AT);
+};
+
 export const cachedHerd = async (): Promise<{
   animals: CachedAnimal[];
   at: string | null;

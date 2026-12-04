@@ -59,8 +59,8 @@ export const MoveDialog = ({
     }) =>
       sendOrKeep({
         online: navigator.onLine,
-        send: () => client.animals.move(wanted),
-        keep: () => queueMove(wanted),
+        send: (entryId) => client.animals.move({ ...wanted, entryId }),
+        keep: (entryId) => queueMove(wanted, entryId),
       }),
     onSuccess: (how) => {
       toast.success(t(how === "sent" ? "animals.moved" : "animals.moveQueued"));

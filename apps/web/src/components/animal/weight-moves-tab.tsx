@@ -51,8 +51,8 @@ const ChangeSide = ({
     mutationFn: (across: Parameters<typeof client.animals.move>[0]) =>
       sendOrKeep({
         online: navigator.onLine,
-        send: () => client.animals.move(across),
-        keep: () => queueMove(across),
+        send: (entryId) => client.animals.move({ ...across, entryId }),
+        keep: (entryId) => queueMove(across, entryId),
       }),
   });
   return (

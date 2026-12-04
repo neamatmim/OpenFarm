@@ -20,6 +20,7 @@ import { phoneOutbox } from "@/lib/outbox-client";
 import { answeredOrGoOn, answeredWithin } from "@/lib/patience";
 import { pinAnswerOf } from "@/lib/pin-answer";
 import { usePrepareThisPhone } from "@/lib/prepare-this-phone";
+import { forgetWhatThisPhoneRead } from "@/lib/query-cache";
 import { lockAndPutAway } from "@/lib/shed-phone";
 import { whoTheyAre } from "@/lib/who-they-are";
 import type { RouterAppContext } from "@/routes/__root";
@@ -133,19 +134,26 @@ export const Route = createFileRoute("/_authenticated")({
     if (!session) {
       throw redirect({ to: "/sign-in" });
     }
+    // Somebody else's sign-in ended by itself on this phone or computer, and this person signed in after them: what was read
+    // is the other's, their name on it among the rest, and a farm slow to answer must not be answered for from it.
+    const readByThem =
+      known && known.id === session.user.id ? known : undefined;
+    if (known && !readByThem) {
+      await forgetWhatThisPhoneRead(context.queryClient);
+    }
     // The farm is asked who this is, and its answer wins: Roles taken away, or a farm that is not there any more,
     // would otherwise go on letting them onto screens where every request is refused. A remembered answer stands
     // only when the farm cannot be reached — a dropped signal is not a change of who somebody is — and one asked
     // for within the last minute is not asked for again, so moving between screens does not ask on every one.
     const me = await whoTheyAre({
-      known,
+      known: readByThem,
       ask: () => {
         const ask = () =>
           context.queryClient.fetchQuery({
             ...context.orpc.people.me.queryOptions(),
             staleTime: WHO_THEY_ARE_FRESH_MS,
           });
-        return known ? answeredOrGoOn(ask) : ask();
+        return readByThem ? answeredOrGoOn(ask) : ask();
       },
     });
     if (!me) {

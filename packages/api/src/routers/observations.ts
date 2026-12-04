@@ -3,8 +3,9 @@ import {
   sightingCorrection,
   sightingCorrectionInput,
 } from "../corrections/sighting";
-import { recordNow } from "../entries/entry";
+import { recordNowOnce } from "../entries/entry";
 import { observationEntry, observationInput } from "../entries/observation";
+import { entryIdInput } from "../entries/taken-once";
 import { MAX_SEEN_ROWS, seenLately, seenLatelyInput } from "../health-store";
 import { protectedProcedure } from "../index";
 import { outcomesOf } from "../observation-outcome";
@@ -74,10 +75,15 @@ export const observationsRouter = {
         visitingVet: observationEntry.visitingVet,
       })
     )
-    .input(observationInput)
-    .handler(async ({ context, input }) => {
-      const { id } = await recordNow(context, observationEntry, input);
-      return { id };
+    .input(observationInput.extend({ entryId: entryIdInput }))
+    .handler(async ({ context, input: { entryId, ...said } }) => {
+      const seen = await recordNowOnce(
+        context,
+        observationEntry,
+        said,
+        entryId
+      );
+      return { id: seen?.id ?? entryId ?? "" };
     }),
 
   /** The words the farm's rounds have actually used lately, for the filter to offer. */

@@ -10,6 +10,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { dehydrate, hydrate } from "@tanstack/react-query";
 
 import { getDeviceToken } from "./device";
+import { handOverTheHerd, herdCacheQuery } from "./herd-cache";
 import { pinAnswerOf } from "./pin-answer";
 
 /** A fortnight. A phone can be out of signal for days, and what it read before that is the
@@ -380,5 +381,10 @@ export const handOverThisPhone = async (
     }
   } catch {
     // Nothing usable put away for them: the screen fills from the farm.
+  }
+  try {
+    await handOverTheHerd(queryClient.getQueryData(herdCacheQuery.queryKey));
+  } catch {
+    // No storage on this phone: no herd kept either.
   }
 };

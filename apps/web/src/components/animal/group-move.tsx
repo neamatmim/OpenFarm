@@ -104,8 +104,8 @@ export const GroupMove = ({
         // oxlint-disable-next-line no-await-in-loop
         const how = await sendOrKeep({
           online: navigator.onLine,
-          send: () => client.animals.move(wanted),
-          keep: () => queueMove(wanted),
+          send: (entryId) => client.animals.move({ ...wanted, entryId }),
+          keep: (entryId) => queueMove(wanted, entryId),
         });
         if (how === "sent") {
           moved += 1;

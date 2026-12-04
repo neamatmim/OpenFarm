@@ -1,6 +1,7 @@
 import type { Database } from "@OpenFarm/db";
 import { uuidv7 } from "@OpenFarm/db/ids";
 import type { SyncKind } from "@OpenFarm/db/schema/sync";
+import type { AuditEntity } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
 import type { Tx } from "./audit";
@@ -18,6 +19,7 @@ import { moveEntry } from "./entries/move";
 import { observationEntry } from "./entries/observation";
 import { stepCompletionEntry } from "./entries/step-completion";
 import { stepPhotoEntry } from "./entries/step-photo";
+import { takenNow } from "./entries/taken-once";
 import { lockTheFarm } from "./farm-lock";
 import type { RaisedAlert } from "./instances-store";
 import { tell } from "./notice";
@@ -62,6 +64,12 @@ const ENTRIES = {
   observation: observationEntry,
   animal_photo: animalPhotoEntry,
 } as const satisfies Record<Exclude<SyncKind, "step_correction">, unknown>;
+
+/** The kinds a phone sends to their own procedure when it thinks it has signal, and what each is in the trail. */
+const SENT_AT_ONCE: Partial<Record<SyncKind, AuditEntity>> = {
+  animal_move: "animal",
+  observation: "observation",
+};
 
 /**
  * A Correction a phone made with no signal and sent behind the Step it puts right (the Owner, 2026-10-07): the
@@ -378,9 +386,28 @@ const applyEntries = async (
       // An Entry that changed nothing — a claim already theirs, work already finished — writes nothing down; the
       // entry is still read, which is what stops it being offered for ever.
       // oxlint-disable-next-line no-await-in-loop
-      await tx.transaction((entryTx) =>
-        applyEntry(entryTx, recorder, entry, receivedAt, eventId, phoneBehindMs)
-      );
+      await tx.transaction(async (entryTx) => {
+        // Sent at once on a slow signal, and kept here too when no answer came: one fact, whichever arrived first.
+        const sentAtOnce = SENT_AT_ONCE[entry.kind];
+        if (
+          sentAtOnce &&
+          !(await takenNow(entryTx, recorder, {
+            id: entry.id,
+            entity: sentAtOnce,
+            at: receivedAt,
+          }))
+        ) {
+          return;
+        }
+        await applyEntry(
+          entryTx,
+          recorder,
+          entry,
+          receivedAt,
+          eventId,
+          phoneBehindMs
+        );
+      });
     } catch (error) {
       // The database faltered, not the Entry: the whole Batch is let go unanswered and the phone offers it again under
       // the same key. Answered here, it was kept as refused, and every offering after was told so for good.

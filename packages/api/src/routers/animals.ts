@@ -67,8 +67,9 @@ import { csvLineAsWritten, parseCsvTable, toCsv } from "../csv";
 import { tellOfTheDeath } from "../death-notice";
 import { adultDeathsOf, herdHealthOf } from "../deaths-store";
 import { animalPhotoEntry, animalPhotoInput } from "../entries/animal-photo";
-import { recordNow } from "../entries/entry";
+import { recordNow, recordNowOnce } from "../entries/entry";
 import { moveEntry, moveInput } from "../entries/move";
+import { entryIdInput } from "../entries/taken-once";
 import type { GainReadingFarm } from "../expected-gain-store";
 import { farmDay, momentOnDay } from "../farm-clock";
 import { fatteningOf, startOfFattening } from "../fattening-store";
@@ -1568,10 +1569,10 @@ export const animalsRouter = {
    *  never changes either way. */
   move: protectedProcedure
     .use(requireRole(...moveEntry.roles))
-    .input(moveInput)
-    .handler(async ({ context, input }) => {
+    .input(moveInput.extend({ entryId: entryIdInput }))
+    .handler(async ({ context, input: { entryId, ...input } }) => {
       const tagNumber = tagNumberAsWritten(input.tagNumber);
-      await recordNow(context, moveEntry, input);
+      await recordNowOnce(context, moveEntry, input, entryId);
       const moved = await requireAnimal(context.db, context.farm.id, tagNumber);
       return { tagNumber, side: moved.side, state: moved.state };
     }),

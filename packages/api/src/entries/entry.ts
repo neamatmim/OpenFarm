@@ -19,6 +19,7 @@ import {
   VISITING_VET,
 } from "../roles";
 import { workingAs } from "../scope";
+import { takenNow } from "./taken-once";
 
 /**
  * How the farm sorted an Entry it did not simply take (ADR 0004): late, when the world moved under it; not theirs, when
@@ -144,16 +145,15 @@ const assertFromTheRightPhone = <Input, Result>(
   }
 };
 
-/** Recorded with signal, by its procedure: done now, and heard of now. The procedure's own Role gate has already
- *  chosen the Role, from the same Roles. */
-export const recordNow = async <Input, Result>(
+const recordAt = async <Input, Result>(
   context: Recorder,
   kind: EntryKind<Input, Result>,
-  input: Input
-): Promise<Result> => {
+  input: Input,
+  entryId?: string
+): Promise<Result | undefined> => {
   assertFromTheRightPhone(context, kind, input);
   const now = context.clock.now();
-  const times = { id: uuidv7(now), doneAt: now, receivedAt: now };
+  const times = { id: entryId ?? uuidv7(now), doneAt: now, receivedAt: now };
   let result: Result | undefined;
   const trail = kind.trail(context, input, times);
   try {
@@ -167,6 +167,16 @@ export const recordNow = async <Input, Result>(
         after: (tx) => trail.after(tx, result as Result),
       },
       async (tx, eventId) => {
+        if (
+          entryId &&
+          !(await takenNow(tx, context, {
+            id: entryId,
+            entity: trail.entity,
+            at: now,
+          }))
+        ) {
+          throw new NothingChangedError("taken from the Outbox already");
+        }
         result = await kind.apply(tx, context, input, { ...times, eventId });
         if (kind.unchanged?.(result)) {
           throw new NothingChangedError("nothing changed");
@@ -176,11 +186,28 @@ export const recordNow = async <Input, Result>(
     );
   } catch (error) {
     if (error instanceof NothingChangedError) {
-      return result as Result;
+      return result;
     }
     throw error;
   }
 };
+
+/** Recorded with signal, by its procedure: done now, and heard of now. The procedure's own Role gate has already
+ *  chosen the Role, from the same Roles. */
+export const recordNow = async <Input, Result>(
+  context: Recorder,
+  kind: EntryKind<Input, Result>,
+  input: Input
+): Promise<Result> => (await recordAt(context, kind, input)) as Result;
+
+/** The same, for what the phone keeps under this id if no answer comes: nothing is given back for one the farm has already
+ *  from its Outbox (`takenNow`). */
+export const recordNowOnce = <Input, Result>(
+  context: Recorder,
+  kind: EntryKind<Input, Result>,
+  input: Input,
+  entryId: string | undefined
+): Promise<Result | undefined> => recordAt(context, kind, input, entryId);
 
 /**
  * Each recorder's Covers by farm day, read once for a Batch: one person's two hundred entries of a day ask the same
