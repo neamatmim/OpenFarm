@@ -1489,6 +1489,8 @@ export const enCore = {
   "refusal.bundlesAreWhole": "Write whole bundles",
   "refusal.itsStoreSaleSays":
     "A sale out of the store left this owing. Take that sale back and write it again",
+  "refusal.supplierInvoiceStated":
+    "That bill was entered by its total, so what was on it is owed already. To enter the goods instead, void the bill first, or give these a bill of their own",
   "refusal.goneSinceItWasMade":
     "Some of it was sold or used since. Take that back first",
   "refusal.farmProductExists": "There is a product by that name already",
@@ -1859,6 +1861,8 @@ export const enCore = {
   "herd.row.registerNotTaken": "the farm could not take this row",
   "herd.row.registerPriceNotOfRow":
     "A price is kept only for a bought fattening animal: source bought, and side fattening",
+  "herd.row.registerBoughtBeforeBorn":
+    "She cannot have been bought before she was born",
   "herd.row.registerPurchaseIncomplete":
     "{column} is needed: the day she was bought, her price, her weight then and her birth date go together",
   "herd.row.arrivedInTheFuture":
@@ -2836,6 +2840,12 @@ export const enCore = {
   "attendance.monthRate": "A month ({currencySign})",
   "attendance.dayRate": "A day ({currencySign})",
   "attendance.daysOff": "Days off a month that cost nothing",
+  "attendance.rateFrom": "Paid from",
+  "attendance.rateFromHint":
+    "A month before it that is not paid yet stays at the old wage",
+  "attendance.rateFromThis": "This month",
+  "attendance.rateFromLast": "Last month",
+  "attendance.rateFromAlways": "From the start: the old wage was written wrong",
   "attendance.daysOffHint":
     "Beyond these a day's share comes off. Left empty, nothing ever does.",
   "attendance.freeDays":
@@ -5089,6 +5099,9 @@ export const enCore = {
     "Weigh-in added and queried: it changed more than she could have",
   "refusal.weighedInTheFuture":
     "An animal cannot have been weighed on a day that has not come yet",
+  "refusal.movedAfterSheLeft": "She had left the farm by that day",
+  "refusal.weighedBeforeBorn":
+    "An animal cannot have been weighed before she was born",
   "refusal.weighedBeforeArrival":
     "An animal cannot have been weighed here before she arrived",
   "refusal.managerOnly": "This is the manager's to record",
@@ -5895,6 +5908,7 @@ export const enCore = {
   "sale.missing.buyer": "Write the buyer's name.",
   "sale.missing.price": "Write what she sold for.",
   "sale.missing.weight": "Write what she weighed on the day.",
+  "sale.earnestBeside": "Besides the {currencySign}{amount} of earnest money",
   "sale.missing.paidNow": "Write what the buyer paid now — 0 if nothing.",
   "sale.missing.destination": "Write where she is going.",
   "sale.missing.vehicle": "Write the vehicle's number.",
@@ -6119,6 +6133,7 @@ export const enCore = {
   "settings.group.people": "People",
   "settings.group.lists": "Lists",
   "settings.group.keeping": "Keeping it running",
+  "settings.allParts": "All settings",
   "settings.section.farm": "Farm details",
   "settings.section.rules": "Rules and alerts",
   "settings.section.money": "Money",
@@ -6505,7 +6520,7 @@ export const enCore = {
   "refusal.noFloatOnTheTrip":
     "No float of its own went on this trip: draw one for it first, or buy with no trip, by bank",
   "refusal.wageTookDraws":
-    "This wage took the person's draws, so its amount, person and month stay as they were",
+    "This wage took the person's draws, so its amount, person or month cannot be changed alone. Void it and pay it again: the draws are owed again, and the new wage takes them.",
   "refusal.drawAlreadyTaken":
     "A payday has already taken this much of the draw; it cannot go below that, or move to another person",
   "wageDraw.tab": "Wage draws",

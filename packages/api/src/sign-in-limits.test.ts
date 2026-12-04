@@ -118,6 +118,61 @@ describe("how often the farm's sign-in will answer one account", () => {
     expect(statuses).toEqual([401, 429]);
   });
 
+  it("lets somebody in on a browser they have signed in on before, while strangers guess at them", async () => {
+    const login = `owner-of-it-${Date.now()}@test.openfarm`;
+    const password = "a pass phrase of their own";
+    const context = await auth.$context;
+    const person = await context.internalAdapter.createUser(
+      { email: login, name: "মালিক", emailVerified: false },
+      { method: "admin" }
+    );
+    await context.internalAdapter.createAccount({
+      userId: person.id,
+      providerId: "credential",
+      accountId: person.id,
+      password: await context.password.hash(password),
+    });
+    const signIn = (said: string, cookie?: string) =>
+      auth.handler(
+        new Request(`${AUTH}/sign-in/email`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: env.BETTER_AUTH_URL,
+            "x-forwarded-for": anAddress(),
+            ...(cookie ? { cookie } : {}),
+          },
+          body: JSON.stringify({ email: login, password: said }),
+        })
+      );
+    const first = await signIn(password);
+    expect(first.status).toBe(200);
+    const known = first.headers
+      .getSetCookie()
+      .map((one) => one.split(";")[0] ?? "")
+      .find((one) => one.startsWith("openfarm.known."));
+    expect(known).toBeDefined();
+
+    await statusesOf(WRONG_PASSWORDS_ALLOWED, () => guessFromAnywhere(login));
+    // Anywhere else the right one waits its minute too, so a guesser learns nothing.
+    const elsewhere = await signIn(password);
+    expect(elsewhere.status).toBe(429);
+    const onTheirOwn = await signIn(password, known);
+    expect(onTheirOwn.status).toBe(200);
+    // And having got in does not let the guessers start again.
+    const stillSlowed = await guessFromAnywhere(login);
+    expect(stillSlowed.status).toBe(429);
+
+    // Guessing on a browser it was signed in on is slowed as it is anywhere, and a cookie nobody signed is no browser.
+    const there = await statusesOf(WRONG_PASSWORDS_ALLOWED + 1, () =>
+      signIn("not-the-password-at-all", known)
+    );
+    expect(there).toEqual([401, 401, 401, 401, 401, 429]);
+    const forged = known?.replace(/.{6}$/u, "AAAAAA");
+    const withForged = await signIn(password, forged);
+    expect(withForged.status).toBe(429);
+  });
+
   it("does not check a password for anybody but the sign-in and its change", async () => {
     const response = await auth.handler(
       new Request(`${AUTH}/verify-password`, {

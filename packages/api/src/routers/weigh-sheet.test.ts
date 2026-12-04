@@ -101,6 +101,34 @@ describe("a pasted sheet of paper weigh-ins", () => {
     expect(await readings(one)).toEqual(before);
   });
 
+  it("takes no weight of an animal from before it was born", async () => {
+    const { client } = await as("manager");
+    const shed = await client.sheds.create({ name: `বাছুর ${suffix}` });
+    const { id: penId } = await client.sheds.pens.create({
+      shedId: shed.id,
+      name: `বাছুর ${suffix}`,
+    });
+    const calf = await client.animals.register({
+      sex: "male",
+      side: "dairy",
+      state: "calf",
+      penId,
+      source: "born",
+      birthDate: new Date("2054-04-01T00:00:00.000Z"),
+    });
+    const sent = await send(
+      [
+        "tag,date,weight",
+        `${calf.tagNumber},2054-03-20,30`,
+        `${calf.tagNumber},2054-04-20,45`,
+      ].join("\n")
+    );
+    expect(sent.taken).toBe(1);
+    expect(sent.refused.map((row) => row.refusal)).toEqual([
+      "weighed_before_born",
+    ]);
+  });
+
   it("names every one it would not take, and hands back only those rows", async () => {
     const sent = await send(
       [

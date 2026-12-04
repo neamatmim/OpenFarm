@@ -16,6 +16,7 @@ import { z } from "zod";
 
 import { herRecord } from "../animal-record";
 import { audited } from "../audit";
+import { earnestMetOn } from "../earnest-store";
 import type { ExportedPaper } from "../export-store";
 import { exportedPaper } from "../export-store";
 import { farmDay } from "../farm-clock";
@@ -334,6 +335,12 @@ export const papersRouter = {
         context.farm.id,
         rows.filter((one) => one.receivableMoney > 0).map((one) => one.id)
       );
+      // What he had paid ahead on her, which is no part of what he paid on the day.
+      const earnest = await earnestMetOn(
+        context.db,
+        context.farm.id,
+        rows.map((one) => one.id)
+      );
       // What each lost between her last weighing on the farm and the sale's scale.
       const shrink = await shrinkOfSales(
         context.db,
@@ -348,6 +355,7 @@ export const papersRouter = {
         ...row,
         shrink: shrink.get(animalId) ?? null,
         owingMoney: owing.get(row.id) ?? 0,
+        earnestMoney: earnest.get(row.id) ?? 0,
         priceMoney: row.priceMoney,
         weightKg: Number(row.weightKg),
         tagNumber: beast.tagNumber,

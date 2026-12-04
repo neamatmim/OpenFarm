@@ -5,6 +5,7 @@ import {
   receivablePutRight,
   farmDayOf,
   paidAtTheGate,
+  roundMoney,
   underMeatWithdrawal,
 } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
@@ -20,7 +21,7 @@ import { audited } from "../audit";
 import { assertTheHand, handOfTheRecord } from "../cash-store";
 import { changeByOf } from "../closed-month-store";
 import { counterpartyNamed } from "../counterparty-store";
-import { promisedAgain } from "../earnest-store";
+import { earnestMetOn, promisedAgain } from "../earnest-store";
 import { comesBackFromAVoidedExit, correctHowSheLeft } from "../herd-store";
 import { farmAccountChange, paymentMethodChange } from "../money-inputs";
 import {
@@ -297,6 +298,15 @@ export const saleCorrectionInput = correctionInput({
   voided: changeOf(z.literal(true), z.boolean()),
 });
 
+/** What Earnest Money met of this Sale's price. */
+const earnestOn = async (
+  tx: Tx,
+  row: { id: string; farmId: string }
+): Promise<number> => {
+  const met = await earnestMetOn(tx, row.farmId, [row.id]);
+  return met.get(row.id) ?? 0;
+};
+
 /**
  * What her buyer owes once the Correction stands, and who he is — refused where it would leave him owing less than was
  * written off or than his payments have cleared, or name another buyer once anything stands against it.
@@ -316,7 +326,10 @@ const owedAfter = async (
         promisedBy: row.promisedBy,
       },
       worthMoney: to.priceMoney ?? row.priceMoney,
-      paidNowMoney: to.paidNowMoney,
+      paidNowMoney:
+        to.paidNowMoney === undefined
+          ? undefined
+          : roundMoney(to.paidNowMoney + (await earnestOn(tx, row))),
       promisedBy: to.promisedBy,
       // The day she left as corrected: a promise of payment before she went is no promise.
       leftOn: farmDayOf(to.soldAt ?? row.soldAt),
@@ -371,7 +384,12 @@ export const saleCorrection: CorrectionKind<
     priceMoney: row.priceMoney,
     buyer: row.buyer.name,
     paymentMethod: await paymentMethodOf(tx, row.farmId, "sale", row.id),
-    paidNowMoney: paidAtTheGate(row.priceMoney, row.receivableMoney),
+    // What he paid on the day, as the sheet that sold her asked it: what he had paid ahead is not in it. Counted in, the
+    // same words asked for a different sum, and the figure typed made him owe his Earnest Money a second time.
+    paidNowMoney: roundMoney(
+      paidAtTheGate(row.priceMoney, row.receivableMoney) -
+        (await earnestOn(tx, row))
+    ),
     promisedBy: row.promisedBy,
     brokerMoney: row.brokerMoney,
     weightKg: Number(row.weightKg),

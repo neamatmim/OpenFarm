@@ -17,6 +17,18 @@ stopped="${STOPPED:-no}"
 
 cd "$(git rev-parse --show-toplevel)"
 
+# What is built is what is on the disk, and the release is named for the commit: the two must be one thing, and that the
+# one everybody else has. Work not committed, or a branch nobody merged, would run on the farm under another's name.
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  echo "There is work here that is not committed. Commit it, or put it aside, and run again." >&2
+  exit 1
+fi
+git fetch --quiet origin main
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+  echo "This is not main as it was pushed. Merge and push first, and deploy from main." >&2
+  exit 1
+fi
+
 echo "== building and checking"
 pnpm install --frozen-lockfile
 pnpm release:check

@@ -12,6 +12,7 @@ import type {
 } from "@OpenFarm/domain";
 import {
   chargesOfOwner,
+  chargesTo,
   costOfGainOf,
   costPerLiterOf,
   costsOf,
@@ -1034,9 +1035,7 @@ export const costToItsOwner = (
     return null;
   }
   const charged = chargesOfOwner(
-    costs.charges.filter(
-      (one) => one.animalId === animal.id && one.at >= takenOn.at
-    ),
+    chargesTo(costs.charges, animal.id).filter((one) => one.at >= takenOn.at),
     owner,
     ownedThenBy
   ).reduce((sum, one) => sum + one.amount, 0);
@@ -1144,7 +1143,10 @@ export const consumedBy = (
     ventureId,
     ownedThenBy,
     WHAT_THE_FARM_IS_OWED
-  ).filter((one) => one.at >= from && one.at < until);
+  ).filter((one) => {
+    const at = one.at.getTime();
+    return at >= from.getTime() && at < until.getTime();
+  });
   const summed = costsOf(theirs);
   const feedMoney = roundMoney(summed.feedMoney);
   const medicineMoney = roundMoney(summed.medicineMoney);

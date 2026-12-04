@@ -41,18 +41,18 @@ export const capitalEmployedOf = ({
   owedToSuppliersMoney: number;
 }) => {
   const costOf = (animal: CapitalAnimal) => {
-    const until =
+    const until = (
       animal.side === "dairy" &&
       animal.firstCalvedAt !== null &&
       animal.firstCalvedAt < at
         ? animal.firstCalvedAt
-        : at;
-    return (
-      (animal.takenOnMoney ?? 0) +
-      animal.charges
-        .filter((one) => one.at < until)
-        .reduce((sum, one) => sum + one.amount, 0)
-    );
+        : at
+    ).getTime();
+    let charged = 0;
+    for (const one of animal.charges) {
+      charged += one.at.getTime() < until ? one.amount : 0;
+    }
+    return (animal.takenOnMoney ?? 0) + charged;
   };
   const onSide = (side: Side) =>
     roundMoney(

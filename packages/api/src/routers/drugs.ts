@@ -15,6 +15,7 @@ import { z } from "zod";
 
 import type { Tx } from "../audit";
 import { audited } from "../audit";
+import { changeByOf } from "../closed-month-store";
 import { correct } from "../corrections/correction";
 import {
   medicinePurchaseCorrection,
@@ -35,6 +36,7 @@ import {
   referenceInput,
 } from "../money-inputs";
 import { accountSaid, bookingOf } from "../money-store";
+import { answerForLoadOwed } from "../owed-on-its-day";
 import {
   forbidden,
   requireOnly,
@@ -302,6 +304,13 @@ export const drugsRouter = {
                 ),
                 id,
                 input.paymentMethod
+              );
+              await answerForLoadOwed(
+                tx,
+                changeByOf(context, now),
+                "medicine_purchase",
+                id,
+                null
               );
             }
           )

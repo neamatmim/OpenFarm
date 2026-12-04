@@ -175,7 +175,8 @@ OPENFARM_HOST=openfarm@farm.example.com OPENFARM_URL=https://farm.example.com \
   PRODUCTION_DATABASE_URL='postgresql://…' deploy/deploy.sh
 ```
 
-It builds and checks (`pnpm release:check`), copies the release in beside the running one,
+It refuses work that is not committed, and anything but main as it was pushed: what runs on the farm is
+what everybody else has. It builds and checks (`pnpm release:check`), copies the release in beside the running one,
 migrates before the new app starts, switches with one rename, restarts, asks `/api/ready` until it
 answers, and keeps the last five releases. The farm's database is named from the password manager;
 the migration script refuses this machine's own.
@@ -263,6 +264,9 @@ before the app sees the request, so they carry none of the headers it sets on it
 the two that matter for them.
 
 ```nginx
+# Thirty a second from one address, kept for a whole shed behind one connection.
+limit_req_zone $binary_remote_addr zone=farm:10m rate=30r/s;
+
 server {
     listen 443 ssl;
     listen [::]:443 ssl;
@@ -277,7 +281,22 @@ server {
     proxy_set_header X-Forwarded-For $remote_addr;
     proxy_set_header X-Forwarded-Proto $scheme;
 
+    # Pages and the farm's answers sent small: a day's work is ten times the size without it, on a phone's own data. The
+    # built files come from the app small already, and pass through as they are.
+    gzip on;
+    gzip_proxied any;
+    gzip_min_length 1024;
+    gzip_vary on;
+    gzip_types application/json text/css text/plain application/javascript text/javascript application/manifest+json image/svg+xml;
+
     location / { proxy_pass http://127.0.0.1:3001; }
+    # What the app works out for each caller, held to what a shed full of phones asks behind one connection. Only these: a
+    # phone's first opening fetches a hundred built files at once, and one refused is a blank screen.
+    location ~ ^/(api|_serverFn)/ {
+        limit_req zone=farm burst=200 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:3001;
+    }
     # The built files and those in public/, served before the app's own headers are set.
     location ~ ^/(assets/|sw\.js$|icon\.svg$|manifest\.webmanifest$|portal\.webmanifest$|robots\.txt$) {
         proxy_pass http://127.0.0.1:3001;
@@ -296,7 +315,8 @@ server {
 
 **Check it:** `curl -sI https://farm.example.com/sign-in | grep -i content-security` shows a
 policy with `script-src 'self' 'nonce-…'`, and `curl -sI https://farm.example.com/sw.js` shows
-`x-content-type-options: nosniff`.
+`x-content-type-options: nosniff`. `curl -sI -H 'accept-encoding: br' https://farm.example.com/sw.js | grep -i content-encoding`
+says `br`, and the same of `/sign-in` with `gzip` says `gzip`.
 
 ## The outside watch
 
@@ -318,6 +338,32 @@ sudo systemctl edit openfarm   # add, under [Unit]:
 ```
 
 Test it once: stop the service and wait for the watch to say so.
+
+That watch hears the app, not the road to it: with nginx stopped, the certificate run out or the name pointing elsewhere, the
+app goes on checking in while no phone can reach it. So a second one, from outside in: at any uptime service (the free tier is
+enough), ask `https://farm.example.com/api/ready` every five minutes, and the Investors' address where there is one; tell the
+Owner by email and SMS when it fails twice, and two weeks before the certificate ends.
+
+## Keeping the server itself safe
+
+The machine holds the app's database password and, for the copies, the database owner's. Once, before the first deploy:
+
+```sh
+# Security updates by themselves, and a restart at night when one needs it.
+sudo apt-get install -y unattended-upgrades
+echo 'Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "21:30";' | sudo tee /etc/apt/apt.conf.d/52openfarm   # UTC: half past three at night in Dhaka
+# Nothing answers but SSH and the web.
+sudo ufw default deny incoming && sudo ufw allow 22/tcp && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw enable
+# Keys only, and nobody as root. Open a second session and sign in by key before closing this one.
+printf 'PasswordAuthentication no\nPermitRootLogin no\n' | sudo tee /etc/ssh/sshd_config.d/10-openfarm.conf && sudo systemctl reload ssh
+```
+
+The restart is after the copies (01:15, and 02:15 on the first) and before the morning milking. Set an alert at the database's
+provider for its storage: a year of records is about half a gigabyte, and the photographs are rows in it.
+
+**On the first of each month**, on the machine that deploys: `pnpm audit:ships`. It names a library with a published hole that
+goes to the server; every deploy asks it too, and stops while there is one of high severity.
 
 ## The Investor Portal's own address
 
@@ -351,6 +397,13 @@ server {
     # An Application's photographs of the NID and an Organization's papers, four at most, and no more (ADR 0034).
     client_max_body_size 8m;
 
+    gzip on;
+    gzip_proxied any;
+    gzip_min_length 1024;
+    gzip_vary on;
+    gzip_types application/json text/css text/plain application/javascript text/javascript application/manifest+json image/svg+xml;
+
+
     # What every request passes on: the name asked for, and the address it came from.
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $remote_addr;
@@ -369,13 +422,23 @@ server {
 
     # Signing in and out, the session, and the password.
     location ~ ^/api/auth/(sign-in/email|sign-out|get-session|change-password|revoke-other-sessions)$ {
+        limit_req zone=farm burst=200 nodelay;
+        limit_req_status 429;
         proxy_pass http://127.0.0.1:3001;
     }
 
     # The portal's own calls, who is asking, the language they read in, and who is signed in.
     # `portal/applying/…` is what an Application Link opens, for somebody not yet signed in (ADR 0034).
-    location ~ ^/api/rpc/(portal/(applying/)?[^/]+|people/me|language/[^/]+)$ { proxy_pass http://127.0.0.1:3001; }
-    location /_serverFn/ { proxy_pass http://127.0.0.1:3001; }
+    location ~ ^/api/rpc/(portal/(applying/)?[^/]+|people/me|language/[^/]+)$ {
+        limit_req zone=farm burst=200 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:3001;
+    }
+    location /_serverFn/ {
+        limit_req zone=farm burst=200 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:3001;
+    }
 
     # Nothing else of the farm app — the service worker included, which the app itself cannot refuse: like the
     # built files, it is served before the app's own check runs.

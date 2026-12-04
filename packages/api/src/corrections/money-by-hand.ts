@@ -1,4 +1,6 @@
+import { and, eq } from "@OpenFarm/db/operators";
 import { moneyEvent } from "@OpenFarm/db/schema/money";
+import { strawMovement } from "@OpenFarm/db/schema/semen";
 import type { HerdCostToSplit, Side } from "@OpenFarm/domain";
 import { farmDayOf, herdShares, startOfFarmDay } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
@@ -36,7 +38,7 @@ import {
   bookMoney,
   takeOffTheBooks,
 } from "../money-store";
-import { drawsTakenBy } from "../wage-draw-store";
+import { drawsTakenBy, giveDrawsBack } from "../wage-draw-store";
 import type { CorrectionKind } from "./correction";
 import { changeOf, correctionInput, venturesCharged } from "./correction";
 
@@ -201,13 +203,16 @@ export const moneyByHandCorrection: CorrectionKind<
   trail: (tx, row) => readEntered(tx, row.farmId, row.id),
   apply: async (tx, row, to, { context, now, extra }) => {
     // A wage that took Wage Draws booked only what was paid on the day: its amount, the person or the month put right
-    // alone would leave the draws taken against the wrong figure.
+    // alone would leave the draws taken against the wrong figure. Taken off the books whole, it gives them back.
     const touchesTheWage =
-      to.voided === true ||
       to.amountMoney !== undefined ||
       to.counterparty !== undefined ||
       to.wageMonth !== undefined;
-    if (touchesTheWage && (await drawsTakenBy(tx, row.id)) > 0) {
+    if (
+      touchesTheWage &&
+      to.voided !== true &&
+      (await drawsTakenBy(tx, row.id)) > 0
+    ) {
       throw new ORPCError("BAD_REQUEST", {
         message:
           "This wage took the person's draws; its amount, person and month stand as they were",
@@ -215,6 +220,7 @@ export const moneyByHandCorrection: CorrectionKind<
       });
     }
     if (to.voided) {
+      await giveDrawsBack(tx, row.farmId, row.id);
       await takeOffTheBooks(tx, changeByOf(context, now), [row.id]);
       // Awaiting the Owner's approval, entered twice: said of money that is no longer on the books.
       await clearNoticesAbout(tx, row.farmId, [row.id], now);
@@ -264,6 +270,18 @@ export const moneyByHandCorrection: CorrectionKind<
         side: to.side === undefined ? row.side : to.side,
       }
     );
+    if (to.amountMoney !== undefined) {
+      // Straws bought by it came to what was paid: their line in the semen's book says so too.
+      await tx
+        .update(strawMovement)
+        .set({ priceMoney: to.amountMoney })
+        .where(
+          and(
+            eq(strawMovement.farmId, row.farmId),
+            eq(strawMovement.moneyEventId, row.id)
+          )
+        );
+    }
     if (to.side !== undefined || to.categoryId !== undefined) {
       await assertStillACrops(tx, row.farmId, row.id);
     }

@@ -3,6 +3,7 @@ import { and, eq, isNull } from "@OpenFarm/db/operators";
 import { weighIn } from "@OpenFarm/db/schema/fattening";
 import { needsReview } from "@OpenFarm/db/schema/review";
 import {
+  farmDayOf,
   KG_DECIMALS,
   implausibleAfterArrival,
   implausibleChange,
@@ -453,6 +454,17 @@ export const assertWeighableAt = async (
     throw new ORPCError("BAD_REQUEST", {
       message: "An animal cannot have been weighed here before she arrived",
       data: { refusal: "weighed_before_arrival" },
+    });
+  }
+  // One born here, or here before the app, has no day she came: the day she was born is the first she could be weighed.
+  const born = await tx.query.animal.findFirst({
+    where: { id: her.animalId, farmId: her.farmId },
+    columns: { birthDate: true },
+  });
+  if (born?.birthDate && farmDayOf(weighedAt) < farmDayOf(born.birthDate)) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "An animal cannot have been weighed before she was born",
+      data: { refusal: "weighed_before_born" },
     });
   }
 };

@@ -97,6 +97,8 @@ export const attendanceRouter = {
           id: z.string(),
           ...termsInput,
           leftOn: farmDay.nullable(),
+          /** The month a changed wage by the month is paid from; left out where the one before was wrong from the start. */
+          rateFromMonth: monthInput.nullable().default(null),
         })
         .refine(ofAMonthlyWage)
     )

@@ -1,5 +1,4 @@
 import type { Database } from "@OpenFarm/db";
-import { uuidv7 } from "@OpenFarm/db/ids";
 import type { ProductMove } from "@OpenFarm/db/schema/store-sale";
 import { farmProductMovement } from "@OpenFarm/db/schema/store-sale";
 import type { StockMovement } from "@OpenFarm/domain";
@@ -107,6 +106,7 @@ export const writeProductMove = async (
   tx: Tx,
   farmId: string,
   move: {
+    id: string;
     productId: string;
     kind: ProductMove;
     quantity: number;
@@ -116,7 +116,7 @@ export const writeProductMove = async (
     role: typeof farmProductMovement.$inferInsert.recordedByRole;
   },
   now: Date
-): Promise<string> => {
+): Promise<void> => {
   // Behind the one lock a sale takes too, so what is there is read and then taken by one at a time.
   await lockTheFarm(tx, farmId);
   assertHasCome(move.movedOn, now);
@@ -147,9 +147,8 @@ export const writeProductMove = async (
       cameInAt(startOfFarmDay(move.movedOn), now)
     );
   }
-  const id = uuidv7(now);
   await tx.insert(farmProductMovement).values({
-    id,
+    id: move.id,
     farmId,
     productId: move.productId,
     kind: move.kind,
@@ -160,5 +159,4 @@ export const writeProductMove = async (
     recordedByRole: move.role,
     recordedAt: now,
   });
-  return id;
 };

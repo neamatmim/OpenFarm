@@ -100,6 +100,38 @@ describe("a Wage Draw", () => {
     expect(await openOf(KARIM)).toBe(0);
   });
 
+  it("gives its draws back when it is taken off the books, for the wage paid in its place to take", async () => {
+    const name = `${RAHIM} ৩`;
+    await draw(name, 600, "2073-05-03");
+    const short = await payWage(name, 1800, "2073-05", "2073-06-01");
+    expect(short.drawsTakenMoney).toBe(600);
+    expect(await openOf(name)).toBe(0);
+    const manager = await as("manager", "2073-06-02T06:00:00.000Z");
+    await manager.client.money.correctEntered({
+      id: short.id,
+      changes: { voided: { from: false, to: true } },
+      reason: `একদিন বাদ পড়েছিল ${suffix}`,
+    });
+    expect(await openOf(name)).toBe(600);
+    expect(await bookedOf(short.id)).toBeUndefined();
+    // What went is in the trail: the wage as it was paid, and what it had taken.
+    const trail = await scratchDb().query.auditEvent.findMany({
+      where: { entity: "money_event", entityId: short.id },
+      columns: { before: true },
+      orderBy: { recordedAt: "desc", id: "desc" },
+      limit: 1,
+    });
+    expect(trail[0]?.before).toMatchObject({
+      amountMoney: 1200,
+      drawsTakenMoney: 600,
+    });
+
+    const whole = await payWage(name, 2400, "2073-05", "2073-06-02");
+    expect(whole.drawsTakenMoney).toBe(600);
+    expect(await bookedOf(whole.id)).toMatchObject({ amountMoney: 1800 });
+    expect(await openOf(name)).toBe(0);
+  });
+
   it("leaves a wage that took draws standing by its amount", async () => {
     await draw(`${RAHIM} ২`, 1000, "2073-05-03");
     const wage = await payWage(`${RAHIM} ২`, 6000, "2073-05", "2073-06-01");

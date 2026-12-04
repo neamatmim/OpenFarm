@@ -11,6 +11,9 @@ export default defineConfig({
   // Deploys copy only `.output`; bundle runtime dependencies so that artifact is
   // genuinely self-contained and cannot resolve packages from a build machine.
   noExternals: true,
+  // Kept beside each file already small, and sent so to a browser that takes it: the first opening was three megabytes on a
+  // phone's own data, and is under one. What the app writes as it is asked — pages, answers — nginx makes small (the runbook).
+  compressPublicAssets: { brotli: true, gzip: true },
   // Named here rather than scanned: Nitro 3 does not read `server/` on its own, and until this line the
   // development log drain was never built, so development wrote no log files.
   plugins: [

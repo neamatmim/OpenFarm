@@ -513,6 +513,10 @@ const BADGE_VARIANT = {
   info: "info",
 } as const;
 
+/** On a phone a whole sentence of a status wraps rather than widen the page; in a table, which scrolls, it does not. */
+const WRAPS_ON_A_PHONE =
+  "max-md:max-w-full max-md:whitespace-normal max-md:in-[td]:whitespace-nowrap";
+
 /** A status as the farm says it: its word, its icon and its color, never the color alone. */
 export const StatusBadge = ({
   tone,
@@ -529,7 +533,7 @@ export const StatusBadge = ({
   const Icon = icon ?? TONE_ICON[tone];
   return (
     <Badge
-      className={wraps ? "max-w-full whitespace-normal" : undefined}
+      className={wraps ? "max-w-full whitespace-normal" : WRAPS_ON_A_PHONE}
       variant={BADGE_VARIANT[tone]}
     >
       <Icon aria-hidden data-icon="inline-start" />

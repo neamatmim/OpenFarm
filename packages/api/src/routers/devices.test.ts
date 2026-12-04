@@ -1,10 +1,12 @@
 import { eq } from "@OpenFarm/db/operators";
 import { deviceSwitch, shedPhone } from "@OpenFarm/db/schema/device";
+import { pushSubscription } from "@OpenFarm/db/schema/push";
 import { derivePinHash, verifyPin } from "@OpenFarm/domain";
 import {
   FakeClock,
   MINUTE,
   scratchDb,
+  theFarm,
   thePerson,
   theShedPhone,
 } from "@OpenFarm/test-harness";
@@ -12,6 +14,7 @@ import { createRouterClient } from "@orpc/server";
 import { describe, expect, it } from "vitest";
 
 import { createContext } from "../context";
+import { closeStint } from "../device";
 import { DEVICE_TOKEN_HEADER } from "../device-headers";
 import { createTestClient } from "../test/client";
 import { appRouter } from "./index";
@@ -586,5 +589,80 @@ describe("locking a Shed Phone", () => {
       columns: { expiresAt: true },
     });
     expect(theirs?.expiresAt.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it("leaves open the PIN its own person has entered again since the Lock was made", async () => {
+    const { clock, client } = await createTestClient(appRouter, {
+      as: "staff",
+      onShedPhone: true,
+    });
+    const phone = theShedPhone();
+    const now = clock.now();
+    const stint = (id: string, at: number) => ({
+      id,
+      deviceId: phone.id,
+      userId: thePerson("staff").id,
+      tokenHash: `hash-${id}`,
+      expiresAt: new Date(now.getTime() + 10 * MINUTE),
+      createdAt: new Date(now.getTime() + at),
+    });
+    const before = `locked-${Date.now()}`;
+    const since = `again-${Date.now()}`;
+    await scratchDb()
+      .insert(deviceSwitch)
+      .values([stint(before, -MINUTE), stint(since, 1000)]);
+    const whose = {
+      deviceId: phone.id,
+      userId: thePerson("staff").id,
+      switchId: before,
+    };
+
+    expect(await closeStint(scratchDb(), whose, now)).toBe(false);
+    const rows = await scratchDb().query.deviceSwitch.findMany({
+      where: { id: { in: [before, since] } },
+      columns: { id: true, endedAt: true },
+    });
+    const ended = new Map(rows.map((row) => [row.id, row.endedAt !== null]));
+    expect([ended.get(before), ended.get(since)]).toEqual([true, false]);
+
+    // Locked again, under the new one: nothing of theirs is left open.
+    expect(
+      await closeStint(scratchDb(), { ...whose, switchId: since }, now)
+    ).toBe(true);
+    await client.devices.lock();
+  });
+});
+
+describe("a PIN Switch", () => {
+  it("stops the phone being told what was the last person's, whose Lock had no signal to go on", async () => {
+    const { clock, client: staff } = await createTestClient(appRouter, {
+      as: "staff",
+      onShedPhone: true,
+    });
+    await createTestClient(appRouter, { as: "otherStaff" });
+    const owner = await createTestClient(appRouter, { as: "owner" });
+    const phone = theShedPhone();
+    const endpoint = `https://fcm.googleapis.com/fcm/send/${Date.now()}`;
+    await scratchDb()
+      .insert(pushSubscription)
+      .values({
+        id: `told-${Date.now()}`,
+        farmId: theFarm().id,
+        userId: thePerson("otherStaff").id,
+        deviceId: phone.id,
+        endpoint,
+        p256dh: "p",
+        auth: "a",
+        createdAt: clock.now(),
+      });
+    const person = thePerson("staff").id;
+    await owner.client.people.setPin({ userId: person, pin: "4826" });
+    await staff.devices.switchUser({ userId: person, pin: "4826" });
+
+    const told = await scratchDb().query.pushSubscription.findFirst({
+      where: { endpoint },
+      columns: { revokedAt: true },
+    });
+    expect(told?.revokedAt).toBeInstanceOf(Date);
   });
 });

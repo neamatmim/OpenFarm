@@ -22,6 +22,22 @@ export interface WageTerms {
   leftOn: string | null;
 }
 
+/**
+ * What somebody is paid a month at, in one month: a wage put up from June leaves May's, still to be paid, at what May was
+ * worked for.
+ */
+export const rateInMonth = (
+  terms: {
+    rateMoney: number;
+    rateFromMonth: string | null;
+    earlierRateMoney: number | null;
+  },
+  month: string
+): number =>
+  terms.rateFromMonth !== null && month < terms.rateFromMonth
+    ? (terms.earlierRateMoney ?? terms.rateMoney)
+    : terms.rateMoney;
+
 /** A month's every farm day, "YYYY-MM-DD", in order. */
 export const daysOfMonth = (month: string): string[] => {
   const days: string[] = [];

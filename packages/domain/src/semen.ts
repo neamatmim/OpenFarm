@@ -57,7 +57,7 @@ const momentOf = (one: StrawMoved): number => {
 
 /**
  * How many straws there are by the book: what came, less what was lost and what was given, from the last count. A Service
- * before the first straw came was given somebody else's. Below nothing, more was given than ever came in, and it wants a
+ * before the day the first straw came was given somebody else's. Below nothing, more was given than ever came in, and it wants a
  * count.
  */
 export const strawsLeft = (
@@ -72,7 +72,9 @@ export const strawsLeft = (
     return 0;
   }
   const counted = inOrder.findLast((one) => one.kind === "counted");
-  const from = counted ? counted.at : first.at;
+  // The first straws are written in the day the tank is filled, and often after the morning's cow was given one of them: what
+  // was given that day came out of them.
+  const from = counted ? counted.at : startOfFarmDay(first.movedOn).getTime();
   let left = counted ? counted.straws : 0;
   for (const one of inOrder) {
     if (one === counted || one.at < from) {

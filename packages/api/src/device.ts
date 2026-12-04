@@ -1,5 +1,5 @@
 import type { Database } from "@OpenFarm/db";
-import { and, eq, gt, isNull, lt, sql } from "@OpenFarm/db/operators";
+import { and, eq, gt, isNull, lt, lte, ne, sql } from "@OpenFarm/db/operators";
 import { deviceSwitch, shedPhone } from "@OpenFarm/db/schema/device";
 import { pushSubscription } from "@OpenFarm/db/schema/push";
 import { verifyPin } from "@OpenFarm/domain";
@@ -17,6 +17,8 @@ export interface DeviceSession {
   farmId: string;
   /** Null when the phone is enrolled but nobody has PIN-switched in yet. */
   activeUserId: string | null;
+  /** The stint the request was made in: which PIN it was, and not only whose. */
+  switchId?: string;
 }
 
 /** Why a phone's token did not resolve, so the phone's own screen can say what to do
@@ -117,7 +119,10 @@ export const resolveDeviceSession = async (
   if (!session || session.expiresAt <= now) {
     return { device, status: "locked" };
   }
-  return { device: { ...device, activeUserId: session.userId }, status: "ok" };
+  return {
+    device: { ...device, activeUserId: session.userId, switchId: session.id },
+    status: "ok",
+  };
 };
 
 /** Checks a PIN against what the farm stored. The server proves it here; the phone's local
@@ -221,25 +226,43 @@ export const endedNow = (now: Date) => ({
   endedAt: now,
 });
 
-/** Locks a phone: its switch sessions end at once, for good. Rows stay, so the audit of who was
- *  working when is not rewritten. */
-export const closeSwitches = async (
+/**
+ * Locks a phone under somebody: their stints on it end at once, for good, up to the one the Lock was made in. One they began
+ * after it stays open — a Lock crawling in on a slow signal, after its own person had entered their PIN again, ended the PIN
+ * they were working on. Says whether none of theirs is left open there. Rows stay, so the audit of who was working when is not
+ * rewritten.
+ */
+export const closeStint = async (
   db: Database,
-  deviceId: string,
-  now: Date,
-  /** Only this person's, where one person's lock is meant; everybody's when the phone itself is put away. */
-  only?: { userId: string }
-): Promise<void> => {
+  stint: { deviceId: string; userId: string; switchId?: string },
+  now: Date
+): Promise<boolean> => {
+  const made = stint.switchId
+    ? await db.query.deviceSwitch.findFirst({
+        where: { id: stint.switchId },
+        columns: { createdAt: true },
+      })
+    : undefined;
+  const theirs = and(
+    eq(deviceSwitch.deviceId, stint.deviceId),
+    eq(deviceSwitch.userId, stint.userId),
+    isNull(deviceSwitch.endedAt)
+  );
   await db
     .update(deviceSwitch)
     .set(endedNow(now))
     .where(
       and(
-        eq(deviceSwitch.deviceId, deviceId),
-        isNull(deviceSwitch.endedAt),
-        ...(only ? [eq(deviceSwitch.userId, only.userId)] : [])
+        theirs,
+        made ? lte(deviceSwitch.createdAt, made.createdAt) : undefined
       )
     );
+  const open = await db
+    .select({ id: deviceSwitch.id })
+    .from(deviceSwitch)
+    .where(theirs)
+    .limit(1);
+  return open.length === 0;
 };
 
 /** The shed phone this request comes from, or a refusal: one taken off the farm's list — revoked, or forgotten — is told
@@ -263,15 +286,11 @@ export const requireDevice = <T>(
   return device;
 };
 
-/**
- * The Shed Phone stops being told what was one person's: on Lock, their notices no longer reach the barn phone's lock
- * screen — for somebody who is also the Owner, what a death cost — until the next person PINs in with signal and the
- * phone takes their notices on. Only theirs: a Lock reaching the farm late, after the next person, leaves that person's.
- */
-export const stopTellingThePhone = async (
+/** Stops telling a phone's browsers what is told to these people. */
+const stopTelling = async (
   db: Pick<Database, "update">,
   deviceId: string,
-  userId: string,
+  whose: ReturnType<typeof eq>,
   now: Date
 ): Promise<void> => {
   await db
@@ -280,8 +299,31 @@ export const stopTellingThePhone = async (
     .where(
       and(
         eq(pushSubscription.deviceId, deviceId),
-        eq(pushSubscription.userId, userId),
+        whose,
         isNull(pushSubscription.revokedAt)
       )
     );
 };
+
+/**
+ * The Shed Phone stops being told what was one person's: on Lock, their notices no longer reach the barn phone's lock
+ * screen — for somebody who is also the Owner, what a death cost — until the next person PINs in with signal and the
+ * phone takes their notices on. Only theirs: a Lock reaching the farm late, after the next person, leaves that person's.
+ */
+export const stopTellingThePhone = (
+  db: Pick<Database, "update">,
+  deviceId: string,
+  userId: string,
+  now: Date
+): Promise<void> =>
+  stopTelling(db, deviceId, eq(pushSubscription.userId, userId), now);
+
+/** And on a PIN Switch, everybody else's: a Lock made with no signal never reached the farm, and the last person's notices went
+ *  on coming up on a phone somebody else held. */
+export const stopTellingOthers = (
+  db: Pick<Database, "update">,
+  deviceId: string,
+  userId: string,
+  now: Date
+): Promise<void> =>
+  stopTelling(db, deviceId, ne(pushSubscription.userId, userId), now);

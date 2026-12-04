@@ -22,7 +22,7 @@ import {
   MapPin,
   Pill,
   SkipForward,
-  SprayCan,
+  ClipboardCheck,
   Tag,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -479,7 +479,7 @@ export const StepRow = ({
         {done ? (
           <Check aria-hidden className="size-5" />
         ) : (
-          <SprayCan aria-hidden className="size-5" />
+          <ClipboardCheck aria-hidden className="size-5" />
         )}
       </span>
       <span className="flex-1 text-base font-medium">

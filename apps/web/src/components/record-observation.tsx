@@ -31,8 +31,8 @@ export const useRecordObservation = ({
     mutationFn: (said: ObservationSaid) =>
       sendOrKeep({
         online: navigator.onLine,
-        send: () => client.observations.record(said),
-        keep: () => queueObservation(said),
+        send: (entryId) => client.observations.record({ ...said, entryId }),
+        keep: (entryId) => queueObservation(said, entryId),
       }),
     onSuccess: (how, said) => onSuccess(how, said),
     onError,

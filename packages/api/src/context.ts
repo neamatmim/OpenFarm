@@ -50,6 +50,8 @@ export interface Device {
   id: string;
   name: string;
   farmId: string;
+  /** The stint the request was made in (`DeviceSession`). */
+  switchId?: string;
 }
 
 /** The farm's row, every column of it, as the schema declares it. */

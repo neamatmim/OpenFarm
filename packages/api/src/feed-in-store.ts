@@ -4,6 +4,7 @@ import type { FeedPack } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
 import { audited } from "./audit";
+import { changeByOf } from "./closed-month-store";
 import type { Context } from "./context";
 import { sayWhoseCrop } from "./crop-store";
 import { lockTheFarm } from "./farm-lock";
@@ -12,6 +13,7 @@ import {
   validateOrderedDelivery,
 } from "./feed-purchasing-store";
 import { accountSaid, bookingOf } from "./money-store";
+import { answerForLoadOwed } from "./owed-on-its-day";
 import {
   bookPurchaseMoney,
   fodderValueOf,
@@ -163,6 +165,13 @@ export const recordFeedIn = async (
         ),
         id,
         input.paymentMethod
+      );
+      await answerForLoadOwed(
+        tx,
+        changeByOf(context, now),
+        "feed_in",
+        id,
+        null
       );
       await tellIfTheFeedCameDearer(tx, context.farm, id, now);
       await audited(context).recordEvent(tx, {

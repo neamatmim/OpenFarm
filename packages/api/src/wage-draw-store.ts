@@ -1,5 +1,6 @@
 import type { Database } from "@OpenFarm/db";
 import { uuidv7 } from "@OpenFarm/db/ids";
+import { and, eq } from "@OpenFarm/db/operators";
 import type { SIDES } from "@OpenFarm/db/schema/herd";
 import type { PaymentMethod } from "@OpenFarm/db/schema/money";
 import { wageDraw, wageDrawTaken } from "@OpenFarm/db/schema/money";
@@ -212,6 +213,26 @@ export const drawsTakenBy = async (
     total += one.amount;
   }
   return roundMoney(total);
+};
+
+/**
+ * Gives back what a wage took off its person's draws, as the wage itself comes off the books: they are owed again, the same
+ * draws at the same sums, and the next wage takes them. Without it a wage paid short or twice over could never be undone, and
+ * the days of its month stood as they were marked for good (ADR 0047). What was taken is in the trail the wage leaves behind.
+ */
+export const giveDrawsBack = async (
+  tx: Tx,
+  farmId: string,
+  wageEventId: string
+): Promise<void> => {
+  await tx
+    .delete(wageDrawTaken)
+    .where(
+      and(
+        eq(wageDrawTaken.farmId, farmId),
+        eq(wageDrawTaken.wageEventId, wageEventId)
+      )
+    );
 };
 
 /**

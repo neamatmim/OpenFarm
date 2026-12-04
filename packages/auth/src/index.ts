@@ -17,6 +17,7 @@ import { whoMayOpenTheFarm } from "./first-account";
 import { countTheGuess, loginOf, refuseWhileSlowed } from "./guesses";
 import type { Host, Hosts } from "./hosts";
 import { HOSTS, originOf, portalOrigin, signInPageOf } from "./hosts";
+import { knowThisBrowser, knownBrowser } from "./known-browser";
 import { authLogger } from "./logged";
 import { PASSWORD_MIN_LENGTH, PASSWORD_TOO_COMMON } from "./password";
 import { setupCodeAnswers, theSetupCodeHash } from "./setup-code";
@@ -181,12 +182,20 @@ const turnAwayWhoseDoorIsShut = (db: Database, where: AnsweringOn) =>
       return;
     }
     const made = ctx.context.newSession;
-    // Every wrong password counted against the account it names, from whatever address; the right one clears them.
+    // Every wrong password counted against the account it names, from whatever address; the right one clears them where
+    // it was typed.
     const { returned } = ctx.context;
     const wrongPassword =
       returned instanceof APIError && returned.statusCode === WRONG_PASSWORD;
     if (made || wrongPassword) {
-      await countTheGuess(db, loginOf(ctx.body), Boolean(made), new Date());
+      const login = loginOf(ctx.body);
+      await countTheGuess(
+        db,
+        login,
+        await knownBrowser(ctx, login),
+        Boolean(made),
+        new Date()
+      );
     }
     if (!made) {
       return;
@@ -201,6 +210,11 @@ const turnAwayWhoseDoorIsShut = (db: Database, where: AnsweringOn) =>
       : DEFAULT_LANGUAGE;
     const shut = await whyShut(db, email, Boolean(person?.disabledAt), where);
     if (!shut) {
+      await knowThisBrowser(
+        ctx,
+        loginOf(ctx.body),
+        env.NODE_ENV === "production"
+      );
       return;
     }
     deleteSessionCookie(ctx, true);
@@ -262,7 +276,14 @@ const theDoor = (db: Database) => {
     await signingUp(ctx);
     await choosing(ctx);
     if (ctx.path === "/sign-in/email") {
-      await refuseWhileSlowed(db, loginOf(ctx.body), ctx.headers, new Date());
+      const login = loginOf(ctx.body);
+      await refuseWhileSlowed(
+        db,
+        login,
+        await knownBrowser(ctx, login),
+        ctx.headers,
+        new Date()
+      );
     }
   });
 };

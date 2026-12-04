@@ -1,4 +1,4 @@
-import { farmDayOf } from "@OpenFarm/domain";
+import { farmDayOf, monthBefore } from "@OpenFarm/domain";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -15,6 +15,17 @@ export type Earner = Awaited<
   ReturnType<typeof orpc.attendance.people.call>
 >[number];
 
+/** From when a changed wage by the month is paid: this month, last month, or always, the old one having been wrong. */
+type RateFrom = "this" | "last" | "always";
+
+const monthSaid = (from: RateFrom): string | null => {
+  const thisMonth = farmDayOf(new Date()).slice(0, 7);
+  if (from === "always") {
+    return null;
+  }
+  return from === "this" ? thisMonth : monthBefore(thisMonth);
+};
+
 /** What the form starts with. */
 const typedOf = (earner: Earner | undefined) => ({
   name: earner?.name ?? "",
@@ -26,6 +37,8 @@ const typedOf = (earner: Earner | undefined) => ({
   daysOff: String(earner?.paidDaysOff ?? ""),
   startedOn: earner?.startedOn ?? farmDayOf(new Date()),
   leftOn: earner?.leftOn ?? "",
+  /** Which month a changed wage is paid from. */
+  rateFrom: "this" as RateFrom,
 });
 
 type Typed = ReturnType<typeof typedOf>;
@@ -73,6 +86,10 @@ export const EarnerSheet = ({
     })
   );
   const monthly = typed.paidBy === "month";
+  const wageChanged =
+    monthly &&
+    earner?.paidBy === "month" &&
+    Number(typed.rate) !== earner.rateMoney;
   return (
     <FormSheet
       description={t("attendance.personHint")}
@@ -87,6 +104,7 @@ export const EarnerSheet = ({
               id: earner.id,
               ...termsSent(typed),
               leftOn: typed.leftOn || null,
+              rateFromMonth: wageChanged ? monthSaid(typed.rateFrom) : null,
             })
           : add.mutate({
               people: [
@@ -184,6 +202,25 @@ export const EarnerSheet = ({
           />
         </FormField>
       </div>
+      {wageChanged ? (
+        <FormField
+          hint={t("attendance.rateFromHint")}
+          id="earner-rate-from"
+          label={t("attendance.rateFrom")}
+        >
+          <NativeSelect
+            id="earner-rate-from"
+            onChange={(event) =>
+              set({ rateFrom: event.target.value as RateFrom })
+            }
+            value={typed.rateFrom}
+          >
+            <option value="this">{t("attendance.rateFromThis")}</option>
+            <option value="last">{t("attendance.rateFromLast")}</option>
+            <option value="always">{t("attendance.rateFromAlways")}</option>
+          </NativeSelect>
+        </FormField>
+      ) : null}
       {monthly ? (
         <FormField
           hint={t("attendance.daysOffHint")}

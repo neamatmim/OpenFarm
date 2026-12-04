@@ -22,6 +22,7 @@ import {
   touchHeldSwitches,
   touchActiveUser,
 } from "./device";
+import { currentListener } from "./push";
 import { putAwayFor } from "./query-cache";
 
 const LOCK_CHECK_MS = 15_000;
@@ -50,6 +51,23 @@ export const lockAndPutAway = async (queryClient: QueryClient) => {
   await putAwayFor(queryClient, leaving);
 };
 
+/**
+ * The handset speaks for whoever is on it now: leaving its subscription under whoever last held it would send one milker's work
+ * to the next one's pocket (ADR 0003). Never waited for: it needs a worker a phone just set up has not got yet, and a farm that
+ * answers, and the person's work needs neither.
+ */
+export const speakForThem = async (): Promise<void> => {
+  try {
+    const browser = await currentListener();
+    if (browser) {
+      await client.push.subscribe(browser);
+    }
+  } catch {
+    // No signal, or this browser is not listening. Either way the Alert is still in the app, and nobody needs telling
+    // about it.
+  }
+};
+
 const proveAll = async () => {
   // One PIN asked of the farm once, however many stints it stands for.
   const asked = new Map<string, ReturnType<typeof client.devices.switchUser>>();
@@ -65,6 +83,8 @@ const proveAll = async () => {
       if (isHeldStint(ref) && getActiveUser()?.userId === proof.userId) {
         setSwitchToken(proved.token);
         clearHeldStint();
+        // Their PIN went in with no signal, and so did the taking on of their notices.
+        void speakForThem();
       }
     } catch (error) {
       const refused = (error as { code?: unknown }).code;

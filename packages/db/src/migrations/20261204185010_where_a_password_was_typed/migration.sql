@@ -1,0 +1,1 @@
+ALTER TABLE "password_guess" ADD COLUMN "place" text;

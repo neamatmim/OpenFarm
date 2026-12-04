@@ -6,6 +6,7 @@ import type { EntryBody } from "./outbox";
 import { phoneOutbox } from "./outbox-client";
 import { answeredOrGoOn, SAVING_PATIENCE_MS } from "./patience";
 import { pinAnswerOf } from "./pin-answer";
+import { completionShown } from "./work-as-it-stands";
 
 /**
  * For a save that writes only to this phone: run it whatever the network says. React Query otherwise parks a mutation
@@ -132,23 +133,7 @@ export const recordStep = async (
 
   // Now the screen. The Completion the farm will write is not here yet, so the board shows
   // what the person just did, keyed on the same id the farm will use.
-  const optimistic: OptimisticCompletion = {
-    id,
-    stepId: record.stepId,
-    animalId: animalId ?? null,
-    status: record.skipReason ? "skipped" : "done",
-    skipReason: record.skipReason ?? null,
-    evidence: record.evidence,
-    destination: record.destination ?? null,
-    outOfRange: record.outOfRange ?? null,
-    facts: {
-      ...(record.feeding ? { feeding: record.feeding } : {}),
-      ...(record.counts ? { counts: record.counts } : {}),
-      ...(record.medicineCounts
-        ? { medicineCounts: record.medicineCounts }
-        : {}),
-    },
-  };
+  const optimistic = completionShown(id, record, animalId ?? null);
   showOnTheBoard(queryClient, instanceKey, optimistic);
   return id;
 };
@@ -189,17 +174,19 @@ export const finishInstance = async (
 /** Moves an animal into the Outbox, for a phone out of signal: the farm moves her when the phone is back in range,
  *  and refuses it then — as it would now — if the Pen or the animal is not what the phone thought. */
 export const queueMove = async (
-  move: EntryBody<"animal_move">
+  move: EntryBody<"animal_move">,
+  entryId: string
 ): Promise<void> => {
-  await held().add("animal_move", move, newId());
+  await held().add("animal_move", move, entryId);
 };
 
 /** What somebody saw, as an Observation into the Outbox for a phone out of signal: it is seen when it was written down, and reaches the
  *  Vet when the phone is back in range. */
 export const queueObservation = async (
-  seen: EntryBody<"observation">
+  seen: EntryBody<"observation">,
+  entryId: string
 ): Promise<void> => {
-  await held().add("observation", seen, newId());
+  await held().add("observation", seen, entryId);
 };
 
 /** An animal's photo into the Outbox, for the tagging walk through a shed with no signal: it is on the phone before the
@@ -215,28 +202,37 @@ export const queueAnimalPhoto = async (
  * Asking the browser first is not enough: a phone with bars and no data says it is online, the send fails, and the
  * person had to type it again. Only the farm's own no comes back as a refusal; not being answered is kept, as one made
  * out of signal is — and nor is being answered only after a wait nobody in a shed stands through.
+ *
+ * What was sent may still arrive after the wait: it goes under the id it is kept under, and the farm takes it once, whichever
+ * comes first. Something the farm has no such id for — a Correction — is waited for as long as it takes (`outright`): sent and
+ * kept, the second came back as changed by somebody else.
  */
 export const sendOrKeep = async ({
   online,
   send,
   keep,
+  outright = false,
 }: {
   online: boolean;
-  send: () => Promise<unknown>;
-  keep: () => Promise<void>;
+  send: (entryId: string) => Promise<unknown>;
+  keep: (entryId: string) => Promise<void>;
+  outright?: boolean;
 }): Promise<"sent" | "kept"> => {
+  const entryId = newId();
   if (!online) {
-    await keep();
+    await keep(entryId);
     return "kept";
   }
   try {
-    await answeredOrGoOn(send, SAVING_PATIENCE_MS);
+    await (outright
+      ? send(entryId)
+      : answeredOrGoOn(() => send(entryId), SAVING_PATIENCE_MS));
     return "sent";
   } catch (error) {
     if (pinAnswerOf(error) !== "no_signal") {
       throw error;
     }
-    await keep();
+    await keep(entryId);
     return "kept";
   }
 };
@@ -300,21 +296,11 @@ export const correctOnThePhone = async (
       }
     );
     if (replaced) {
-      showOnTheBoard(queryClient, instanceKey, {
-        id: correction.id,
-        stepId,
-        animalId,
-        status: to.skipReason ? "skipped" : "done",
-        skipReason: to.skipReason ?? null,
-        evidence: to.evidence,
-        destination: to.destination ?? null,
-        outOfRange: to.outOfRange ?? null,
-        facts: {
-          ...(to.feeding ? { feeding: to.feeding } : {}),
-          ...(to.counts ? { counts: to.counts } : {}),
-          ...(to.medicineCounts ? { medicineCounts: to.medicineCounts } : {}),
-        },
-      });
+      showOnTheBoard(
+        queryClient,
+        instanceKey,
+        completionShown(correction.id, { ...to, stepId }, animalId)
+      );
       return { how: "replaced" };
     }
   }
@@ -343,6 +329,7 @@ export const correctOnThePhone = async (
       corrected = await send(correction);
     },
     keep,
+    outright: true,
   });
   return { how, corrected };
 };

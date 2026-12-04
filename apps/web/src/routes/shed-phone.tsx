@@ -60,10 +60,9 @@ import { phoneOutbox } from "@/lib/outbox-client";
 import { answeredWithin } from "@/lib/patience";
 import { pinAnswerOf } from "@/lib/pin-answer";
 import { usePrepareThisPhone } from "@/lib/prepare-this-phone";
-import { currentListener } from "@/lib/push";
 import { handOverThisPhone } from "@/lib/query-cache";
 import { useRefused } from "@/lib/refused";
-import { lockAndPutAway } from "@/lib/shed-phone";
+import { lockAndPutAway, speakForThem } from "@/lib/shed-phone";
 import { codeAsTyped, codeInTheLink } from "@/lib/shed-phone-link";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
@@ -324,22 +323,6 @@ const DevicePage = () => {
   const queryClient = useQueryClient();
   const lockedOn = Route.useSearch();
   const switchUser = useMutation(orpc.devices.switchUser.mutationOptions({}));
-  const listenAgain = useMutation(orpc.push.subscribe.mutationOptions({}));
-
-  // The handset speaks for whoever is on it now: leaving its subscription under whoever last held it would send one
-  // milker's work to the next one's pocket (ADR 0003). Never waited for: it needs a worker a phone just set up has not
-  // got yet, and a farm that answers, and the person's work needs neither.
-  const speakForThem = useCallback(async () => {
-    try {
-      const browser = await currentListener();
-      if (browser) {
-        await listenAgain.mutateAsync(browser);
-      }
-    } catch {
-      // No signal, or this browser is not listening. Either way the Alert is still in the app, and nobody needs
-      // telling about it.
-    }
-  }, [listenAgain]);
 
   const checkPin = useCallback(
     async (entry: RosterEntry, typed: string) => {
@@ -400,7 +383,7 @@ const DevicePage = () => {
       setChosen(null);
       await navigate({ href: afterUnlock(lockedOn, entry.userId) });
     },
-    [switchUser, speakForThem, queryClient, t, navigate, lockedOn, refused]
+    [switchUser, queryClient, t, navigate, lockedOn, refused]
   );
   const submitPin = useCallback(
     async (entry: RosterEntry, typed: string) => {

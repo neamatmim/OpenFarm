@@ -15,7 +15,8 @@ import {
 import { audited } from "../audit";
 import {
   checkPin,
-  closeSwitches,
+  closeStint,
+  stopTellingOthers,
   stopTellingThePhone,
   extendSwitch,
   hashToken,
@@ -288,15 +289,17 @@ export const devicesRouter = {
           action: "login",
           after: { userId: person.id },
         },
-        (tx) =>
-          openSwitch(tx, {
+        async (tx) => {
+          await openSwitch(tx, {
             id: uuidv7(now),
             deviceId: device.id,
             userId: person.id,
             token,
             expiresAt: new Date(now.getTime() + minutes * MINUTE_MS),
             now,
-          })
+          });
+          await stopTellingOthers(tx, device.id, person.id, now);
+        }
       );
       return { token, name: person.name, expiresInMinutes: minutes };
     }),
@@ -324,11 +327,19 @@ export const devicesRouter = {
     const switchedIn = context.actor?.id;
     if (switchedIn) {
       const now = context.clock.now();
-      await closeSwitches(context.db, device.id, now, {
-        userId: switchedIn,
-      });
-      // And the phone stops being told what was theirs (`stopTellingThePhone`).
-      await stopTellingThePhone(context.db, device.id, switchedIn, now);
+      const noneLeft = await closeStint(
+        context.db,
+        {
+          deviceId: device.id,
+          userId: switchedIn,
+          switchId: device.switchId,
+        },
+        now
+      );
+      // And the phone stops being told what was theirs (`stopTellingThePhone`), unless they are back on it already.
+      if (noneLeft) {
+        await stopTellingThePhone(context.db, device.id, switchedIn, now);
+      }
     }
     return { locked: true };
   }),

@@ -24,6 +24,7 @@ import {
   moneySnapshotOf,
   paymentMethodOf,
 } from "../money-store";
+import { answerForLoadOwed, loadOwedOf } from "../owed-on-its-day";
 import { sellerInput } from "../stock-store";
 import { assertReturnsStand } from "../supplier-held-store";
 import {
@@ -147,19 +148,17 @@ export const medicinePurchaseCorrection: CorrectionKind<
       { source: "medicine", id: row.id },
       { ...to, quantity: to.doses }
     );
+    const by = changeByOf(context, now);
+    const owedBefore = await loadOwedOf(tx, "medicine_purchase", row.id);
     if (to.voided) {
       if (row.supplierInvoiceId) {
         await assertInvoicePayments(tx, row.farmId, row.supplierInvoiceId, {
           delivery: { id: row.id, voided: true },
         });
       }
-      await forgetTheMoneyOf(
-        tx,
-        changeByOf(context, now),
-        "medicine_purchase",
-        row.id
-      );
+      await forgetTheMoneyOf(tx, by, "medicine_purchase", row.id);
       await tx.delete(medicinePurchase).where(eq(medicinePurchase.id, row.id));
+      await answerForLoadOwed(tx, by, "medicine_purchase", row.id, owedBefore);
       await clearNoticesAbout(tx, row.farmId, [row.id], now);
       return;
     }
@@ -218,5 +217,6 @@ export const medicinePurchaseCorrection: CorrectionKind<
       row.id,
       to.paymentMethod
     );
+    await answerForLoadOwed(tx, by, "medicine_purchase", row.id, owedBefore);
   },
 };

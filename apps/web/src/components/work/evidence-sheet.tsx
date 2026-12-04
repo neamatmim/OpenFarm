@@ -41,7 +41,7 @@ import {
   Lock,
   Milk,
   SkipForward,
-  SprayCan,
+  ClipboardCheck,
   Trash2,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -695,7 +695,7 @@ const SheetHead = ({
         />
       ) : (
         <span className="bg-secondary text-secondary-foreground grid size-14 shrink-0 place-items-center rounded-xl">
-          <SprayCan aria-hidden className="size-7" />
+          <ClipboardCheck aria-hidden className="size-7" />
         </span>
       )}
       <div className="flex min-w-0 flex-col gap-1.5">

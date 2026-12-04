@@ -1337,6 +1337,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.bundlesAreWhole": "আঁটি পূর্ণ সংখ্যায় লিখুন",
   "refusal.itsStoreSaleSays":
     "এই বাকি গুদামের বিক্রি থেকে এসেছে। সেই বিক্রিটি বাতিল করে আবার লিখুন",
+  "refusal.supplierInvoiceStated":
+    "ওই বিলটি মোট টাকায় লেখা আছে, তাই এর মালের টাকা আগেই বাকি ধরা। মাল ধরে লিখতে চাইলে আগে বিলটি বাতিল করুন, নয়তো অন্য বিল নম্বর দিন",
   "refusal.goneSinceItWasMade":
     "এর কিছু পরে বিক্রি বা ব্যবহার হয়েছে। আগে সেটি বাতিল করুন",
   "refusal.farmProductExists": "এই নামের পণ্য আগে থেকেই আছে",
@@ -1690,6 +1692,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "herd.row.registerNotTaken": "খামার এই সারিটি নিতে পারেনি",
   "herd.row.registerPriceNotOfRow":
     "কেনার দাম শুধু কেনা মোটাতাজাকরণের পশুর জন্য: source কেনা আর side মোটাতাজাকরণ হতে হবে",
+  "herd.row.registerBoughtBeforeBorn": "জন্মের আগে পশু কেনা হতে পারে না",
   "herd.row.registerPurchaseIncomplete":
     "{column} লাগবে: কেনার দিন, দাম, কেনার ওজন আর জন্ম তারিখ একসঙ্গে দিন",
   "herd.row.arrivedInTheFuture": "কেনার দিন «{value}» এখনো আসেনি",
@@ -2605,6 +2608,11 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "attendance.monthRate": "মাসে কত ({currencySign})",
   "attendance.dayRate": "দিনে কত ({currencySign})",
   "attendance.daysOff": "মাসে কয় দিন ছুটিতে মজুরি কাটবে না",
+  "attendance.rateFrom": "নতুন বেতন কবে থেকে",
+  "attendance.rateFromHint": "এর আগের মাসের বেতন বাকি থাকলে তা পুরনো হিসাবেই থাকবে",
+  "attendance.rateFromThis": "এই মাস থেকে",
+  "attendance.rateFromLast": "গত মাস থেকে",
+  "attendance.rateFromAlways": "শুরু থেকেই: আগের বেতন ভুল লেখা ছিল",
   "attendance.daysOffHint":
     "এর বেশি না এলে প্রতিদিনের মজুরি কাটা ধরা হবে। খালি রাখলে কখনো কাটা হবে না।",
   "attendance.freeDays": "মাসে {count} দিন ছুটি",
@@ -4726,6 +4734,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "weighIn.recordedFlagged":
     "ওজন যোগ হলো, তবে প্রশ্ন রইল: যতটা বদলেছে ততটা বদলানো সম্ভব নয়",
   "refusal.weighedInTheFuture": "যে দিন আসেনি সেদিন ওজন নেওয়া হতে পারে না",
+  "refusal.movedAfterSheLeft": "ওই দিনের আগেই সে খামার ছেড়েছে",
+  "refusal.weighedBeforeBorn": "জন্মের আগে পশুর ওজন নেওয়া হতে পারে না",
   "refusal.weighedBeforeArrival": "পশু আসার আগে এখানে তার ওজন নেওয়া হতে পারে না",
   "refusal.managerOnly": "এটি ম্যানেজারের কাজ",
   "refusal.noSuchBull": "এই খামারে এই ট্যাগের কোনো ষাঁড় নেই",
@@ -5486,6 +5496,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "sale.missing.buyer": "ক্রেতার নাম লিখুন।",
   "sale.missing.price": "বিক্রয়মূল্য লিখুন।",
   "sale.missing.weight": "বিক্রয়ের দিনের ওজন লিখুন।",
+  "sale.earnestBeside": "বায়নার {currencySign}{amount} এর বাইরে",
   "sale.missing.paidNow": "ক্রেতা এখন কত দিয়েছে লিখুন — কিছু না দিলে শূন্য।",
   "sale.missing.destination": "কোথায় যাচ্ছে লিখুন।",
   "sale.missing.vehicle": "গাড়ির নম্বর লিখুন।",
@@ -5702,6 +5713,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "settings.group.people": "মানুষ",
   "settings.group.lists": "তালিকা",
   "settings.group.keeping": "চালু রাখা",
+  "settings.allParts": "সব সেটিংস",
   "settings.section.farm": "খামারের তথ্য",
   "settings.section.rules": "নিয়ম ও সতর্কবার্তা",
   "settings.section.money": "আর্থিক",
@@ -6067,7 +6079,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.noFloatOnTheTrip":
     "এই যাত্রায় এর নিজের কোনো {currencySum} যায়নি: আগে এই যাত্রার জন্য {currencySum} তুলুন, অথবা যাত্রা ছাড়া ব্যাংকে কিনুন",
   "refusal.wageTookDraws":
-    "এই বেতন থেকে বেতনের অগ্রিম কাটা হয়েছে, তাই এর {currencySum}, মানুষ আর মাস যেমন ছিল তেমনই থাকবে",
+    "এই বেতন থেকে বেতনের অগ্রিম কাটা হয়েছে, তাই এর {currencySum}, মানুষ বা মাস একা বদলানো যায় না। বেতনটি বাতিল করে আবার দিন: অগ্রিম আবার বাকি দেখাবে, আর নতুন বেতন থেকে কাটা যাবে।",
   "refusal.drawAlreadyTaken":
     "এই অগ্রিমের এতটা বেতন থেকে কাটা হয়ে গেছে; এর চেয়ে কমানো বা অন্যের নামে নেওয়া যায় না",
   "wageDraw.tab": "বেতনের অগ্রিম",

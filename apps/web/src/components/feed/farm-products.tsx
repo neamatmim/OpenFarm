@@ -39,6 +39,7 @@ import { StandardPicks } from "@/components/standard-picks";
 import { useLanguage } from "@/i18n/language-provider";
 import { namesIn } from "@/lib/names-in";
 import { useRefused } from "@/lib/refused";
+import { useSaveKey } from "@/lib/save-key";
 import { storeUnit } from "@/lib/store-units";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
@@ -76,7 +77,7 @@ const MOVES = {
 const MoveButton = ({ product, kind }: { product: Product; kind: Move }) => {
   const { t, language } = useLanguage();
   const id = useId();
-  const refused = useRefused();
+  const once = useSaveKey();
   const words = MOVES[kind];
   const [open, setOpen] = useState(false);
   const [quantity, setQuantity] = useState("");
@@ -86,8 +87,9 @@ const MoveButton = ({ product, kind }: { product: Product; kind: Move }) => {
   const crops = useCropsToName();
   const write = useMutation(
     orpc.farmProducts.move.mutationOptions({
-      onError: refused,
+      onError: once.refused,
       onSuccess: () => {
+        once.saved();
         setQuantity("");
         setNote("");
         setOpen(false);
@@ -111,6 +113,7 @@ const MoveButton = ({ product, kind }: { product: Product; kind: Move }) => {
         onOpenChange={setOpen}
         onSubmit={() =>
           write.mutate({
+            key: once.key,
             productId: product.id,
             kind,
             quantity: amount,

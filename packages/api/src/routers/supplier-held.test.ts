@@ -141,6 +141,18 @@ describe("money given a supplier ahead", () => {
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
+  it("keeps the bill it was taken off from being taken off the books", async () => {
+    const { client } = await as("owner");
+    const { invoices } = await detailsOf(SELLER);
+    await expect(
+      client.suppliers.correctBill({
+        id: invoices[0]?.id ?? "",
+        reason: "দুইবার লেখা",
+        changes: { voided: { from: false, to: true } },
+      })
+    ).rejects.toMatchObject({ data: { refusal: "bill_in_use" } });
+  });
+
   it("comes back as money, and what went of it is taken back by the Owner", async () => {
     const { client } = await as("manager");
     const his = await supplier(SELLER);
@@ -294,6 +306,31 @@ describe("feed sent back to whoever sold it", () => {
     await expect(back({ sentOn: "2057-06-02" })).rejects.toMatchObject({
       data: { refusal: "sent_back_before_it_came" },
     });
+  });
+
+  it("goes back to the last of it, by the tenth of a kilo", async () => {
+    const salt = await aFeed("লবণ");
+    const { client } = await as("manager");
+    const came = await client.stock.receive({
+      feedItemId: salt,
+      kind: "purchase",
+      quantity: 50.3,
+      priceMoney: 50.3,
+      seller: { name: SELLER },
+      receivedOn: "2057-06-03",
+    });
+    const send = (quantity: number) =>
+      client.suppliers.sendBack({
+        source: "feed",
+        id: came.id,
+        quantity,
+        amountMoney: quantity,
+        sentOn: "2057-06-07",
+        becomes: { how: "kept" },
+      });
+    await send(20.1);
+    await send(30.2);
+    expect(await onHand(salt)).toBe(0);
   });
 
   it("keeps its purchase from being put right below what went back, or taken off the books", async () => {

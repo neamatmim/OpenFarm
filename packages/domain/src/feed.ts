@@ -19,7 +19,8 @@ const KG_SCALE = 10 ** KG_DECIMALS;
 /** Kilos as the record keeps them — the one rounding, shared by the arithmetic and the
  *  column, so the two cannot drift apart. */
 export const roundKg = (value: number): number =>
-  Math.round(value * KG_SCALE) / KG_SCALE;
+  // Nothing left is nought, and never "-0": a store emptied by tenths ends a hair under it.
+  Math.round(value * KG_SCALE) / KG_SCALE + 0;
 
 /** Under a kilo, feed is weighed on a small scale: ten grams is as fine as salt and minerals are measured. */
 const SMALL_SCALE_KG = 1;

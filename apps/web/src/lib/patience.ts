@@ -67,6 +67,11 @@ const SLOWEST_BYTES_PER_MS = 5;
 /** For a body whose size the phone cannot tell. */
 const UNWEIGHED_BYTES = 1_000_000;
 
+/** How long the rest of an answer may take once it has begun. */
+const READ_WITHIN_MS = 120_000;
+/** The answers that carry nothing, and may be given nothing. */
+const NO_BODY = new Set([204, 205, 304]);
+
 /** How much a request sends. */
 const weightOf = (body: BodyInit | null | undefined): number => {
   if (!body) {
@@ -96,14 +101,22 @@ export const fetchInTime = async (
     leave();
   }
   init.signal?.addEventListener("abort", leave, { once: true });
-  const timer = setTimeout(
-    () => giveUp.abort(new NoAnswerInTimeError()),
-    givenUpAfter(init.body)
-  );
+  const giveUpAfter = (ms: number) =>
+    setTimeout(() => giveUp.abort(new NoAnswerInTimeError()), ms);
+  let timer = giveUpAfter(givenUpAfter(init.body));
   try {
-    return await fetch(url, { ...init, signal: giveUp.signal });
+    const answer = await fetch(url, { ...init, signal: giveUp.signal });
+    clearTimeout(timer);
+    // Begun, and as able to die without a word before it ends: the Outbox waited for the rest of one for ever. Given what the
+    // longest answer takes to come down on a poor signal.
+    timer = giveUpAfter(READ_WITHIN_MS);
+    const body = await answer.arrayBuffer();
+    return new Response(NO_BODY.has(answer.status) ? null : body, {
+      headers: answer.headers,
+      status: answer.status,
+      statusText: answer.statusText,
+    });
   } finally {
-    // Answered: how long the rest of it takes to come down is the signal's business, and whoever asked may still leave.
     clearTimeout(timer);
   }
 };

@@ -18,8 +18,14 @@ export interface PenHistoryLine {
 }
 
 /** Whether a Pen history line was the one she was standing in at that moment. */
-export const covers = (line: PenHistoryLine, at: Date): boolean =>
-  line.from <= at && (line.until === null || at < line.until);
+export const covers = (line: PenHistoryLine, at: Date): boolean => {
+  // As numbers: asked for every dose and every liter of the farm's life, and two Dates are slow to set against each other.
+  const then = at.getTime();
+  return (
+    line.from.getTime() <= then &&
+    (line.until === null || then < line.until.getTime())
+  );
+};
 
 /** One Pen Spell: the Pen she stood in, from when, and until what took her away — the next Move, or her Exit. */
 export interface PenSpellOf<Pen> {

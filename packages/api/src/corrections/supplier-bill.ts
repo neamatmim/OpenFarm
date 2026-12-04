@@ -65,6 +65,8 @@ export const statedBillCorrection: CorrectionKind<
           deliveries: { columns: { id: true } },
           medicines: { columns: { id: true } },
           payments: { columns: { id: true } },
+          // What his advance, or goods sent back to him, took off it.
+          heldUses: { columns: { id: true } },
           photo: { columns: { invoiceId: true } },
         },
       });
@@ -73,6 +75,7 @@ export const statedBillCorrection: CorrectionKind<
         (standing.deliveries.length > 0 ||
           standing.medicines.length > 0 ||
           standing.payments.length > 0 ||
+          standing.heldUses.length > 0 ||
           standing.photo)
       ) {
         throw new ORPCError("BAD_REQUEST", {

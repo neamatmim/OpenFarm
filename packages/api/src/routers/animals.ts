@@ -66,9 +66,11 @@ import {
 import { csvLineAsWritten, parseCsvTable, toCsv } from "../csv";
 import { tellOfTheDeath } from "../death-notice";
 import { adultDeathsOf, herdHealthOf } from "../deaths-store";
+import { earnestMetOn } from "../earnest-store";
 import { animalPhotoEntry, animalPhotoInput } from "../entries/animal-photo";
-import { recordNow } from "../entries/entry";
+import { recordNow, recordNowOnce } from "../entries/entry";
 import { moveEntry, moveInput } from "../entries/move";
+import { entryIdInput } from "../entries/taken-once";
 import type { GainReadingFarm } from "../expected-gain-store";
 import { farmDay, momentOnDay } from "../farm-clock";
 import { fatteningOf, startOfFattening } from "../fattening-store";
@@ -253,9 +255,16 @@ const saleShown = async (
   row: Parameters<typeof saleView>[0]
 ) => {
   const shown = saleView(row);
-  return shown
-    ? { ...shown, owingMoney: await owingOnHerSale(db, farmId, row) }
-    : null;
+  if (!shown) {
+    return null;
+  }
+  const earnest = await earnestMetOn(db, farmId, [shown.id]);
+  return {
+    ...shown,
+    owingMoney: await owingOnHerSale(db, farmId, row),
+    // What he had paid ahead on her, which is no part of what he paid on the day.
+    earnestMoney: earnest.get(shown.id) ?? 0,
+  };
 };
 
 /** More calvings than any cow has in her working life. */
@@ -877,12 +886,20 @@ const refusedPurchase = (
   const missing = ["bought_on", "price", "buying_weight", "birth_date"].find(
     (column) => (values[column] ?? "") === ""
   );
-  return missing
+  if (missing) {
+    return {
+      reason: `${missing} is needed beside her price`,
+      refusal: "register_purchase_incomplete",
+      column: missing,
+      value: "",
+    };
+  }
+  return data.birthDate && (values.bought_on ?? "") < farmDayOf(data.birthDate)
     ? {
-        reason: `${missing} is needed beside her price`,
-        refusal: "register_purchase_incomplete",
-        column: missing,
-        value: "",
+        reason: "She cannot have been bought before she was born",
+        refusal: "register_bought_before_born",
+        column: "bought_on",
+        value: values.bought_on ?? "",
       }
     : null;
 };
@@ -1568,10 +1585,10 @@ export const animalsRouter = {
    *  never changes either way. */
   move: protectedProcedure
     .use(requireRole(...moveEntry.roles))
-    .input(moveInput)
-    .handler(async ({ context, input }) => {
+    .input(moveInput.extend({ entryId: entryIdInput }))
+    .handler(async ({ context, input: { entryId, ...input } }) => {
       const tagNumber = tagNumberAsWritten(input.tagNumber);
-      await recordNow(context, moveEntry, input);
+      await recordNowOnce(context, moveEntry, input, entryId);
       const moved = await requireAnimal(context.db, context.farm.id, tagNumber);
       return { tagNumber, side: moved.side, state: moved.state };
     }),
@@ -1908,6 +1925,14 @@ export const animalsRouter = {
               message:
                 "An animal leaves the herd by the record of how she went, not by a change of state",
               data: { refusal: "exit_needs_a_record", state: input.state },
+            });
+          }
+          // A day gone by is the opening register's business, which is the Owner's and the Manager's: a Vet says how she is
+          // now.
+          if (input.on && context.roleUsed === "vet") {
+            throw new ORPCError("FORBIDDEN", {
+              message: "Only the Owner or the Manager says a day gone by",
+              data: { refusal: "manager_only" },
             });
           }
           // Readiness is a judgment with a gate behind it: an animal inside her meat

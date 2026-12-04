@@ -1,5 +1,6 @@
 import type { Costs } from "./costs";
 import { startOfFarmDay } from "./farm-clock";
+import { groupedBy } from "./grouped-by";
 import type { Side } from "./lifecycle";
 
 /**
@@ -65,6 +66,29 @@ export const HER_KEEP: ReadonlySet<ChargeKind> = new Set([
   "herd",
 ]);
 
+/** The charges of each farm's costing by Animal, sorted out the first time one Animal's are asked for. */
+const sortedByAnimal = new WeakMap<
+  readonly Charge[],
+  Map<string, readonly Charge[]>
+>();
+
+/**
+ * One Animal's charges out of a whole farm's, in their order. A report asks this of every Animal in turn, and a farm a year on
+ * has hundreds of thousands of charges: reading all of them for each took the month's report six seconds, and the server with
+ * it. The charges asked of are never added to afterwards.
+ */
+export const chargesTo = (
+  charges: readonly Charge[],
+  animalId: string
+): readonly Charge[] => {
+  let sorted = sortedByAnimal.get(charges);
+  if (!sorted) {
+    sorted = groupedBy(charges, (one) => one.animalId);
+    sortedByAnimal.set(charges, sorted);
+  }
+  return sorted.get(animalId) ?? [];
+};
+
 /** The next moment there is after another: how long after she came an Internal Sale on the day she came hands her on. */
 const THE_NEXT_MOMENT_MS = 1;
 
@@ -104,6 +128,38 @@ export interface Holding {
   handedOver?: boolean;
 }
 
+/** A farm's charges by whose the Animal was that day, for as long as one reading of who owned what is asked with. */
+const ownersSorted = new WeakMap<
+  OwnedThenBy,
+  WeakMap<readonly Charge[], Map<string | null, Charge[]>>
+>();
+
+/** Every charge under its owner that day, in their order: whose an Animal was is asked of each once, and not again for every
+ *  Venture a page lists. */
+const sortedByOwner = (
+  charges: readonly Charge[],
+  ownedThenBy: OwnedThenBy
+): Map<string | null, Charge[]> => {
+  const known = ownersSorted.get(ownedThenBy) ?? new WeakMap();
+  ownersSorted.set(ownedThenBy, known);
+  const before = known.get(charges);
+  if (before) {
+    return before;
+  }
+  const sorted = new Map<string | null, Charge[]>();
+  for (const one of charges) {
+    const owner = ownedThenBy(one.animalId, one.at);
+    const theirs = sorted.get(owner);
+    if (theirs) {
+      theirs.push(one);
+    } else {
+      sorted.set(owner, [one]);
+    }
+  }
+  known.set(charges, sorted);
+  return sorted;
+};
+
 /**
  * What one owner's Animals were charged: every charge of the kinds asked for to an Animal that was that owner's on
  * the day it was charged. What a Venture's Settlement and Reimbursement are made of, and the Farm's own reports.
@@ -114,13 +170,17 @@ export const chargesOfOwner = (
   ownedThenBy: OwnedThenBy,
   kinds: ReadonlySet<ChargeKind> = EVERY_CHARGE
 ): Charge[] =>
-  charges.filter(
-    (one) => kinds.has(one.kind) && ownedThenBy(one.animalId, one.at) === owner
-  );
+  sortedByOwner(charges, ownedThenBy)
+    .get(owner)
+    ?.filter((one) => kinds.has(one.kind)) ?? [];
 
 /** Whether a moment is inside a Holding's end: up to and on the moment she left, but short of it where she was handed
  *  over, the next Holding beginning there. */
-const beforeItsEnd = (at: Date, { until, handedOver }: Holding): boolean => {
+const beforeItsEnd = (
+  at: number,
+  until: number | null,
+  handedOver: boolean
+): boolean => {
   if (until === null) {
     return true;
   }
@@ -139,16 +199,22 @@ export const chargesInHolding = (
   holding: Holding,
   ownedThenBy: OwnedThenBy,
   kinds: ReadonlySet<ChargeKind> = EVERY_CHARGE
-): Charge[] =>
-  charges.filter(
-    (one) =>
-      one.animalId === holding.animalId &&
+): Charge[] => {
+  // As numbers: a year's charges to every Animal the farm has had are read here, and two Dates are slow to set against each
+  // other.
+  const from = holding.from.getTime();
+  const until = holding.until?.getTime() ?? null;
+  return chargesTo(charges, holding.animalId).filter((one) => {
+    const at = one.at.getTime();
+    return (
       kinds.has(one.kind) &&
       one.side === holding.side &&
-      one.at >= holding.from &&
-      beforeItsEnd(one.at, holding) &&
+      at >= from &&
+      beforeItsEnd(at, until, holding.handedOver ?? false) &&
       ownedThenBy(one.animalId, one.at) === holding.owner
-  );
+    );
+  });
+};
 
 /** What some charges came to, by kind, unrounded: the sum every figure of an Animal's cost is read from. */
 export const costsOf = (charges: readonly Charge[]): Costs => {

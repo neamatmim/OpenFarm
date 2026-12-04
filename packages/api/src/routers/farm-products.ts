@@ -35,7 +35,7 @@ import {
   referenceInput,
 } from "../money-inputs";
 import { requirePersonalSession, requireRole } from "../roles";
-import { saveKeyInput } from "../saved-once";
+import { saveKeyInput, saveOnce } from "../saved-once";
 import { addStandardProducts, productsToOffer } from "../standard-store";
 import { quantityInput } from "../stock-store";
 import { sellFromTheStore, storeSales } from "../store-sale-store";
@@ -211,6 +211,7 @@ export const farmProductsRouter = {
   move: keeping
     .input(
       z.object({
+        key: saveKeyInput,
         productId: z.string(),
         kind: z.enum(PRODUCT_MOVES),
         quantity: z.number().min(0).max(1_000_000),
@@ -220,32 +221,36 @@ export const farmProductsRouter = {
         note: noteInput.optional(),
       })
     )
-    .handler(async ({ context, input }) => {
+    .handler(({ context, input: { key, ...input } }) => {
       const now = context.clock.now();
-      let id = "";
-      await audited(context).write(
-        {
-          entity: "farm_product_movement",
-          entityId: () => id,
-          action: "create",
-          after: async (tx) =>
-            (await tx.query.farmProductMovement.findFirst({ where: { id } })) ??
-            null,
-        },
-        async (tx) => {
-          id = await writeProductMove(
-            tx,
-            context.farm.id,
-            { ...input, by: context.actor.id, role: context.roleUsed },
-            now
-          );
-          if (input.cropId) {
-            const record = { what: "manure", id } as const;
-            await sayWhoseCrop(tx, context, record, input.cropId, now);
+      const id = newId(now);
+      const entity = "farm_product_movement";
+      return saveOnce(context, { key, entity, id, said: input }, (claim) =>
+        audited(context).write(
+          {
+            entity,
+            entityId: id,
+            action: "create",
+            after: async (tx) =>
+              (await tx.query.farmProductMovement.findFirst({
+                where: { id },
+              })) ?? null,
+          },
+          async (tx) => {
+            await claim(tx);
+            await writeProductMove(
+              tx,
+              context.farm.id,
+              { ...input, id, by: context.actor.id, role: context.roleUsed },
+              now
+            );
+            if (input.cropId) {
+              const record = { what: "manure", id } as const;
+              await sayWhoseCrop(tx, context, record, input.cropId, now);
+            }
           }
-        }
+        )
       );
-      return { id };
     }),
 
   correctMove: protectedProcedure

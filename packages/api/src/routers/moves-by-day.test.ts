@@ -2,6 +2,7 @@ import { FakeClock, scratchDb, theFarm } from "@OpenFarm/test-harness";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { createTestClient } from "../test/client";
+import { A_DEATH_PHOTO } from "../test/death-photo";
 import { appRouter } from "./index";
 
 // An animal walked, or let out of Quarantine, on a day past and written up later: a bull bought months before he was in
@@ -10,7 +11,7 @@ import { appRouter } from "./index";
 const suffix = `moved-on-${Date.now()}`;
 const NOW = "2051-06-10T06:00:00.000Z";
 
-const as = (role: "owner" | "manager" | "staff") =>
+const as = (role: "owner" | "manager" | "staff" | "vet") =>
   createTestClient(appRouter, { as: role, clock: new FakeClock(NOW) });
 
 const pens = { quarantine: "", first: "", second: "" };
@@ -123,6 +124,18 @@ describe("a Move written up by its day", () => {
     });
   });
 
+  it("is let out of Quarantine on a day gone by by the Owner and the Manager alone", async () => {
+    const tag = await bull();
+    const vet = await as("vet");
+    await expect(
+      vet.client.animals.setState({
+        tagNumber: tag,
+        state: "fattening",
+        on: "2051-02-09",
+      })
+    ).rejects.toMatchObject({ data: { refusal: "manager_only" } });
+  });
+
   it("has its day said by the Owner and the Manager alone", async () => {
     const tag = await bull();
     const { client } = await as("staff");
@@ -165,6 +178,24 @@ describe("the day of a Move put right", () => {
     await expect(
       putRight(id, "2051-06-10", "2051-03-01")
     ).rejects.toMatchObject({ data: { refusal: "changed_since" } });
+    // Gone, he was walked nowhere after it; on the day itself, just before.
+    await client.animals.recordMortality({
+      tagNumber: tag,
+      kind: "died",
+      cause: "ফুড পয়জনিং",
+      disposal: "buried",
+      happenedAt: new Date("2051-03-10T04:00:00.000Z"),
+      photo: A_DEATH_PHOTO,
+    });
+    await expect(
+      putRight(id, "2051-02-09", "2051-03-20")
+    ).rejects.toMatchObject({ data: { refusal: "moved_after_she_left" } });
+    await putRight(id, "2051-02-09", "2051-03-10");
+    expect(await history(tag)).toEqual([
+      [pens.quarantine, "2051-01-10"],
+      [pens.first, "2051-03-10"],
+    ]);
+    await putRight(id, "2051-03-10", "2051-02-09");
     // How she came is her Intake's to say.
     await expect(
       putRight(came?.id ?? "", "2051-01-10", "2051-01-05")

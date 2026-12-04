@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import type { Database } from "@OpenFarm/db";
-import { eq, lt } from "@OpenFarm/db/operators";
+import { and, eq, isNull, lt } from "@OpenFarm/db/operators";
 import { passwordGuess } from "@OpenFarm/db/schema/auth";
 import { DEFAULT_LANGUAGE, isLanguage, translate } from "@OpenFarm/i18n";
 import { APIError } from "better-auth/api";
@@ -31,15 +31,23 @@ const languageOf = (headers: Headers | undefined) => {
   return isLanguage(said) ? said : DEFAULT_LANGUAGE;
 };
 
-/** The wrong passwords for one login within the hour, newest first. */
+/**
+ * Where a password was typed: a browser this account has been signed in to on before, the session asked for it again, or
+ * null for anywhere else. Each is counted by itself, so somebody guessing from elsewhere never keeps its owner out.
+ */
+export type TypedAt = string | null;
+
+/** The wrong passwords for one login typed at one place within the hour, newest first. */
 export const guessesOf = (
   db: Pick<Database, "query">,
   login: string,
+  place: TypedAt,
   now: Date
 ) =>
   db.query.passwordGuess.findMany({
     where: {
       login,
+      place: place ?? { isNull: true },
       guessedAt: { gt: new Date(now.getTime() - GUESS_WINDOW_MS) },
     },
     columns: { guessedAt: true },
@@ -48,19 +56,20 @@ export const guessesOf = (
 
 /**
  * Refuses a sign-in to a slowed account until a minute has passed since its last wrong password, whatever address it
- * comes from — the right password included, so a guesser learns nothing from which try is refused. The person who owns
- * it waits a minute and gets in.
+ * comes from — the right password included, so a guesser learns nothing from which try is refused. On a browser they have
+ * signed in on before, the person who owns it gets in all the while.
  */
 export const refuseWhileSlowed = async (
   db: Pick<Database, "query">,
   login: string,
+  place: TypedAt,
   headers: Headers | undefined,
   now: Date
 ): Promise<void> => {
   if (login === "") {
     return;
   }
-  const recent = await guessesOf(db, login, now);
+  const recent = await guessesOf(db, login, place, now);
   const newest = recent[0]?.guessedAt;
   if (
     recent.length >= GUESSES_BEFORE_SLOWING &&
@@ -74,10 +83,11 @@ export const refuseWhileSlowed = async (
   }
 };
 
-/** Counts a wrong password against its login, or clears the count once the right one is given. */
+/** Counts a wrong password against its login where it was typed, or clears that place's count once the right one is given. */
 export const countTheGuess = async (
   db: Pick<Database, "insert" | "delete">,
   login: string,
+  place: TypedAt,
   right: boolean,
   now: Date
 ): Promise<void> => {
@@ -85,12 +95,21 @@ export const countTheGuess = async (
     return;
   }
   if (right) {
-    await db.delete(passwordGuess).where(eq(passwordGuess.login, login));
+    await db
+      .delete(passwordGuess)
+      .where(
+        and(
+          eq(passwordGuess.login, login),
+          place === null
+            ? isNull(passwordGuess.place)
+            : eq(passwordGuess.place, place)
+        )
+      );
     return;
   }
   await db
     .insert(passwordGuess)
-    .values({ id: randomUUID(), login, guessedAt: now });
+    .values({ id: randomUUID(), login, place, guessedAt: now });
   // And forgets what the day has passed, which nothing reads again: the count that slows an account stays the hour's.
   await db
     .delete(passwordGuess)

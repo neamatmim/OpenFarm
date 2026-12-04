@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useOnline } from "@/lib/online";
 import { orpc } from "@/utils/orpc";
 
+import { workAsItStands } from "./work-as-it-stands";
 import { freeFor } from "./work-groups";
 
 /** How long a piece of work kept on the phone is left before it is read again: what is in a Pen moves by the day, and the
@@ -103,7 +104,7 @@ export const useKeepTheWork = ({
         try {
           // oxlint-disable-next-line no-await-in-loop -- one at a time, on a phone's one connection
           await queryClient.fetchQuery({
-            ...orpc.work.get.queryOptions({ input: { id } }),
+            ...workAsItStands(id),
             ...QUIETLY,
           });
         } catch {

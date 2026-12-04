@@ -8,6 +8,8 @@ export interface CropCut {
   feedItemId: string;
   quantity: number;
   worthMoney: number | null;
+  /** The farm day it came in. */
+  cutOn: string;
 }
 
 /** Feed of it sold out of the store. */
@@ -15,6 +17,8 @@ export interface CropSold {
   feedItemId: string;
   quantity: number;
   worthMoney: number;
+  /** The farm day it was sold. */
+  soldOn: string;
 }
 
 /** One feed a Crop gave. */
@@ -45,12 +49,20 @@ export interface CropResult {
   costPerUnitMoney: number | null;
 }
 
-/** What a unit of a feed a Crop gave was worth as it was cut, over all of its cuts: what was cut unpriced and then sold is
- *  worth all it fetched, and once only. */
-export const cutWorthEach = (cuts: readonly CropCut[]): number => {
+/**
+ * What a unit of a feed a Crop gave was worth as it was cut, over its cuts up to the day it was sold: what was cut unpriced
+ * and then sold is worth all it fetched, and once only. A cut that came in later is no part of it, or the next month's
+ * cutting would change what this month's sale came to, in a month that may be closed.
+ */
+export const cutWorthEach = (
+  cuts: readonly CropCut[],
+  soldOn: string
+): number => {
+  const by = cuts.filter((one) => one.cutOn <= soldOn);
   let quantity = 0;
   let worth = 0;
-  for (const cut of cuts) {
+  // Said to be sold before any of it was cut: its cuts are all there is to read it by.
+  for (const cut of by.length > 0 ? by : cuts) {
     quantity += cut.quantity;
     worth += cut.worthMoney ?? 0;
   }
@@ -75,11 +87,12 @@ const ofOneFeed = (
   }
   let soldQuantity = 0;
   let soldMoney = 0;
+  let soldAsCutMoney = 0;
   for (const one of sold) {
     soldQuantity += one.quantity;
     soldMoney += one.worthMoney;
+    soldAsCutMoney += cutWorthEach(cuts, one.soldOn) * one.quantity;
   }
-  const each = cutWorthEach(cuts);
   return {
     feedItemId,
     cutQuantity: Math.round(cutQuantity * 10) / 10,
@@ -87,7 +100,7 @@ const ofOneFeed = (
     cutWorthMoney: roundMoney(cutWorthMoney),
     soldQuantity: Math.round(soldQuantity * 10) / 10,
     soldMoney: roundMoney(soldMoney),
-    soldOverMoney: roundMoney(soldMoney - each * soldQuantity),
+    soldOverMoney: roundMoney(soldMoney - soldAsCutMoney),
   };
 };
 

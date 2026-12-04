@@ -188,6 +188,44 @@ describe("feed sold out of the store", () => {
     expect(after?.onHand).toBe(700);
   });
 
+  it("keeps the cut it was sold from as big as what was sold of it", async () => {
+    const { client } = await as("manager");
+    const grass = await client.feed.items.create({
+      name: { bn: `নেপিয়ার ${suffix}` },
+      unit: "kg",
+    });
+    const cut = await client.stock.receive({
+      feedItemId: grass.id,
+      kind: "harvest",
+      quantity: 1000,
+      receivedOn: "2059-06-01",
+    });
+    await client.farmProducts.sell({
+      source: "feed",
+      id: grass.id,
+      buyer: { name: BUYER },
+      soldOn: "2059-06-09",
+      quantity: 800,
+      worthMoney: 4000,
+    });
+    const correct = (
+      changes: Parameters<typeof client.stock.correct>[0]["changes"]
+    ) => client.stock.correct({ id: cut.id, reason: "ভুল লেখা", changes });
+    const gone = { data: { refusal: "gone_since_it_was_made" } };
+    await expect(
+      correct({ quantity: { from: 1000, to: 100 } })
+    ).rejects.toMatchObject(gone);
+    await expect(
+      correct({ voided: { from: false, to: true } })
+    ).rejects.toMatchObject(gone);
+    await expect(
+      correct({ receivedOn: { from: "2059-06-01", to: "2059-06-10" } })
+    ).rejects.toMatchObject(gone);
+    await correct({ quantity: { from: 1000, to: 800 } });
+    const list = await client.stock.onHand();
+    expect(list.find((one) => one.feedItemId === grass.id)?.onHand).toBe(0);
+  });
+
   it("is not for Barn Staff", async () => {
     const { client } = await as("staff");
     await expect(client.farmProducts.sales()).rejects.toMatchObject({
@@ -253,6 +291,26 @@ describe("a Farm Product", () => {
       changes: { voided: { from: false, to: true } },
     });
     expect(await product()).toMatchObject({ onHand: 50 });
+  });
+
+  it("is written once, however often the same form arrives", async () => {
+    const { client } = await as("manager");
+    const said = {
+      key: `made-${suffix}`,
+      productId: manure,
+      kind: "made" as const,
+      quantity: 5,
+      movedOn: "2059-06-10",
+    };
+    const { id } = await client.farmProducts.move(said);
+    const again = await client.farmProducts.move(said);
+    expect(again.id).toBe(id);
+    expect(await product()).toMatchObject({ onHand: 55 });
+    await client.farmProducts.correctMove({
+      id,
+      reason: "পরীক্ষা",
+      changes: { voided: { from: false, to: true } },
+    });
   });
 
   it("is written once, and retired without losing what became of it", async () => {

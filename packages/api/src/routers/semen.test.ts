@@ -143,6 +143,21 @@ describe("the straws the farm keeps", () => {
       },
     ]);
     expect(await its()).toMatchObject({ left: 10, low: false });
+    // The money put right is what the straws came to, on their own line too.
+    const [paid] = await scratchDb().query.moneyEvent.findMany({
+      where: { counterparty: { name: `ব্র্যাক ${suffix}` } },
+      columns: { id: true },
+    });
+    const correct = (from: number, to: number) =>
+      client.money.correctEntered({
+        id: paid?.id ?? "",
+        reason: "রসিদ দেখে",
+        changes: { amountMoney: { from, to } },
+      });
+    await correct(3000, 3200);
+    const put = await its();
+    expect(put?.movements[0]?.priceMoney).toBe(3200);
+    await correct(3200, 3000);
     await client.semen.correctMove({
       id,
       reason: "দুবার লেখা",

@@ -16,7 +16,7 @@ import {
   bookingOf,
   mayBeEnteredByHand,
 } from "./money-store";
-import { drawsToTake, takeDraws } from "./wage-draw-store";
+import { drawsTakenBy, drawsToTake, takeDraws } from "./wage-draw-store";
 
 /** Refused, with the word the screen says it in. */
 export const refusedByHand = (message: string, refusal: string) =>
@@ -33,7 +33,14 @@ export const readEntered = async (tx: Tx, farmId: string, id: string) => {
     return null;
   }
   const { receipt, ...entry } = row;
-  return { ...entry, receiptKeptAt: receipt?.updatedAt ?? null };
+  // A wage's own sum is what was paid on the day; what it took off its person's draws is the rest of it, and goes with it
+  // when it is taken off the books.
+  const drawsTakenMoney = entry.wageMonth ? await drawsTakenBy(tx, id) : 0;
+  return {
+    ...entry,
+    receiptKeptAt: receipt?.updatedAt ?? null,
+    ...(drawsTakenMoney > 0 ? { drawsTakenMoney } : {}),
+  };
 };
 
 /**

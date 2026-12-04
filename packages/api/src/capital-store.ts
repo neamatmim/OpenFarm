@@ -1,6 +1,12 @@
 import type { Database } from "@OpenFarm/db";
 import type { CapitalAnimal, OwnedThenBy } from "@OpenFarm/domain";
-import { bredHere, chargesOfOwner, covers, roundMoney } from "@OpenFarm/domain";
+import {
+  bredHere,
+  chargesOfOwner,
+  chargesTo,
+  covers,
+  roundMoney,
+} from "@OpenFarm/domain";
 
 import type { FarmCosts } from "./cost-store";
 import { boughtInOf, farmCosts, takenOnBy } from "./cost-store";
@@ -147,6 +153,7 @@ export const capitalBooksOf = async (
  */
 export const animalsAt = (books: CapitalBooks, at: Date): CapitalAnimal[] => {
   const { costs, ownedThenBy } = books;
+  const until = at.getTime();
   const standing = new Set(
     costs.history
       .filter((line) => covers(line, at))
@@ -165,6 +172,8 @@ export const animalsAt = (books: CapitalBooks, at: Date): CapitalAnimal[] => {
     if (!takenOn) {
       return [];
     }
+    // As numbers: a year's charges are read here at each end asked of, and two Dates are slow to set against each other.
+    const since = takenOn.at.getTime();
     const priced = Boolean(animal.intake || boughtBack);
     const entered = books.entryPrice.get(animal.id);
     let takenOnMoney: number | null = takenOn.priceMoney;
@@ -176,13 +185,13 @@ export const animalsAt = (books: CapitalBooks, at: Date): CapitalAnimal[] => {
         side: costs.sideOf(animal, at),
         takenOnMoney,
         charges: chargesOfOwner(
-          costs.charges.filter(
-            (one) =>
-              one.animalId === animal.id && one.at >= takenOn.at && one.at < at
-          ),
+          chargesTo(costs.charges, animal.id).filter((one) => {
+            const charged = one.at.getTime();
+            return charged >= since && charged < until;
+          }),
           null,
           ownedThenBy
-        ).map((one) => ({ at: one.at, amount: one.amount })),
+        ),
         firstCalvedAt: books.firstCalved.get(animal.id) ?? null,
       },
     ];

@@ -131,12 +131,14 @@ const cutOf = (one: NonNullable<Line["feedIn"]>) => ({
   feedItemId: one.feedItem.id,
   quantity: Number(one.quantity),
   worthMoney: one.priceMoney,
+  cutOn: farmDayOf(one.receivedOn),
 });
 
 const soldOf = (one: NonNullable<Line["sale"]>) => ({
   feedItemId: one.feedItem?.id ?? "",
   quantity: Number(one.quantity),
   worthMoney: one.worthMoney,
+  soldOn: one.soldOn,
 });
 
 /** What a Crop came to, from its lines: a bill is its cost whole the day it was written, paid or not. */

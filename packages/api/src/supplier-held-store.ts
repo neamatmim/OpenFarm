@@ -5,7 +5,13 @@ import {
   supplierHeld,
   supplierHeldUse,
 } from "@OpenFarm/db/schema/supplier-held";
-import { farmDayOf, leastOnHandFrom, startOfFarmDay } from "@OpenFarm/domain";
+import {
+  farmDayOf,
+  leastOnHandFrom,
+  roundKg,
+  roundMoney,
+  startOfFarmDay,
+} from "@OpenFarm/domain";
 import { cameInAt, expiryWindow } from "@OpenFarm/domain/lots";
 import { heldFits, heldMoneyOf } from "@OpenFarm/domain/supplier-credit";
 import { ORPCError } from "@orpc/server";
@@ -646,15 +652,18 @@ export const sendBack = (
       bought.itemId,
       cameInAt(startOfFarmDay(input.sentOn), now)
     );
-    const most = Math.min(bought.quantity - already.quantity, held);
+    // To the tenth the store keeps: 50.3 less 20.1 is 30.199… to a computer, and the last 30.2 is there to go back.
+    const most = roundKg(Math.min(bought.quantity - already.quantity, held));
     if (input.quantity > most) {
       throw refuse(
         "That is more of it than there is to send back",
         "more_than_there_is_to_send_back",
-        { most: Math.max(0, Math.round(most * 10) / 10) }
+        { most: Math.max(0, most) }
       );
     }
-    if (input.amountMoney > bought.priceMoney - already.amountMoney) {
+    if (
+      input.amountMoney > roundMoney(bought.priceMoney - already.amountMoney)
+    ) {
       throw refuse(
         "That is more than it cost",
         "sent_back_for_more_than_it_cost"

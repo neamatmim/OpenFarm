@@ -101,6 +101,47 @@ describe("a request nobody answers", () => {
     expect(pinAnswerOf(await asked)).toBe("no_signal");
   });
 
+  it("is given up when it dies halfway through its answer, too", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init: RequestInit) =>
+        Promise.resolve({
+          status: 200,
+          statusText: "OK",
+          headers: new Headers(),
+          arrayBuffer: () =>
+            // oxlint-disable-next-line promise/avoid-new -- an answer that began and never ends
+            new Promise((_resolve, reject) => {
+              init.signal?.addEventListener("abort", () =>
+                reject(init.signal?.reason)
+              );
+            }),
+        })
+      )
+    );
+    const asked = outcomeOf(fetchInTime("/api/rpc/sync/batch", {}));
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(pinAnswerOf(await asked)).toBe("no_signal");
+  });
+
+  it("gives the answer whole, as it was given", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response('{"json":[1]}', {
+            status: 401,
+            headers: { "content-type": "application/json" },
+          })
+        )
+      )
+    );
+    const answer = await fetchInTime("/api/rpc/work/today", {});
+    expect(answer.status).toBe(401);
+    expect(answer.headers.get("content-type")).toBe("application/json");
+    expect(await answer.json()).toEqual({ json: [1] });
+  });
+
   it("is given longer for what it carries", () => {
     expect(givenUpAfter("x".repeat(1_000_000))).toBeGreaterThan(
       givenUpAfter("x") + 60_000

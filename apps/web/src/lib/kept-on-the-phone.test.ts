@@ -91,6 +91,24 @@ describe("a sighting or a Move", () => {
     expect(kept).toEqual(["kept", "kept"]);
   });
 
+  it("goes and is kept under one id, so the farm can tell it is the same", async () => {
+    const ids: string[] = [];
+    await sendOrKeep({
+      online: true,
+      send: (id) => {
+        ids.push(id);
+        return Promise.reject(new TypeError("Failed to fetch"));
+      },
+      keep: (id) => {
+        ids.push(id);
+        return Promise.resolve();
+      },
+    });
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
+    expect(ids[0]).not.toBe("");
+  });
+
   it("is sent when the farm answers, and a refusal is said, not kept to be refused again later", async () => {
     kept.length = 0;
     expect(
