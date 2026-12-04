@@ -27,6 +27,14 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.supplierInvoice.id,
       to: r.feedIn.supplierInvoiceId,
     }),
+    medicines: r.many.medicinePurchase({
+      from: r.supplierInvoice.id,
+      to: r.medicinePurchase.supplierInvoiceId,
+    }),
+    category: r.one.moneyCategory({
+      from: r.supplierInvoice.categoryId,
+      to: r.moneyCategory.id,
+    }),
     payments: r.many.supplierPayment({
       from: r.supplierInvoice.id,
       to: r.supplierPayment.invoiceId,

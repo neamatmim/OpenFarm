@@ -3,7 +3,11 @@ import type { OverheadMoney, PenHistoryLine } from "@OpenFarm/domain";
 import { headDaysIn, overheadsOver } from "@OpenFarm/domain";
 
 import { herdCostOf } from "./cost-store";
-import { isOutsideTheResults, THE_FARMS_PURSE } from "./money-store";
+import {
+  isOutsideTheResults,
+  mayBeEnteredByHand,
+  THE_FARMS_PURSE,
+} from "./money-store";
 
 type Db = Pick<Database, "query">;
 
@@ -12,7 +16,7 @@ export type OverheadMoneyOn = OverheadMoney & { occurredAt: Date };
 
 /**
  * Every Overhead in a stretch (CONTEXT.md: **Overhead**): money going out of the Farm's purse, entered by hand or drawn
- * against a wage, that no animal carries — a month's wage cost is its Wage Draws and what payday paid, never either
+ * against a wage or paid on a supplier's bill for anything but feed and medicine, that no animal carries — a month's wage cost is its Wage Draws and what payday paid, never either
  * alone. A Herd Cost is the animals' — split across those who stood that month — so it is left out; money
  * under a marked Category that named no Side reached no animal, so it is in. A record's money (feed, medicine, cattle)
  * is the animals' by its record — but for a Vet's visit that named none and a Buying Trip that brought none home,
@@ -27,7 +31,7 @@ export const overheadMoneyIn = async (
     where: {
       farmId,
       purseVentureId: THE_FARMS_PURSE,
-      source: { in: ["by_hand", "wage_draw"] },
+      source: { in: ["by_hand", "wage_draw", "supplier_payment"] },
       direction: "out",
       occurredAt: { gte: from, lt: until },
     },
@@ -104,6 +108,9 @@ export const overheadMoneyIn = async (
     // Money outside the results (ADR 0027) — a loan, its principal paid back, a machine, the Owner's own — moved the
     // cash and cost the place nothing.
     .filter((one) => !isOutsideTheResults(one.category.key))
+    // Paid on a supplier's bill, feed and medicine are the animals' by what came of them; a repair or a load of cement is
+    // the place's, as one paid for on the day is.
+    .filter((one) => mayBeEnteredByHand(one.category.key))
     // Asked of the one rule that says what a Herd Cost is, so the costing and this can never disagree about a taka.
     .filter(
       (one) =>

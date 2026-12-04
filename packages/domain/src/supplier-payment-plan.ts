@@ -9,6 +9,8 @@ export interface SupplierPlannedInvoice {
   purchasedMoney: number;
   paidMoney: number;
   owingMoney: number;
+  /** What it is for; nothing for feed. */
+  category?: { nameBn: string; nameEn: string | null } | null;
   supplier: {
     id: string;
     name: string;

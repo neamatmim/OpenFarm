@@ -15,7 +15,7 @@ import { TagLink } from "@/components/fattening/fattening-words";
 import { phoneLink } from "@/components/investors/phone-link";
 import { Nothing } from "@/components/list-cells";
 import { useIsOwner } from "@/components/money";
-import { OpeningBalances } from "@/components/money/opening-balances";
+import { OwedForm } from "@/components/money/owed-form";
 import {
   BuyerPhoneCorrection,
   OpeningReceivableCorrection,
@@ -478,7 +478,7 @@ export const ReceivableTab = () => {
       {/* The Owner's: what was owed before the books is hers to say. */}
       {mayWriteOff ? (
         <div className="mb-4 flex justify-end">
-          <OpeningBalances who="buyer" />
+          <OwedForm who="buyer" />
         </div>
       ) : null}
       {buyers.length === 0 ? (

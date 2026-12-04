@@ -4,7 +4,7 @@ import type { enDesk } from "./en-desk";
 export const bnDesk: Record<keyof typeof enDesk, string> = {
   "payables.tab": "সরবরাহকারীকে পরিশোধ",
   "payables.title": "সরবরাহকারীকে পরিশোধের পরিকল্পনা",
-  "payables.hint": "সরবরাহকারী অনুযায়ী খাদ্যের বকেয়া বিল—পরিশোধের শেষ তারিখের ক্রমে।",
+  "payables.hint": "সরবরাহকারী অনুযায়ী বকেয়া বিল—পরিশোধের শেষ তারিখের ক্রমে।",
   "payables.asOf": "{date} অনুযায়ী",
   "payables.outstanding": "মোট বকেয়া: {money}",
   "payables.beforeToday": "আজকের আগে দেওয়ার কথা ছিল",

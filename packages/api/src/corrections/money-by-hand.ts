@@ -1,5 +1,5 @@
 import { moneyEvent } from "@OpenFarm/db/schema/money";
-import type { Side } from "@OpenFarm/domain";
+import type { HerdCostToSplit, Side } from "@OpenFarm/domain";
 import { farmDayOf, herdShares, startOfFarmDay } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
@@ -97,6 +97,20 @@ const sameSpot = (a: Spot, b: Spot) =>
   a.side === b.side &&
   a.at.getTime() === b.at.getTime();
 
+/** The Ventures whose animals these Herd Costs are split over. */
+export const venturesSplitOver = async (
+  tx: Tx,
+  farmId: string,
+  costs: readonly HerdCostToSplit[]
+): Promise<readonly string[]> =>
+  costs.length === 0
+    ? []
+    : await venturesCharged(
+        tx,
+        farmId,
+        ({ history }) => herdShares({ costs, history }).shares
+      );
+
 /**
  * The Ventures a Herd Cost put right would move — as the money sits, and as the Correction would leave it.
  *
@@ -144,14 +158,7 @@ const venturesOfEntered = async (
     });
     return cost ? [cost] : [];
   });
-  if (costs.length === 0) {
-    return [];
-  }
-  return venturesCharged(
-    tx,
-    row.farmId,
-    ({ history }) => herdShares({ costs, history }).shares
-  );
+  return venturesSplitOver(tx, row.farmId, costs);
 };
 
 /**

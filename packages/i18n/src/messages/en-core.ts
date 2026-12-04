@@ -92,7 +92,8 @@ export const enCore = {
   "suppliers.view": "View account",
   "suppliers.closeDetails": "Close account",
   "suppliers.history": "Purchase history",
-  "suppliers.noPurchases": "No feed purchases recorded yet.",
+  "suppliers.noPurchases":
+    "No feed or medicine bought from them is recorded yet.",
   "suppliers.purchaseCount":
     "{count, plural, one {# purchase} other {# purchases}}",
   "suppliers.paymentTerms": "Payment terms",
@@ -155,6 +156,8 @@ export const enCore = {
     "Record the supplier invoice before entering credit or partial payment.",
   "suppliers.invoicePurchase":
     "A supplier invoice can only accompany purchased feed.",
+  "suppliers.invoiceOtherKind":
+    "The bill by that number is for something else. Give another number.",
   "suppliers.invoiceSupplier":
     "This delivery must keep the supplier named on its invoice.",
   "suppliers.paymentLimit":
@@ -1421,9 +1424,10 @@ export const enCore = {
   "refusal.openingBalanceInTheFuture": "That day has not come yet",
   "refusal.openingBalanceDueBefore":
     "It cannot be due before the day it was owed",
-  "refusal.openingBillThereAlready":
+  "refusal.billThereAlready":
     "That supplier has a bill by that number already. Give another number",
-  "refusal.openingBillInUse":
+  "refusal.categoryNotOnCredit": "No supplier can be owed under this category",
+  "refusal.billInUse":
     "A load, a payment or a copy stands on this bill, so it cannot be removed. Correct the amount instead",
   "refusal.monthBeforeTheVenture": "That month is before this venture opened",
   "refusal.sayWhatYouFoundOut":
@@ -4072,6 +4076,9 @@ export const enCore = {
     "The name as it is on the label. The vet writes its days after.",
   "drugs.buyHint":
     "As the box and the slip say it. The money for the medicine is recorded from this.",
+  "drugs.credit": "Some or all of it on credit",
+  "drugs.paidNow": "Paid now ({currencySign})",
+  "drugs.stillOwed": "{amount} still owed",
   "drugs.perDose": "{currencySign}{amount} per dose",
   "drugs.noneBought": "Nothing bought for this product yet",
   "drugs.boughtSummary":
@@ -5163,7 +5170,7 @@ export const enCore = {
   "months.one.owedToSuppliersByAge":
     "Owed to suppliers at the month's end, by age",
   "months.one.owedToSuppliersHint":
-    "What the farm still owed its suppliers on the month's last day for feed on their bills, by the days since each bill's date, and what of it was past its due day.",
+    "What the farm still owed its suppliers on the month's last day on their bills, by the days since each bill's date, and what of it was past its due day.",
   "months.one.owedToSuppliersInAll": "Owed to suppliers in all",
   "months.one.pastItsDueDay": "Of it past its due day",
   "months.one.store": "The store at the month's end",
@@ -5248,6 +5255,7 @@ export const enCore = {
   "months.closing.from.receivableWriteOff": "Receivable written off",
   "months.closing.from.cashCount": "Cash count",
   "months.closing.from.bankCheck": "Bank check",
+  "months.closing.from.supplierInvoice": "Supplier's bill",
   "months.closing.from.openingBalance": "Opening balance",
   "months.closing.from.buyerStatement": "Buyer statement",
   "months.closing.col.record": "Record",
@@ -5403,13 +5411,17 @@ export const enCore = {
     "Buyers who owed the farm {currencySum} before it used the app. No {currencySum} moves now: it is counted the day a buyer pays.",
   "opening.buyers.for": "Details (optional)",
   "opening.buyers.another": "Another buyer",
-  "opening.suppliers.open": "Add earlier bills",
-  "opening.suppliers.hint":
-    "What feed suppliers were owed before the farm used the app. Each stands as a bill, paid later as any other is.",
-  "opening.suppliers.name": "Supplier",
-  "opening.suppliers.due": "Due by (optional)",
-  "opening.suppliers.number": "Bill number (if any)",
-  "opening.suppliers.another": "Another supplier",
+  "bills.open": "Write a bill owed",
+  "bills.hint":
+    "Whoever the farm owes: the medicine shop, the mason, a vet, or a debt from before the app. No {currencySum} moves now; paying it books the cost under what it was for.",
+  "bills.name": "Who is owed",
+  "bills.for": "What for",
+  "bills.due": "Due by (if set)",
+  "bills.number": "Bill number (if any)",
+  "bills.another": "Another bill",
+  "bills.saved": "The bills are written down",
+  "bills.correct": "Correct this bill",
+  "bills.amount": "Bill amount ({currencySign})",
   "opening.amount": "How much is owed ({currencySign})",
   "opening.phone": "Phone (if any)",
   "opening.owedOn": "Owed since",

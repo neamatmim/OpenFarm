@@ -2,7 +2,7 @@ import { uuidv7 } from "@OpenFarm/db/ids";
 import { and, eq } from "@OpenFarm/db/operators";
 import { farm } from "@OpenFarm/db/schema/farm";
 import { drugProduct } from "@OpenFarm/db/schema/health";
-import { medicinePurchase } from "@OpenFarm/db/schema/money";
+import { medicinePurchase } from "@OpenFarm/db/schema/medicine-purchase";
 import {
   MAX_WITHDRAWAL_DAYS,
   mayBePrescribed,
@@ -20,13 +20,13 @@ import {
   medicinePurchaseCorrection,
   medicinePurchaseCorrectionInput,
 } from "../corrections/medicine-purchase";
-import { counterpartyNamed } from "../counterparty-store";
 import { farmDay } from "../farm-clock";
 import type { FarmList } from "../farm-list";
 import { assertNameFree, bringBackToList, retireFromList } from "../farm-list";
 import { reachBackWithdrawalDays } from "../health-store";
 import { protectedProcedure } from "../index";
 import { assertNotExpiredWhenBought, lotFields } from "../lot-input";
+import { bookMedicineMoney, medicineBill } from "../medicine-bill-store";
 import { medicineStockOf, noMedicine } from "../medicine-stock";
 import {
   amountInput,
@@ -34,7 +34,7 @@ import {
   paymentMethodInput,
   referenceInput,
 } from "../money-inputs";
-import { accountSaid, bookingOf, bookMoney } from "../money-store";
+import { accountSaid, bookingOf } from "../money-store";
 import {
   forbidden,
   requireOnly,
@@ -209,6 +209,16 @@ export const drugsRouter = {
           phone: z.string().trim().max(40).optional(),
         }),
         purchasedOn: farmDay,
+        /** Some of it left owing: what was paid there and then, nothing included, and the bill it stands on. Left out, it
+         *  was paid in full. */
+        credit: z
+          .object({
+            paidNowMoney: z.number().min(0).max(100_000_000).multipleOf(0.01),
+            /** The shop's number on it, where it gave one; another of the same number joins that bill. */
+            number: z.string().trim().min(1).max(120).optional(),
+            dueOn: farmDay.optional(),
+          })
+          .optional(),
         paymentMethod: paymentMethodInput,
         /** Which Farm Account mobile money or bank money went into or came out of. */
         farmAccountId: farmAccountIdInput,
@@ -260,10 +270,10 @@ export const drugsRouter = {
             },
             async (tx) => {
               await claim(tx);
-              const sellerId = await counterpartyNamed(
+              const { sellerId, ...owed } = await medicineBill(
                 tx,
-                context.farm.id,
-                input.seller,
+                context,
+                input,
                 now
               );
               await tx.insert(medicinePurchase).values({
@@ -275,13 +285,14 @@ export const drugsRouter = {
                 priceMoney: input.priceMoney,
                 counterpartyId: sellerId,
                 purchasedOn,
+                ...owed,
                 lotNumber: input.lotNumber ?? null,
                 expiresOn: input.expiresOn ?? null,
                 recordedBy: context.actor.id,
                 recordedByRole: context.roleUsed,
                 recordedAt: now,
               });
-              await bookMoney(
+              await bookMedicineMoney(
                 tx,
                 bookingOf(
                   context,
@@ -289,14 +300,8 @@ export const drugsRouter = {
                   now,
                   accountSaid(["medicine_purchase"], input)
                 ),
-                {
-                  source: "medicine_purchase",
-                  sourceId: id,
-                  amountMoney: input.priceMoney,
-                  occurredAt: purchasedOn,
-                  counterpartyId: sellerId,
-                  paymentMethod: input.paymentMethod,
-                }
+                id,
+                input.paymentMethod
               );
             }
           )
@@ -341,6 +346,8 @@ export const drugsRouter = {
         quantity: row.quantity,
         doses: row.doses,
         priceMoney: row.priceMoney,
+        /** What was paid there and then of one on a bill; nothing for one paid in full. */
+        paidAtDeliveryMoney: row.paidAtDeliveryMoney,
         sellerName: row.seller.name,
         purchasedOn: row.purchasedOn,
         lotNumber: row.lotNumber,

@@ -1,5 +1,5 @@
 import { eq } from "@OpenFarm/db/operators";
-import { medicinePurchase } from "@OpenFarm/db/schema/money";
+import { medicinePurchase } from "@OpenFarm/db/schema/medicine-purchase";
 import { farmDayOf, startOfFarmDay } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
@@ -10,6 +10,7 @@ import { changeByOf } from "../closed-month-store";
 import { counterpartyNamed } from "../counterparty-store";
 import { farmDay } from "../farm-clock";
 import { assertNotExpiredWhenBought } from "../lot-input";
+import { bookMedicineMoney } from "../medicine-bill-store";
 import {
   amountInput,
   farmAccountChange,
@@ -18,13 +19,16 @@ import {
 import {
   accountSaid,
   bookingOf,
-  bookMoney,
   farmAccountShownOf,
   forgetTheMoneyOf,
   moneySnapshotOf,
   paymentMethodOf,
 } from "../money-store";
 import { sellerInput } from "../stock-store";
+import {
+  assertInvoicePayments,
+  verifyCorrectedInvoice,
+} from "../supplier-store";
 import type { CorrectionKind } from "./correction";
 import {
   changeOf,
@@ -56,6 +60,11 @@ export const medicinePurchaseCorrectionInput = correctionInput({
   doses: changeOf(z.number().int().positive().max(100_000), z.number()),
   quantity: changeOf(z.string().trim().min(1).max(60), z.string()),
   priceMoney: changeOf(amountInput, z.number()),
+  /** What was paid there and then, of one on a bill: the Owner's, as on a feed lorry's. */
+  paidAtDeliveryMoney: changeOf(
+    z.number().min(0).max(100_000_000).multipleOf(0.01),
+    z.number().nullable()
+  ),
   seller: changeOf(sellerInput, z.string().nullable()),
   purchasedOn: changeOf(farmDay, z.string()),
   lotNumber: changeOf(
@@ -114,6 +123,7 @@ export const medicinePurchaseCorrection: CorrectionKind<
     doses: row.doses,
     quantity: row.quantity,
     priceMoney: row.priceMoney,
+    paidAtDeliveryMoney: row.paidAtDeliveryMoney,
     seller: row.seller?.name ?? null,
     purchasedOn: farmDayOf(row.purchasedOn),
     lotNumber: row.lotNumber,
@@ -132,6 +142,11 @@ export const medicinePurchaseCorrection: CorrectionKind<
     // The store and its Lots are read again from what was bought, so a purchase taken away leaves them as if it never
     // came.
     if (to.voided) {
+      if (row.supplierInvoiceId) {
+        await assertInvoicePayments(tx, row.farmId, row.supplierInvoiceId, {
+          delivery: { id: row.id, voided: true },
+        });
+      }
       await forgetTheMoneyOf(
         tx,
         changeByOf(context, now),
@@ -160,6 +175,9 @@ export const medicinePurchaseCorrection: CorrectionKind<
       ...(to.doses === undefined ? {} : { doses: to.doses }),
       ...(to.quantity === undefined ? {} : { quantity: to.quantity }),
       ...(to.priceMoney === undefined ? {} : { priceMoney: to.priceMoney }),
+      ...(to.paidAtDeliveryMoney === undefined
+        ? {}
+        : { paidAtDeliveryMoney: to.paidAtDeliveryMoney }),
       ...(to.seller === undefined ? {} : { counterpartyId: sellerId }),
       ...(to.purchasedOn === undefined
         ? {}
@@ -167,6 +185,13 @@ export const medicinePurchaseCorrection: CorrectionKind<
       ...(to.lotNumber === undefined ? {} : { lotNumber: to.lotNumber }),
       ...(to.expiresOn === undefined ? {} : { expiresOn: to.expiresOn }),
     };
+    const asItWillStand = { ...row, ...putRight };
+    await verifyCorrectedInvoice(
+      tx,
+      { ...asItWillStand, receivedOn: asItWillStand.purchasedOn },
+      to.paidAtDeliveryMoney !== undefined,
+      context.roles.includes("owner")
+    );
     if (somethingChanged(putRight)) {
       await tx
         .update(medicinePurchase)
@@ -174,7 +199,7 @@ export const medicinePurchaseCorrection: CorrectionKind<
         .where(eq(medicinePurchase.id, row.id));
     }
     // The Money Event says what the purchase now says: its amount, its day, its seller and how it was paid.
-    await bookMoney(
+    await bookMedicineMoney(
       tx,
       bookingOf(
         context,
@@ -184,14 +209,8 @@ export const medicinePurchaseCorrection: CorrectionKind<
           ? accountSaid(["medicine_purchase"], to.farmAccount)
           : undefined
       ),
-      {
-        source: "medicine_purchase",
-        sourceId: row.id,
-        amountMoney: to.priceMoney ?? row.priceMoney,
-        occurredAt: startOfFarmDay(purchasedOn),
-        counterpartyId: sellerId,
-        paymentMethod: to.paymentMethod,
-      }
+      row.id,
+      to.paymentMethod
     );
   },
 };

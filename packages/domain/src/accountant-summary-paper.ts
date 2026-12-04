@@ -23,7 +23,7 @@ export interface AccountantSummaryFacts {
   summary: MoneySummary;
   /** Who still owed the farm what on the period's last day — its **Receivable** — biggest first. */
   receivableAtTheEnd: readonly { name: string; owingMoney: number }[];
-  /** Whom the farm still owed what on the period's last day, for feed on their bills — **Owed to Suppliers** — biggest
+  /** Whom the farm still owed what on the period's last day, on their bills — **Owed to Suppliers** — biggest
    *  first. */
   owedToSuppliersAtTheEnd: readonly { name: string; owingMoney: number }[];
   producedAt: Said;

@@ -11,9 +11,9 @@ import { z } from "zod";
 import { audited } from "../audit";
 import { correct } from "../corrections/correction";
 import {
-  openingBillCorrection,
-  openingBillCorrectionInput,
-} from "../corrections/opening-balance";
+  statedBillCorrection,
+  statedBillCorrectionInput,
+} from "../corrections/supplier-bill";
 import {
   supplierPaymentCorrection,
   supplierPaymentCorrectionInput,
@@ -28,15 +28,17 @@ import {
   paymentMethodInput,
   receiptInput,
   referenceInput,
+  sideInput,
 } from "../money-inputs";
-import { writeSuppliersOwed } from "../opening-balance-store";
 import { requirePersonalSession, requireRole } from "../roles";
 import { saveKeyInput } from "../saved-once";
+import { billCategories, writeBills } from "../supplier-bill-store";
 import {
   supplierPaymentPaper,
   supplierStatementPaper,
 } from "../supplier-papers";
 import {
+  WHAT_IT_IS_FOR,
   invoiceDetails,
   paySupplier,
   saveSupplier,
@@ -48,8 +50,8 @@ const write = read.use(requirePersonalSession());
 const owner = protectedProcedure
   .use(requireRole("owner"))
   .use(requirePersonalSession());
-/** The most Opening Balances one form takes. */
-const OPENING_MOST = 60;
+/** The most bills one form takes. */
+const BILLS_MOST = 60;
 const reasonInput = z.string().trim().min(3).max(500);
 const profileInput = {
   ...counterpartyInput.shape,
@@ -77,13 +79,12 @@ export const suppliersRouter = {
           number: true,
           invoicedOn: true,
           dueOn: true,
-          openingMoney: true,
+          statedMoney: true,
         },
         with: {
           supplier: { columns: { id: true, name: true, phone: true } },
-          deliveries: {
-            columns: { priceMoney: true, paidAtDeliveryMoney: true },
-          },
+          category: { columns: { nameBn: true, nameEn: true } },
+          ...WHAT_IT_IS_FOR,
           payments: { columns: { amountMoney: true } },
         },
       }),
@@ -99,10 +100,17 @@ export const suppliersRouter = {
     );
     return supplierPaymentPlan(
       rows.map(
-        ({ deliveries, payments, supplier, openingMoney, ...invoice }) => ({
+        ({
+          deliveries,
+          medicines,
+          payments,
+          supplier,
+          statedMoney,
+          ...invoice
+        }) => ({
           ...invoice,
           ...supplierBalance(
-            whatABillIsFor({ ...invoice, openingMoney }, deliveries),
+            whatABillIsFor({ ...invoice, statedMoney, deliveries, medicines }),
             payments
           ),
           supplier: { ...supplier, retired: retired.has(supplier.id) },
@@ -127,29 +135,34 @@ export const suppliersRouter = {
         throw new ORPCError("NOT_FOUND", { message: "No such supplier" });
       }
       const rows = await context.db.query.supplierInvoice.findMany({
-        where: { farmId: context.farm.id, counterpartyId: input.supplierId },
+        // A feed lorry's bill is one for feed: another bill of his, for a repair, is not offered to it.
+        where: {
+          farmId: context.farm.id,
+          counterpartyId: input.supplierId,
+          categoryId: { isNull: true },
+        },
         columns: {
           id: true,
           number: true,
           invoicedOn: true,
           dueOn: true,
-          openingMoney: true,
+          statedMoney: true,
         },
         with: {
-          deliveries: {
-            columns: { priceMoney: true, paidAtDeliveryMoney: true },
-          },
+          ...WHAT_IT_IS_FOR,
           payments: { columns: { amountMoney: true } },
         },
         orderBy: { invoicedOn: "desc", id: "desc" },
       });
-      return rows.map(({ deliveries, payments, openingMoney, ...invoice }) => ({
-        ...invoice,
-        ...supplierBalance(
-          whatABillIsFor({ ...invoice, openingMoney }, deliveries),
-          payments
-        ),
-      }));
+      return rows.map(
+        ({ deliveries, medicines, payments, statedMoney, ...invoice }) => ({
+          ...invoice,
+          ...supplierBalance(
+            whatABillIsFor({ ...invoice, statedMoney, deliveries, medicines }),
+            payments
+          ),
+        })
+      );
     }),
   paper: write
     .input(
@@ -213,7 +226,7 @@ export const suppliersRouter = {
       if (!supplier) {
         throw new ORPCError("NOT_FOUND", { message: "No such supplier" });
       }
-      const [invoices, purchases, orders] = await Promise.all([
+      const [invoices, purchases, medicines, orders] = await Promise.all([
         context.db.query.supplierInvoice.findMany({
           where: { farmId: context.farm.id, counterpartyId: input.id },
           columns: { id: true },
@@ -229,6 +242,18 @@ export const suppliersRouter = {
             feedItem: { columns: { nameBn: true, nameEn: true, unit: true } },
           },
           orderBy: { receivedOn: "desc", id: "desc" },
+        }),
+        context.db.query.medicinePurchase.findMany({
+          where: { farmId: context.farm.id, counterpartyId: input.id },
+          columns: {
+            id: true,
+            quantity: true,
+            priceMoney: true,
+            purchasedOn: true,
+            supplierInvoiceId: true,
+          },
+          with: { product: { columns: { nameBn: true, nameEn: true } } },
+          orderBy: { purchasedOn: "desc", id: "desc" },
         }),
         context.db.query.feedPurchaseOrder.findMany({
           where: { farmId: context.farm.id, counterpartyId: input.id },
@@ -259,6 +284,7 @@ export const suppliersRouter = {
           ...row,
           quantity: Number(row.quantity),
         })),
+        medicines,
         orders,
       };
     }),
@@ -273,9 +299,12 @@ export const suppliersRouter = {
       })
     )
     .handler(({ context, input }) => saveSupplier(context, input)),
-  /** What the farm already owed its suppliers when its books here began, a bill each: aged and paid as any bill is. The
-   *  Owner's alone; all of the form or none of it. */
-  writeOpening: owner
+  /**
+   * Bills that stand by what they say, with no load of feed or medicine written here behind them: a repair done on
+   * credit, the medicine shop's khata, what was owed before the farm used the app. Many in one form, all or none, each
+   * for a Category what is paid on it will book under. The Owner's or the Manager's to write; the Owner pays it.
+   */
+  writeBills: write
     .input(
       z.object({
         key: saveKeyInput,
@@ -286,19 +315,26 @@ export const suppliersRouter = {
               owedOn: farmDay,
               dueOn: farmDay.optional(),
               number: z.string().trim().min(1).max(120).optional(),
+              /** Left out, feed. */
+              categoryId: z.string().optional(),
+              side: sideInput.optional(),
             })
           )
           .min(1)
-          .max(OPENING_MOST),
+          .max(BILLS_MOST),
       })
     )
     .handler(({ context, input }) =>
-      writeSuppliersOwed(context, { key: input.key, rows: input.rows })
+      writeBills(context, { key: input.key, rows: input.rows })
     ),
-  correctOpening: owner
-    .input(openingBillCorrectionInput)
+  /** What a bill may be for: the Categories a supplier may be owed under, feed and medicine first. */
+  billCategories: read.handler(({ context }) =>
+    billCategories(context.db, context.farm.id)
+  ),
+  correctBill: write
+    .input(statedBillCorrectionInput)
     .handler(({ context, input }) =>
-      correct(context, openingBillCorrection, input)
+      correct(context, statedBillCorrection, input)
     ),
   pay: owner
     .input(

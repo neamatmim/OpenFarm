@@ -242,6 +242,30 @@ export const mayBeRetired = (key: CategoryKey | null): boolean =>
 export const mayBeEnteredByHand = (key: CategoryKey | null): boolean =>
   key === null || key === "vet_fee" || !KEPT_BY_RECORDS.has(key);
 
+/** Money going out that is never a supplier's to wait for: the people's wages, the Owner's own, a loan's, and what a bank
+ *  takes itself. */
+const NEVER_ON_CREDIT: ReadonlySet<CategoryKey> = new Set<CategoryKey>([
+  "wages",
+  "owner_drawings",
+  "loan_repaid",
+  "loan_interest",
+  "bank_charges",
+]);
+
+/**
+ * Whether a supplier's bill may be for money under this Category: feed and medicine, which a farm owes for most, and any
+ * cost entered by hand — a repair, a visiting vet, a load of cement — but not cattle or milk, which leave and arrive paid.
+ */
+export const mayBeOnCredit = (category: {
+  key: CategoryKey | null;
+  direction: MoneyDirection;
+}): boolean =>
+  category.direction === "out" &&
+  (category.key === "feed_in" ||
+    category.key === "medicine_purchase" ||
+    (mayBeEnteredByHand(category.key) &&
+      !(category.key !== null && NEVER_ON_CREDIT.has(category.key))));
+
 /** The Farm's Wages Category, which every wage goes under; nothing for a farm whose standard Categories are not in. */
 export const wagesCategoryOf = async (
   db: Pick<Tx, "query">,
@@ -460,7 +484,7 @@ const categoryNamesOf = async (
 };
 
 /** The standard Category a record's money falls under, made the first time the farm needs it. */
-const categoryFor = async (
+export const categoryFor = async (
   tx: Tx,
   farmId: string,
   key: CategoryKey,
@@ -490,7 +514,7 @@ const categoryFor = async (
 const placedUnder = async (
   tx: Tx,
   farmId: string,
-  money: Pick<MoneyOfARecord, "source" | "categoryKey">,
+  money: Pick<MoneyOfARecord, "source" | "categoryKey" | "category">,
   byHand: EnteredByHand | undefined,
   now: Date
 ): Promise<{ categoryId: string; direction: MoneyDirection }> => {
@@ -498,6 +522,12 @@ const placedUnder = async (
     return {
       categoryId: byHand.category.id,
       direction: byHand.category.direction,
+    };
+  }
+  if (money.category) {
+    return {
+      categoryId: money.category.id,
+      direction: money.category.direction,
     };
   }
   const key = recordCategoryOf(money.source, money.categoryKey);
@@ -583,6 +613,9 @@ export interface MoneyOfARecord {
   /** The Category it books under, for a record whose own source does not say: a Receivable Payment books under what it paid
    *  for — the Dispatch's milk sales or the Sale's cattle sales. Every other record leaves it out. */
   categoryKey?: CategoryKey;
+  /** The Category itself, for a record whose own says: a payment on a supplier's bill books under what the bill was for,
+   *  which may be one of the farm's own. */
+  category?: { id: string; direction: MoneyDirection };
 }
 
 /** What an entry made by hand carries beyond a record's money: its own id as the Money Event's, the

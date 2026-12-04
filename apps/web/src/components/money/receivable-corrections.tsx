@@ -159,27 +159,26 @@ export const OpeningReceivableCorrection = ({
   );
 };
 
-/** What the farm owed a supplier before the books, put right by the Owner, or taken off where nothing was paid on it. */
-export const OpeningBillCorrection = ({
+/** A supplier's bill that stands by what it says, put right — how much, its day, when it is due — or taken off where
+ *  nothing stands on it. */
+export const BillCorrection = ({
   bill,
 }: {
   bill: {
     id: string;
-    openingMoney: number;
+    statedMoney: number;
     invoicedOn: string;
     dueOn: string;
   };
 }) => {
   const { t } = useLanguage();
   const correcting = useCorrecting({
-    amountMoney: amount(bill.openingMoney),
+    amountMoney: amount(bill.statedMoney),
     owedOn: day(bill.invoicedOn),
     dueOn: day(bill.dueOn),
     voided: voiding(),
   });
-  const correct = useMutation(
-    orpc.suppliers.correctOpening.mutationOptions({})
-  );
+  const correct = useMutation(orpc.suppliers.correctBill.mutationOptions({}));
   return (
     <CorrectionDialog
       onOpen={correcting.handleOpen}
@@ -191,18 +190,18 @@ export const OpeningBillCorrection = ({
         });
       }}
       ready={correcting.changed}
-      title={t("opening.correct")}
+      title={t("bills.correct")}
     >
       <CorrectionAnswer
         inputMode="decimal"
-        label={t("opening.amount")}
+        label={t("bills.amount")}
         onChange={(value) => correcting.set("amountMoney", value)}
         type="number"
         value={correcting.typed.amountMoney ?? ""}
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <CorrectionAnswer
-          label={t("opening.owedOn")}
+          label={t("suppliers.invoiceDate")}
           onChange={(value) => correcting.set("owedOn", value)}
           type="date"
           value={correcting.typed.owedOn ?? ""}

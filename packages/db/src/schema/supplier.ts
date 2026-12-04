@@ -12,7 +12,8 @@ import {
 import { user } from "./auth";
 import { ROLES, farm } from "./farm";
 import { counterparty } from "./fattening";
-import { PAYMENT_METHODS } from "./money";
+import { SIDES } from "./herd";
+import { PAYMENT_METHODS, moneyCategory } from "./money";
 import { numericMoney } from "./numeric-columns";
 
 /** A supplier remains the same counterparty when the farm also sells to them. */
@@ -59,9 +60,13 @@ export const supplierInvoice = pgTable(
     number: text("number").notNull(),
     invoicedOn: text("invoiced_on").notNull(),
     dueOn: text("due_on").notNull(),
-    /** What the farm already owed on it when its books here began, for feed that came before any was written here: a bill
-     *  that stands without a load behind it. Null for every other bill, whose value is its loads'. */
-    openingMoney: numericMoney("opening_money"),
+    /** What the bill itself says it is for, where no load of feed or medicine written here stands behind it: a repair, a
+     *  load of cement, or what was owed before the books. Null for a bill whose value is its loads'. */
+    statedMoney: numericMoney("stated_money"),
+    /** The Category what is paid on it books under: the medicine's, the repair's. Null for feed, as every bill once was. */
+    categoryId: text("category_id").references(() => moneyCategory.id),
+    /** The Side its payments fall to, for a Category charged to the animals; null for the whole farm. */
+    side: text("side", { enum: SIDES }),
     recordedBy: text("recorded_by").references(() => user.id),
     recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
   },
@@ -72,8 +77,12 @@ export const supplierInvoice = pgTable(
       sql`lower(${table.number})`
     ),
     check(
-      "supplier_invoice_opening_money_not_negative",
-      sql`${table.openingMoney} >= 0`
+      "supplier_invoice_stated_money_not_negative",
+      sql`${table.statedMoney} >= 0`
+    ),
+    check(
+      "supplier_invoice_side_known",
+      sql`${table.side} IN ('dairy', 'fattening')`
     ),
     check(
       "supplier_invoice_days_check",

@@ -409,7 +409,8 @@ const workOutFarmCosts = async (db: Db, farmId: string) => {
     // until then nothing writes one, and one written today would be charged to nobody.
     where: {
       farmId,
-      source: "by_hand",
+      // On the day, or on a supplier's bill: a visiting vet paid later is the animals' all the same.
+      source: { in: ["by_hand", "supplier_payment"] },
       side: { isNotNull: true },
       purseVentureId: THE_FARMS_PURSE,
     },

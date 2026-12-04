@@ -20,10 +20,12 @@ import {
 } from "@/components/feed/supplier-forms";
 import { SupplierInvoiceCard } from "@/components/feed/suppliers";
 import { SaidDate } from "@/components/list-cells";
+import { OwedForm } from "@/components/money/owed-form";
 import { EmptyState, Loaded, Section } from "@/components/page";
 import { FormField, NativeSelect, SummaryFigures } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
+import { namesIn } from "@/lib/names-in";
 import { orpc } from "@/utils/orpc";
 
 type PaymentPlan = Awaited<ReturnType<typeof orpc.suppliers.paymentPlan.call>>;
@@ -98,13 +100,21 @@ const PlannedInvoiceRow = ({
   onPay: () => void;
   onView: () => void;
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const asMoney = useMoney();
   const overdue = invoice.dueOn < today;
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
       <div className="min-w-0 flex-1">
-        <p className="font-medium break-words">{invoice.number}</p>
+        <p className="font-medium break-words">
+          {invoice.number}
+          {/* Feed's says nothing more, and an answer cached before a bill was for anything else has none. */}
+          {invoice.category ? (
+            <span className="text-muted-foreground ml-2 text-sm font-normal">
+              {namesIn(invoice.category, language).shown}
+            </span>
+          ) : null}
+        </p>
         <p className="text-muted-foreground mt-1 text-sm">
           {t("suppliers.dueOn")}: <SaidDate at={invoice.dueOn} />
         </p>
@@ -228,7 +238,11 @@ export const SupplierPaymentPlanner = ({ owner }: { owner: boolean }) => {
     <Loaded query={planQuery}>
       {plan ? (
         <div className="flex flex-col gap-5">
-          <Section title={t("payables.title")} description={t("payables.hint")}>
+          <Section
+            action={<OwedForm who="supplier" />}
+            description={t("payables.hint")}
+            title={t("payables.title")}
+          >
             <div className="flex flex-col gap-4">
               <p className="text-muted-foreground text-sm">
                 {t("payables.asOf", { date: day(plan.today) })} ·{" "}
