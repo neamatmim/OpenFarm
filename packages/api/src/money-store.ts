@@ -145,6 +145,12 @@ const CATEGORIES: Record<
     nameEn: "Medicine",
     direction: "out",
   },
+  // What a supplier held of the farm's and paid back: money in that takes back an earlier cost (ADR 0042).
+  supplier_refund: {
+    nameBn: "সরবরাহকারীর ফেরত দেওয়া টাকা",
+    nameEn: "Paid back by suppliers",
+    direction: "in",
+  },
   vet_fee: { nameBn: "ভেটের ফি", nameEn: "Vet fees", direction: "out" },
   wages: { nameBn: "মজুরি", nameEn: "Wages", direction: "out" },
   rent: { nameBn: "শেড ভাড়া", nameEn: "Shed rent", direction: "out" },
@@ -458,7 +464,11 @@ const recordCategoryOf = (
   if (source === "by_hand") {
     throw new Error("An entry made by hand names its own Category");
   }
-  if (source === "receivable_payment" || source === "supplier_payment") {
+  if (
+    source === "receivable_payment" ||
+    source === "supplier_payment" ||
+    source === "supplier_advance"
+  ) {
     throw new Error(
       "A later payment names the category of its original purchase or sale"
     );

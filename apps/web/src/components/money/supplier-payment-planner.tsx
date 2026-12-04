@@ -18,6 +18,7 @@ import {
   SupplierPaymentSheet,
   VoidSupplierPaymentSheet,
 } from "@/components/feed/supplier-forms";
+import { AdvanceButton } from "@/components/feed/supplier-held";
 import { SupplierInvoiceCard } from "@/components/feed/suppliers";
 import { SaidDate } from "@/components/list-cells";
 import { OwedForm } from "@/components/money/owed-form";
@@ -239,7 +240,12 @@ export const SupplierPaymentPlanner = ({ owner }: { owner: boolean }) => {
       {plan ? (
         <div className="flex flex-col gap-5">
           <Section
-            action={<OwedForm who="supplier" />}
+            action={
+              <div className="flex flex-wrap gap-2">
+                {owner ? <AdvanceButton /> : null}
+                <OwedForm who="supplier" />
+              </div>
+            }
             description={t("payables.hint")}
             title={t("payables.title")}
           >

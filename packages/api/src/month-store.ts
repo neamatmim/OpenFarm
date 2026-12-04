@@ -58,6 +58,7 @@ import {
 } from "./receivable-store";
 import { approvedSettlementOf } from "./settlement-store";
 import { feedStoreOf } from "./stock-store";
+import { heldBySuppliers } from "./supplier-held-store";
 import { supplierBillsOf } from "./supplier-store";
 import { planAgainstActual } from "./venture-plan-store";
 import { ownedThenByOf, ownersOverTime } from "./venture-store";
@@ -309,12 +310,13 @@ const atTheEndOf = async (
   // Its last moment, and the farm day it ended on: its last, or today.
   const last = new Date(end.getTime() - 1);
   const lastDay = farmDayOf(last);
-  const [buyers, feed, medicine, cash] = await Promise.all([
+  const [buyers, feed, medicine, cash, withSuppliersMoney] = await Promise.all([
     receivableOfBuyers(db, farm.id, { asOf: lastDay }),
     feedStoreOf(db, farm.id),
     // Every count up to then set against it: no count is being put right.
     bookAt(db, farm.id, last, ""),
     cashAt(db, farm.id, end),
+    heldBySuppliers(db, farm.id, lastDay),
   ]);
   const receivables = receivablesByAge(
     buyers.flatMap((buyer) => buyer.kinds.flatMap((kind) => kind.items)),
@@ -340,13 +342,14 @@ const atTheEndOf = async (
     /** What the store held at its end: the feed at its average price, the medicine at a dose's. */
     store,
     /** What the Farm had tied up at its end, at cost: its animals by Side, its capital in Ventures, the store, the
-     *  Receivables — less what it owed its Suppliers for feed not yet paid for. */
+     *  Receivables, what Suppliers hold of its own — less what it owed its Suppliers for feed not yet paid for. */
     capital: capitalEmployedOf({
       at: last,
       animals: animalsAt(books, last),
       venturesMoney: venturesCapitalAt(books, end),
       storeMoney: store.totalMoney,
       receivablesMoney: receivables.owingMoney,
+      withSuppliersMoney,
       owedToSuppliersMoney: owedToSuppliers.owingMoney,
     }),
     /** The Farm's own money at its end: in the hands, less the Ventures', and in its Farm Accounts. */

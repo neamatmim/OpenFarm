@@ -29,6 +29,7 @@ export * from "./scheduler";
 export * from "./sop";
 export * from "./sync";
 export * from "./supplier";
+export * from "./supplier-held";
 export * from "./trip";
 export * from "./venture";
 export * from "./venture-account";

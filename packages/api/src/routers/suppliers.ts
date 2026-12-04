@@ -3,6 +3,7 @@ import { farmDayOf } from "@OpenFarm/domain";
 import {
   supplierBalance,
   whatABillIsFor,
+  whatWasPaid,
 } from "@OpenFarm/domain/supplier-credit";
 import { supplierPaymentPlan } from "@OpenFarm/domain/supplier-payment-plan";
 import { ORPCError } from "@orpc/server";
@@ -15,6 +16,12 @@ import {
   statedBillCorrectionInput,
 } from "../corrections/supplier-bill";
 import {
+  supplierHeldCorrection,
+  supplierHeldCorrectionInput,
+  supplierHeldUseCorrection,
+  supplierHeldUseCorrectionInput,
+} from "../corrections/supplier-held";
+import {
   supplierPaymentCorrection,
   supplierPaymentCorrectionInput,
 } from "../corrections/supplier-payment";
@@ -25,6 +32,7 @@ import {
   amountInput,
   counterpartyInput,
   farmAccountIdInput,
+  noteInput,
   paymentMethodInput,
   receiptInput,
   referenceInput,
@@ -34,14 +42,24 @@ import { requirePersonalSession, requireRole } from "../roles";
 import { saveKeyInput } from "../saved-once";
 import { billCategories, writeBills } from "../supplier-bill-store";
 import {
+  giveAdvance,
+  heldByEach,
+  heldHistoryOf,
+  letOff,
+  sendBack,
+  takeHeld,
+} from "../supplier-held-store";
+import {
   supplierPaymentPaper,
   supplierStatementPaper,
 } from "../supplier-papers";
 import {
   WHAT_IT_IS_FOR,
+  WHAT_WAS_PAID,
   invoiceDetails,
   paySupplier,
   saveSupplier,
+  supplierRefused,
   suppliersList,
 } from "../supplier-store";
 
@@ -52,6 +70,20 @@ const owner = protectedProcedure
   .use(requirePersonalSession());
 /** The most bills one form takes. */
 const BILLS_MOST = 60;
+/** How money came or went. */
+const moneyFields = {
+  paymentMethod: paymentMethodInput,
+  farmAccountId: farmAccountIdInput,
+  reference: referenceInput,
+};
+const offABill = z.object({ how: z.literal("bill"), invoiceId: z.string() });
+const asMoney = z.object({ how: z.literal("money"), ...moneyFields });
+/** What becomes of a sum he came to hold: kept for his next bill, taken off one now, or paid back there and then. */
+const becomesInput = z.discriminatedUnion("how", [
+  z.object({ how: z.literal("kept") }),
+  offABill,
+  asMoney,
+]);
 const reasonInput = z.string().trim().min(3).max(500);
 const profileInput = {
   ...counterpartyInput.shape,
@@ -85,7 +117,7 @@ export const suppliersRouter = {
           supplier: { columns: { id: true, name: true, phone: true } },
           category: { columns: { nameBn: true, nameEn: true } },
           ...WHAT_IT_IS_FOR,
-          payments: { columns: { amountMoney: true } },
+          ...WHAT_WAS_PAID,
         },
       }),
       context.db.query.supplierProfile.findMany({
@@ -104,6 +136,7 @@ export const suppliersRouter = {
           deliveries,
           medicines,
           payments,
+          heldUses,
           supplier,
           statedMoney,
           ...invoice
@@ -111,7 +144,7 @@ export const suppliersRouter = {
           ...invoice,
           ...supplierBalance(
             whatABillIsFor({ ...invoice, statedMoney, deliveries, medicines }),
-            payments
+            whatWasPaid({ payments, heldUses })
           ),
           supplier: { ...supplier, retired: retired.has(supplier.id) },
         })
@@ -150,16 +183,23 @@ export const suppliersRouter = {
         },
         with: {
           ...WHAT_IT_IS_FOR,
-          payments: { columns: { amountMoney: true } },
+          ...WHAT_WAS_PAID,
         },
         orderBy: { invoicedOn: "desc", id: "desc" },
       });
       return rows.map(
-        ({ deliveries, medicines, payments, statedMoney, ...invoice }) => ({
+        ({
+          deliveries,
+          medicines,
+          payments,
+          heldUses,
+          statedMoney,
+          ...invoice
+        }) => ({
           ...invoice,
           ...supplierBalance(
             whatABillIsFor({ ...invoice, statedMoney, deliveries, medicines }),
-            payments
+            whatWasPaid({ payments, heldUses })
           ),
         })
       );
@@ -211,9 +251,19 @@ export const suppliersRouter = {
       );
       return { document };
     }),
-  list: read.handler(({ context }) =>
-    suppliersList(context.db, context.farm.id, context.clock.now())
-  ),
+  list: read.handler(async ({ context }) => {
+    const [listed, held] = await Promise.all([
+      suppliersList(context.db, context.farm.id, context.clock.now()),
+      heldByEach(context.db, context.farm.id),
+    ]);
+    return listed.map((row) => ({
+      ...row,
+      /** What he holds of the farm's, by what it is for: an advance, goods sent back, a sum let off (ADR 0042). */
+      held: held
+        .filter((one) => one.counterpartyId === row.id)
+        .map(({ categoryId, heldMoney }) => ({ categoryId, heldMoney })),
+    }));
+  }),
   details: read
     .input(z.object({ id: z.string() }))
     .handler(async ({ context, input }) => {
@@ -248,6 +298,7 @@ export const suppliersRouter = {
           columns: {
             id: true,
             quantity: true,
+            doses: true,
             priceMoney: true,
             purchasedOn: true,
             supplierInvoiceId: true,
@@ -286,6 +337,7 @@ export const suppliersRouter = {
         })),
         medicines,
         orders,
+        ...(await heldHistoryOf(context.db, context.farm.id, input.id)),
       };
     }),
   save: write
@@ -335,6 +387,92 @@ export const suppliersRouter = {
     .input(statedBillCorrectionInput)
     .handler(({ context, input }) =>
       correct(context, statedBillCorrection, input)
+    ),
+  /** Money given a supplier ahead of the goods: money out that day, his to hold until a bill. The Owner's, as paying is. */
+  giveAdvance: owner
+    .input(
+      z.object({
+        key: saveKeyInput,
+        name: z.string().trim().min(1).max(120),
+        phone: z.string().trim().max(40).optional(),
+        /** What it is for; left out, feed. */
+        categoryId: z.string().optional(),
+        amountMoney: amountInput.multipleOf(0.01),
+        givenOn: farmDay,
+        note: noteInput.optional(),
+        ...moneyFields,
+      })
+    )
+    .handler(({ context, input: { key, ...input } }) =>
+      giveAdvance(context, { key, ...input })
+    ),
+  /** Feed or medicine sent back to whoever sold it: out of the store, its price his to hold, or off his bill, or paid back
+   *  there and then. Whoever took it in may send it back. */
+  sendBack: write
+    .input(
+      z.object({
+        key: saveKeyInput,
+        source: z.enum(["feed", "medicine"]),
+        /** The Feed Purchase or the Medicine Purchase it came on. */
+        id: z.string(),
+        /** In the feed's own unit, or doses. */
+        quantity: z.number().positive().max(1_000_000),
+        amountMoney: amountInput.multipleOf(0.01),
+        sentOn: farmDay,
+        note: noteInput.optional(),
+        becomes: becomesInput,
+      })
+    )
+    .handler(({ context, input: { key, ...input } }) => {
+      if (input.source === "medicine" && !Number.isInteger(input.quantity)) {
+        supplierRefused("doses_are_whole");
+      }
+      return sendBack(context, { key, ...input });
+    }),
+  /** A sum a supplier let off: short weight he owned to, a price brought down after the bill. */
+  letOff: write
+    .input(
+      z.object({
+        key: saveKeyInput,
+        supplierId: z.string(),
+        categoryId: z.string().optional(),
+        amountMoney: amountInput.multipleOf(0.01),
+        letOffOn: farmDay,
+        note: noteInput,
+        becomes: becomesInput,
+      })
+    )
+    .handler(({ context, input: { key, ...input } }) =>
+      letOff(context, { key, ...input })
+    ),
+  /** What he holds taken off a bill of his — the Owner's, as paying one is — or paid back to the farm. */
+  takeHeld: write
+    .input(
+      z.object({
+        key: saveKeyInput,
+        supplierId: z.string(),
+        categoryId: z.string().nullable(),
+        amountMoney: amountInput.multipleOf(0.01),
+        usedOn: farmDay,
+        becomes: z.discriminatedUnion("how", [offABill, asMoney]),
+      })
+    )
+    .handler(({ context, input: { key, ...input } }) => {
+      if (input.becomes.how === "bill" && !context.roles.includes("owner")) {
+        throw new ORPCError("FORBIDDEN", { data: { refusal: "owner_only" } });
+      }
+      return takeHeld(context, { key, ...input });
+    }),
+  /** A sum he came to hold, or one gone of it, taken back: written twice, or never so. The Owner's alone. */
+  voidHeld: owner
+    .input(supplierHeldCorrectionInput)
+    .handler(({ context, input }) =>
+      correct(context, supplierHeldCorrection, input)
+    ),
+  voidHeldUse: owner
+    .input(supplierHeldUseCorrectionInput)
+    .handler(({ context, input }) =>
+      correct(context, supplierHeldUseCorrection, input)
     ),
   pay: owner
     .input(

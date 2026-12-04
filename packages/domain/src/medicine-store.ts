@@ -8,6 +8,8 @@ export type MedicineLotIn = LotIn & { lotNumber: string | null };
 export type MedicineHappening =
   | { kind: "bought"; at: Date; lot: MedicineLotIn }
   | { kind: "given"; at: Date; doseId: string }
+  /** Doses sent back to whoever sold them. */
+  | { kind: "returned"; at: Date; doses: number }
   | { kind: "counted"; at: Date; counted: number };
 
 /** A product's medicine as the store holds it now: the Lots replayed, each dose's Lot by its id. */
@@ -33,6 +35,9 @@ export const medicineStoreOf = (
       }
       if (one.kind === "given") {
         return { kind: "out", at: one.at, quantity: 1, id: one.doseId };
+      }
+      if (one.kind === "returned") {
+        return { kind: "out", at: one.at, quantity: one.doses };
       }
       return one;
     }),

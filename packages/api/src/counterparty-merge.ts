@@ -11,6 +11,10 @@ import {
   wageDraw,
 } from "@OpenFarm/db/schema/money";
 import { supplierInvoice, supplierProfile } from "@OpenFarm/db/schema/supplier";
+import {
+  supplierHeld,
+  supplierHeldUse,
+} from "@OpenFarm/db/schema/supplier-held";
 import { nameAsCompared, phoneKey } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
@@ -458,6 +462,8 @@ const MOVED_PLAIN = [
   receivablePayment,
   openingReceivable,
   supplierInvoice,
+  supplierHeld,
+  supplierHeldUse,
   supplierProfile,
   buyerStatement,
 ] as const;

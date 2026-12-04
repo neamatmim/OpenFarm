@@ -25,6 +25,7 @@ import {
   paymentMethodOf,
 } from "../money-store";
 import { sellerInput } from "../stock-store";
+import { assertReturnsStand } from "../supplier-held-store";
 import {
   assertInvoicePayments,
   verifyCorrectedInvoice,
@@ -141,6 +142,11 @@ export const medicinePurchaseCorrection: CorrectionKind<
   apply: async (tx, row, to, { context, now }) => {
     // The store and its Lots are read again from what was bought, so a purchase taken away leaves them as if it never
     // came.
+    await assertReturnsStand(
+      tx,
+      { source: "medicine", id: row.id },
+      { ...to, quantity: to.doses }
+    );
     if (to.voided) {
       if (row.supplierInvoiceId) {
         await assertInvoicePayments(tx, row.farmId, row.supplierInvoiceId, {

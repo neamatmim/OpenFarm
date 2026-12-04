@@ -375,6 +375,8 @@ export type StockMovement =
       /** The Feed Making it was taken out for, where it was made into another feed rather than fed: it leaves the
        *  store all the same, but no Pen ate it, so it is not how fast the feed is fed. */
       into?: string;
+      /** Sent back to the supplier it came from: gone from the store, and eaten by nobody. */
+      back?: true;
     }
   /** A Stock Count: what was really there. It wins over whatever the store was thought to hold. The Step it was
    *  recorded in, where it is known, so a count being recorded again can be left out of what it is compared against. */
@@ -687,7 +689,12 @@ export const fedPerDayOf = (
   let fedLately = false;
   for (const one of movements) {
     // Made into another feed is not fed: a day's ten tonnes packed into a silage pit is no rate anybody feeds at.
-    if (one.kind !== "out" || one.into !== undefined || one.at > now) {
+    if (
+      one.kind !== "out" ||
+      one.into !== undefined ||
+      one.back ||
+      one.at > now
+    ) {
       continue;
     }
     firstFedAt = Math.min(firstFedAt, one.at.getTime());

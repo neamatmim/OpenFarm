@@ -14,6 +14,7 @@ import {
   supplierBalance,
   supplierPaymentsFit,
   whatABillIsFor,
+  whatWasPaid,
 } from "@OpenFarm/domain/supplier-credit";
 import { ORPCError } from "@orpc/server";
 
@@ -185,6 +186,7 @@ export const invoiceDetails = async (
       },
       category: { columns: { nameBn: true, nameEn: true } },
       payments: { orderBy: { paidOn: "asc", id: "asc" } },
+      heldUses: { orderBy: { usedOn: "asc", id: "asc" } },
       photo: { columns: { updatedAt: true } },
     },
   });
@@ -272,7 +274,7 @@ export const invoiceDetails = async (
       ...one,
       ...paymentFacts("supplier_payment", one.id),
     })),
-    ...supplierBalance(whatABillIsFor(row), row.payments),
+    ...supplierBalance(whatABillIsFor(row), whatWasPaid(row)),
     aging: supplierAging(row.dueOn, farmDayOf(now)),
     photoKeptAt: photo?.updatedAt ?? null,
   };
@@ -297,7 +299,12 @@ export const assertInvoicePayments = async (
 ) => {
   const invoice = await tx.query.supplierInvoice.findFirst({
     where: { id, farmId },
-    with: { deliveries: true, medicines: true, payments: true },
+    with: {
+      deliveries: true,
+      medicines: true,
+      payments: true,
+      heldUses: true,
+    },
   });
   if (!invoice) {
     throw new ORPCError("NOT_FOUND", { message: "No such supplier invoice" });
@@ -331,8 +338,15 @@ export const assertInvoicePayments = async (
       }))
     ),
   }).map((one) => ({ ...one, receivedOn: farmDayOf(one.receivedOn) }));
-  const payments: { id: string; paidOn: string; amountMoney: number }[] =
-    invoice.payments.filter((row) => row.id !== change?.payment?.id);
+  const payments: { id: string; paidOn: string; amountMoney: number }[] = [
+    ...invoice.payments.filter((row) => row.id !== change?.payment?.id),
+    // What was taken off it of what he held is paid on it as money is.
+    ...invoice.heldUses.map((row) => ({
+      id: row.id,
+      paidOn: row.usedOn,
+      amountMoney: row.amountMoney,
+    })),
+  ];
   if (change?.payment) {
     payments.push(change.payment);
   }
@@ -390,6 +404,22 @@ export const verifyCorrectedInvoice = async (
   }
 };
 
+/** And what every such read asks of what was paid on it. */
+export const WHAT_WAS_PAID = {
+  payments: { columns: { paidOn: true, amountMoney: true } },
+  heldUses: { columns: { usedOn: true, amountMoney: true } },
+} as const;
+
+/** What every read of a bill's balance asks of it beside its payments. */
+export const WHAT_IT_IS_FOR = {
+  deliveries: {
+    columns: { receivedOn: true, priceMoney: true, paidAtDeliveryMoney: true },
+  },
+  medicines: {
+    columns: { purchasedOn: true, priceMoney: true, paidAtDeliveryMoney: true },
+  },
+} as const;
+
 /**
  * Every Supplier Invoice the farm keeps, with its Supplier's name, its dates, the loads come against it and what was
  * paid on it — read once, for as many days' ends as a report asks (`billsOwingAt`; CONTEXT.md: **Owed to Suppliers**).
@@ -402,86 +432,59 @@ export const supplierBillsOf = async (db: Database | Tx, farmId: string) => {
     columns: { invoicedOn: true, dueOn: true, statedMoney: true },
     with: {
       supplier: { columns: { name: true } },
-      deliveries: {
-        columns: {
-          receivedOn: true,
-          priceMoney: true,
-          paidAtDeliveryMoney: true,
-        },
-      },
-      medicines: {
-        columns: {
-          purchasedOn: true,
-          priceMoney: true,
-          paidAtDeliveryMoney: true,
-        },
-      },
-      payments: { columns: { paidOn: true, amountMoney: true } },
+      ...WHAT_IT_IS_FOR,
+      ...WHAT_WAS_PAID,
     },
   });
   return invoices.map(({ supplier, ...bill }) => ({
     ...bill,
     deliveries: whatABillIsFor(bill),
+    payments: whatWasPaid(bill),
     supplierName: supplier.name,
   }));
 };
-
-/** What every read of a bill's balance asks of it beside its payments. */
-export const WHAT_IT_IS_FOR = {
-  deliveries: {
-    columns: { receivedOn: true, priceMoney: true, paidAtDeliveryMoney: true },
-  },
-  medicines: {
-    columns: { purchasedOn: true, priceMoney: true, paidAtDeliveryMoney: true },
-  },
-} as const;
 
 export const suppliersList = async (
   db: Database | Tx,
   farmId: string,
   now: Date
 ) => {
-  const [profiles, feed, payments, invoices, medicines, orders] =
-    await Promise.all([
-      db.query.supplierProfile.findMany({
-        where: { farmId },
-        with: { counterparty: true },
-        orderBy: { createdAt: "asc", counterpartyId: "asc" },
-      }),
-      db.query.feedIn.findMany({
-        where: { farmId, kind: "purchase" },
-        columns: {
-          counterpartyId: true,
-          priceMoney: true,
-          paidAtDeliveryMoney: true,
-          receivedOn: true,
-        },
-      }),
-      db.query.supplierPayment.findMany({ where: { farmId } }),
-      db.query.supplierInvoice.findMany({
-        where: { farmId },
-        with: {
-          ...WHAT_IT_IS_FOR,
-          payments: { columns: { amountMoney: true } },
-        },
-      }),
-      db.query.medicinePurchase.findMany({
-        where: { farmId },
-        columns: {
-          counterpartyId: true,
-          priceMoney: true,
-          paidAtDeliveryMoney: true,
-          purchasedOn: true,
-        },
-      }),
-      db.query.feedPurchaseOrder.findMany({
-        where: { farmId, state: { in: ["requested", "approved", "ordered"] } },
-        columns: { counterpartyId: true },
-      }),
-    ]);
-  const invoiceSupplier = new Map(
-    invoices.map((row) => [row.id, row.counterpartyId])
-  );
+  const [profiles, feed, invoices, medicines, orders] = await Promise.all([
+    db.query.supplierProfile.findMany({
+      where: { farmId },
+      with: { counterparty: true },
+      orderBy: { createdAt: "asc", counterpartyId: "asc" },
+    }),
+    db.query.feedIn.findMany({
+      where: { farmId, kind: "purchase" },
+      columns: {
+        counterpartyId: true,
+        priceMoney: true,
+        paidAtDeliveryMoney: true,
+        receivedOn: true,
+      },
+    }),
+    db.query.supplierInvoice.findMany({
+      where: { farmId },
+      with: {
+        ...WHAT_IT_IS_FOR,
+        ...WHAT_WAS_PAID,
+      },
+    }),
+    db.query.medicinePurchase.findMany({
+      where: { farmId },
+      columns: {
+        counterpartyId: true,
+        priceMoney: true,
+        paidAtDeliveryMoney: true,
+        purchasedOn: true,
+      },
+    }),
+    db.query.feedPurchaseOrder.findMany({
+      where: { farmId, state: { in: ["requested", "approved", "ordered"] } },
+      columns: { counterpartyId: true },
+    }),
+  ]);
   const today = farmDayOf(now);
   const deliveries = [
     ...feed,
@@ -494,9 +497,9 @@ export const suppliersList = async (
     const theirs = deliveries.filter(
       (row) => row.counterpartyId === profile.counterpartyId
     );
-    const paid = payments.filter(
-      (row) => invoiceSupplier.get(row.invoiceId) === profile.counterpartyId
-    );
+    const paid = invoices
+      .filter((row) => row.counterpartyId === profile.counterpartyId)
+      .flatMap(whatWasPaid);
     const standing = invoices
       .filter((row) => row.counterpartyId === profile.counterpartyId)
       .flatMap((row) =>
@@ -509,7 +512,8 @@ export const suppliersList = async (
       )
       .reduce(
         (sum, row) =>
-          sum + supplierBalance(whatABillIsFor(row), row.payments).owingMoney,
+          sum +
+          supplierBalance(whatABillIsFor(row), whatWasPaid(row)).owingMoney,
         0
       );
     return {

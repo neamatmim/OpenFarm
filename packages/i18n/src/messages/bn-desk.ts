@@ -32,6 +32,8 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "audit.entity.counterparty": "ক্রেতা বা বিক্রেতা",
   "audit.entity.supplier": "সরবরাহকারী",
   "audit.entity.supplier_invoice": "সরবরাহকারীর ইনভয়েস",
+  "audit.entity.supplier_held": "সরবরাহকারীর কাছে জমা",
+  "audit.entity.supplier_held_use": "জমা থেকে কাটা বা ফেরত",
   "audit.entity.supplier_payment": "সরবরাহকারীকে পরিশোধ",
   "audit.entity.feed_purchase_order": "খাদ্যের অর্ডার",
   "portal.account.title": "আপনার অ্যাকাউন্ট",

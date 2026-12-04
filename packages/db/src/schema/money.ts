@@ -72,6 +72,8 @@ export const RECORD_SOURCES = [
   "venture_prepaid",
   "venture_prepaid_used",
   "venture_prepaid_back",
+  // What a supplier held of the farm's, paid back to it (ADR 0042): money in, for goods sent back or never sent.
+  "supplier_refund",
 ] as const;
 export type RecordSource = (typeof RECORD_SOURCES)[number];
 
@@ -85,6 +87,7 @@ export const MONEY_SOURCES = [
   ...RECORD_SOURCES,
   "receivable_payment",
   "supplier_payment",
+  "supplier_advance",
   "by_hand",
 ] as const;
 export type MoneySource = (typeof MONEY_SOURCES)[number];
@@ -636,6 +639,7 @@ export const CLOSED_MONTH_SOURCES = [
   "buyer_statement",
   "opening_balance",
   "supplier_invoice",
+  "supplier_held",
 ] as const;
 export type ClosedMonthSource = (typeof CLOSED_MONTH_SOURCES)[number];
 

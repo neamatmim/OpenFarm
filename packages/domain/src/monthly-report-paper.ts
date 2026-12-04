@@ -217,6 +217,10 @@ interface Figure {
 const owedSuppliers = (figures: MonthFigures) =>
   figures.atEnd.owedToSuppliers.owingMoney > 0;
 
+/** Whether a Supplier held anything of the farm's at a month's end. */
+const suppliersHold = (figures: MonthFigures) =>
+  figures.atEnd.capital.withSuppliersMoney > 0;
+
 /** The lines of a part said for these two months: each one, unless it is only for months neither of these is. */
 const linesShown = (
   lines: readonly Figure[],
@@ -679,6 +683,15 @@ const CAPITAL: Part = {
       label: { bn: "ক্রেতাদের কাছে বাকি", en: "Owed by buyers" },
       kind: "sum",
       of: (one) => one.atEnd.capital.receivablesMoney,
+    },
+    {
+      label: {
+        bn: "সরবরাহকারীদের কাছে জমা",
+        en: "Held by suppliers",
+      },
+      kind: "sum",
+      of: (one) => one.atEnd.capital.withSuppliersMoney,
+      onlyWhen: suppliersHold,
     },
     {
       label: {

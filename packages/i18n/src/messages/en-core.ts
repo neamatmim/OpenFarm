@@ -1427,6 +1427,20 @@ export const enCore = {
   "refusal.billThereAlready":
     "That supplier has a bill by that number already. Give another number",
   "refusal.categoryNotOnCredit": "No supplier can be owed under this category",
+  "refusal.moreThanSupplierHolds":
+    "The supplier did not hold that much on that day",
+  "refusal.heldForAnotherKind":
+    "What they hold comes off a bill for the same thing only",
+  "refusal.advanceNotForAnimals":
+    "No advance under a category charged to the animals. Pay it once the work is done",
+  "refusal.nothingBoughtByThat": "That purchase is no longer there",
+  "refusal.sentBackBeforeItCame": "It had not come by that day",
+  "refusal.moreThanThereIsToSendBack":
+    "There is not that much to send back: {most} at most",
+  "refusal.sentBackForMoreThanItCost": "That is more than it cost",
+  "refusal.someOfItSentBack":
+    "Some of it went back to the seller. Take that back first",
+  "refusal.dosesAreWhole": "Write whole doses",
   "refusal.billInUse":
     "A load, a payment or a copy stands on this bill, so it cannot be removed. Correct the amount instead",
   "refusal.monthBeforeTheVenture": "That month is before this venture opened",
@@ -5206,6 +5220,7 @@ export const enCore = {
   "months.one.theStore": "The store",
   "months.one.owedByBuyers": "Owed by buyers",
   "months.one.owedToSuppliers": "Owed to suppliers",
+  "months.one.withSuppliers": "Held by suppliers",
   "months.one.owedToSuppliersTakenOff": "Owed to suppliers, taken off",
   "months.one.capitalInAll": "Capital in all",
   "months.one.unpricedAnimals":
@@ -5256,6 +5271,9 @@ export const enCore = {
   "months.closing.from.cashCount": "Cash count",
   "months.closing.from.bankCheck": "Bank check",
   "months.closing.from.supplierInvoice": "Supplier's bill",
+  "months.closing.from.supplierHeld": "Held by a supplier",
+  "money.from.supplierAdvance": "Advance to a supplier",
+  "money.from.supplierRefund": "Paid back by a supplier",
   "months.closing.from.openingBalance": "Opening balance",
   "months.closing.from.buyerStatement": "Buyer statement",
   "months.closing.col.record": "Record",
@@ -5434,6 +5452,48 @@ export const enCore = {
   "opening.correct": "Correct the earlier balance",
   "opening.voidWhy": "If it was written by mistake",
   "opening.void": "Take it off the list",
+  "held.title": "Held by the supplier",
+  "held.hint":
+    "Money given ahead, the price of goods sent back, and sums let off. It comes off a later bill, or back as money.",
+  "held.none": "They hold nothing of the farm's.",
+  "held.holds": "Holds {amount}",
+  "held.advance": "Give an advance",
+  "held.advanceHint":
+    "Money given before the goods or the work. It is a cost under what it is for now; when the bill comes, take it off the bill and nothing is counted twice.",
+  "held.advanceSaved": "The advance is written down",
+  "held.toWhom": "Given to",
+  "held.amount": "How much ({currencySign})",
+  "held.day": "On what day",
+  "held.note": "Note (optional)",
+  "held.becomes": "What becomes of the money",
+  "held.becomes.kept": "They keep it for a later bill",
+  "held.becomes.bill": "It comes off a bill still owing",
+  "held.becomes.money": "They paid it back",
+  "held.whichBill": "Which bill",
+  "held.sendBack": "Send back",
+  "held.sendBackHint":
+    "It leaves the store. The price is its part of what it cost; change it if another was agreed.",
+  "held.sentBackSaved": "The goods sent back are written down",
+  "held.howMuch": "How much went back ({unit})",
+  "held.doses": "doses",
+  "held.letOff": "Write a sum let off",
+  "held.letOffHint":
+    "What the supplier let off: short weight, or a price brought down.",
+  "held.letOffSaved": "The sum let off is written down",
+  "held.why": "Why they let it off",
+  "held.takeOff": "Take off what they hold",
+  "held.takenOffSaved": "Taken off what they hold",
+  "held.paidBack": "They paid it back",
+  "held.paidBackSaved": "What they paid back is written down",
+  "held.kind.advance": "Advance",
+  "held.kind.returned": "Goods sent back",
+  "held.kind.allowance": "Let off",
+  "held.offBill": "Taken off bill {number}",
+  "held.backToFarm": "Paid back to the farm",
+  "held.fromWhatHeHeld": "from what they held",
+  "held.takeBack": "Take back",
+  "held.takeBackHint":
+    "If it was written wrong, take it back and write it again. Its money or goods go back where they were.",
   "receivable.owingTotal": "Owed to the farm",
   "receivable.owingTotalHint":
     "{count, plural, one {# buyer} other {# buyers}}",

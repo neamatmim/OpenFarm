@@ -32,7 +32,7 @@ const lastEnteredUnder = async (
     where: {
       farmId,
       purseVentureId: THE_FARMS_PURSE,
-      source: { in: ["by_hand", "supplier_payment"] },
+      source: { in: ["by_hand", "supplier_payment", "supplier_advance"] },
       categoryId: { in: [...categoryIds] },
       occurredAt: { gte: startOfFarmDay(`${since}-01`) },
     },

@@ -37,6 +37,7 @@ import {
   sellerInput,
   tellIfTheFeedCameDearer,
 } from "../stock-store";
+import { assertReturnsStand } from "../supplier-held-store";
 import {
   assertInvoicePayments,
   verifyCorrectedInvoice,
@@ -138,6 +139,11 @@ export const feedArrivalCorrection: CorrectionKind<
       ? await lockFeedOrder(tx, row.farmId, row.purchaseOrderId)
       : null;
     // The store is read again from what came in, so a lorry taken away leaves it as if it never came.
+    await assertReturnsStand(
+      tx,
+      { source: "feed", id: row.id },
+      { ...to, quantity: to.quantity }
+    );
     if (to.voided) {
       if (row.supplierInvoiceId) {
         await assertInvoicePayments(tx, row.farmId, row.supplierInvoiceId, {

@@ -21,6 +21,7 @@ describe("the money the Farm had tied up, at cost", () => {
       venturesMoney: 0,
       storeMoney: 0,
       receivablesMoney: 0,
+      withSuppliersMoney: 0,
       owedToSuppliersMoney: 0,
     });
     expect(capital.fatteningMoney).toBe(53_000);
@@ -48,6 +49,7 @@ describe("the money the Farm had tied up, at cost", () => {
       venturesMoney: 0,
       storeMoney: 0,
       receivablesMoney: 0,
+      withSuppliersMoney: 0,
       owedToSuppliersMoney: 0,
     });
     expect(capital.dairyMoney).toBe(92_500);
@@ -73,6 +75,7 @@ describe("the money the Farm had tied up, at cost", () => {
       venturesMoney: 0,
       storeMoney: 0,
       receivablesMoney: 0,
+      withSuppliersMoney: 0,
       owedToSuppliersMoney: 0,
     });
     expect(capital).toMatchObject({
@@ -90,6 +93,7 @@ describe("the money the Farm had tied up, at cost", () => {
         venturesMoney: 100_000,
         storeMoney: 45_000,
         receivablesMoney: 36_000,
+        withSuppliersMoney: 0,
         owedToSuppliersMoney: 0,
       })
     ).toEqual({
@@ -98,6 +102,7 @@ describe("the money the Farm had tied up, at cost", () => {
       venturesMoney: 100_000,
       storeMoney: 45_000,
       receivablesMoney: 36_000,
+      withSuppliersMoney: 0,
       owedToSuppliersMoney: 0,
       totalMoney: 181_000,
       unpriced: 0,
@@ -111,6 +116,7 @@ describe("the money the Farm had tied up, at cost", () => {
       venturesMoney: 100_000,
       storeMoney: 45_000,
       receivablesMoney: 36_000,
+      withSuppliersMoney: 0,
       owedToSuppliersMoney: 20_000,
     });
 
@@ -140,6 +146,7 @@ describe("what the capital made in a month", () => {
       venturesMoney: 500_000,
       storeMoney: 0,
       receivablesMoney: 0,
+      withSuppliersMoney: 0,
       owedToSuppliersMoney: 0,
     });
 

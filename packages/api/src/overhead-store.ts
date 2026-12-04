@@ -1,6 +1,11 @@
 import type { Database } from "@OpenFarm/db";
 import type { OverheadMoney, PenHistoryLine } from "@OpenFarm/domain";
-import { headDaysIn, overheadsOver } from "@OpenFarm/domain";
+import {
+  farmDayOf,
+  headDaysIn,
+  overheadsOver,
+  startOfFarmDay,
+} from "@OpenFarm/domain";
 
 import { herdCostOf } from "./cost-store";
 import {
@@ -13,6 +18,50 @@ type Db = Pick<Database, "query">;
 
 /** Money that went on the place and the people, and the day it moved. */
 export type OverheadMoneyOn = OverheadMoney & { occurredAt: Date };
+
+/**
+ * What suppliers paid back in a stretch of money given them ahead for the place — cement never sent — each less than nothing
+ * under what it was for, since the advance was counted the month it was given (ADR 0042). Feed's and medicine's are the
+ * animals' by what they ate and were dosed with, and no Overhead either way.
+ */
+const paidBackIn = async (
+  db: Db,
+  farmId: string,
+  { from, until }: { from: Date; until: Date }
+): Promise<OverheadMoneyOn[]> => {
+  const rows = await db.query.supplierHeldUse.findMany({
+    where: {
+      farmId,
+      invoiceId: { isNull: true },
+      categoryId: { isNotNull: true },
+      usedOn: { gte: farmDayOf(from), lte: farmDayOf(until) },
+    },
+    columns: { amountMoney: true, usedOn: true },
+    with: {
+      category: {
+        columns: { id: true, key: true, nameBn: true, nameEn: true },
+      },
+    },
+  });
+  return rows.flatMap(({ amountMoney, usedOn, category }) => {
+    const occurredAt = startOfFarmDay(usedOn);
+    return category &&
+      occurredAt >= from &&
+      occurredAt < until &&
+      mayBeEnteredByHand(category.key) &&
+      !isOutsideTheResults(category.key)
+      ? [
+          {
+            categoryId: category.id,
+            categoryBn: category.nameBn,
+            categoryEn: category.nameEn,
+            amount: 0 - amountMoney,
+            occurredAt,
+          },
+        ]
+      : [];
+  });
+};
 
 /**
  * Every Overhead in a stretch (CONTEXT.md: **Overhead**): money going out of the Farm's purse, entered by hand or drawn
@@ -31,7 +80,9 @@ export const overheadMoneyIn = async (
     where: {
       farmId,
       purseVentureId: THE_FARMS_PURSE,
-      source: { in: ["by_hand", "wage_draw", "supplier_payment"] },
+      source: {
+        in: ["by_hand", "wage_draw", "supplier_payment", "supplier_advance"],
+      },
       direction: "out",
       occurredAt: { gte: from, lt: until },
     },
@@ -129,7 +180,12 @@ export const overheadMoneyIn = async (
       amount: one.amountMoney,
       occurredAt: one.occurredAt,
     }));
-  return [...handEntered, ...visits, ...emptyOutings];
+  return [
+    ...handEntered,
+    ...visits,
+    ...emptyOutings,
+    ...(await paidBackIn(db, farmId, { from, until })),
+  ];
 };
 
 /**

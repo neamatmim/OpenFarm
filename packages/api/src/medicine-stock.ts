@@ -1,4 +1,9 @@
-import { dosePriceOf, roundMoney } from "@OpenFarm/domain";
+import {
+  dosePriceOf,
+  farmDayOf,
+  roundMoney,
+  startOfFarmDay,
+} from "@OpenFarm/domain";
 import type { ExpiryStanding, ExpiryWindow } from "@OpenFarm/domain/lots";
 import { cameInAt, expiryWindow } from "@OpenFarm/domain/lots";
 import type { MedicineHappening } from "@OpenFarm/domain/medicine-store";
@@ -110,6 +115,15 @@ const historyOf = async (
     },
     columns: { drugProductId: true, counted: true, countedAt: true },
   });
+  const sentBack = await tx.query.supplierHeld.findMany({
+    where: {
+      farmId,
+      medicinePurchaseId: { isNotNull: true },
+      ...(upTo ? { heldOn: { lte: farmDayOf(upTo.at) } } : {}),
+    },
+    columns: { doses: true, heldOn: true, recordedAt: true },
+    with: { medicinePurchase: { columns: { drugProductId: true } } },
+  });
   const history = new Map<string, ProductHistory>();
   const of = (productId: string) => {
     const known = history.get(productId) ?? { purchases: [], happenings: [] };
@@ -142,6 +156,16 @@ const historyOf = async (
         kind: "given",
         at: one.givenAt,
         doseId: one.id,
+      });
+    }
+  }
+  for (const one of sentBack) {
+    const at = cameInAt(startOfFarmDay(one.heldOn), one.recordedAt);
+    if (one.medicinePurchase && !(upTo && at > upTo.at)) {
+      of(one.medicinePurchase.drugProductId).happenings.push({
+        kind: "returned",
+        at,
+        doses: one.doses ?? 0,
       });
     }
   }

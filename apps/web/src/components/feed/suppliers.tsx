@@ -28,6 +28,7 @@ import {
   SupplierSheet,
   VoidSupplierPaymentSheet,
 } from "./supplier-forms";
+import { SendBackButton, SupplierHeld, TakeOffThisBill } from "./supplier-held";
 
 const InvoiceCopy = ({ invoice }: { invoice: Invoice }) => {
   const { t } = useLanguage();
@@ -169,6 +170,7 @@ export const SupplierInvoiceCard = ({
             {t("suppliers.pay")}
           </Button>
         ) : null}
+        {stillOwing && owner ? <TakeOffThisBill invoice={invoice} /> : null}
         {statedMoney === null ? null : (
           <BillCorrection bill={{ ...invoice, statedMoney }} />
         )}
@@ -208,6 +210,13 @@ export const SupplierInvoiceCard = ({
               </p>
             </div>
           ))}
+          {/* Missing from an answer cached before a supplier could hold anything. */}
+          {(invoice.heldUses ?? []).map((one) => (
+            <p className="rounded-lg border p-3" key={one.id}>
+              <SaidDate at={one.usedOn} /> · {asMoney(one.amountMoney)} ·{" "}
+              {t("held.fromWhatHeHeld")}
+            </p>
+          ))}
           {invoice.payments.map((payment) => (
             <div className="rounded-lg border p-3" key={payment.id}>
               <p>
@@ -241,13 +250,22 @@ export const SupplierInvoiceCard = ({
 };
 
 /** The feed and the medicine bought from him together, the latest first. */
-const boughtFrom = (details: SupplierDetails) =>
+const boughtFrom = (
+  details: SupplierDetails,
+  medicineCategoryId: string | null
+) =>
   [
     ...details.purchases.map((row) => ({
       id: row.id,
       on: row.receivedOn,
       what: row.feedItem,
       quantity: `${row.quantity} ${row.feedItem.unit}`,
+      back: {
+        source: "feed" as const,
+        quantity: row.quantity,
+        unit: row.feedItem.unit,
+        categoryId: null,
+      },
       priceMoney: row.priceMoney,
       supplierInvoiceId: row.supplierInvoiceId,
     })),
@@ -257,6 +275,12 @@ const boughtFrom = (details: SupplierDetails) =>
       on: row.purchasedOn,
       what: row.product,
       quantity: row.quantity,
+      back: {
+        source: "medicine" as const,
+        quantity: row.doses,
+        unit: null,
+        categoryId: medicineCategoryId,
+      },
       priceMoney: row.priceMoney,
       supplierInvoiceId: row.supplierInvoiceId,
     })),
@@ -265,7 +289,12 @@ const boughtFrom = (details: SupplierDetails) =>
 const SupplierHistory = ({ details }: { details: SupplierDetails }) => {
   const { t, language } = useLanguage();
   const asMoney = useMoney();
-  const bought = boughtFrom(details);
+  const categories = useQuery(orpc.suppliers.billCategories.queryOptions());
+  const bought = boughtFrom(
+    details,
+    (categories.data ?? []).find((one) => one.key === "medicine_purchase")
+      ?.id ?? null
+  );
   return (
     <Section title={t("suppliers.history")}>
       <div className="flex flex-col gap-3">
@@ -283,6 +312,17 @@ const SupplierHistory = ({ details }: { details: SupplierDetails }) => {
                   ? t("suppliers.invoiceRecorded")
                   : t("suppliers.fullyPaid")}
               </p>
+              {row.priceMoney ? (
+                <SendBackButton
+                  details={details}
+                  goods={{
+                    ...row.back,
+                    id: row.id,
+                    what: namesIn(row.what, language).shown,
+                    priceMoney: row.priceMoney,
+                  }}
+                />
+              ) : null}
             </article>
           ))
         ) : (
@@ -412,6 +452,18 @@ export const SuppliersTab = () => {
                       ? ` · ${t("suppliers.overdue")}: ${asMoney(row.overdueMoney)}`
                       : ""}
                   </p>
+                  {(row.held ?? []).length > 0 ? (
+                    <p className="text-success mt-1 text-sm">
+                      {t("held.holds", {
+                        amount: asMoney(
+                          (row.held ?? []).reduce(
+                            (sum, one) => sum + one.heldMoney,
+                            0
+                          )
+                        ),
+                      })}
+                    </p>
+                  ) : null}
                   <p className="text-muted-foreground mt-1 text-sm">
                     {t("suppliers.creditDays")}: {row.creditDays} ·{" "}
                     {t("suppliers.purchaseCount", { count: row.purchaseCount })}
@@ -489,6 +541,7 @@ export const SuppliersTab = () => {
                   ) : null}
                 </div>
               </Section>
+              <SupplierHeld details={details.data} owner={owner} />
               <SupplierHistory details={details.data} />
             </>
           ) : null}

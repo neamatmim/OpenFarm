@@ -104,6 +104,7 @@ const FIGURES = {
       venturesMoney: 100_000,
       storeMoney: 45_000,
       receivablesMoney: 36_000,
+      withSuppliersMoney: 0,
       owedToSuppliersMoney: 38_000,
       totalMoney: 146_000,
       unpriced: 1,
@@ -198,6 +199,7 @@ const NOTHING = {
       venturesMoney: 0,
       storeMoney: 0,
       receivablesMoney: 0,
+      withSuppliersMoney: 0,
       owedToSuppliersMoney: 0,
       totalMoney: 0,
       unpriced: 0,
@@ -462,6 +464,7 @@ describe("a month that owed its suppliers nothing, beside a month before that ow
         owedToSuppliers: owedNothing,
         capital: {
           ...FACTS.figures.atEnd.capital,
+          withSuppliersMoney: 0,
           owedToSuppliersMoney: 0,
           totalMoney: 184_000,
         },
