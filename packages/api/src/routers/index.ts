@@ -2,6 +2,7 @@ import type { RouterClient } from "@orpc/server";
 
 import { alertsRouter } from "./alerts";
 import { animalsRouter } from "./animals";
+import { attendanceRouter } from "./attendance";
 import { auditRouter } from "./audit";
 import { backupsRouter } from "./backups";
 import { breedingRouter } from "./breeding";
@@ -74,6 +75,7 @@ import { workRouter } from "./work";
 type AppRouterShape = {
   alerts: typeof alertsRouter;
   animals: typeof animalsRouter;
+  attendance: typeof attendanceRouter;
   audit: typeof auditRouter;
   backups: typeof backupsRouter;
   breeds: typeof breedsRouter;
@@ -142,6 +144,7 @@ type AppRouterShape = {
 export const appRouter: AppRouterShape = {
   alerts: alertsRouter,
   animals: animalsRouter,
+  attendance: attendanceRouter,
   audit: auditRouter,
   backups: backupsRouter,
   breeds: breedsRouter,

@@ -736,7 +736,7 @@ export type {
   WagePaid,
 } from "./monthly-costs";
 export { monthlyCostsNotEntered } from "./monthly-costs";
-export type { WageRunRow } from "./wage-run";
+export type { FromAttendance, WageRunRow } from "./wage-run";
 export { wageRunOf } from "./wage-run";
 export type { OverheadMoney } from "./overheads";
 export { headDaysBySide, headDaysIn, overheadsOver } from "./overheads";
@@ -1222,6 +1222,13 @@ export type {
 } from "./capital-employed";
 export { capitalEmployedOf, monthsReturnOf } from "./capital-employed";
 export { changeBetween } from "./month-change";
+export { daysOfMonth, monthsAttendanceOf, workedHereOn } from "./attendance";
+export type {
+  AttendanceDay,
+  AttendanceMark,
+  MonthsAttendance,
+  WageTerms,
+} from "./attendance";
 export { agreedMoney, earnestHeld, metTogether } from "./reservation";
 export type { Agreed, GoingTogether, MetBy } from "./reservation";
 export {

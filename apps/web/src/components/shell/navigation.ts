@@ -7,6 +7,7 @@ import {
   BookOpenCheck,
   BriefcaseBusiness,
   Building2,
+  CalendarCheck,
   ChartColumn,
   ClipboardCheck,
   ClipboardList,
@@ -218,6 +219,12 @@ export const NAV_GROUPS: NavGroup[] = [
         to: "/money",
         label: "nav.money",
         icon: HandCoins,
+        audience: "runsTheFarm",
+      },
+      {
+        to: "/attendance",
+        label: "nav.attendance",
+        icon: CalendarCheck,
         audience: "runsTheFarm",
       },
       {

@@ -11,6 +11,7 @@ import {
 } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
+import { attendanceInMonth } from "./attendance-store";
 import { audited } from "./audit";
 import type { Context } from "./context";
 import { lockTheFarm } from "./farm-lock";
@@ -36,11 +37,16 @@ type Paying = Context & {
 const PEOPLE_LOOKED_BACK = 13;
 
 /**
- * A month's wages as the farm would pay them (`wageRunOf`): everybody paid a wage for the month before, at that wage
- * whole — what they were paid and the draws it took — with what payday takes off their draws still owed, and whether
+ * A month's wages as the farm would pay them (`wageRunOf`): every Wage Earner at what the month's Attendance comes to, and
+ * everybody else paid a wage for the month before, at that wage whole — what they were paid and the draws it took — with what payday takes off their draws still owed, and whether
  * this month's is entered already.
  */
-export const wageRunFor = async (db: Db, farmId: string, month: string) => {
+export const wageRunFor = async (
+  db: Db,
+  farmId: string,
+  month: string,
+  now: Date
+) => {
   const before = monthBefore(month);
   const wages = await db.query.moneyEvent.findMany({
     where: {
@@ -58,25 +64,52 @@ export const wageRunFor = async (db: Db, farmId: string, month: string) => {
     with: { counterparty: { columns: { name: true } } },
   });
   const lastMonth = wages.filter((one) => one.wageMonth === before);
-  const [whole, open] = await Promise.all([
+  const [whole, open, earners, listed] = await Promise.all([
     wholeWagesOf(db, lastMonth),
     openDrawsOf(db, farmId),
+    attendanceInMonth(db, farmId, month, now),
+    db.query.wageEarner.findMany({
+      where: { farmId },
+      columns: { counterpartyId: true },
+    }),
   ]);
+  // Somebody on the list is offered by it alone: one who left before the month is offered nothing.
+  const isListed = new Set(listed.map((one) => one.counterpartyId));
+  const sideBefore = new Map(
+    lastMonth.map((one) => [one.counterpartyId, one.side])
+  );
   return {
     month,
     rows: wageRunOf({
-      lastMonth: lastMonth.flatMap((one) =>
-        one.counterpartyId && one.counterparty
-          ? [
-              {
-                personId: one.counterpartyId,
-                name: one.counterparty.name,
-                wageMoney: whole.get(one.id) ?? one.amountMoney,
-                side: one.side,
-              },
-            ]
-          : []
-      ),
+      lastMonth: [
+        ...earners.map((one) => ({
+          personId: one.counterpartyId,
+          name: one.name,
+          wageMoney: one.wageMoney,
+          side: one.side ?? sideBefore.get(one.counterpartyId) ?? null,
+          attendance: {
+            paidBy: one.paidBy,
+            daysWorked: one.daysWorked,
+            daysNotWorked: one.daysNotWorked,
+            cutMoney: one.cutMoney,
+            unmarked: one.unmarked,
+          },
+        })),
+        ...lastMonth.flatMap((one) =>
+          one.counterpartyId &&
+          one.counterparty &&
+          !isListed.has(one.counterpartyId)
+            ? [
+                {
+                  personId: one.counterpartyId,
+                  name: one.counterparty.name,
+                  wageMoney: whole.get(one.id) ?? one.amountMoney,
+                  side: one.side,
+                },
+              ]
+            : []
+        ),
+      ],
       openDraws: open.map((one) => ({
         personId: one.counterpartyId,
         openMoney: one.openMoney,
