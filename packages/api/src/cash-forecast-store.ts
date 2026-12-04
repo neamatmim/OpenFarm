@@ -1,5 +1,7 @@
 import type { Database } from "@OpenFarm/db";
+import { and, eq } from "@OpenFarm/db/operators";
 import type { MoneySource } from "@OpenFarm/db/schema/money";
+import { plannedMoney } from "@OpenFarm/db/schema/planned-money";
 import type { DailyMoney, DatedMoney, ForecastKind } from "@OpenFarm/domain";
 import {
   RUNNING_STATES,
@@ -19,6 +21,7 @@ import {
 } from "@OpenFarm/domain";
 
 import { earnersOf } from "./attendance-store";
+import type { Tx } from "./audit";
 import { dispatchesBetween } from "./dispatch-store";
 import { isOutsideTheResults, THE_FARMS_PURSE } from "./money-store";
 import { farmsOwnMoneyAt } from "./month-store";
@@ -560,6 +563,20 @@ export const plannedMoneyOf = (db: Pick<Database, "query">, farmId: string) =>
     },
     orderBy: { plannedOn: "asc", id: "asc" },
   });
+
+/** Takes a plan off, and whether there was one. No record of the farm's is lost by it: what happens is written as what it is,
+ *  and the trail keeps what had been planned. */
+export const dropPlanned = async (
+  tx: Tx,
+  farmId: string,
+  id: string
+): Promise<boolean> => {
+  const gone = await tx
+    .delete(plannedMoney)
+    .where(and(eq(plannedMoney.id, id), eq(plannedMoney.farmId, farmId)))
+    .returning({ id: plannedMoney.id });
+  return gone.length > 0;
+};
 
 /** The Farm's own money over the weeks ahead, what each of them is made of, and what could not be counted. */
 export const cashForecast = async (

@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import type { Tx } from "../audit";
 import { audited } from "../audit";
-import { cashForecast } from "../cash-forecast-store";
+import { cashForecast, dropPlanned } from "../cash-forecast-store";
 import { farmDay } from "../farm-clock";
 import { protectedProcedure } from "../index";
 import { amountInput } from "../money-inputs";
@@ -111,16 +111,7 @@ export const cashForecastRouter = {
           after: null,
         },
         async (tx) => {
-          const gone = await tx
-            .delete(plannedMoney)
-            .where(
-              and(
-                eq(plannedMoney.id, input.id),
-                eq(plannedMoney.farmId, context.farm.id)
-              )
-            )
-            .returning({ id: plannedMoney.id });
-          if (gone.length === 0) {
+          if (!(await dropPlanned(tx, context.farm.id, input.id))) {
             throw noSuchPlan();
           }
         }
