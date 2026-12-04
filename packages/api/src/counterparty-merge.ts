@@ -6,6 +6,7 @@ import { buyerStatement, dispatch } from "@OpenFarm/db/schema/milk";
 import {
   medicinePurchase,
   moneyEvent,
+  openingReceivable,
   receivablePayment,
   wageDraw,
 } from "@OpenFarm/db/schema/money";
@@ -455,6 +456,7 @@ const MOVED_PLAIN = [
   medicinePurchase,
   wageDraw,
   receivablePayment,
+  openingReceivable,
   supplierInvoice,
   supplierProfile,
   buyerStatement,

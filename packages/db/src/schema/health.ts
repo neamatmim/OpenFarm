@@ -240,6 +240,9 @@ export const treatment = pgTable(
     /** For a dose not prescribed: who advised it and why, in the words of whoever recorded it. Null for the others,
      *  whose Prescription or Campaign says why. */
     advice: text("advice"),
+    /** Given before she was written down here, as the paper says: it holds her as any dose does, and is news to nobody, out
+     *  of no store and at no cost the farm's books carry. */
+    beforeHerRecord: boolean("before_her_record").notNull().default(false),
     /** The days this dose holds her for: the product's own on the Drug List the day it was given, or the Vet's Default
      *  Withdrawal Days where the product had none. Kept on the dose, so days written afterwards lower nothing she was
      *  already given — the Vet frees an animal early by shortening her hold. Days raised on the Drug List reach back

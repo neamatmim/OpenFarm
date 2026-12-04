@@ -59,6 +59,9 @@ export const supplierInvoice = pgTable(
     number: text("number").notNull(),
     invoicedOn: text("invoiced_on").notNull(),
     dueOn: text("due_on").notNull(),
+    /** What the farm already owed on it when its books here began, for feed that came before any was written here: a bill
+     *  that stands without a load behind it. Null for every other bill, whose value is its loads'. */
+    openingMoney: numericMoney("opening_money"),
     recordedBy: text("recorded_by").references(() => user.id),
     recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
   },
@@ -67,6 +70,10 @@ export const supplierInvoice = pgTable(
       table.farmId,
       table.counterpartyId,
       sql`lower(${table.number})`
+    ),
+    check(
+      "supplier_invoice_opening_money_not_negative",
+      sql`${table.openingMoney} >= 0`
     ),
     check(
       "supplier_invoice_days_check",

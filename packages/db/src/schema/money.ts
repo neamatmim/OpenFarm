@@ -546,8 +546,56 @@ export const receivablePayment = pgTable(
   ]
 );
 
-/** What a **Write-off** closes: a Sale's Receivable or a Dispatch's. */
-export const RECEIVABLE_SOURCES = ["sale", "dispatch"] as const;
+/**
+ * What a buyer already owed the Farm when its books here began, as the Owner's paper says it (the Owner, 2026-12-04): for
+ * cattle or for milk that left before any of it was written here. It stands in his **Receivable** as a Sale's or a
+ * Dispatch's does, oldest first by the day he has owed since, and no Sale is behind it: what it was for fetched nothing
+ * in these books until he pays.
+ */
+export const openingReceivable = pgTable(
+  "opening_receivable",
+  {
+    id: text("id").primaryKey(),
+    farmId: text("farm_id")
+      .notNull()
+      .references(() => farm.id, { onDelete: "cascade" }),
+    counterpartyId: text("counterparty_id")
+      .notNull()
+      .references(() => counterparty.id),
+    kind: text("kind", { enum: RECEIVABLE_KINDS }).notNull(),
+    amountMoney: numericMoney("amount_money").notNull(),
+    /** The farm day ("YYYY-MM-DD") he has owed it since. */
+    owedOn: text("owed_on").notNull(),
+    /** The farm day he promised it by, where he promised one. */
+    promisedBy: text("promised_by"),
+    /** What it was for, in the Owner's words. */
+    note: text("note"),
+    recordedBy: text("recorded_by").references(() => user.id),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check(
+      "opening_receivable_kind_known",
+      sql`${table.kind} IN ('cattle', 'milk')`
+    ),
+    check("opening_receivable_amount_check", sql`${table.amountMoney} > 0`),
+    check(
+      "opening_receivable_amount_money_not_negative",
+      sql`${table.amountMoney} >= 0`
+    ),
+    check(
+      "opening_receivable_days",
+      sql`${table.owedOn} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' AND (${table.promisedBy} IS NULL OR ${table.promisedBy} >= ${table.owedOn})`
+    ),
+    index("opening_receivable_buyer_idx").on(
+      table.farmId,
+      table.counterpartyId
+    ),
+  ]
+);
+
+/** What a **Write-off** closes: a Sale's Receivable, a Dispatch's, or what a buyer owed before the books. */
+export const RECEIVABLE_SOURCES = ["sale", "dispatch", "opening"] as const;
 
 /**
  * The Owner closing a **Receivable** that will not be paid, with a reason: so much of one Sale's or one Dispatch's. What the
@@ -631,6 +679,7 @@ export const CLOSED_MONTH_SOURCES = [
   "cash_count",
   "bank_check",
   "buyer_statement",
+  "opening_balance",
 ] as const;
 export type ClosedMonthSource = (typeof CLOSED_MONTH_SOURCES)[number];
 

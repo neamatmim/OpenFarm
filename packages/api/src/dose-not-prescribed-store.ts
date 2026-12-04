@@ -1,7 +1,7 @@
 import type { Database } from "@OpenFarm/db";
-import { uuidv7 } from "@OpenFarm/db/ids";
+import { madeAt, uuidv7 } from "@OpenFarm/db/ids";
 import { treatment } from "@OpenFarm/db/schema/health";
-import { daysOfADoseNotPrescribed } from "@OpenFarm/domain";
+import { daysOfADoseNotPrescribed, farmDayOf } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
 import type { Tx } from "./audit";
@@ -96,11 +96,23 @@ export const recordDoseNotPrescribed = async (
     givenAt: Date;
     advice: string;
     givenBy: string;
+    /** Given before she was written down here: written up from the paper. */
+    beforeHerRecord: boolean;
   },
   now: Date
 ): Promise<{ id: string; animalId: string }> => {
   const holds = await mayBeGivenNotPrescribed(tx, farmId, input, now);
   const her = await loadLiveAnimal(tx, farmId, input.tagNumber);
+  if (
+    input.beforeHerRecord &&
+    farmDayOf(input.givenAt) >= farmDayOf(madeAt(her.id))
+  ) {
+    // One given since is the Vet's to hear of, out of the farm's own store.
+    throw refused(
+      "She was on the farm's records by then",
+      "given_since_her_record"
+    );
+  }
   const id = input.id ?? uuidv7(now);
   await tx.insert(treatment).values({
     id,
@@ -114,12 +126,16 @@ export const recordDoseNotPrescribed = async (
     givenBy: input.givenBy,
     givenAt: input.givenAt,
     advice: input.advice,
+    beforeHerRecord: input.beforeHerRecord,
     ...holds,
     learnedAt: now,
     createdAt: now,
   });
   await recomputeWithdrawal(tx, farmId, her.id, now);
-  await tellIfItsLotHadExpired(tx, farmId, id, now);
+  if (!input.beforeHerRecord) {
+    // One from before came out of no box the farm's store knows.
+    await tellIfItsLotHadExpired(tx, farmId, id, now);
+  }
   return { id, animalId: her.id };
 };
 
@@ -143,6 +159,8 @@ export const dosesToTell = async (
       farmId,
       prescriptionId: { isNull: true },
       instanceId: { isNull: true },
+      // Written up from before she was here: news to nobody, and a catching-up of fifty would bury what is.
+      beforeHerRecord: false,
       createdAt: { gte: new Date(now.getTime() - TOLD_WITHIN_MS) },
     },
     columns: { id: true, advice: true },

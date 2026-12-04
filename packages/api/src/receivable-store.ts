@@ -81,6 +81,8 @@ export interface OwedItem {
   promisedBy: string | null;
   /** Each time the Owner wrote some of it off, as written — what the Owner puts right, one by one. */
   writeOffs: WriteOffWritten[];
+  /** For what he owed before the books here began, with no Sale or Dispatch behind it: what it was for. */
+  opening?: { note: string | null };
 }
 
 /** One Write-off as the Owner wrote it: how much, why and the day. */
@@ -156,7 +158,8 @@ interface BookAsked {
   asOf?: string;
 }
 
-/** The four things a Receivable book is read from: what was left owing on, what was paid, and what was written off. */
+/** What a Receivable book is read from: what was left owing on, here and before the books, what was paid, and what was
+ *  written off. */
 const readBook = async (
   db: Db,
   farmId: string,
@@ -169,9 +172,9 @@ const readBook = async (
   const whose = only?.counterpartyId
     ? { counterpartyId: only.counterpartyId }
     : {};
-  const byThe = (column: "paidOn" | "writtenOn") =>
+  const byThe = (column: "paidOn" | "writtenOn" | "owedOn") =>
     only?.asOf ? { [column]: { lte: only.asOf } } : {};
-  const [sales, dispatches, payments, writeOffs] = await Promise.all([
+  const [sales, dispatches, payments, writeOffs, openings] = await Promise.all([
     db.query.sale.findMany({
       where: {
         farmId,
@@ -235,9 +238,23 @@ const readBook = async (
       },
       orderBy: { writtenOn: "asc", id: "asc" },
     }),
+    db.query.openingReceivable.findMany({
+      where: { farmId, ...whose, ...byThe("owedOn") },
+      columns: {
+        id: true,
+        counterpartyId: true,
+        kind: true,
+        amountMoney: true,
+        owedOn: true,
+        promisedBy: true,
+        note: true,
+      },
+      with: { buyer: { columns: { name: true, phone: true } } },
+    }),
   ]);
   return {
     sales,
+    openings,
     // Milk its Buyer Statement priced was owed only from when the statement was recorded: not yet owed as at a day before.
     dispatches: dispatches.filter(
       (one) =>
@@ -289,7 +306,7 @@ interface BuyerItems {
 
 /** Everything each buyer was left owing on, by kind, with what was written off of each. */
 const itemsByBuyer = (
-  { sales, dispatches, payments }: Book,
+  { sales, dispatches, payments, openings }: Book,
   writtenOff: ReadonlyMap<string, number>,
   written: ReadonlyMap<string, WriteOffWritten[]>
 ) => {
@@ -337,6 +354,18 @@ const itemsByBuyer = (
             owedAt: one.buyerStatement.recordedAt,
           }
         : {}),
+    });
+  }
+  for (const one of openings) {
+    add(one.counterpartyId, one.buyer, one.kind, {
+      ...owedItem(
+        { ...one, receivableMoney: one.amountMoney },
+        startOfFarmDay(one.owedOn),
+        { tagNumber: null, liters: null },
+        writtenOff.get(one.id) ?? 0,
+        written.get(one.id) ?? []
+      ),
+      opening: { note: one.note },
     });
   }
   for (const one of payments) {
@@ -853,6 +882,15 @@ const itemDated = async (
   farmId: string,
   row: { source: (typeof RECEIVABLE_SOURCES)[number]; sourceId: string }
 ): Promise<{ occurredAt: Date; purseVentureId: string | null } | null> => {
+  if (row.source === "opening") {
+    const owed = await tx.query.openingReceivable.findFirst({
+      where: { id: row.sourceId, farmId },
+      columns: { owedOn: true },
+    });
+    return owed
+      ? { occurredAt: startOfFarmDay(owed.owedOn), purseVentureId: null }
+      : null;
+  }
   if (row.source === "dispatch") {
     const sent = await tx.query.dispatch.findFirst({
       where: { id: row.sourceId, farmId },
@@ -1062,28 +1100,46 @@ export const answerForWriteOffMoved = async (
   ]);
 };
 
-/** What is still owing on one Sale or Dispatch now, and whose it is, or nothing where it was never left owing. */
+/** Whose a Sale's, a Dispatch's or an Opening Balance's Receivable is, or nobody's where none was left owing on it. */
+const whoOwed = async (
+  db: Db,
+  farmId: string,
+  source: (typeof RECEIVABLE_SOURCES)[number],
+  id: string
+): Promise<string | null> => {
+  if (source === "opening") {
+    const row = await db.query.openingReceivable.findFirst({
+      where: { farmId, id },
+      columns: { counterpartyId: true },
+    });
+    return row?.counterpartyId ?? null;
+  }
+  if (source === "sale") {
+    const row = await db.query.sale.findFirst({
+      where: { farmId, id, receivableMoney: { gt: 0 } },
+      columns: { counterpartyId: true },
+    });
+    return row?.counterpartyId ?? null;
+  }
+  const row = await db.query.dispatch.findFirst({
+    where: { farmId, id, receivableMoney: { gt: 0 } },
+    columns: { buyerId: true },
+  });
+  return row?.buyerId ?? null;
+};
+
+/** What is still owing on one Sale, Dispatch or Opening Balance now, and whose it is, or nothing where it was never left
+ *  owing. */
 export const owingOnItem = async (
   db: Db,
   farmId: string,
-  source: "sale" | "dispatch",
+  source: (typeof RECEIVABLE_SOURCES)[number],
   id: string
 ): Promise<{ counterpartyId: string; owingMoney: number } | null> => {
-  const row =
-    source === "sale"
-      ? await db.query.sale.findFirst({
-          where: { farmId, id },
-          columns: { counterpartyId: true, receivableMoney: true },
-        })
-      : await db.query.dispatch.findFirst({
-          where: { farmId, id },
-          columns: { buyerId: true, receivableMoney: true },
-        });
-  if (!row || row.receivableMoney <= 0) {
+  const counterpartyId = await whoOwed(db, farmId, source, id);
+  if (counterpartyId === null) {
     return null;
   }
-  const counterpartyId =
-    "counterpartyId" in row ? row.counterpartyId : row.buyerId;
   const owing = await owingNowOf(db, farmId, [id]);
   return { counterpartyId, owingMoney: owing.get(id) ?? 0 };
 };
@@ -1193,7 +1249,7 @@ export const assertNothingStandsAgainst = async (
  */
 export const assertOwedCoversWrittenOff = async (
   tx: Pick<Tx, "query">,
-  source: "sale" | "dispatch",
+  source: (typeof RECEIVABLE_SOURCES)[number],
   id: string,
   receivableMoney: number
 ) => {

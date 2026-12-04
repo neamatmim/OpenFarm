@@ -92,6 +92,8 @@ const historyOf = async (
   const given = await tx.query.treatment.findMany({
     where: {
       farmId,
+      // One given before its animal was written down here came out of no store of these books.
+      beforeHerRecord: false,
       givenAt: upTo ? { isNotNull: true, lte: upTo.at } : { isNotNull: true },
     },
     columns: { id: true, productId: true, givenAt: true },

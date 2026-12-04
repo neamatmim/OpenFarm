@@ -15,8 +15,10 @@ import { TagLink } from "@/components/fattening/fattening-words";
 import { phoneLink } from "@/components/investors/phone-link";
 import { Nothing } from "@/components/list-cells";
 import { useIsOwner } from "@/components/money";
+import { OpeningBalances } from "@/components/money/opening-balances";
 import {
   BuyerPhoneCorrection,
+  OpeningReceivableCorrection,
   ReceivablePaymentCorrection,
   WriteOffCorrection,
 } from "@/components/money/receivable-corrections";
@@ -45,6 +47,33 @@ const useDay = () => {
   return (day: string) => formatDate(startOfFarmDay(day), language, "date");
 };
 
+/** What he left owing on: the bull by her tag, the milk by its liters, or — owed since before the books — what it was for
+ *  in the Owner's words. */
+const WhatHeTook = ({ item }: { item: KindStanding["items"][number] }) => {
+  const { t } = useLanguage();
+  if (item.opening) {
+    return item.opening.note
+      ? `${t("opening.before")} · ${item.opening.note}`
+      : t("opening.before");
+  }
+  return item.tagNumber === null ? (
+    t("receivable.liters", { liters: item.liters ?? 0 })
+  ) : (
+    <TagLink tagNumber={item.tagNumber} />
+  );
+};
+
+/** Which record a write-off of it is written against. */
+const sourceOf = (
+  item: KindStanding["items"][number],
+  kind: KindStanding["kind"]
+) => {
+  if (item.opening) {
+    return "opening";
+  }
+  return kind === "milk" ? "dispatch" : "sale";
+};
+
 /** One Sale or Dispatch he left owing on: the bull by her tag or the milk by its liters, what of it is still owed and
  *  what stays written off — and, for the Owner, the way to write off what will not be paid. */
 const OwedRow = ({
@@ -58,12 +87,6 @@ const OwedRow = ({
 }) => {
   const { t } = useLanguage();
   const day = useDay();
-  const what =
-    item.tagNumber === null ? (
-      t("receivable.liters", { liters: item.liters ?? 0 })
-    ) : (
-      <TagLink tagNumber={item.tagNumber} />
-    );
   return (
     <RecordRow
       meta={
@@ -76,7 +99,7 @@ const OwedRow = ({
           )}
         </>
       }
-      title={what}
+      title={<WhatHeTook item={item} />}
       trailing={
         <span className="flex flex-col items-end gap-0.5">
           <span
@@ -103,8 +126,11 @@ const OwedRow = ({
             <WriteOffButton
               id={item.id}
               owingMoney={item.owingMoney}
-              source={kind === "milk" ? "dispatch" : "sale"}
+              source={sourceOf(item, kind)}
             />
+          ) : null}
+          {mayWriteOff && item.opening ? (
+            <OpeningReceivableCorrection item={item} />
           ) : null}
         </span>
       }
@@ -449,6 +475,12 @@ export const ReceivableTab = () => {
   const owingBuyers = buyers.filter((one) => one.owingMoney > 0).length;
   return (
     <Loaded query={list} skeleton={<TableSkeleton rows={4} />}>
+      {/* The Owner's: what was owed before the books is hers to say. */}
+      {mayWriteOff ? (
+        <div className="mb-4 flex justify-end">
+          <OpeningBalances who="buyer" />
+        </div>
+      ) : null}
       {buyers.length === 0 ? (
         <EmptyState
           description={t("receivable.nobodyHint")}

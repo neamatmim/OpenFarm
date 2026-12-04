@@ -381,3 +381,65 @@ describe("a dose not prescribed against the wrong cow", () => {
     expect(await heldUntil(tag)).toEqual({ milk: null, meat: null });
   });
 });
+
+describe("a dose given before its animal was in the app", () => {
+  it("holds her as any dose does, and is news to nobody, out of no store and at no cost", async () => {
+    const tag = await aCow(`পুরোনো খাতা ${suffix}`);
+    const manager = await as("manager");
+    const bought = {
+      drugProductId: known,
+      quantity: "১০ ভায়াল",
+      doses: 10,
+      priceMoney: 500,
+      // Bought before the dose, so one out of the farm's own store would have had a price and taken from it.
+      purchasedOn: after(-30).slice(0, 10),
+      seller: { name: `ফার্মেসি ${suffix}` },
+    };
+    await manager.client.drugs.purchase(bought);
+    const onHand = async () => {
+      const drugs = await manager.client.drugs.list();
+      return drugs.find((one) => one.id === known)?.stock.onHand;
+    };
+    const before = await onHand();
+    const dose = await manager.client.treatments.giveNotPrescribed({
+      animalTag: tag,
+      productId: known,
+      givenAt: new Date(after(-2)),
+      advice: `খাতা থেকে ${suffix}`,
+      beforeHerRecord: true,
+    });
+    await manager.client.alerts.sweep();
+    const told = await scratchDb().query.alert.findMany({
+      where: { kind: "dose_not_prescribed", entityId: dose.id },
+    });
+    expect(told).toEqual([]);
+    expect(await heldUntil(tag)).toEqual({ milk: after(2), meat: after(19) });
+    expect(await onHand()).toBe(before);
+    const owner = await as("owner");
+    const cost = await owner.client.costs.forAnimal({ tagNumber: tag });
+    expect(cost).toMatchObject({ medicineMoney: 0, uncostedDoses: 0 });
+  });
+
+  it("is refused for one given since, alone and for several", async () => {
+    const tag = await aCow(`এখনকার ${suffix}`);
+    const manager = await as("manager");
+    const since = {
+      productId: known,
+      givenAt: new Date(NOW),
+      advice: `আজকের ${suffix}`,
+      beforeHerRecord: true,
+    };
+    await expect(
+      manager.client.treatments.giveNotPrescribed({ animalTag: tag, ...since })
+    ).rejects.toMatchObject({ data: { refusal: "given_since_her_record" } });
+    expect(
+      await manager.client.treatments.giveNotPrescribedMany({
+        animals: [{ tagNumber: tag, id: crypto.randomUUID() }],
+        ...since,
+      })
+    ).toEqual({
+      given: [],
+      refused: [{ tagNumber: tag, refusal: "given_since_her_record" }],
+    });
+  });
+});

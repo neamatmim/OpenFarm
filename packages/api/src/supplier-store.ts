@@ -13,6 +13,7 @@ import {
   supplierAging,
   supplierBalance,
   supplierPaymentsFit,
+  whatABillIsFor,
 } from "@OpenFarm/domain/supplier-credit";
 import { ORPCError } from "@orpc/server";
 
@@ -236,7 +237,7 @@ export const invoiceDetails = async (
       ...one,
       ...paymentFacts("supplier_payment", one.id),
     })),
-    ...supplierBalance(deliveries, row.payments),
+    ...supplierBalance(whatABillIsFor(row, deliveries), row.payments),
     aging: supplierAging(row.dueOn, farmDayOf(now)),
     photoKeptAt: photo?.updatedAt ?? null,
   };
@@ -266,15 +267,18 @@ export const assertInvoicePayments = async (
   if (!invoice) {
     throw new ORPCError("NOT_FOUND", { message: "No such supplier invoice" });
   }
-  const deliveries = invoice.deliveries.flatMap((row) => {
+  const loads = invoice.deliveries.flatMap((row) => {
     const replacement =
       change?.delivery?.id === row.id ? change.delivery : undefined;
     if (replacement && "voided" in replacement) {
       return [];
     }
-    const one = replacement ?? row;
-    return [{ ...one, receivedOn: farmDayOf(one.receivedOn) }];
+    return [replacement ?? row];
   });
+  const deliveries = whatABillIsFor(invoice, loads).map((one) => ({
+    ...one,
+    receivedOn: farmDayOf(one.receivedOn),
+  }));
   const payments: { id: string; paidOn: string; amountMoney: number }[] =
     invoice.payments.filter((row) => row.id !== change?.payment?.id);
   if (change?.payment) {
@@ -343,7 +347,7 @@ export const verifyCorrectedInvoice = async (
 export const supplierBillsOf = async (db: Database | Tx, farmId: string) => {
   const invoices = await db.query.supplierInvoice.findMany({
     where: { farmId },
-    columns: { invoicedOn: true, dueOn: true },
+    columns: { invoicedOn: true, dueOn: true, openingMoney: true },
     with: {
       supplier: { columns: { name: true } },
       deliveries: {
@@ -358,6 +362,7 @@ export const supplierBillsOf = async (db: Database | Tx, farmId: string) => {
   });
   return invoices.map(({ supplier, ...bill }) => ({
     ...bill,
+    deliveries: whatABillIsFor(bill, bill.deliveries),
     supplierName: supplier.name,
   }));
 };
@@ -408,6 +413,9 @@ export const suppliersList = async (
     const paid = payments.filter(
       (row) => invoiceSupplier.get(row.invoiceId) === profile.counterpartyId
     );
+    const standing = invoices
+      .filter((row) => row.counterpartyId === profile.counterpartyId)
+      .flatMap((row) => whatABillIsFor<(typeof theirs)[number]>(row, []));
     const overdueMoney = invoices
       .filter(
         (row) =>
@@ -415,13 +423,16 @@ export const suppliersList = async (
       )
       .reduce(
         (sum, row) =>
-          sum + supplierBalance(row.deliveries, row.payments).owingMoney,
+          sum +
+          supplierBalance(whatABillIsFor(row, row.deliveries), row.payments)
+            .owingMoney,
         0
       );
     return {
       ...contacts,
       ...profile,
-      ...supplierBalance(theirs, paid),
+      // Every load of theirs, on a bill or paid at the gate, and what stood owing on their bills before the books.
+      ...supplierBalance([...theirs, ...standing], paid),
       overdueMoney: Math.round(overdueMoney * 100) / 100,
       purchaseCount: theirs.length,
       activeOrders: orders.filter(

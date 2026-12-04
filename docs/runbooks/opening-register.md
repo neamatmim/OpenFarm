@@ -70,6 +70,19 @@ old mark comes in by writing the number on her ear tag.
 4. Take each animal's photo from her page. A photo taken where there is no signal is kept on the
    phone and goes when there is; Animals → "No photo yet" lists who is still owed one.
 
+## What was owed before the app
+
+Beside the animals, the Owner writes what was still owed, on her own phone:
+
+- **Money → Receivables → Add earlier receivables** (টাকার হিসাব → বাকি → আগের বাকি তুলুন): each buyer who owed the farm,
+  for cattle or for milk, how much and since when.
+- **Feed → Suppliers → Add earlier bills** (খাবার → সরবরাহকারী → আগের দেনা তুলুন): each feed supplier the farm owed.
+
+Neither moves any money: it is counted the day it is paid. Sixty at a time, all of them or none.
+
+A medicine given before its animal was in the app is written from her page with "Given before the animal was in the app"
+ticked. It holds her milk and meat as any dose does, and the Vet is not told of each one.
+
 ## Done when
 
 - The app's herd count matches a head count taken in the sheds on the same day, and the Owner

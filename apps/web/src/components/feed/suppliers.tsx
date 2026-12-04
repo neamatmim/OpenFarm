@@ -7,6 +7,8 @@ import { Contact } from "lucide-react";
 import { useId, useState } from "react";
 
 import { SaidDate } from "@/components/list-cells";
+import { OpeningBalances } from "@/components/money/opening-balances";
+import { OpeningBillCorrection } from "@/components/money/receivable-corrections";
 import { Loaded, Notice, Section } from "@/components/page";
 import { FormField, NativeSelect, SummaryFigures } from "@/components/page-kit";
 import { PAYMENT_METHOD_WORD } from "@/components/payment-method";
@@ -114,6 +116,8 @@ export const SupplierInvoiceCard = ({
 }) => {
   const { t } = useLanguage();
   const asMoney = useMoney();
+  // Missing from an answer cached before a bill could stand from before the books.
+  const openingMoney = invoice.openingMoney ?? null;
   const overdue = invoice.owingMoney !== 0 && invoice.aging !== "current";
   const stillOwing = invoice.owingMoney > 0;
   // In place of the button the Manager never sees: who does pay it, so the bill is not paid by some other road.
@@ -128,7 +132,14 @@ export const SupplierInvoiceCard = ({
   return (
     <article className="rounded-xl border p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="min-w-0 font-semibold break-words">{invoice.number}</h3>
+        <h3 className="min-w-0 font-semibold break-words">
+          {invoice.number}
+          {openingMoney === null ? null : (
+            <span className="text-muted-foreground ml-2 text-sm font-normal">
+              {t("opening.before")}
+            </span>
+          )}
+        </h3>
         <Badge variant={overdue ? "destructive" : "secondary"}>
           {invoice.owingMoney === 0
             ? t("suppliers.fullyPaid")
@@ -151,10 +162,17 @@ export const SupplierInvoiceCard = ({
           ]}
         />
       </div>
-      {stillOwing && owner ? (
-        <Button className="mt-3" size="sm" onClick={onPay}>
-          {t("suppliers.pay")}
-        </Button>
+      {owner ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {stillOwing ? (
+            <Button size="sm" onClick={onPay}>
+              {t("suppliers.pay")}
+            </Button>
+          ) : null}
+          {openingMoney === null ? null : (
+            <OpeningBillCorrection bill={{ ...invoice, openingMoney }} />
+          )}
+        </div>
       ) : null}
       {toldWhoPays ? (
         <p className="text-muted-foreground mt-3 text-xs">
@@ -345,6 +363,7 @@ export const SuppliersTab = () => {
             <Button onClick={() => setEditing("new")}>
               {t("suppliers.add")}
             </Button>
+            {owner ? <OpeningBalances who="supplier" /> : null}
           </div>
           <Loaded query={suppliers}>
             <div className="grid gap-3 sm:grid-cols-2">

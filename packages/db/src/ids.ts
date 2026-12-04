@@ -12,6 +12,10 @@ const COUNTER_SPAN = 4096;
 let lastMs = -1;
 let counter = 0;
 
+/** When an id was made, as it carries: the moment its record was written. */
+export const madeAt = (id: string): Date =>
+  new Date(Number.parseInt(id.replaceAll("-", "").slice(0, 12), HEX));
+
 /**
  * UUIDv7 (RFC 9562): time-ordered ids generated on the writer, so a replayed write carries
  * the same id and conflicts into a no-op.
