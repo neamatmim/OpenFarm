@@ -1,8 +1,9 @@
-import { tagNumberAsWritten } from "@OpenFarm/domain";
+import { cropsOver, tagNumberAsWritten } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { costsBySide, economicsOfAnimal, farmCosts } from "../cost-store";
+import { cropsGaveIn } from "../crop-month-store";
 import { protectedProcedure } from "../index";
 import { overheadMoneyIn, overheadsOf } from "../overhead-store";
 import { periodInput, periodOf } from "../period";
@@ -36,7 +37,7 @@ export const costsRouter = {
    * A period added up by Side: which side of the farm makes money. The Owner's and the Manager's.
    *
    * Beside it, apart from it, what running the place cost in the period — the Overhead — and what that came to a head
-   * a day. No Side's figure carries it.
+   * a day. No Side's figure carries it. And apart from both, what the Crops gave and what was spent on them (ADR 0045).
    */
   bySide: protectedProcedure
     .use(requireRole("owner", "manager"))
@@ -44,8 +45,9 @@ export const costsRouter = {
     .handler(async ({ context, input }) => {
       const range = periodOf(input);
       const costs = await farmCosts(context.db, context.farm.id);
-      const [overheadMoney, storeShortfall] = await Promise.all([
+      const [place, cropsGave, storeShortfall] = await Promise.all([
         overheadMoneyIn(context.db, context.farm.id, range),
+        cropsGaveIn(context.db, context.farm.id, range),
         // What the counts found missing: feed bought and never eaten, so in no Side's costs and in no Overhead.
         shortfallIn(context.db, context.farm.id, {
           from: range.from,
@@ -55,10 +57,14 @@ export const costsRouter = {
       return {
         ...costsBySide(costs, range),
         overheads: overheadsOf(
-          overheadMoney,
+          place.overheads,
           costs.history,
           range,
           context.clock.now()
+        ),
+        crops: cropsOver(
+          cropsGave,
+          place.onCrops.map((one) => one.amount)
         ),
         storeShortfall,
       };

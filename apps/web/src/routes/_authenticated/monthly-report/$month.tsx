@@ -1,3 +1,4 @@
+import { cropsDidAnything } from "@OpenFarm/domain";
 import { formatDate } from "@OpenFarm/i18n";
 import { Skeleton } from "@OpenFarm/ui/components/skeleton";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -117,12 +118,25 @@ const TheMonth = ({ one }: { one: OneMonth }) => {
       >
         <MonthPart {...at} lines={lines.overheads} />
       </FoldedSection>
+      {lines.crops.length > 0 ? (
+        <FoldedSection
+          description={t("months.one.cropsHint")}
+          title={t("months.one.crops")}
+        >
+          <MonthPart {...at} lines={lines.crops} />
+        </FoldedSection>
+      ) : null}
       {kept.results ? (
         <Section
           description={t("months.one.resultsHint")}
           title={t("months.one.results")}
         >
-          <SideResultsTable results={kept.results} />
+          <SideResultsTable crops={kept.crops} results={kept.results} />
+          {cropsDidAnything(kept.crops) ? (
+            <p className="text-muted-foreground text-sm">
+              {t("months.one.cropsInResults")}
+            </p>
+          ) : null}
         </Section>
       ) : null}
       {kept.cashFlow ? (

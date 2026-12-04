@@ -1,5 +1,9 @@
 import type { PaperDocument } from "@OpenFarm/domain";
-import { RECEIVABLE_AGES, changeBetween } from "@OpenFarm/domain";
+import {
+  RECEIVABLE_AGES,
+  changeBetween,
+  cropsDidAnything,
+} from "@OpenFarm/domain";
 import { formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import {
@@ -40,7 +44,7 @@ import { orpc } from "@/utils/orpc";
 export type OneMonth = Awaited<ReturnType<typeof client.monthlyReport.month>>;
 type Figures = OneMonth["figures"];
 /** The parts of a month's figures the management figures added (ADR 0023). */
-type NewParts = "results" | "atEnd" | "cashFlow" | "monthsReturn";
+type NewParts = "results" | "atEnd" | "cashFlow" | "monthsReturn" | "crops";
 /** The dairy's figures as the phone may hold them: an answer kept from before the price could follow (ADR 0033) has no
  *  liters whose price is to follow, nor milk priced after its month. */
 type KeptDairy = Omit<
@@ -192,6 +196,8 @@ export const useMonthLines = (now: KeptFigures, before: KeptFigures) => {
   // Milk sent with its price to follow is said only where this month or the month before sent some.
   const sentToFollow = toFollow(now) > 0 || toFollow(before) > 0;
   const pricedAfterAny = pricedAfterOf(now) > 0 || pricedAfterOf(before) > 0;
+  // The Crops are said only where they gave or cost something in either month (ADR 0045).
+  const hadCrops = [now, before].some((one) => cropsDidAnything(one.crops));
   const liters = (amount: number | null | undefined) =>
     amount === null || amount === undefined
       ? null
@@ -262,6 +268,14 @@ export const useMonthLines = (now: KeptFigures, before: KeptFigures) => {
         t("months.one.fatteningAfter"),
         (one) => one.results?.fattening.afterOverheadsMoney
       ),
+      ...(hadCrops
+        ? [
+            compared(
+              t("months.one.crops"),
+              (one) => one.crops?.resultMoney ?? 0
+            ),
+          ]
+        : []),
       compared(
         t("months.one.owedByBuyers"),
         (one) => one.atEnd?.receivables.owingMoney
@@ -495,6 +509,23 @@ export const useMonthLines = (now: KeptFigures, before: KeptFigures) => {
         perHead(one.overheads.perHeadPerDayMoney)
       ),
     ],
+    crops: hadCrops
+      ? (
+          [
+            ["months.one.cropsCut", "cutWorthMoney"],
+            ["months.one.cropsSoldOver", "soldOverMoney"],
+            ["months.one.cropsTakings", "takingsMoney"],
+            ["months.one.cropsCost", "costMoney"],
+            ["months.one.cropsResult", "resultMoney"],
+          ] as const
+        ).map(([label, key]) =>
+          both(
+            t(label),
+            (one) => asMoney(one.crops?.[key] ?? 0),
+            key === "resultMoney"
+          )
+        )
+      : [],
   };
 };
 
@@ -551,8 +582,11 @@ type SideResult = Figures["results"]["farm"];
 /** What each Side came to this month, before and after its share of the overheads, the farm's as the total (ADR 0023). */
 export const SideResultsTable = ({
   results,
+  crops,
 }: {
   results: Figures["results"];
+  /** What the Crops came to: their row is drawn only where they gave or cost something. */
+  crops: Figures["crops"] | undefined;
 }) => {
   const { t } = useLanguage();
   const asMoney = useMoney();
@@ -585,6 +619,15 @@ export const SideResultsTable = ({
       name: t("animals.side.fattening"),
       cells: cells(results.fattening),
     },
+    ...(cropsDidAnything(crops)
+      ? [
+          {
+            key: "crops",
+            name: t("months.one.crops"),
+            cells: cells(results.crops),
+          },
+        ]
+      : []),
     {
       key: "ventures",
       name: t("months.one.venturesDays"),

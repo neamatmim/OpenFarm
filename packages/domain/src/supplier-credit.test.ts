@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  givenAheadOf,
   supplierAging,
   supplierBalance,
   supplierPaymentsFit,
@@ -48,5 +49,34 @@ describe("supplier credit", () => {
         { paidOn: "2070-01-02", amountMoney: 100.01 },
       ])
     ).toBe(false);
+  });
+});
+
+const advance = (heldOn: string, amountMoney: number) => ({
+  kind: "advance",
+  heldOn,
+  amountMoney,
+});
+const letOff = (heldOn: string, amountMoney: number) => ({
+  kind: "allowance",
+  heldOn,
+  amountMoney,
+});
+
+describe("money given a supplier ahead", () => {
+  it("is what met a bill, less what he let off by then, which goes first and once", () => {
+    const given = givenAheadOf(
+      [advance("2070-01-01", 1000), letOff("2070-01-05", 100)],
+      [
+        { id: "c", usedOn: "2070-01-09", amountMoney: 300 },
+        { id: "a", usedOn: "2070-01-02", amountMoney: 400 },
+        { id: "b", usedOn: "2070-01-05", amountMoney: 60 },
+      ]
+    );
+    expect([...given]).toEqual([
+      ["a", 400],
+      ["b", 0],
+      ["c", 260],
+    ]);
   });
 });

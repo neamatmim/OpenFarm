@@ -1,4 +1,4 @@
-import { startOfFarmDay } from "@OpenFarm/domain";
+import { cropsDidAnything, startOfFarmDay } from "@OpenFarm/domain";
 import { formatDate, formatNumber } from "@OpenFarm/i18n";
 import { cn } from "@OpenFarm/ui/lib/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -625,6 +625,14 @@ const MonthCard = ({ month }: { month: Month }) => {
           })}
         </p>
       ) : null}
+      {cropsDidAnything(month.crops) ? (
+        <p className="text-muted-foreground text-sm">
+          {t("months.cardCrops", {
+            gave: asMoney(month.crops.gaveMoney),
+            cost: asMoney(month.crops.costMoney),
+          })}
+        </p>
+      ) : null}
       <div className="flex justify-end">
         <ViewMonthInYear month={month.month} size="default" />
       </div>
@@ -665,6 +673,15 @@ export const MonthTable = ({
           {t("months.yearOverheads", {
             amount: asMoney(year.overheads.amount),
             perHead: perHead(year.overheads.perHeadPerDayMoney),
+          })}
+        </p>
+      ) : null}
+      {cropsDidAnything(year.crops) ? (
+        <p className="text-muted-foreground text-sm">
+          {t("months.yearCrops", {
+            gave: asMoney(year.crops.gaveMoney),
+            cost: asMoney(year.crops.costMoney),
+            result: asMoney(year.crops.resultMoney),
           })}
         </p>
       ) : null}

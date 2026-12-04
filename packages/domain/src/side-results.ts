@@ -40,17 +40,23 @@ const resultOf = (
  * Fattening side's sold animals' Margins against their sale prices — then less its share of the Overheads, their
  * amount by the days its own animals stood on it over every day every animal stood here. The Ventures' animals' days
  * are the Farm's to bear, said as the rest, so the shares add up to the Overheads; where no animal stood at all, the
- * rest is all of them. The Farm's is both Sides' before the Overheads, less the whole of them.
+ * rest is all of them. The Farm's is both Sides' and the Crops' before the Overheads, less the whole of them.
+ *
+ * The Crops are no Side and no animal stood on them, so they bear no Overheads. What the animals ate of them is in what they
+ * gave, at the price the Sides were charged for it (ADR 0045). What they brought in is what was sold outside alone, so the
+ * Farm's margin is over what came from outside, and the Crops' own, which would not be, is not said.
  */
 export const sideResultsOf = ({
   dairy,
   fattening,
+  crops,
   overheadsMoney,
   headDays,
 }: {
   dairy: { broughtInMoney: number; chargedMoney: number };
   /** Nothing for the Margins where no animal was sold. */
   fattening: { broughtInMoney: number; marginMoney: number | null };
+  crops: { broughtInMoney: number; resultMoney: number };
   overheadsMoney: number;
   headDays: { dairy: number; fattening: number; ventures: number };
 }) => {
@@ -68,16 +74,26 @@ export const sideResultsOf = ({
       fatteningBefore,
       fatteningShare
     ),
+    crops: {
+      ...resultOf(crops.broughtInMoney, crops.resultMoney, 0),
+      marginBeforePercent: null,
+      marginAfterPercent: null,
+    },
     /** The Overheads the Ventures' animals' days come to — or all of them, where no animal stood: the Farm's to bear. */
     restOfOverheadsMoney: roundMoney(
       overheadsMoney - dairyShare - fatteningShare
     ),
     farm: resultOf(
-      roundMoney(dairy.broughtInMoney + fattening.broughtInMoney),
-      roundMoney(dairyBefore + fatteningBefore),
+      roundMoney(
+        dairy.broughtInMoney + fattening.broughtInMoney + crops.broughtInMoney
+      ),
+      roundMoney(dairyBefore + fatteningBefore + crops.resultMoney),
       overheadsMoney
     ),
   };
 };
 
-export type SideResults = ReturnType<typeof sideResultsOf>;
+/** What each Side came to; with no Crops in an answer a phone kept from before they were told apart. */
+export type SideResults = Omit<ReturnType<typeof sideResultsOf>, "crops"> & {
+  crops?: SideResult;
+};

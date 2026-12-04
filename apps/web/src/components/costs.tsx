@@ -1,3 +1,4 @@
+import { cropsDidAnything } from "@OpenFarm/domain";
 import { formatNumber } from "@OpenFarm/i18n";
 import { Skeleton } from "@OpenFarm/ui/components/skeleton";
 import { cn } from "@OpenFarm/ui/lib/utils";
@@ -206,6 +207,24 @@ const OverheadsCard = ({ overheads }: { overheads: Overheads }) => {
   );
 };
 
+type Crops = Awaited<ReturnType<typeof orpc.costs.bySide.call>>["crops"];
+
+/** What was spent on the Crops in the period and what they gave: its own card, for it is in no Side's costs and no Overhead
+ *  (ADR 0045). */
+const CropsCard = ({ crops }: { crops: Crops }) => {
+  const { t } = useLanguage();
+  const asMoney = useMoney();
+  return (
+    <CostCard hint={t("costs.cropsHint")} title={t("costs.crops")}>
+      <Line label={t("crops.cost")}>{asMoney(crops.costMoney)}</Line>
+      <Line label={t("crops.gave")}>{asMoney(crops.gaveMoney)}</Line>
+      <Line label={t("crops.result")}>
+        <span className="font-semibold">{asMoney(crops.resultMoney)}</span>
+      </Line>
+    </CostCard>
+  );
+};
+
 type StoreShortfall = Awaited<
   ReturnType<typeof orpc.costs.bySide.call>
 >["storeShortfall"];
@@ -304,6 +323,9 @@ export const CostsBySide = ({ from, to }: { from: string; to: string }) => {
           {/* Missing from an answer a phone kept from before the counts were priced. */}
           {report.data.storeShortfall ? (
             <StoreShortfallCard shortfall={report.data.storeShortfall} />
+          ) : null}
+          {cropsDidAnything(report.data.crops) ? (
+            <CropsCard crops={report.data.crops} />
           ) : null}
         </div>
       ) : null}
