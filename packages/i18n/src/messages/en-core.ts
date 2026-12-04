@@ -1416,6 +1416,15 @@ export const enCore = {
   "refusal.monthNotClosed": "That month is not closed",
   "refusal.farmAccountClosedByThen":
     "That account was closed before the month began: there is no statement of it to read",
+  "refusal.givenSinceHerRecord":
+    "The animal was in the app by that day. Untick it and write it as usual",
+  "refusal.openingBalanceInTheFuture": "That day has not come yet",
+  "refusal.openingBalanceDueBefore":
+    "It cannot be due before the day it was owed",
+  "refusal.openingBillThereAlready":
+    "That supplier has a bill by that number already. Give another number",
+  "refusal.openingBillInUse":
+    "A load, a payment or a copy stands on this bill, so it cannot be removed. Correct the amount instead",
   "refusal.monthBeforeTheVenture": "That month is before this venture opened",
   "refusal.sayWhatYouFoundOut":
     "Say what you found out about the month that did not agree",
@@ -5239,6 +5248,7 @@ export const enCore = {
   "months.closing.from.receivableWriteOff": "Receivable written off",
   "months.closing.from.cashCount": "Cash count",
   "months.closing.from.bankCheck": "Bank check",
+  "months.closing.from.openingBalance": "Opening balance",
   "months.closing.from.buyerStatement": "Buyer statement",
   "months.closing.col.record": "Record",
   "months.closing.col.before": "Before",
@@ -5388,6 +5398,29 @@ export const enCore = {
   "receivable.nobody": "Nobody owes the farm anything",
   "receivable.nobodyHint":
     "A sale or milk left partly paid shows here until the buyer pays.",
+  "opening.buyers.open": "Add earlier receivables",
+  "opening.buyers.hint":
+    "Buyers who owed the farm {currencySum} before it used the app. No {currencySum} moves now: it is counted the day a buyer pays.",
+  "opening.buyers.for": "Details (optional)",
+  "opening.buyers.another": "Another buyer",
+  "opening.suppliers.open": "Add earlier bills",
+  "opening.suppliers.hint":
+    "What feed suppliers were owed before the farm used the app. Each stands as a bill, paid later as any other is.",
+  "opening.suppliers.name": "Supplier",
+  "opening.suppliers.due": "Due by (optional)",
+  "opening.suppliers.number": "Bill number (if any)",
+  "opening.suppliers.another": "Another supplier",
+  "opening.amount": "How much is owed ({currencySign})",
+  "opening.phone": "Phone (if any)",
+  "opening.owedOn": "Owed since",
+  "opening.total": "Total {amount}",
+  "opening.remove": "Remove this row",
+  "opening.save": "Save",
+  "opening.saved": "The earlier balances are written down",
+  "opening.before": "Owed before the app",
+  "opening.correct": "Correct the earlier balance",
+  "opening.voidWhy": "If it was written by mistake",
+  "opening.void": "Take it off the list",
   "receivable.owingTotal": "Owed to the farm",
   "receivable.owingTotalHint":
     "{count, plural, one {# buyer} other {# buyers}}",
@@ -5971,6 +6004,9 @@ export const enCore = {
   "dose.product": "Medicine",
   "dose.pick": "Choose the medicine",
   "dose.givenAt": "When it was given (empty is now)",
+  "dose.beforeHerRecord": "Given before the animal was in the app",
+  "dose.beforeHerRecordHint":
+    "The vet is not told of it as news, it comes out of no store and costs nothing here. Milk and meat are held by it as by any dose.",
   "dose.advice": "Why, and who advised it",
   "dose.holdsOwn":
     "Holds her milk {milk, plural, one {# day} other {# days}} and her meat {meat, plural, one {# day} other {# days}}.",

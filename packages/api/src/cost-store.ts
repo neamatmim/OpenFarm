@@ -341,7 +341,9 @@ const workOutFarmCosts = async (db: Db, farmId: string) => {
   });
   const movements = await movementsByItem(db, farmId);
   const doses = await db.query.treatment.findMany({
-    where: { farmId, givenAt: { isNotNull: true } },
+    // One given before its animal was written down here was paid for outside these books: at no cost, rather than at one
+    // nobody can name. A Venture's month from before has its medicine as one sum (`earlierKeepCharges`).
+    where: { farmId, givenAt: { isNotNull: true }, beforeHerRecord: false },
     columns: { animalId: true, productId: true, givenAt: true },
   });
   const purchases = await db.query.medicinePurchase.findMany({

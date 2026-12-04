@@ -2403,6 +2403,7 @@ export const enDesk = {
   "audit.entity.nomination_offer": "মনোনয়নপত্র offered in the app",
   "audit.entity.venture": "Venture",
   "audit.entity.receivable_payment": "Receivable payment",
+  "audit.entity.opening_receivable": "Opening balance",
   "audit.entity.receivable_write_off": "Receivable written off",
   "audit.entity.buying_trip": "Buying outing",
   "audit.entity.selling_trip": "Selling day",

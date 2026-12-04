@@ -260,6 +260,13 @@ export const relations = defineRelations(schema, (r) => ({
       optional: false,
     }),
   },
+  openingReceivable: {
+    buyer: r.one.counterparty({
+      from: r.openingReceivable.counterpartyId,
+      to: r.counterparty.id,
+      optional: false,
+    }),
+  },
   receivablePayment: {
     buyer: r.one.counterparty({
       from: r.receivablePayment.counterpartyId,

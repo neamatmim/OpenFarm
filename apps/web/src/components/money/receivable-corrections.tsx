@@ -7,7 +7,15 @@ import {
   useCorrecting,
 } from "@/components/correction-dialog";
 import { useLanguage } from "@/i18n/language-provider";
-import { amount, day, figure, note, voiding, words } from "@/lib/correcting";
+import {
+  amount,
+  day,
+  figure,
+  note,
+  optionalDay,
+  voiding,
+  words,
+} from "@/lib/correcting";
 import { orpc } from "@/utils/orpc";
 
 /** A Receivable Payment written up wrong — how much, the day it came, or the note — put right with the reason. Who paid and
@@ -70,6 +78,146 @@ export const ReceivablePaymentCorrection = ({
         label={t("correct.voidPaymentWhy")}
         onChange={(value) => correcting.set("voided", value)}
         options={[{ value: "void", label: t("correct.voidPayment") }]}
+        unchosen={t("correct.keep")}
+        value={correcting.typed.voided ?? ""}
+      />
+    </CorrectionDialog>
+  );
+};
+
+/** What a buyer owed before the books, put right by the Owner — how much, since when, the day he promised, what it was
+ *  for — or taken off, where he never owed it. */
+export const OpeningReceivableCorrection = ({
+  item,
+}: {
+  item: {
+    id: string;
+    receivableMoney: number;
+    leftOn: string;
+    promisedBy: string | null;
+    opening?: { note: string | null };
+  };
+}) => {
+  const { t } = useLanguage();
+  const correcting = useCorrecting({
+    amountMoney: amount(item.receivableMoney),
+    owedOn: day(item.leftOn),
+    promisedBy: optionalDay(item.promisedBy),
+    note: note(item.opening?.note ?? null),
+    voided: voiding(),
+  });
+  const correct = useMutation(
+    orpc.receivables.correctOpening.mutationOptions({})
+  );
+  return (
+    <CorrectionDialog
+      onOpen={correcting.handleOpen}
+      onSave={async (reason) => {
+        await correct.mutateAsync({
+          id: item.id,
+          reason,
+          changes: correcting.changes(),
+        });
+      }}
+      ready={correcting.changed}
+      title={t("opening.correct")}
+    >
+      <CorrectionAnswer
+        inputMode="decimal"
+        label={t("opening.amount")}
+        onChange={(value) => correcting.set("amountMoney", value)}
+        type="number"
+        value={correcting.typed.amountMoney ?? ""}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <CorrectionAnswer
+          label={t("opening.owedOn")}
+          onChange={(value) => correcting.set("owedOn", value)}
+          type="date"
+          value={correcting.typed.owedOn ?? ""}
+        />
+        <CorrectionAnswer
+          label={t("receivable.promisedByOptional")}
+          onChange={(value) => correcting.set("promisedBy", value)}
+          type="date"
+          value={correcting.typed.promisedBy ?? ""}
+        />
+      </div>
+      <CorrectionAnswer
+        label={t("opening.buyers.for")}
+        onChange={(value) => correcting.set("note", value)}
+        value={correcting.typed.note ?? ""}
+      />
+      <CorrectionChoice
+        label={t("opening.voidWhy")}
+        onChange={(value) => correcting.set("voided", value)}
+        options={[{ value: "void", label: t("opening.void") }]}
+        unchosen={t("correct.keep")}
+        value={correcting.typed.voided ?? ""}
+      />
+    </CorrectionDialog>
+  );
+};
+
+/** What the farm owed a supplier before the books, put right by the Owner, or taken off where nothing was paid on it. */
+export const OpeningBillCorrection = ({
+  bill,
+}: {
+  bill: {
+    id: string;
+    openingMoney: number;
+    invoicedOn: string;
+    dueOn: string;
+  };
+}) => {
+  const { t } = useLanguage();
+  const correcting = useCorrecting({
+    amountMoney: amount(bill.openingMoney),
+    owedOn: day(bill.invoicedOn),
+    dueOn: day(bill.dueOn),
+    voided: voiding(),
+  });
+  const correct = useMutation(
+    orpc.suppliers.correctOpening.mutationOptions({})
+  );
+  return (
+    <CorrectionDialog
+      onOpen={correcting.handleOpen}
+      onSave={async (reason) => {
+        await correct.mutateAsync({
+          id: bill.id,
+          reason,
+          changes: correcting.changes(),
+        });
+      }}
+      ready={correcting.changed}
+      title={t("opening.correct")}
+    >
+      <CorrectionAnswer
+        inputMode="decimal"
+        label={t("opening.amount")}
+        onChange={(value) => correcting.set("amountMoney", value)}
+        type="number"
+        value={correcting.typed.amountMoney ?? ""}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <CorrectionAnswer
+          label={t("opening.owedOn")}
+          onChange={(value) => correcting.set("owedOn", value)}
+          type="date"
+          value={correcting.typed.owedOn ?? ""}
+        />
+        <CorrectionAnswer
+          label={t("suppliers.dueOn")}
+          onChange={(value) => correcting.set("dueOn", value)}
+          type="date"
+          value={correcting.typed.dueOn ?? ""}
+        />
+      </div>
+      <CorrectionChoice
+        label={t("opening.voidWhy")}
+        onChange={(value) => correcting.set("voided", value)}
+        options={[{ value: "void", label: t("opening.void") }]}
         unchosen={t("correct.keep")}
         value={correcting.typed.voided ?? ""}
       />

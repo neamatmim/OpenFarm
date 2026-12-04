@@ -772,8 +772,8 @@ export const VENTURE_GUIDE: readonly GuideSection[] = [
           en: "Write the medicine already given",
         },
         text: {
-          bn: "গরুর পাতায় “[[dose.give]]”, আসল দিনসহ। গত দুই মাসের ওষুধ আর শেষ টিকা ও কৃমিনাশক লিখলেই চলে, বিক্রি আটকে রাখার হিসাব এখান থেকে হয়।",
-          en: "“[[dose.give]]” on the animal's page, with the real day. The last two months, and the last vaccine and deworming, are enough: what may be sold is worked out from them.",
+          bn: "গরুর পাতায় “[[dose.give]]”, আসল দিনসহ, আর “[[dose.beforeHerRecord]]” ঘরে টিক দিন। গত দুই মাসের ওষুধ আর শেষ টিকা ও কৃমিনাশক লিখলেই চলে, বিক্রি আটকে রাখার হিসাব এখান থেকে হয়।",
+          en: "“[[dose.give]]” on the animal's page, with the real day and “[[dose.beforeHerRecord]]” ticked. The last two months, and the last vaccine and deworming, are enough: what may be sold is worked out from them.",
         },
       },
       {

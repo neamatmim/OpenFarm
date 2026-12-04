@@ -17,6 +17,10 @@ import { assertTheHand } from "../cash-store";
 import { changeByOf } from "../closed-month-store";
 import { correct } from "../corrections/correction";
 import {
+  openingReceivableCorrection,
+  openingReceivableCorrectionInput,
+} from "../corrections/opening-balance";
+import {
   receivablePaymentCorrection,
   receivablePaymentCorrectionInput,
 } from "../corrections/receivable-payment";
@@ -30,12 +34,14 @@ import { protectedProcedure } from "../index";
 import { enteredOn } from "../money-by-hand-store";
 import {
   amountInput,
+  counterpartyInput,
   farmAccountIdInput,
   noteInput,
   paymentMethodInput,
   referenceInput,
 } from "../money-inputs";
 import { accountSaid, bookingOf, bookMoney } from "../money-store";
+import { writeBuyersOwed } from "../opening-balance-store";
 import {
   CATEGORY_OF_RECEIVABLE,
   answerForWriteOff,
@@ -56,6 +62,9 @@ import {
   requireRole,
 } from "../roles";
 import { saveKeyInput, saveOnce } from "../saved-once";
+
+/** The most Opening Balances one form takes. */
+const OPENING_MOST = 60;
 
 const buyerNameInput = z.string().trim().min(1).max(120);
 
@@ -281,6 +290,42 @@ export const receivablesRouter = {
       );
       return { id };
     }),
+
+  /**
+   * What buyers already owed the farm when its books here began, as the Owner's paper says it: each in his Receivable as
+   * a Sale left owing is, with no Sale behind it and no money moved. The Owner's alone; all of the form or none of it.
+   */
+  writeOpening: protectedProcedure
+    .use(requireOnly("owner", OWNER_ONLY))
+    .use(requirePersonalSession())
+    .input(
+      z.object({
+        key: saveKeyInput,
+        rows: z
+          .array(
+            counterpartyInput.extend({
+              kind: z.enum(KINDS),
+              amountMoney: amountInput.multipleOf(0.01),
+              owedOn: farmDay,
+              promisedBy: farmDay.optional(),
+              note: noteInput.optional(),
+            })
+          )
+          .min(1)
+          .max(OPENING_MOST),
+      })
+    )
+    .handler(({ context, input }) =>
+      writeBuyersOwed(context, { key: input.key, rows: input.rows })
+    ),
+
+  /** What a buyer owed before the books put right, or taken off. The Owner's alone. */
+  correctOpening: protectedProcedure
+    .use(requireOnly("owner", OWNER_ONLY))
+    .input(openingReceivableCorrectionInput)
+    .handler(({ context, input }) =>
+      correct(context, openingReceivableCorrection, input)
+    ),
 
   /** A Write-off put right, or taken back by setting it to nothing. The Owner's alone. */
   correctWriteOff: protectedProcedure

@@ -3,6 +3,29 @@ import { startOfFarmDay } from "./farm-clock";
 const DAY_MS = 86_400_000;
 const paisa = (amount: number) => Math.round(amount * 100);
 
+/**
+ * What a bill is for, as its balance and its payments are weighed: the loads come against it and — where it stood owing
+ * when the farm's books here began — that sum, as a load of its own the day the bill is dated, with nothing paid at the
+ * gate. A bill from before the books has no load of its own and is owed all the same.
+ */
+export const whatABillIsFor = <Load>(
+  bill: { invoicedOn: string; openingMoney: number | null },
+  loads: readonly Load[]
+): (
+  | Load
+  | { receivedOn: Date; priceMoney: number; paidAtDeliveryMoney: number }
+)[] =>
+  bill.openingMoney === null
+    ? [...loads]
+    : [
+        {
+          receivedOn: startOfFarmDay(bill.invoicedOn),
+          priceMoney: bill.openingMoney,
+          paidAtDeliveryMoney: 0,
+        },
+        ...loads,
+      ];
+
 export const supplierBalance = (
   deliveries: readonly {
     priceMoney: number | null;

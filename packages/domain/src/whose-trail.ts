@@ -61,6 +61,7 @@ export const WHOSE_TRAIL = {
   receivable: "farm",
   receivable_payment: "farm",
   receivable_write_off: "farm",
+  opening_receivable: "farm",
   registration_certificate: "farm",
   license: "farm",
   license_certificate: "farm",

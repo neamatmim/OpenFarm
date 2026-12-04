@@ -1,9 +1,10 @@
 import { daysOfADoseNotPrescribed } from "@OpenFarm/domain";
+import { Checkbox } from "@OpenFarm/ui/components/checkbox";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { FormField, NativeSelect } from "@/components/page-kit";
+import { ChoiceCard, FormField, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { momentOfField } from "@/lib/farm-moment";
 import { orpc } from "@/utils/orpc";
@@ -55,6 +56,7 @@ export const useDoseForm = (open: boolean) => {
   const [productId, setProductId] = useState("");
   const [givenAt, setGivenAt] = useState("");
   const [advice, setAdvice] = useState("");
+  const [beforeHerRecord, setBeforeHerRecord] = useState(false);
   const products = (drugs.data ?? []).filter((one) => one.retiredAt === null);
   const chosen = products.find((one) => one.id === productId);
   const mayBeGiven =
@@ -70,21 +72,26 @@ export const useDoseForm = (open: boolean) => {
     productId,
     givenAt,
     advice,
+    beforeHerRecord,
+    setBeforeHerRecord,
     setProductId,
     setGivenAt,
     setAdvice,
-    ready: mayBeGiven && advice.trim() !== "",
+    // One from before the app was given on a day, and not now.
+    ready: mayBeGiven && advice.trim() !== "" && !(beforeHerRecord && !givenAt),
     /** What is sent: the medicine, the advice, and when — read as the farm's day and time, not the phone's
      *  (lib/farm-moment). */
     sent: () => ({
       productId,
       advice: advice.trim(),
+      ...(beforeHerRecord ? { beforeHerRecord } : {}),
       ...(givenAt ? { givenAt: new Date(momentOfField(givenAt)) } : {}),
     }),
     handleClear: () => {
       setProductId("");
       setGivenAt("");
       setAdvice("");
+      setBeforeHerRecord(false);
     },
   };
 };
@@ -118,10 +125,28 @@ export const DoseFields = ({ form, id }: { form: DoseForm; id: string }) => {
         <Input
           id={`${id}-when`}
           onChange={(event) => form.setGivenAt(event.target.value)}
+          required={form.beforeHerRecord}
           type="datetime-local"
           value={form.givenAt}
         />
       </FormField>
+      <div className="flex flex-col gap-1.5">
+        <ChoiceCard htmlFor={`${id}-before`}>
+          <Checkbox
+            checked={form.beforeHerRecord}
+            id={`${id}-before`}
+            onCheckedChange={(checked) =>
+              form.setBeforeHerRecord(checked === true)
+            }
+          />
+          {t("dose.beforeHerRecord")}
+        </ChoiceCard>
+        {form.beforeHerRecord ? (
+          <p className="text-muted-foreground text-xs">
+            {t("dose.beforeHerRecordHint")}
+          </p>
+        ) : null}
+      </div>
       <FormField id={`${id}-advice`} label={t("dose.advice")}>
         <Input
           id={`${id}-advice`}

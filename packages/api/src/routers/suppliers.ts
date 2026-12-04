@@ -1,12 +1,19 @@
 import { supplierInvoicePhoto } from "@OpenFarm/db/schema/supplier";
 import { farmDayOf } from "@OpenFarm/domain";
-import { supplierBalance } from "@OpenFarm/domain/supplier-credit";
+import {
+  supplierBalance,
+  whatABillIsFor,
+} from "@OpenFarm/domain/supplier-credit";
 import { supplierPaymentPlan } from "@OpenFarm/domain/supplier-payment-plan";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { audited } from "../audit";
 import { correct } from "../corrections/correction";
+import {
+  openingBillCorrection,
+  openingBillCorrectionInput,
+} from "../corrections/opening-balance";
 import {
   supplierPaymentCorrection,
   supplierPaymentCorrectionInput,
@@ -15,13 +22,16 @@ import { farmDay } from "../farm-clock";
 import { lockTheFarm } from "../farm-lock";
 import { protectedProcedure } from "../index";
 import {
+  amountInput,
   counterpartyInput,
   farmAccountIdInput,
   paymentMethodInput,
   receiptInput,
   referenceInput,
 } from "../money-inputs";
+import { writeSuppliersOwed } from "../opening-balance-store";
 import { requirePersonalSession, requireRole } from "../roles";
+import { saveKeyInput } from "../saved-once";
 import {
   supplierPaymentPaper,
   supplierStatementPaper,
@@ -38,6 +48,8 @@ const write = read.use(requirePersonalSession());
 const owner = protectedProcedure
   .use(requireRole("owner"))
   .use(requirePersonalSession());
+/** The most Opening Balances one form takes. */
+const OPENING_MOST = 60;
 const reasonInput = z.string().trim().min(3).max(500);
 const profileInput = {
   ...counterpartyInput.shape,
@@ -60,7 +72,13 @@ export const suppliersRouter = {
     const [rows, profiles] = await Promise.all([
       context.db.query.supplierInvoice.findMany({
         where: { farmId: context.farm.id },
-        columns: { id: true, number: true, invoicedOn: true, dueOn: true },
+        columns: {
+          id: true,
+          number: true,
+          invoicedOn: true,
+          dueOn: true,
+          openingMoney: true,
+        },
         with: {
           supplier: { columns: { id: true, name: true, phone: true } },
           deliveries: {
@@ -80,11 +98,16 @@ export const suppliersRouter = {
         .map((profile) => profile.counterpartyId)
     );
     return supplierPaymentPlan(
-      rows.map(({ deliveries, payments, supplier, ...invoice }) => ({
-        ...invoice,
-        ...supplierBalance(deliveries, payments),
-        supplier: { ...supplier, retired: retired.has(supplier.id) },
-      })),
+      rows.map(
+        ({ deliveries, payments, supplier, openingMoney, ...invoice }) => ({
+          ...invoice,
+          ...supplierBalance(
+            whatABillIsFor({ ...invoice, openingMoney }, deliveries),
+            payments
+          ),
+          supplier: { ...supplier, retired: retired.has(supplier.id) },
+        })
+      ),
       today
     );
   }),
@@ -105,7 +128,13 @@ export const suppliersRouter = {
       }
       const rows = await context.db.query.supplierInvoice.findMany({
         where: { farmId: context.farm.id, counterpartyId: input.supplierId },
-        columns: { id: true, number: true, invoicedOn: true, dueOn: true },
+        columns: {
+          id: true,
+          number: true,
+          invoicedOn: true,
+          dueOn: true,
+          openingMoney: true,
+        },
         with: {
           deliveries: {
             columns: { priceMoney: true, paidAtDeliveryMoney: true },
@@ -114,9 +143,12 @@ export const suppliersRouter = {
         },
         orderBy: { invoicedOn: "desc", id: "desc" },
       });
-      return rows.map(({ deliveries, payments, ...invoice }) => ({
+      return rows.map(({ deliveries, payments, openingMoney, ...invoice }) => ({
         ...invoice,
-        ...supplierBalance(deliveries, payments),
+        ...supplierBalance(
+          whatABillIsFor({ ...invoice, openingMoney }, deliveries),
+          payments
+        ),
       }));
     }),
   paper: write
@@ -241,6 +273,33 @@ export const suppliersRouter = {
       })
     )
     .handler(({ context, input }) => saveSupplier(context, input)),
+  /** What the farm already owed its suppliers when its books here began, a bill each: aged and paid as any bill is. The
+   *  Owner's alone; all of the form or none of it. */
+  writeOpening: owner
+    .input(
+      z.object({
+        key: saveKeyInput,
+        rows: z
+          .array(
+            counterpartyInput.extend({
+              amountMoney: amountInput.multipleOf(0.01),
+              owedOn: farmDay,
+              dueOn: farmDay.optional(),
+              number: z.string().trim().min(1).max(120).optional(),
+            })
+          )
+          .min(1)
+          .max(OPENING_MOST),
+      })
+    )
+    .handler(({ context, input }) =>
+      writeSuppliersOwed(context, { key: input.key, rows: input.rows })
+    ),
+  correctOpening: owner
+    .input(openingBillCorrectionInput)
+    .handler(({ context, input }) =>
+      correct(context, openingBillCorrection, input)
+    ),
   pay: owner
     .input(
       z.object({

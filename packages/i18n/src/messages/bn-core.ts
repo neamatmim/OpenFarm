@@ -1279,6 +1279,14 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.monthNotClosed": "ওই মাস বন্ধ করা নেই",
   "refusal.farmAccountClosedByThen":
     "মাস শুরুর আগেই হিসাবটি বন্ধ হয়েছিল: ওই মাসের কোনো স্টেটমেন্ট নেই",
+  "refusal.givenSinceHerRecord":
+    "ওই দিন পশুটি অ্যাপে তোলা হয়ে গেছে। টিক তুলে দিয়ে লিখুন",
+  "refusal.openingBalanceInTheFuture": "বাকির দিনটি এখনো আসেনি",
+  "refusal.openingBalanceDueBefore": "দেওয়ার তারিখ বাকির দিনের আগে হতে পারে না",
+  "refusal.openingBillThereAlready":
+    "এই সরবরাহকারীর ওই নম্বরের বিল আগে থেকেই আছে। অন্য নম্বর দিন",
+  "refusal.openingBillInUse":
+    "এই বিলে মাল, পরিশোধ বা ছবি আছে, তাই সরানো যায় না। অঙ্কটি ঠিক করুন",
   "refusal.monthBeforeTheVenture": "এই ভেঞ্চার শুরুর আগের মাস",
   "refusal.sayWhatYouFoundOut": "যে মাসে মেলেনি, সে বিষয়ে কী জেনেছেন লিখুন",
   "refusal.ventureIsSettled":
@@ -4880,6 +4888,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "months.closing.from.receivableWriteOff": "বাকি বাদ দেওয়া",
   "months.closing.from.cashCount": "নগদ গণনা",
   "months.closing.from.bankCheck": "ব্যাংক মিলানো",
+  "months.closing.from.openingBalance": "আগের বাকি",
   "months.closing.from.buyerStatement": "ক্রেতার বিল",
   "months.closing.col.record": "কোন হিসাব",
   "months.closing.col.before": "আগে",
@@ -5023,6 +5032,29 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "receivable.nobody": "কারো কাছে খামারের কোনো বাকি নেই",
   "receivable.nobodyHint":
     "বিক্রি বা দুধের {currencySum} পুরো না পেলে, ক্রেতা শোধ না করা পর্যন্ত এখানে থাকে।",
+  "opening.buyers.open": "আগের বাকি তুলুন",
+  "opening.buyers.hint":
+    "অ্যাপ ব্যবহারের আগে থেকে যাদের কাছে খামারের {currencySum} বাকি। কোনো {currencySum} এখন নড়ে না; ক্রেতা দিলে তখন হিসাবে ওঠে।",
+  "opening.buyers.for": "বিবরণ (না লিখলেও চলে)",
+  "opening.buyers.another": "আরেকজন ক্রেতা",
+  "opening.suppliers.open": "আগের দেনা তুলুন",
+  "opening.suppliers.hint":
+    "অ্যাপ ব্যবহারের আগে থেকে খাবারের সরবরাহকারীরা যা পাবেন। প্রতিটি একটি বিল হয়ে বসে, পরে অন্য বিলের মতোই পরিশোধ করবেন।",
+  "opening.suppliers.name": "সরবরাহকারী",
+  "opening.suppliers.due": "কবের মধ্যে দেবেন (থাকলে)",
+  "opening.suppliers.number": "বিলের নম্বর (থাকলে)",
+  "opening.suppliers.another": "আরেকজন সরবরাহকারী",
+  "opening.amount": "কত বাকি ({currencySign})",
+  "opening.phone": "ফোন (থাকলে)",
+  "opening.owedOn": "কবে থেকে বাকি",
+  "opening.total": "মোট {amount}",
+  "opening.remove": "এই সারি সরান",
+  "opening.save": "সংরক্ষণ",
+  "opening.saved": "আগের বাকি লেখা হয়েছে",
+  "opening.before": "অ্যাপের আগের বাকি",
+  "opening.correct": "আগের বাকি ঠিক করুন",
+  "opening.voidWhy": "ভুল করে লেখা হয়ে থাকলে",
+  "opening.void": "তালিকা থেকে সরিয়ে দিন",
   "receivable.owingTotal": "খামারের পাওনা",
   "receivable.owingTotalHint": "{count} জন ক্রেতা",
   "receivable.since": "{day} থেকে",
@@ -5579,6 +5611,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "dose.product": "ওষুধ",
   "dose.pick": "ওষুধ বাছুন",
   "dose.givenAt": "কখন দেওয়া হলো (খালি রাখলে এখন)",
+  "dose.beforeHerRecord": "পশুটি অ্যাপে তোলার আগে দেওয়া",
+  "dose.beforeHerRecordHint":
+    "ভেটের কাছে নতুন খবর হিসেবে যাবে না, গুদাম থেকে কমবে না, খরচও ধরা হবে না। দুধ ও মাংস আটকে রাখার দিন আগের মতোই গোনা হবে।",
   "dose.advice": "কেন, আর কে পরামর্শ দিলেন",
   "dose.holdsOwn": "দুধ {milk} দিন আর মাংস {meat} দিন আটকে থাকবে।",
   "dose.holdsDefault":

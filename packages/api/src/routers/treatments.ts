@@ -35,6 +35,10 @@ const EXCUSED_BY_THE_VET = {
   reason: "vet_only",
 } as const;
 
+/** Given before the animal was written down in the app, and written up from the paper now: the Vet is not told of it as
+ *  news, it comes out of no store, and its cost is not these books'. Her milk and meat are held by it as by any dose. */
+const beforeHerRecordInput = z.boolean().default(false);
+
 /** One dose not prescribed, written for one animal and held as any dose holds her: the one way in, alone or with her
  *  Pen. */
 const giveOneNotPrescribed = async (
@@ -46,6 +50,7 @@ const giveOneNotPrescribed = async (
     productId: string;
     givenAt?: Date;
     advice: string;
+    beforeHerRecord: boolean;
   }
 ) => {
   const now = context.clock.now();
@@ -69,6 +74,7 @@ const giveOneNotPrescribed = async (
           givenAt: input.givenAt ?? now,
           advice: input.advice,
           givenBy: context.actor.id,
+          beforeHerRecord: input.beforeHerRecord,
         },
         now
       );
@@ -103,6 +109,7 @@ export const treatmentsRouter = {
         givenAt: z.coerce.date().optional(),
         /** Who advised it and why: "জ্বর, ফার্মেসির পরামর্শে". */
         advice: z.string().trim().min(1).max(300),
+        beforeHerRecord: beforeHerRecordInput,
       })
     )
     .handler(({ context, input }) =>
@@ -132,6 +139,7 @@ export const treatmentsRouter = {
         productId: z.string(),
         givenAt: z.coerce.date().optional(),
         advice: z.string().trim().min(1).max(300),
+        beforeHerRecord: beforeHerRecordInput,
       })
     )
     .handler(async ({ context, input }) => {

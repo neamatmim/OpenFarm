@@ -2253,6 +2253,7 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "audit.entity.nomination_offer": "অ্যাপে পাঠানো মনোনয়নপত্র",
   "audit.entity.venture": "ভেঞ্চার",
   "audit.entity.receivable_payment": "বাকি পরিশোধ",
+  "audit.entity.opening_receivable": "ক্রেতার আগের বাকি",
   "audit.entity.receivable_write_off": "বাকি বাদ দেওয়া",
   "audit.entity.buying_trip": "কেনার যাত্রা",
   "audit.entity.selling_trip": "বিক্রির দিন",
