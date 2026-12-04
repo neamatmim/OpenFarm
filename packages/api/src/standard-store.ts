@@ -4,11 +4,21 @@ import { uuidv7 } from "@OpenFarm/db/ids";
 import type { RoleName } from "@OpenFarm/db/schema/farm";
 import { feedItem, ration } from "@OpenFarm/db/schema/feed";
 import { drugProduct, notifiableDisease } from "@OpenFarm/db/schema/health";
-import type { StandardFeedKey, StandardKind } from "@OpenFarm/domain";
+import { farmProduct } from "@OpenFarm/db/schema/store-sale";
+import type {
+  StandardFeedKey,
+  StandardKind,
+  StandardMoreFeedKey,
+  StandardProductKey,
+} from "@OpenFarm/domain";
 import {
   STANDARD_DRUGS,
+  STANDARD_FARM_PRODUCTS,
   STANDARD_FEED_ITEMS,
+  STANDARD_MORE_FEED_KEYS,
+  STANDARD_MORE_FEEDS,
   STANDARD_NOTIFIABLE_DISEASES,
+  STANDARD_PRODUCT_KEYS,
   STANDARD_RATIONS,
   namesTheDisease,
   rationLineOf,
@@ -38,10 +48,15 @@ export interface StandardAdded {
   rations: string[];
   drugs: string[];
   diseases: string[];
+  products: string[];
 }
 
+/** Every feed the standard lists name: those that come together, and those chosen one by one. */
+const ANY_STANDARD_FEED = { ...STANDARD_FEED_ITEMS, ...STANDARD_MORE_FEEDS };
+export type AnyStandardFeedKey = StandardFeedKey | StandardMoreFeedKey;
+
 /** The Feed Items the Rations name, as well as every one when the Owner asked for the feed store. */
-const feedKeysWanted = (kinds: readonly StandardKind[]): StandardFeedKey[] => {
+const feedKeysOf = (kinds: readonly StandardKind[]): StandardFeedKey[] => {
   if (kinds.includes("feed")) {
     return Object.keys(STANDARD_FEED_ITEMS) as StandardFeedKey[];
   }
@@ -57,20 +72,40 @@ const feedKeysWanted = (kinds: readonly StandardKind[]): StandardFeedKey[] => {
   return [...named];
 };
 
+/** A list's rows as they are named, to be held against the standard's names. */
+type Named = readonly { id: string; nameBn: string; nameEn: string | null }[];
+
 /** The standard feeds of `keys` the farm does not call by either of their names already. */
-export const feedsNotHad = (
-  have: readonly { id: string; nameBn: string; nameEn: string | null }[],
-  keys: readonly StandardFeedKey[] = Object.keys(
-    STANDARD_FEED_ITEMS
-  ) as StandardFeedKey[]
-): StandardFeedKey[] =>
-  keys.filter((key) => !nameTaken(have, STANDARD_FEED_ITEMS[key]));
+const feedsNotHad = (
+  have: Named,
+  keys: readonly AnyStandardFeedKey[]
+): AnyStandardFeedKey[] =>
+  keys.filter((key) => !nameTaken(have, ANY_STANDARD_FEED[key]));
+
+/** Every standard feed the farm does not have, by its names, and whether it is one to be chosen on its own. */
+export const feedsToOffer = (have: Named) => {
+  const more: readonly string[] = STANDARD_MORE_FEED_KEYS;
+  return feedsNotHad(
+    have,
+    Object.keys(ANY_STANDARD_FEED) as AnyStandardFeedKey[]
+  ).map((key) => ({
+    key,
+    ...ANY_STANDARD_FEED[key],
+    more: more.includes(key),
+  }));
+};
+
+/** The standard Farm Products the farm does not have, by their names and what each is sold by. */
+export const productsToOffer = (have: Named) =>
+  STANDARD_PRODUCT_KEYS.filter(
+    (key) => !nameTaken(have, STANDARD_FARM_PRODUCTS[key])
+  ).map((key) => ({ key, ...STANDARD_FARM_PRODUCTS[key] }));
 
 const addFeedItems = async (
   tx: Tx,
   trail: Trail,
   starter: Starter,
-  keys: StandardFeedKey[]
+  keys: readonly AnyStandardFeedKey[]
 ): Promise<string[]> => {
   // A name the farm already has, in either language — its own, or one it retired — is left as the farm's.
   const have = await tx.query.feedItem.findMany({
@@ -87,8 +122,8 @@ const addFeedItems = async (
       wanted.map((key) => ({
         id: uuidv7(starter.now),
         farmId: starter.farmId,
-        nameBn: STANDARD_FEED_ITEMS[key].bn,
-        nameEn: STANDARD_FEED_ITEMS[key].en,
+        nameBn: ANY_STANDARD_FEED[key].bn,
+        nameEn: ANY_STANDARD_FEED[key].en,
         unit: "kg" as const,
         createdBy: starter.actorId,
         createdAt: starter.now,
@@ -102,6 +137,47 @@ const addFeedItems = async (
       entityId: row.id,
       action: "create",
       after: { nameBn: row.nameBn, nameEn: row.nameEn, unit: row.unit },
+    });
+  }
+  return added.map((row) => row.nameBn);
+};
+
+/** On the farm's list of what it makes: none of it made yet, and no price. */
+const addProducts = async (
+  tx: Tx,
+  trail: Trail,
+  starter: Starter,
+  keys: readonly StandardProductKey[]
+): Promise<string[]> => {
+  const have = await tx.query.farmProduct.findMany({
+    where: { farmId: starter.farmId },
+    columns: { id: true, nameBn: true, nameEn: true },
+  });
+  const wanted = productsToOffer(have).filter((one) => keys.includes(one.key));
+  if (wanted.length === 0) {
+    return [];
+  }
+  const added = await tx
+    .insert(farmProduct)
+    .values(
+      wanted.map((one) => ({
+        id: uuidv7(starter.now),
+        farmId: starter.farmId,
+        nameBn: one.bn,
+        nameEn: one.en,
+        unit: one.unit,
+        createdBy: starter.actorId,
+        createdAt: starter.now,
+      }))
+    )
+    .onConflictDoNothing()
+    .returning();
+  for (const row of added) {
+    await trail(tx, {
+      entity: "farm_product",
+      entityId: row.id,
+      action: "create",
+      after: row,
     });
   }
   return added.map((row) => row.nameBn);
@@ -290,14 +366,13 @@ const addStandard = async (
   tx: Tx,
   trail: Trail,
   starter: Starter,
-  kinds: readonly StandardKind[]
+  kinds: readonly StandardKind[],
+  moreFeeds: readonly StandardMoreFeedKey[]
 ): Promise<StandardAdded> => {
-  const feedItems = await addFeedItems(
-    tx,
-    trail,
-    starter,
-    feedKeysWanted(kinds)
-  );
+  const feedItems = await addFeedItems(tx, trail, starter, [
+    ...feedKeysOf(kinds),
+    ...moreFeeds,
+  ]);
   const rations = kinds.includes("rations")
     ? await addRations(tx, trail, starter)
     : [];
@@ -307,6 +382,9 @@ const addStandard = async (
     rations,
     drugs: health ? await addDrugs(tx, trail, starter) : [],
     diseases: health ? await addDiseases(tx, trail, starter) : [],
+    products: kinds.includes("products")
+      ? await addProducts(tx, trail, starter, STANDARD_PRODUCT_KEYS)
+      : [],
   };
 };
 
@@ -319,9 +397,31 @@ export const startWithStandard = (
   db: Database,
   trail: Trail,
   starter: Starter,
-  kinds: readonly StandardKind[]
+  kinds: readonly StandardKind[],
+  /** Those of the feeds chosen one by one that the Owner ticked. */
+  moreFeeds: readonly StandardMoreFeedKey[] = []
 ): Promise<StandardAdded> =>
-  seenWhenDone(db.transaction((tx) => addStandard(tx, trail, starter, kinds)));
+  seenWhenDone(
+    db.transaction((tx) => addStandard(tx, trail, starter, kinds, moreFeeds))
+  );
+
+/** Gives the farm the standard feeds ticked that it does not have yet. */
+export const addStandardFeeds = (
+  db: Database,
+  trail: Trail,
+  starter: Starter,
+  keys: readonly AnyStandardFeedKey[]
+): Promise<string[]> =>
+  seenWhenDone(db.transaction((tx) => addFeedItems(tx, trail, starter, keys)));
+
+/** Gives the farm the standard Farm Products ticked that it does not have yet. */
+export const addStandardProducts = (
+  db: Database,
+  trail: Trail,
+  starter: Starter,
+  keys: readonly StandardProductKey[]
+): Promise<string[]> =>
+  seenWhenDone(db.transaction((tx) => addProducts(tx, trail, starter, keys)));
 
 /**
  * Gives the farm the standard medicines it does not have yet — names only, as if added by hand the day they were

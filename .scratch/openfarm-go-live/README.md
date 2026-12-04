@@ -8,6 +8,10 @@ Decided with the Owner, 2026-09-28:
 - **Hosting** is the Owner's own Linux server in Singapore under systemd (`deploy/openfarm.service`), not yet provisioned.
 - **The Vet is asked now** for withdrawal days, on [the sheet](./vet-withdrawal-sheet.html).
 
+The Owner's own copy of this list, in Bangla and in order, is the doc [খামার চালু করার তালিকা](https://claude.ai/artifact/FUJc94sstpLRYHRj7okmE8) (2026-12-04). Change both together.
+
+Checked against the app on 2026-12-04, and rehearsed on an empty database: 296 migrations, the app's own login, the first account with its setup code, the farm set up, a copy taken and restored (with stand-ins for `age` and `rclone`). Not rehearsed: a real server, nginx, the timers, a real phone.
+
 **Farm settings → Going live** (খামারের সেটিংস → চালু করা) reads most of these boxes from the farm's own records — medicines with the Vet's days, workers with pens and a PIN, phones set up, procedures published, training, photographs, the last good backup — and keeps the Owner's word on the two no record holds: the opening count and the day the paper was put away. Tick a box here when that page says it is done.
 
 ## 1. Now, side by side
@@ -23,6 +27,7 @@ Decided with the Owner, 2026-09-28:
 
 ## 2. The server ([deploy runbook](../../docs/runbooks/deploy.md))
 
+- [ ] The ten steps of "The first time, in order" are done, in that order.
 - [ ] Every box in "Before the first deploy" is ticked: production mode, point-in-time recovery window written down, Singapore region, off-site on a different provider, TLS with HTTP redirected.
 - [ ] `OPENFARM_OWNER_EMAIL` in `/etc/openfarm/app.env` is the Owner's own address. Until the farm is set up only that address can open an account; left out, nobody can. — _Owner_
 - [ ] The app is installed as `openfarm.service` and starts, and the Owner signs up with that address and sets the farm up.
@@ -40,7 +45,8 @@ Decided with the Owner, 2026-09-28:
 - [ ] **Breeds, feed items and rations**: the farm's own added to the standard ones. A concentrate the farm mixes itself, or silage it packs, is a feed item of its own, and each mix or pit is written down on **Feed → Made on the farm** (খামারে বানানো), so it is priced from what went into it. — _Manager_
 - [ ] **Milk buyers**: for each buyer, how they pay — at the gate, later at a set price, or by their own statement priced on fat and SNF (a collection center such as Milk Vita or PRAN). The last kind's milk goes with its price to follow, and each statement is entered on **Milk → Buyer statements** (ক্রেতার বিল) when it comes, so the farm's liters stand beside theirs. — _Manager, Owner_
 - [ ] **Farm Parameters** read through once on **Farm settings → Rules and alerts** (নিয়ম ও সতর্কবার্তা): the approval threshold, quiet hours, AI window, the day the month's costs are looked for, keep-or-sell and culling days. — _Owner, Manager_
-- [ ] **Money**: tick Shed rent and Utilities (and anything else paid monthly) as paid every month. — _Owner_
+- [ ] **Money**: tick Shed rent and Utilities (and anything else paid monthly) as paid every month, and add the farm's mobile money and bank accounts. — _Owner_
+- [ ] **Attendance** (হাজিরা ও মজুরি): each Wage Earner, by the month or the day, and their rate. — _Manager_
 - [ ] **Financial year**: ask the accountant whether the farm's books close on 30 June, and check **Farm settings → Financial year** shows the same years. If the books move with the government's April–March change (2027–28 a nine-month year), record the change there once the accountant says so (ADR 0017). — _Owner_
 
 ## 4. The tagging walk (ticket 07, [runbook](../../docs/runbooks/opening-register.md))
@@ -50,13 +56,22 @@ Decided with the Owner, 2026-09-28:
 - [ ] Each animal is photographed from her page.
 - [ ] **The app's head count matches a count taken in the sheds on the same day**, and the Owner writes the count down on **Farm settings → Going live → The opening count**, which says whether it agrees with the register. Close ticket 07 with the count. — _Manager, Owner_
 
+### What the farm starts with, the same day
+
+- [ ] **Owed to the farm, and by it** ([runbook](../../docs/runbooks/opening-register.md), "What was owed before the app"). — _Owner_
+- [ ] **Reservations already taken**, with their earnest money: **Sales → Reservations** (বিক্রয় → বুকিং). — _Owner, Manager_
+- [ ] **The store, the medicine and the cash**: publish the weekly store count, the monthly medicine count and the weekly cash count, and raise each by hand that day (এখন কাজ তুলুন) rather than waiting for Friday. The first count is what everything after it is reckoned from. — _Owner, Manager_
+- [ ] **Semen**, where the farm keeps it: **Breeding → Semen** (প্রজনন → সিমেন). — _Manager_
+- [ ] **Each bank account's balance at the end of last month**, on **Check the statement** (স্টেটমেন্ট মেলান): the first reading is what it held. — _Owner_
+- [ ] **A Venture already running** is written up from the app's Venture guide, "আগে থেকে চলা ভেঞ্চার তোলা"; its animals are never in the opening register. — _Owner_
+
 ## 5. The Playbook
 
-The app offers 47 standard procedures under **Playbook → Standard procedures** (প্লেবুক → প্রচলিত কার্যপ্রণালী). Each is read and published on its own. Publish what the farm does now; one the farm does not do is simply left. — _Owner_
+The app offers 49 standard procedures under **Playbook → Standard procedures** (প্লেবুক → প্রচলিত কার্যপ্রণালী). Each is read and published on its own. Publish what the farm does now; one the farm does not do is simply left. — _Owner_
 
 - [ ] **Every day, both sides:** morning and evening milking, feeding, the health and heat round, seeing to an unwell animal (and its urgent kind), treatment doses (raised by the Vet's prescriptions), carcass disposal, reporting to the Upazila office, and the evening head count.
-- [ ] **Counts:** the weekly store count, the monthly medicine count, the weekly cash count, the biosecurity check and shed disinfection.
-- [ ] **Breeding and calving (dairy):** AI, the pregnancy check, dry-off, calving preparation (it asks which pen is the calving pen), the calving record, newborn calf care, the calf's second colostrum, the cow after calving, weaning (it asks which pen weaned bull calves go to), and the heifer weigh-in.
+- [ ] **Counts:** the weekly store count, the monthly medicine count, the weekly cash count, marking the day's attendance, the biosecurity check and shed disinfection.
+- [ ] **Breeding and calving (dairy):** AI, the pregnancy check, dry-off, calving preparation (it asks which pen is the calving pen), the calving record, newborn calf care, the calf's second colostrum, the cow after calving, the semen tank's nitrogen where the farm keeps straws, weaning (it asks which pen weaned bull calves go to), and the heifer weigh-in.
 - [ ] **Fattening:** the fortnightly weigh-in, the arrival check, quarantine release and the pre-sale check.
 - [ ] **Once the Vet's days are in** (each asks which product on **Medicines** it gives):
   - the herd's FMD, lumpy skin and deworming campaigns
@@ -66,6 +81,8 @@ The app offers 47 standard procedures under **Playbook → Standard procedures**
 - [ ] Each worker is trained on each procedure they do, and the training is recorded on the procedure's card (**Playbook** → the procedure's name → **Who has been trained**, several people at once) and read back on their page (**Farm settings → People and access** → the person → **Training**). — _Manager_
 
 ## 6. Running on it
+
+- [ ] **A real phone, the first day**: each person opens their work on the Shed Phone once where there is signal, every day; then a milking and a sighting are written where the signal is weakest, the app closed and opened once between, and both are seen under the right names once it is back (ADR 0003, addendum). — _Manager_
 
 - [ ] **30 days in a row with no paper register.** The Owner writes the first day on **Farm settings → Going live → Without paper**, which counts the days from it. Anything the staff go back to paper for is written down: it is Release 2's list. — _Manager_
 - [ ] **Every procedure published is running**: each has raised and finished work in those 30 days. — _Manager_

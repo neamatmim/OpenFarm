@@ -28,6 +28,27 @@ lost phone or laptop is not the farm's lost records.
 So the `openfarm` user's SSH key, the root login and the database's own credentials live in
 the Owner's password manager and on the Owner's machine, and nowhere else.
 
+## The first time, in order
+
+Each step needs the one before it. The sections below say how.
+
+1. **The database**, in the provider's console: made, at UTC, encrypted at rest, with point-in-time recovery on.
+2. **The server**: Node 24, the `openfarm` user with the Owner's SSH key in its `~/.ssh/authorized_keys`, `/etc/openfarm`,
+   `/srv/openfarm` and the sudoers line ([Installing the app service once](#installing-the-app-service-once)).
+3. **The tables, then the app's login.** From the Owner's machine, migrate once as the database's owner, make
+   `openfarm_app`, and give it its rights ([The app's own login](#the-apps-own-login)). The other way round stops at the
+   first table missing.
+4. **The settings**: `/etc/openfarm/app.env`, with `openfarm_app` in `DATABASE_URL` and the Owner's own address in
+   `OPENFARM_OWNER_EMAIL`. The names `.env.example` shows are refused.
+5. **The service installed and enabled, not started**: `sudo systemctl enable openfarm`. There is no release to run yet.
+6. **The name and the certificate**: DNS to the server, then nginx and certbot. The deploy asks `/api/ready` through the
+   public address, so it must answer there.
+7. **The first deploy**: `deploy/deploy.sh`. It copies the release, finds nothing to migrate, starts the service and waits
+   until it is ready.
+8. **The Owner's account**: the setup code from the log (`journalctl -u openfarm | grep 'setup code'`), then the farm.
+9. **The copies**: the two timers, one copy by hand, and the first restore drill ([restore runbook](./restore-drill.md)).
+10. **[The outside watch](#the-outside-watch).**
+
 ## Before the first deploy
 
 The Owner provisions the accounts — that is a go-live prerequisite, not a step here — and
@@ -216,7 +237,6 @@ Then the releases and the service:
 sudo install -d -o openfarm -g openfarm -m 0755 /srv/openfarm /srv/openfarm/releases
 echo 'openfarm ALL=(root) NOPASSWD: /usr/bin/systemctl restart openfarm, /usr/bin/systemctl stop openfarm, /usr/bin/systemctl start openfarm' \
   | sudo tee /etc/sudoers.d/openfarm && sudo chmod 0440 /etc/sudoers.d/openfarm && sudo visudo -c
-# The first release, by the steps under "Every deploy", before the service is started.
 sudo install -o root -g root -m 0600 /path/to/app.env /etc/openfarm/app.env
 sudo install -o root -g root -m 0644 deploy/openfarm.service /etc/systemd/system/openfarm.service
 # The journal's limits: three months of the app's log, 2 GB at most (deploy/journald-openfarm.conf says why).
@@ -224,10 +244,11 @@ sudo install -d -o root -g root -m 0755 /etc/systemd/journald.conf.d
 sudo install -o root -g root -m 0644 deploy/journald-openfarm.conf /etc/systemd/journald.conf.d/openfarm.conf
 sudo systemctl restart systemd-journald
 sudo systemctl daemon-reload
-sudo systemctl enable --now openfarm
-systemctl status openfarm
-journalctl -u openfarm --since today
+# Enabled, not started: the first deploy puts the first release there and starts it.
+sudo systemctl enable openfarm
 ```
+
+After the first deploy, `systemctl status openfarm` and `journalctl -u openfarm --since today` say how it started.
 
 The environment file contains the runtime values from `.env.example`, each one filled in — the
 server refuses to start on a value still saying `example.com`. `BETTER_AUTH_URL` must be the public

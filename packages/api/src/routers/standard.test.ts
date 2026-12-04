@@ -1,6 +1,8 @@
 import {
   STANDARD_DRUGS,
+  STANDARD_FARM_PRODUCTS,
   STANDARD_FEED_ITEMS,
+  STANDARD_MORE_FEEDS,
   STANDARD_NOTIFIABLE_DISEASES,
   STANDARD_RATIONS,
 } from "@OpenFarm/domain";
@@ -9,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { createTestClient } from "../test/client";
 import { appRouter } from "./index";
 
-const ALL = ["feed", "rations", "health"] as const;
+const ALL = ["feed", "rations", "health", "products"] as const;
 
 /** How many Audit Events there are for these rows, of this entity. */
 const eventsFor = async (entity: string, ids: string[]) => {
@@ -100,6 +102,17 @@ describe("a farm started with the standard lists", () => {
     });
     expect(lineOf("মিনারেল মিক্সচার")).toMatchObject({ kgPerAnimalPerDay: 0.05 });
 
+    // What the farm makes, each in what it is sold by, with none of it made yet.
+    const products = await owner.client.farmProducts.list();
+    expect(
+      products.map(({ nameBn, unit, onHand }) => ({ nameBn, unit, onHand }))
+    ).toEqual(
+      Object.values(STANDARD_FARM_PRODUCTS)
+        .map((one) => ({ nameBn: one.bn, unit: one.unit, onHand: 0 }))
+        .toSorted((a, b) => a.nameBn.localeCompare(b.nameBn, "bn"))
+    );
+    expect(await owner.client.farmProducts.standardMissing()).toEqual([]);
+
     // On the Drug List for the Vet to finish: no withdrawal days, so nothing may prescribe them yet.
     const drugs = await owner.client.drugs.list();
     expect(drugs).toHaveLength(Object.keys(STANDARD_DRUGS).length);
@@ -163,7 +176,26 @@ describe("a farm started with the standard lists", () => {
       rations: [],
       drugs: [],
       diseases: [],
+      products: [],
     });
     expect(await owner.client.feed.rations.list()).toHaveLength(before.length);
+  });
+
+  it("gives a feed chosen on its own when it is ticked, and refuses a start with nothing chosen", async () => {
+    const owner = await createTestClient(appRouter, { as: "owner" });
+
+    await expect(
+      owner.client.farm.startWithStandard({ kinds: [] })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    const added = await owner.client.farm.startWithStandard({
+      kinds: [],
+      moreFeeds: ["soybeanMeal"],
+    });
+
+    expect(added).toMatchObject({
+      feedItems: [STANDARD_MORE_FEEDS.soybeanMeal.bn],
+      rations: [],
+      products: [],
+    });
   });
 });

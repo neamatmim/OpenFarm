@@ -7,7 +7,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Archive,
   ArchiveRestore,
-  ListPlus,
   Package,
   Pencil,
   Plus,
@@ -25,7 +24,6 @@ import {
 import { RetiredBadge, nameTone, retiredLast } from "@/components/list-cells";
 import { EmptyState, Section, StatusBadge } from "@/components/page";
 import {
-  ConfirmDialog,
   FormDialog,
   FormField,
   NativeSelect,
@@ -33,6 +31,7 @@ import {
   UnitInput,
 } from "@/components/page-kit";
 import { useRetireConfirm } from "@/components/retire-confirm";
+import { StandardPicks } from "@/components/standard-picks";
 import { useLanguage } from "@/i18n/language-provider";
 import { bagSizeTakes } from "@/lib/feed-figures";
 import { namesIn } from "@/lib/names-in";
@@ -399,52 +398,47 @@ const RenameItemDialog = ({
   );
 };
 
-/**
- * The standard feeds the farm does not have yet, a button away while there are any: what they are is said before they
- * are added, and a feed the farm already calls by one of their names stays the farm's.
- */
-const useStandardFeeds = () => {
+/** The standard feeds the farm does not have yet: those a farm starts with ticked, the others to be chosen. */
+const StandardFeeds = () => {
   const { t, language } = useLanguage();
   const refused = useRefused();
   const missing = useQuery(orpc.feed.items.standardMissing.queryOptions());
-  const [asking, setAsking] = useState(false);
   const add = useMutation(
-    orpc.feed.items.addStandard.mutationOptions({
-      onSuccess: (done) => {
-        toast.success(
-          t("feed.addedStandard", {
-            count: formatNumber(done.added.length, language),
-          })
-        );
-        setAsking(false);
-      },
-      onError: refused,
-    })
+    orpc.feed.items.addStandard.mutationOptions({ onError: refused })
   );
-  const names = (missing.data ?? []).map((one) =>
-    language === "bn" ? one.bn : one.en
-  );
-  const button =
-    names.length > 0 ? (
-      <Button onClick={() => setAsking(true)} type="button" variant="outline">
-        <ListPlus aria-hidden data-icon="inline-start" />
-        {t("feed.addStandard")}
-      </Button>
-    ) : null;
-  const dialog = (
-    <ConfirmDialog
-      confirmLabel={t("feed.addStandard")}
-      description={t("feed.addStandardHint", { names: names.join(", ") })}
-      onConfirm={() => add.mutate()}
-      onOpenChange={setAsking}
-      open={asking}
+  // An answer kept on the phone from before each had a key offers nothing until the farm is asked again.
+  const offered = (missing.data ?? []).filter((one) => one.key !== undefined);
+  return (
+    <StandardPicks
+      hint={t("feed.addStandardHint")}
+      label={t("feed.addStandard")}
+      onAdd={(keys, close) =>
+        add.mutate(
+          {
+            keys: offered
+              .map((one) => one.key)
+              .filter((key) => keys.includes(key)),
+          },
+          {
+            onSuccess: (done) => {
+              toast.success(
+                t("feed.addedStandard", {
+                  count: formatNumber(done.added.length, language),
+                })
+              );
+              close();
+            },
+          }
+        )
+      }
       pending={add.isPending}
-      title={t("feed.addStandardTitle", {
-        count: formatNumber(names.length, language),
-      })}
+      picks={offered.map((one) => ({
+        key: one.key,
+        name: language === "bn" ? one.bn : one.en,
+        usual: !one.more,
+      }))}
     />
   );
-  return { button, dialog };
 };
 
 /** The farm's Feed Items: what it feeds, in what unit, and whether it still does. */
@@ -454,7 +448,6 @@ export const ItemsTab = ({ items }: { items: FeedItemRow[] }) => {
   const [adding, setAdding] = useState(false);
   const [bagFor, setBagFor] = useState<FeedItemRow | null>(null);
   const [renaming, setRenaming] = useState<FeedItemRow | null>(null);
-  const standard = useStandardFeeds();
   const retireItem = useMutation(
     orpc.feed.items.retire.mutationOptions({
       onError: refused,
@@ -490,7 +483,7 @@ export const ItemsTab = ({ items }: { items: FeedItemRow[] }) => {
     <Section
       action={
         <>
-          {standard.button}
+          <StandardFeeds />
           <Button onClick={() => setAdding(true)} type="button">
             <Plus aria-hidden data-icon="inline-start" />
             {t("feed.addItem")}
@@ -512,7 +505,6 @@ export const ItemsTab = ({ items }: { items: FeedItemRow[] }) => {
         key={renaming?.id ?? "none"}
         onClose={() => setRenaming(null)}
       />
-      {standard.dialog}
       {confirm.dialog}
       <BagSizeDialog
         item={bagFor}

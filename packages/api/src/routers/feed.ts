@@ -6,7 +6,8 @@ import { pen } from "@OpenFarm/db/schema/herd";
 import {
   MAX_BAG_KG,
   SMALLEST_FEED_AMOUNT,
-  STANDARD_FEED_ITEMS,
+  STANDARD_FEED_KEYS,
+  STANDARD_MORE_FEED_KEYS,
   addRationSpell,
   correctRationSpell,
   farmDayOf,
@@ -61,7 +62,7 @@ import {
   requireRole,
 } from "../roles";
 import { requirePenInScope } from "../scope";
-import { feedsNotHad, startWithStandard } from "../standard-store";
+import { addStandardFeeds, feedsToOffer } from "../standard-store";
 import { movementsByItem } from "../stock-store";
 
 /** A Pen's Ration history, held while it is written: two people putting one Pen right wait for each other. */
@@ -523,7 +524,8 @@ export const feedRouter = {
         return { feedItemId: existing.id, threshold: input.threshold };
       }),
 
-    /** The standard feeds the farm does not have yet, by their names: what adding them would add. */
+    /** The standard feeds the farm does not have yet, by their names; `more` is one to be chosen on its own, since every feed
+     *  on the list is counted each week. */
     standardMissing: protectedProcedure
       .use(requireRole("owner", "manager"))
       .handler(async ({ context }) => {
@@ -531,18 +533,29 @@ export const feedRouter = {
           where: { farmId: context.farm.id },
           columns: { id: true, nameBn: true, nameEn: true },
         });
-        return feedsNotHad(have).map((key) => STANDARD_FEED_ITEMS[key]);
+        return feedsToOffer(have);
       }),
 
     /**
-     * The standard feeds the farm does not have yet — the ones the Owner may start the farm with — added as if by hand,
+     * The standard feeds ticked — or, with none named, all those a farm starts with — added as if by hand,
      * each with its line in the trail. A feed the farm already calls by one of their names, in either language, is left as
      * the farm's; asked twice, the second adds nothing. The Manager's too, since keeping the list of feeds is.
      */
     addStandard: protectedProcedure
       .use(requireRole("owner", "manager"))
-      .handler(async ({ context }) => {
-        const added = await startWithStandard(
+      .input(
+        z
+          .object({
+            keys: z
+              .array(
+                z.enum([...STANDARD_FEED_KEYS, ...STANDARD_MORE_FEED_KEYS])
+              )
+              .min(1),
+          })
+          .optional()
+      )
+      .handler(async ({ context, input }) => {
+        const added = await addStandardFeeds(
           context.db,
           audited(context).recordEvent,
           {
@@ -551,9 +564,9 @@ export const feedRouter = {
             roleUsed: context.roleUsed,
             now: context.clock.now(),
           },
-          ["feed"]
+          input?.keys ?? STANDARD_FEED_KEYS
         );
-        return { added: added.feedItems };
+        return { added };
       }),
   },
 

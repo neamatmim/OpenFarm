@@ -81,9 +81,15 @@ export const RaiseWork = ({
     }
     const { name } = content;
     return [
-      { id: row.id, name: language === "en" && name.en ? name.en : name.bn },
+      {
+        id: row.id,
+        name: language === "en" && name.en ? name.en : name.bn,
+        wholeFarm: content.wholeFarm === true,
+      },
     ];
   });
+  // One store, one cash box, one footbath: work about the whole farm stands in no Pen, and is asked for none.
+  const wholeFarm = choices.some((one) => one.id === sop && one.wholeFarm);
   const everyPen = (sheds.data ?? []).flatMap((shed) =>
     shed.pens.map((one) => ({ id: one.id, name: `${shed.name} / ${one.name}` }))
   );
@@ -107,12 +113,17 @@ export const RaiseWork = ({
         {label ?? t("work.raise")}
       </Button>
       <FormDialog
-        description={t("work.raiseHint")}
+        description={t(wholeFarm ? "work.raiseWholeFarm" : "work.raiseHint")}
         onOpenChange={setOpen}
-        onSubmit={() => raise.mutate({ definitionId: sop, penIds: [...pens] })}
+        onSubmit={() =>
+          raise.mutate({
+            definitionId: sop,
+            ...(wholeFarm ? {} : { penIds: [...pens] }),
+          })
+        }
         open={open}
         pending={raise.isPending}
-        ready={sop !== "" && pens.length > 0}
+        ready={sop !== "" && (wholeFarm || pens.length > 0)}
         submitLabel={t("work.raiseSubmit")}
         title={t("work.raiseTitle")}
       >
@@ -133,7 +144,7 @@ export const RaiseWork = ({
             </NativeSelect>
           </FormField>
         )}
-        <fieldset className="flex flex-col gap-1">
+        <fieldset className="flex flex-col gap-1" hidden={wholeFarm}>
           <legend className="mb-1 text-sm font-medium">
             {t("work.raisePens")}
           </legend>

@@ -1,8 +1,11 @@
 import type { StandardKind } from "@OpenFarm/domain";
 import {
   STANDARD_DRUGS,
+  STANDARD_FARM_PRODUCTS,
   STANDARD_FEED_ITEMS,
   STANDARD_KINDS,
+  STANDARD_MORE_FEED_KEYS,
+  STANDARD_MORE_FEEDS,
   STANDARD_NOTIFIABLE_DISEASES,
   STANDARD_RATIONS,
 } from "@OpenFarm/domain";
@@ -21,6 +24,7 @@ import { useState } from "react";
 
 import { SignedInDoor } from "@/components/auth-screen";
 import { FLOW_CARD, FlowHead, Loaded, Notice } from "@/components/page";
+import { PickList, useTicks } from "@/components/standard-picks";
 import { useLanguage, useT } from "@/i18n/language-provider";
 import { useRefused } from "@/lib/refused";
 import { toast } from "@/lib/toast";
@@ -51,6 +55,11 @@ const StandardChoice = ({
       drugs: count(Object.keys(STANDARD_DRUGS).length),
       diseases: count(STANDARD_NOTIFIABLE_DISEASES.length),
     }),
+    products: t("setup.standard.productsHint", {
+      names: Object.values(STANDARD_FARM_PRODUCTS)
+        .map((one) => one[language])
+        .join(", "),
+    }),
   }[kind];
   return (
     <Label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal">
@@ -80,8 +89,9 @@ const RATIONS_REFUSED = {
  * back here — asking twice adds nothing, so there is nothing to guard.
  */
 const StandardStep = () => {
-  const t = useT();
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
+  const { ticked: more, toggle: toggleMore } = useTicks([]);
   const [kinds, setKinds] = useState<StandardKind[]>([...STANDARD_KINDS]);
   const [noneChosen, setNoneChosen] = useState(false);
   const refused = useRefused(RATIONS_REFUSED);
@@ -107,12 +117,15 @@ const StandardStep = () => {
         onSubmit={(event) => {
           event.preventDefault();
           // Always pressable: nothing chosen is said, and skipping is the button beside it.
-          if (kinds.length === 0) {
+          const moreFeeds = STANDARD_MORE_FEED_KEYS.filter((key) =>
+            more.includes(key)
+          );
+          if (kinds.length + moreFeeds.length === 0) {
             setNoneChosen(true);
             return;
           }
           setNoneChosen(false);
-          start.mutate({ kinds });
+          start.mutate({ kinds, moreFeeds });
         }}
       >
         <FlowHead
@@ -138,6 +151,22 @@ const StandardStep = () => {
             />
           ))}
         </div>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="font-medium">{t("setup.standard.more")}</legend>
+          <p className="text-muted-foreground text-sm">
+            {t("setup.standard.moreHint")}
+          </p>
+          <PickList
+            disabled={start.isPending}
+            onToggle={toggleMore}
+            picks={STANDARD_MORE_FEED_KEYS.map((key) => ({
+              key,
+              name: STANDARD_MORE_FEEDS[key][language],
+              usual: false,
+            }))}
+            ticked={more}
+          />
+        </fieldset>
         <p className="text-muted-foreground flex items-start gap-2 text-sm">
           <BookOpen aria-hidden className="mt-0.5 size-4 shrink-0" />
           {t("setup.standard.playbook")}

@@ -6,7 +6,9 @@ import { findBandProblems, findRationProblems } from "./feed";
 import { UNWELL, UNWELL_URGENT, findPublishBlockers } from "./sop";
 import {
   STANDARD_DRUGS,
+  STANDARD_FARM_PRODUCTS,
   STANDARD_FEED_ITEMS,
+  STANDARD_MORE_FEEDS,
   STANDARD_NOTIFIABLE_DISEASES,
   STANDARD_GAIN_FIRMNESS,
   STANDARD_RATIONS,
@@ -166,7 +168,11 @@ describe("the standard lists", () => {
   // A farm's names are unique, and a second of the same name would be dropped without a word.
   it("names everything once", () => {
     const lists = [
-      Object.values(STANDARD_FEED_ITEMS),
+      [
+        ...Object.values(STANDARD_FEED_ITEMS),
+        ...Object.values(STANDARD_MORE_FEEDS),
+      ],
+      Object.values(STANDARD_FARM_PRODUCTS),
       Object.values(STANDARD_RATIONS).map((one) => one.name),
       Object.values(STANDARD_DRUGS),
       STANDARD_NOTIFIABLE_DISEASES,

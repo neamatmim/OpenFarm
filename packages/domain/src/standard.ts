@@ -27,6 +27,44 @@ export const STANDARD_FEED_ITEMS = {
 } as const satisfies Record<string, Named>;
 export type StandardFeedKey = keyof typeof STANDARD_FEED_ITEMS;
 
+export const STANDARD_FEED_KEYS = Object.keys(
+  STANDARD_FEED_ITEMS
+) as StandardFeedKey[];
+
+/**
+ * Feeds many farms buy and no standard Ration names, so each is chosen on its own and never comes with the rest: the weekly
+ * count asks after every feed on the list, and one the farm never buys is a line to answer for nothing.
+ */
+export const STANDARD_MORE_FEEDS = {
+  molasses: { bn: "চিটাগুড়", en: "Molasses" },
+  ricePolish: { bn: "চালের কুঁড়া", en: "Rice polish" },
+  soybeanMeal: { bn: "সয়াবিন খৈল", en: "Soybean meal" },
+  fatteningFeed: {
+    bn: "মোটাতাজাকরণ ফিড (কেনা)",
+    en: "Fattening feed (bought)",
+  },
+  // Poison by itself: it is mixed with molasses and straw, which is a feed made on the farm of its own.
+  urea: { bn: "ইউরিয়া (খড় মাখাতে)", en: "Urea (for treating straw)" },
+} as const satisfies Record<string, Named>;
+export type StandardMoreFeedKey = keyof typeof STANDARD_MORE_FEEDS;
+export const STANDARD_MORE_FEED_KEYS = Object.keys(
+  STANDARD_MORE_FEEDS
+) as StandardMoreFeedKey[];
+
+/** What a cattle farm makes that no animal eats (CONTEXT.md: **Farm Product**), each in what it is sold by. */
+export const STANDARD_FARM_PRODUCTS = {
+  manure: { bn: "গোবর সার", en: "Cow dung manure", unit: "trolley" },
+  wormCompost: { bn: "ভার্মিকম্পোস্ট", en: "Worm compost", unit: "kg" },
+  dungCakes: { bn: "ঘুঁটে", en: "Dried dung cakes", unit: "sack" },
+} as const satisfies Record<
+  string,
+  Named & { unit: "kg" | "sack" | "trolley" }
+>;
+export type StandardProductKey = keyof typeof STANDARD_FARM_PRODUCTS;
+export const STANDARD_PRODUCT_KEYS = Object.keys(
+  STANDARD_FARM_PRODUCTS
+) as StandardProductKey[];
+
 /** One line of a standard Ration: so many kg a day for each animal, or — marked — for every 100 kg of body weight. */
 export type StandardLine =
   | readonly [StandardFeedKey, number]
@@ -426,5 +464,10 @@ export const DESHI_BREEDS: readonly StandardBreedKey[] = [
 ];
 
 /** What the Owner may start the farm with, a tick each. Rations bring the Feed Items they name. */
-export const STANDARD_KINDS = ["feed", "rations", "health"] as const;
+export const STANDARD_KINDS = [
+  "feed",
+  "rations",
+  "health",
+  "products",
+] as const;
 export type StandardKind = (typeof STANDARD_KINDS)[number];

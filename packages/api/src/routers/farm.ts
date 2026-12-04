@@ -7,6 +7,7 @@ import {
   FARM_PARAMETERS,
   MAX_GRACE_MINUTES,
   STANDARD_KINDS,
+  STANDARD_MORE_FEED_KEYS,
   identityView,
   fewestDaysBeforeMilkIsWeighed,
   parametersOwnersAlone,
@@ -378,14 +379,21 @@ export const farmRouter = {
 
   /**
    * Starts the farm with the standard lists instead of an empty store: the Feed Items, the Rations they make, and the
-   * Drug List and notifiable diseases. The Owner's, as setting the farm up is. Whatever the farm already has by name
+   * Drug List, the notifiable diseases and the Farm Products; and those feeds chosen one by one that the Owner ticked. The Owner's, as setting the farm up is. Whatever the farm already has by name
    * is left alone, so asking twice adds nothing the second time. The Standard Playbook is not here: an SOP raises
    * work, and each one is the Owner's to read and publish.
    */
   startWithStandard: protectedProcedure
     .use(requireRole("owner"))
     .use(requirePersonalSession())
-    .input(z.object({ kinds: z.array(z.enum(STANDARD_KINDS)).min(1) }))
+    .input(
+      z
+        .object({
+          kinds: z.array(z.enum(STANDARD_KINDS)),
+          moreFeeds: z.array(z.enum(STANDARD_MORE_FEED_KEYS)).default([]),
+        })
+        .refine(({ kinds, moreFeeds }) => kinds.length + moreFeeds.length > 0)
+    )
     .handler(({ context, input }) =>
       startWithStandard(
         context.db,
@@ -396,7 +404,8 @@ export const farmRouter = {
           roleUsed: context.roleUsed,
           now: context.clock.now(),
         },
-        input.kinds
+        input.kinds,
+        input.moreFeeds
       )
     ),
   /**
