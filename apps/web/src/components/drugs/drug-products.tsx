@@ -433,7 +433,7 @@ const productColumns = column.columns([
 /** One figure on a product's card: what it is, small, and the days beneath. */
 const CardDays = ({ label, days }: { label: string; days: number | null }) => (
   <div className="flex min-w-0 flex-col">
-    <span className="text-muted-foreground truncate text-xs">{label}</span>
+    <span className="text-muted-foreground text-xs">{label}</span>
     <span className="text-base font-semibold tabular-nums">
       <DaysFigure days={days} />
     </span>
@@ -455,8 +455,22 @@ const ProductCard = ({ row }: { row: ProductRow }) => {
           <CardDays days={row.milkWithdrawalDays} label={t("drugs.milkDays")} />
           <CardDays days={row.meatWithdrawalDays} label={t("drugs.meatDays")} />
         </div>
-        <InStock product={row} />
-        <FirstToExpire product={row} />
+        <div className="grid grid-cols-2 gap-3 text-sm">
+          <div className="flex min-w-0 flex-col">
+            <span className="text-muted-foreground text-xs">
+              {t("drugs.col.stock")}
+            </span>
+            <InStock product={row} />
+          </div>
+          {row.stock?.nextExpiresOn || (row.stock?.expiredOnHand ?? 0) > 0 ? (
+            <div className="flex min-w-0 flex-col">
+              <span className="text-muted-foreground text-xs">
+                {t("drugs.col.expiry")}
+              </span>
+              <FirstToExpire product={row} />
+            </div>
+          ) : null}
+        </div>
         {row.daysSetByName && row.daysSetAt ? (
           <span className="text-muted-foreground text-xs">
             {t("drugs.setBy", {

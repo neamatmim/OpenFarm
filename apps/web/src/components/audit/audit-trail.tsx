@@ -50,6 +50,21 @@ const RecordName = ({ entity }: { entity: string }) => {
 
 const LINK_CLASS = "w-fit hover:underline";
 
+/** Which work the event is of, under what it is about: its name and where. Not in an answer kept from before the farm said. */
+const WorkSaid = ({ event }: { event: AuditEvent }) => {
+  const { language } = useLanguage();
+  const { work } = event;
+  if (!work) {
+    return null;
+  }
+  const name = language === "en" ? (work.nameEn ?? work.nameBn) : work.nameBn;
+  return (
+    <span className="text-muted-foreground text-sm font-normal">
+      {[name, work.where].filter(Boolean).join(" · ")}
+    </span>
+  );
+};
+
 /**
  * The record an Audit Event is about, leading to its page where it has one: an Animal by her tag, a Venture, a
  * piece of Work, a procedure's card, and a person — the last only for whoever may open the farm's people.
@@ -205,8 +220,9 @@ const ActionCell = ({ row }: { row: { original: TrailRow } }) => (
 );
 
 const RecordCell = ({ row }: { row: { original: TrailRow } }) => (
-  <span className="font-medium">
+  <span className="flex flex-col gap-0.5 font-medium">
     <RecordLink event={row.original} seesPeople={row.original.seesPeople} />
+    <WorkSaid event={row.original} />
   </span>
 );
 
@@ -282,8 +298,10 @@ const TrailCard = ({ row }: { row: TrailRow }) => {
           <ActionBadge event={row} />
           <span className="font-medium">
             <RecordName entity={row.entity} />
+            {row.tagNumber ? ` ${row.tagNumber}` : ""}
           </span>
         </div>
+        <WorkSaid event={row} />
         <span className="text-muted-foreground text-xs">
           {row.actor?.name ?? t("audit.system")}
           {row.roleUsed ? ` · ${t(`role.${row.roleUsed}`)}` : ""} ·{" "}

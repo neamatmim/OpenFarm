@@ -1,5 +1,6 @@
 import type { SopContent } from "@OpenFarm/domain";
 import { farmDayOf } from "@OpenFarm/domain";
+import type { MessageKey } from "@OpenFarm/i18n";
 import { formatDate, formatNumber } from "@OpenFarm/i18n";
 import { Skeleton } from "@OpenFarm/ui/components/skeleton";
 import { cn } from "@OpenFarm/ui/lib/utils";
@@ -117,6 +118,14 @@ const useStanding = () => {
   };
 };
 
+/** What the tap does: starts it, goes on with what the reader has begun, or opens what is somebody else's. */
+const wayIn = (work: Work, free: boolean): MessageKey => {
+  if (!free) {
+    return "work.open";
+  }
+  return work.state === "in_progress" ? "work.goOn" : "work.claim";
+};
+
 /** Work raised again after it was put off: said, with the day the work it follows was first due. Nothing for the rest,
  *  or for an answer kept from before work said so. */
 const PutOffLine = ({ work }: { work: Work }) => {
@@ -219,14 +228,14 @@ const WorkCard = ({
             : "bg-muted text-foreground"
         )}
       >
-        {free ? t("work.claim") : t("work.open")}
+        {t(wayIn(work, free))}
         <ChevronRight aria-hidden className="size-4" />
       </span>
     </Link>
   );
 };
 
-/** One animal's of several done together: her tag and what goes into her, who holds it if anybody does, and the way in. */
+/** One of several done together: her tag and what goes into her, or which Pen; who holds it if anybody does; and the way in. */
 const TogetherRow = ({
   work,
   standing,
@@ -246,16 +255,24 @@ const TogetherRow = ({
         to="/work/$instanceId"
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <AboutHerLines about={work} />
+          {work.animalId === null ? (
+            <span className="font-semibold">
+              {placeOfWork(work.pen, t("work.wholeFarm"))}
+            </span>
+          ) : (
+            <AboutHerLines about={work} />
+          )}
           <PutOffLine work={work} />
+          {standing ? (
+            <span>
+              <StatusBadge icon={standing.icon} tone={standing.tone}>
+                {standing.label}
+              </StatusBadge>
+            </span>
+          ) : null}
         </div>
-        {standing ? (
-          <StatusBadge icon={standing.icon} tone={standing.tone}>
-            {standing.label}
-          </StatusBadge>
-        ) : null}
         <span className="text-primary inline-flex shrink-0 items-center gap-1 text-sm font-medium">
-          {free ? t("work.claim") : t("work.open")}
+          {t(wayIn(work, free))}
           <ChevronRight aria-hidden className="size-4" />
         </span>
       </Link>
@@ -263,7 +280,8 @@ const TogetherRow = ({
   );
 };
 
-/** The same job for one animal after another in a Pen, as one card: what it is and how many, and each of them once opened. */
+/** The same job for one animal after another in a Pen, or one Pen after another, as one card: what it is and how many, and
+ *  each of them once opened. */
 const TogetherCard = ({
   run,
   first,
@@ -294,10 +312,12 @@ const TogetherCard = ({
             <SopName name={(first.version.content as SopContent).name} />
           </p>
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
-            <span className="inline-flex min-w-0 items-center gap-1">
-              <MapPin aria-hidden className="size-3.5 shrink-0" />
-              {placeOfWork(first.pen, t("work.wholeFarm"))}
-            </span>
+            {first.animalId === null ? null : (
+              <span className="inline-flex min-w-0 items-center gap-1">
+                <MapPin aria-hidden className="size-3.5 shrink-0" />
+                {placeOfWork(first.pen, t("work.wholeFarm"))}
+              </span>
+            )}
             <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
               <Clock aria-hidden className="size-3.5 shrink-0" />
               {t("work.due", {
@@ -307,7 +327,12 @@ const TogetherCard = ({
           </p>
           <div className="flex flex-wrap gap-1.5">
             <StatusBadge tone="info">
-              {t("work.togetherCount", { count: run.length })}
+              {t(
+                first.animalId === null
+                  ? "work.togetherPens"
+                  : "work.togetherCount",
+                { count: run.length }
+              )}
             </StatusBadge>
             {first.overdue ? (
               <StatusBadge icon={AlarmClock} tone="danger">

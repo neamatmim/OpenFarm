@@ -162,9 +162,12 @@ export const useHeldByOther = (
 export const ClaimOrWhose = ({
   someoneElse,
   onClaim,
+  starting = false,
 }: {
   someoneElse: { name: string } | null;
   onClaim: () => void;
+  /** Being taken now. */
+  starting?: boolean;
 }) => {
   const { t } = useLanguage();
   if (someoneElse) {
@@ -175,8 +178,13 @@ export const ClaimOrWhose = ({
     );
   }
   return (
-    <Button className="h-14 w-full text-lg md:h-12" onClick={onClaim}>
-      {t("work.claim")}
+    <Button
+      className="h-14 w-full text-lg md:h-12"
+      disabled={starting}
+      onClick={onClaim}
+    >
+      {starting ? <Spinner /> : null}
+      {t(starting ? "work.starting" : "work.claim")}
     </Button>
   );
 };

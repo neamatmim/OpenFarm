@@ -5,7 +5,8 @@ import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { cn } from "@OpenFarm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { Hourglass, Search, Wallet } from "lucide-react";
+import { Hourglass, Search, SlidersHorizontal, Wallet } from "lucide-react";
+import { useState } from "react";
 
 import {
   ActionsHeader,
@@ -35,6 +36,7 @@ import { saidMonth } from "@/lib/months";
 import type { Filters } from "@/lib/register-filters";
 import {
   NO_FILTERS,
+  filtersAsked,
   isNarrowed,
   paidThroughOf,
   paidThroughValue,
@@ -332,6 +334,8 @@ const moneyColumns = column.columns([
   }),
 ]);
 
+const FILTERS_ID = "money-filters";
+
 /** The filters over the register, in a row above it where there is room and stacked on a phone. */
 const RegisterFilters = ({
   filters,
@@ -346,26 +350,54 @@ const RegisterFilters = ({
   accounts: { id: string; name: string }[];
   onChange: (filters: Filters) => void;
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const set = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     onChange({ ...filters, [key]: value });
+  const [open, setOpen] = useState(false);
+  // The words searched for stand in their own box; how many of the folded choices are made is said on the button.
+  const narrowing = Object.keys(
+    filtersAsked({ ...filters, search: "" })
+  ).length;
   return (
     <FilterBar className="border-b pb-4">
-      <div className="relative sm:w-72">
-        <Search
-          aria-hidden
-          className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-        />
-        <Input
-          aria-label={t("money.search")}
-          className="pl-9"
-          onChange={(event) => set("search", event.target.value)}
-          placeholder={t("money.search")}
-          type="search"
-          value={filters.search}
-        />
+      <div className="flex gap-2">
+        <div className="relative flex-1 sm:w-72">
+          <Search
+            aria-hidden
+            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+          />
+          <Input
+            aria-label={t("money.search")}
+            className="pl-9"
+            onChange={(event) => set("search", event.target.value)}
+            placeholder={t("money.search")}
+            type="search"
+            value={filters.search}
+          />
+        </div>
+        {/* On a phone the choices are folded behind one press: open, they were a screen between the sums and the entries. */}
+        <Button
+          aria-controls={FILTERS_ID}
+          aria-expanded={open}
+          aria-label={t("animals.filter.open")}
+          className="relative sm:hidden"
+          onClick={() => setOpen((was) => !was)}
+          size="icon"
+          type="button"
+          variant={open ? "secondary" : "outline"}
+        >
+          <SlidersHorizontal aria-hidden />
+          {narrowing > 0 ? (
+            <span className="bg-primary text-primary-foreground absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full text-xs font-semibold tabular-nums">
+              {formatNumber(narrowing, language)}
+            </span>
+          ) : null}
+        </Button>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:flex">
+      <div
+        className={cn("grid-cols-2 gap-3 sm:flex", open ? "grid" : "hidden")}
+        id={FILTERS_ID}
+      >
         <NativeSelect
           aria-label={t("byHand.category")}
           className="sm:w-48"
@@ -426,7 +458,12 @@ const RegisterFilters = ({
           ))}
         </NativeSelect>
       </div>
-      <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+      <div
+        className={cn(
+          "flex-wrap items-center gap-2 sm:ml-auto sm:flex",
+          open ? "flex" : "hidden"
+        )}
+      >
         {/* Its room is kept while there is nothing to clear, so the bar does not wrap and push the list down. */}
         <Button
           className={cn(!isNarrowed(filters) && "hidden sm:invisible sm:flex")}

@@ -679,13 +679,16 @@ export const Notice = ({
       role={tone === "danger" ? "alert" : "status"}
     >
       <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="font-semibold">{title}</p>
-        {children ? (
-          <div className="text-foreground/80 text-sm">{children}</div>
-        ) : null}
+      {/* On a phone the way out stands under the words: beside them it left the words a column three to a line. */}
+      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p className="font-semibold">{title}</p>
+          {children ? (
+            <div className="text-foreground/80 text-sm">{children}</div>
+          ) : null}
+        </div>
+        {action ? <div className="shrink-0">{action}</div> : null}
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
     </div>
   );
 };

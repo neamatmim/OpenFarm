@@ -52,6 +52,8 @@ export type Audience =
 export interface NavItem {
   to: string;
   label: MessageKey;
+  /** Its word on the phone's bar, where its own is too long to be read whole there. */
+  barLabel?: MessageKey;
   icon: LucideIcon;
   audience: Audience;
   /** How many wait there, in the reader's own digits, drawn on the phone's bar; nothing for none. */
@@ -394,12 +396,14 @@ export const BOTTOM_BAR: Record<Role, NavItem[]> = {
       to: "/overview",
       // The page's own name, as the sidebar and its title say it: one name for one page (the Owner, 2026-12-02).
       label: "nav.farm",
+      barLabel: "nav.farmShort",
       icon: LayoutDashboard,
       audience: "owner",
     },
     {
       to: "/money",
       label: "nav.money",
+      barLabel: "nav.moneyShort",
       icon: HandCoins,
       audience: "runsTheFarm",
     },
@@ -411,10 +415,17 @@ export const BOTTOM_BAR: Record<Role, NavItem[]> = {
     },
   ],
   manager: [
-    { to: "/home", label: "nav.theDay", icon: House, audience: "runsTheFarm" },
+    {
+      to: "/home",
+      label: "nav.theDay",
+      barLabel: "nav.theDayShort",
+      icon: House,
+      audience: "runsTheFarm",
+    },
     {
       to: "/review-queue",
       label: "nav.signOff",
+      barLabel: "nav.signOffShort",
       icon: ClipboardCheck,
       audience: "runsTheFarm",
     },
@@ -444,6 +455,7 @@ export const BOTTOM_BAR: Record<Role, NavItem[]> = {
     {
       to: "/work",
       label: "nav.today",
+      barLabel: "nav.todayShort",
       icon: ClipboardList,
       audience: "anyone",
     },
