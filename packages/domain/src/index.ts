@@ -656,6 +656,7 @@ export {
   WHAT_THE_FARM_IS_OWED,
   chargesInHolding,
   chargesOfOwner,
+  chargesTo,
   costsOf,
   handedOverAt,
   howSheLeft,
