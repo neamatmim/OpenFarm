@@ -17,8 +17,8 @@ import { assertTheHand } from "../cash-store";
 import { changeByOf } from "../closed-month-store";
 import { correct } from "../corrections/correction";
 import {
-  openingReceivableCorrection,
-  openingReceivableCorrectionInput,
+  statedReceivableCorrection,
+  statedReceivableCorrectionInput,
 } from "../corrections/opening-balance";
 import {
   receivablePaymentCorrection,
@@ -38,14 +38,16 @@ import {
   farmAccountIdInput,
   noteInput,
   paymentMethodInput,
+  receiptInput,
   referenceInput,
+  sideInput,
 } from "../money-inputs";
 import { accountSaid, bookingOf, bookMoney } from "../money-store";
 import { writeBuyersOwed } from "../opening-balance-store";
 import {
-  CATEGORY_OF_RECEIVABLE,
   answerForWriteOff,
   assertPaidNoMoreThanOwed,
+  bookedUnder,
   receivableOfBuyers,
   assertWrittenOffNoMoreThanOwed,
   lockTheBuyer,
@@ -62,6 +64,7 @@ import {
   requireRole,
 } from "../roles";
 import { saveKeyInput, saveOnce } from "../saved-once";
+import { sellOnCredit, soldAs, soldOtherwise } from "../sold-on-credit-store";
 
 /** The most Opening Balances one form takes. */
 const OPENING_MOST = 60;
@@ -121,6 +124,8 @@ export const receivablesRouter = {
         key: saveKeyInput,
         buyer: buyerNameInput,
         kind: z.enum(KINDS),
+        /** What else it was for, where it was neither cattle nor milk. */
+        categoryId: z.string().optional(),
         amountMoney: amountInput,
         paidOn: farmDay,
         paymentMethod: paymentMethodInput,
@@ -143,6 +148,7 @@ export const receivablesRouter = {
           data: { refusal: "no_such_buyer" },
         });
       }
+      const what = await soldAs(context.db, context.farm.id, input);
       const id = newId(now);
       return await saveOnce(
         context,
@@ -162,19 +168,14 @@ export const receivablesRouter = {
               await lockTheBuyer(tx, known.id);
               assertPaidNoMoreThanOwed({
                 amountMoney: input.amountMoney,
-                owingMoney: await owingOf(
-                  tx,
-                  context.farm.id,
-                  known.id,
-                  input.kind
-                ),
+                owingMoney: await owingOf(tx, context.farm.id, known.id, what),
                 note: input.note ?? null,
               });
               await tx.insert(receivablePayment).values({
                 id,
                 farmId: context.farm.id,
                 counterpartyId: known.id,
-                kind: input.kind,
+                ...what,
                 amountMoney: input.amountMoney,
                 paidOn: input.paidOn,
                 note: input.note ?? null,
@@ -207,7 +208,7 @@ export const receivablesRouter = {
                           input.heldBy
                         ),
                       }),
-                  categoryKey: CATEGORY_OF_RECEIVABLE[input.kind],
+                  ...bookedUnder(what),
                 }
               );
             }
@@ -305,6 +306,8 @@ export const receivablesRouter = {
           .array(
             counterpartyInput.extend({
               kind: z.enum(KINDS),
+              /** What else it was, where it was neither cattle nor milk. */
+              categoryId: z.string().optional(),
               amountMoney: amountInput.multipleOf(0.01),
               owedOn: farmDay,
               promisedBy: farmDay.optional(),
@@ -319,12 +322,49 @@ export const receivablesRouter = {
       writeBuyersOwed(context, { key: input.key, rows: input.rows })
     ),
 
-  /** What a buyer owed before the books put right, or taken off. The Owner's alone. */
-  correctOpening: protectedProcedure
-    .use(requireOnly("owner", OWNER_ONLY))
-    .input(openingReceivableCorrectionInput)
+  /**
+   * Anything but cattle and milk sold on credit — manure, empty sacks, whatever else the farm has a Category of money coming
+   * in for: what he paid there and then is money that day, and the rest stands in his Receivable under that Category. The
+   * Manager's or the Owner's, as money entered by hand is.
+   */
+  sellOnCredit: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .use(requirePersonalSession())
+    .input(
+      z.object({
+        key: saveKeyInput,
+        buyer: counterpartyInput,
+        categoryId: z.string(),
+        worthMoney: amountInput.multipleOf(0.01),
+        paidNowMoney: z.number().min(0).max(100_000_000).multipleOf(0.01),
+        soldOn: farmDay,
+        promisedBy: farmDay.optional(),
+        paymentMethod: paymentMethodInput,
+        farmAccountId: farmAccountIdInput,
+        reference: referenceInput,
+        heldBy: z.string().optional(),
+        side: sideInput.optional(),
+        note: noteInput.optional(),
+        /** Of what was paid there and then. */
+        receipt: receiptInput.optional(),
+      })
+    )
+    .handler(({ context, input: { key, ...input } }) =>
+      sellOnCredit(context, { key, ...input })
+    ),
+
+  /** What else a buyer may owe for, by name: the Categories of money coming in that no record books. */
+  soldOtherwise: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .handler(({ context }) => soldOtherwise(context.db, context.farm.id)),
+
+  /** What a buyer owes by the farm's own word put right, or taken off: the Owner's, and the Manager's in their window for
+   *  what they sold. */
+  correctStated: protectedProcedure
+    .use(requireRole(...statedReceivableCorrection.roles))
+    .input(statedReceivableCorrectionInput)
     .handler(({ context, input }) =>
-      correct(context, openingReceivableCorrection, input)
+      correct(context, statedReceivableCorrection, input)
     ),
 
   /** A Write-off put right, or taken back by setting it to nothing. The Owner's alone. */

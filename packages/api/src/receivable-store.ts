@@ -55,10 +55,29 @@ export const receivableOrRefuse = (
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The Category a Receivable Payment books under: what it paid for. Milk sales for milk, cattle sales for cattle. */
-export const CATEGORY_OF_RECEIVABLE: Record<ReceivableKind, CategoryKey> = {
-  milk: "dispatch",
-  cattle: "sale",
+/** What a buyer's Receivable is for: its kind, and for what is neither cattle nor milk the Category that names it. */
+export interface ReceivableFor {
+  kind: ReceivableKind;
+  categoryId: string | null;
+}
+
+/** One thing he owes for as one word, so what he took of it and what he paid for it are found together. */
+const forAsOne = (one: ReceivableFor) => `${one.kind}|${one.categoryId ?? ""}`;
+
+/** The Category a Receivable Payment books under: what it paid for. Milk sales for milk, cattle sales for cattle, and for
+ *  anything else its own. */
+export const bookedUnder = (
+  one: ReceivableFor
+):
+  | { categoryKey: CategoryKey }
+  | { category: { id: string; direction: "in" } } => {
+  if (one.kind === "other") {
+    if (one.categoryId === null) {
+      throw new Error("What is neither cattle nor milk names its Category");
+    }
+    return { category: { id: one.categoryId, direction: "in" } };
+  }
+  return { categoryKey: one.kind === "milk" ? "dispatch" : "sale" };
 };
 
 /** One Sale or Dispatch a buyer left owing on, as the Receivable list names it. */
@@ -81,8 +100,8 @@ export interface OwedItem {
   promisedBy: string | null;
   /** Each time the Owner wrote some of it off, as written — what the Owner puts right, one by one. */
   writeOffs: WriteOffWritten[];
-  /** For what he owed before the books here began, with no Sale or Dispatch behind it: what it was for. */
-  opening?: { note: string | null };
+  /** For what he owes by the farm's own word, with no Sale or Dispatch behind it: what it was for. */
+  stated?: { note: string | null };
 }
 
 /** One Write-off as the Owner wrote it: how much, why and the day. */
@@ -109,6 +128,8 @@ export interface KindStanding extends Omit<
   "items" | "parts"
 > {
   kind: ReceivableKind;
+  /** What else it was, where it was neither cattle nor milk; nothing for those. */
+  category: { id: string; nameBn: string; nameEn: string | null } | null;
   items: OwedItem[];
   payments: PaidItem[];
 }
@@ -174,7 +195,7 @@ const readBook = async (
     : {};
   const byThe = (column: "paidOn" | "writtenOn" | "owedOn") =>
     only?.asOf ? { [column]: { lte: only.asOf } } : {};
-  const [sales, dispatches, payments, writeOffs, openings] = await Promise.all([
+  const [sales, dispatches, payments, writeOffs, stated] = await Promise.all([
     db.query.sale.findMany({
       where: {
         farmId,
@@ -224,7 +245,10 @@ const readBook = async (
         paidOn: true,
         note: true,
       },
-      with: { buyer: { columns: { name: true, phone: true } } },
+      with: {
+        buyer: { columns: { name: true, phone: true } },
+        category: { columns: { id: true, nameBn: true, nameEn: true } },
+      },
     }),
     db.query.receivableWriteOff.findMany({
       where: { farmId, ...whose, ...byThe("writtenOn") },
@@ -238,7 +262,7 @@ const readBook = async (
       },
       orderBy: { writtenOn: "asc", id: "asc" },
     }),
-    db.query.openingReceivable.findMany({
+    db.query.statedReceivable.findMany({
       where: { farmId, ...whose, ...byThe("owedOn") },
       columns: {
         id: true,
@@ -249,12 +273,15 @@ const readBook = async (
         promisedBy: true,
         note: true,
       },
-      with: { buyer: { columns: { name: true, phone: true } } },
+      with: {
+        buyer: { columns: { name: true, phone: true } },
+        category: { columns: { id: true, nameBn: true, nameEn: true } },
+      },
     }),
   ]);
   return {
     sales,
-    openings,
+    stated,
     // Milk its Buyer Statement priced was owed only from when the statement was recorded: not yet owed as at a day before.
     dispatches: dispatches.filter(
       (one) =>
@@ -298,15 +325,34 @@ const writeOffsOf = (writeOffs: Book["writeOffs"]) => {
   return { writtenOff, lastWrittenOff, written };
 };
 
+/** The Category of what is neither cattle nor milk, as it is named; nothing for those. */
+type OwedCategory = KindStanding["category"];
+
 interface BuyerItems {
   name: string;
   phone: string | null;
-  items: Map<ReceivableKind, OwedItem[]>;
+  /** By what each is for, as one word (`forAsOne`). */
+  items: Map<string, OwedItem[]>;
+  /** Everything he took or paid for, by the same word. */
+  things: Map<string, { kind: ReceivableKind; category: OwedCategory }>;
 }
+
+/** What a thing he owes for is found by. */
+const wordOf = (thing: { kind: ReceivableKind; category: OwedCategory }) =>
+  forAsOne({ kind: thing.kind, categoryId: thing.category?.id ?? null });
+
+/** The order what he owes for is read in: his cattle, his milk, and then the rest by name. */
+const inOrder = (
+  a: { kind: ReceivableKind; category: OwedCategory },
+  b: { kind: ReceivableKind; category: OwedCategory }
+): number =>
+  RECEIVABLE_KINDS.indexOf(a.kind) - RECEIVABLE_KINDS.indexOf(b.kind) ||
+  (a.category?.nameBn ?? "").localeCompare(b.category?.nameBn ?? "") ||
+  wordOf(a).localeCompare(wordOf(b));
 
 /** Everything each buyer was left owing on, by kind, with what was written off of each. */
 const itemsByBuyer = (
-  { sales, dispatches, payments, openings }: Book,
+  { sales, dispatches, payments, stated }: Book,
   writtenOff: ReadonlyMap<string, number>,
   written: ReadonlyMap<string, WriteOffWritten[]>
 ) => {
@@ -314,12 +360,18 @@ const itemsByBuyer = (
   const add = (
     id: string,
     who: { name: string; phone: string | null },
-    kind?: ReceivableKind,
+    thing: { kind: ReceivableKind; category: OwedCategory },
     item?: OwedItem
   ) => {
-    const known = buyers.get(id) ?? { ...who, items: new Map() };
-    if (kind && item) {
-      known.items.set(kind, [...(known.items.get(kind) ?? []), item]);
+    const known = buyers.get(id) ?? {
+      ...who,
+      items: new Map(),
+      things: new Map(),
+    };
+    const key = wordOf(thing);
+    known.things.set(key, thing);
+    if (item) {
+      known.items.set(key, [...(known.items.get(key) ?? []), item]);
     }
     buyers.set(id, known);
   };
@@ -327,7 +379,7 @@ const itemsByBuyer = (
     add(
       one.counterpartyId,
       one.buyer,
-      "cattle",
+      { kind: "cattle", category: null },
       owedItem(
         one,
         one.soldAt,
@@ -338,26 +390,31 @@ const itemsByBuyer = (
     );
   }
   for (const one of dispatches) {
-    add(one.buyerId, one.buyer, "milk", {
-      ...owedItem(
-        one,
-        one.dispatchedAt,
-        { tagNumber: null, liters: roundLiters(Number(one.liters)) },
-        writtenOff.get(one.id) ?? 0,
-        written.get(one.id) ?? []
-      ),
-      // Priced by its Buyer Statement, it is owed from when the statement was recorded: nothing recorded later moves
-      // what an earlier payment cleared.
-      ...(one.buyerStatement
-        ? {
-            owedFrom: farmDayOf(one.buyerStatement.recordedAt),
-            owedAt: one.buyerStatement.recordedAt,
-          }
-        : {}),
-    });
+    add(
+      one.buyerId,
+      one.buyer,
+      { kind: "milk", category: null },
+      {
+        ...owedItem(
+          one,
+          one.dispatchedAt,
+          { tagNumber: null, liters: roundLiters(Number(one.liters)) },
+          writtenOff.get(one.id) ?? 0,
+          written.get(one.id) ?? []
+        ),
+        // Priced by its Buyer Statement, it is owed from when the statement was recorded: nothing recorded later moves
+        // what an earlier payment cleared.
+        ...(one.buyerStatement
+          ? {
+              owedFrom: farmDayOf(one.buyerStatement.recordedAt),
+              owedAt: one.buyerStatement.recordedAt,
+            }
+          : {}),
+      }
+    );
   }
-  for (const one of openings) {
-    add(one.counterpartyId, one.buyer, one.kind, {
+  for (const one of stated) {
+    add(one.counterpartyId, one.buyer, one, {
       ...owedItem(
         { ...one, receivableMoney: one.amountMoney },
         startOfFarmDay(one.owedOn),
@@ -365,18 +422,18 @@ const itemsByBuyer = (
         writtenOff.get(one.id) ?? 0,
         written.get(one.id) ?? []
       ),
-      opening: { note: one.note },
+      stated: { note: one.note },
     });
   }
   for (const one of payments) {
-    add(one.counterpartyId, one.buyer);
+    add(one.counterpartyId, one.buyer, one);
   }
   return buyers;
 };
 
 /** One buyer's Receivable of one kind as his payments leave it, or nothing when there is nothing to say of it. */
 const kindStandingOf = (
-  kind: ReceivableKind,
+  { kind, category }: { kind: ReceivableKind; category: OwedCategory },
   items: readonly OwedItem[],
   paid: Book["payments"],
   settledToo: boolean
@@ -394,6 +451,7 @@ const kindStandingOf = (
   return {
     ...totals,
     kind,
+    category,
     items: stood.flatMap((one) => {
       const shown = byId.get(one.id);
       return shown
@@ -439,18 +497,21 @@ export const receivableOfBuyers = async (
   const { writtenOff, lastWrittenOff, written } = writeOffsOf(writeOffs);
   const buyers = itemsByBuyer(book, writtenOff, written);
   const listed = [...buyers.entries()].flatMap(([counterpartyId, who]) => {
-    const kinds = RECEIVABLE_KINDS.flatMap((kind) => {
-      const paid = payments.filter(
-        (one) => one.counterpartyId === counterpartyId && one.kind === kind
-      );
-      const standing = kindStandingOf(
-        kind,
-        who.items.get(kind) ?? [],
-        paid,
-        only?.settledToo ?? false
-      );
-      return standing ? [standing] : [];
-    });
+    const kinds = [...who.things.values()]
+      .toSorted(inOrder)
+      .flatMap((thing) => {
+        const word = wordOf(thing);
+        const paid = payments.filter(
+          (one) => one.counterpartyId === counterpartyId && wordOf(one) === word
+        );
+        const standing = kindStandingOf(
+          thing,
+          who.items.get(word) ?? [],
+          paid,
+          only?.settledToo ?? false
+        );
+        return standing ? [standing] : [];
+      });
     if (kinds.length === 0) {
       return [];
     }
@@ -509,10 +570,12 @@ export const owingOf = async (
   db: Db,
   farmId: string,
   counterpartyId: string,
-  kind: ReceivableKind
+  what: ReceivableFor
 ): Promise<number> => {
   const [his] = await receivableOfBuyers(db, farmId, { counterpartyId });
-  return his?.kinds.find((one) => one.kind === kind)?.owingMoney ?? 0;
+  return (
+    his?.kinds.find((one) => wordOf(one) === forAsOne(what))?.owingMoney ?? 0
+  );
 };
 
 /**
@@ -882,8 +945,8 @@ const itemDated = async (
   farmId: string,
   row: { source: (typeof RECEIVABLE_SOURCES)[number]; sourceId: string }
 ): Promise<{ occurredAt: Date; purseVentureId: string | null } | null> => {
-  if (row.source === "opening") {
-    const owed = await tx.query.openingReceivable.findFirst({
+  if (row.source === "stated") {
+    const owed = await tx.query.statedReceivable.findFirst({
       where: { id: row.sourceId, farmId },
       columns: { owedOn: true },
     });
@@ -1100,15 +1163,15 @@ export const answerForWriteOffMoved = async (
   ]);
 };
 
-/** Whose a Sale's, a Dispatch's or an Opening Balance's Receivable is, or nobody's where none was left owing on it. */
+/** Whose a Sale's, a Dispatch's or a stated Receivable is, or nobody's where none was left owing on it. */
 const whoOwed = async (
   db: Db,
   farmId: string,
   source: (typeof RECEIVABLE_SOURCES)[number],
   id: string
 ): Promise<string | null> => {
-  if (source === "opening") {
-    const row = await db.query.openingReceivable.findFirst({
+  if (source === "stated") {
+    const row = await db.query.statedReceivable.findFirst({
       where: { farmId, id },
       columns: { counterpartyId: true },
     });
@@ -1128,7 +1191,7 @@ const whoOwed = async (
   return row?.buyerId ?? null;
 };
 
-/** What is still owing on one Sale, Dispatch or Opening Balance now, and whose it is, or nothing where it was never left
+/** What is still owing on one Sale, Dispatch or stated Receivable now, and whose it is, or nothing where it was never left
  *  owing. */
 export const owingOnItem = async (
   db: Db,

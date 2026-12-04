@@ -93,12 +93,16 @@ const receivablePaymentsOf = async (
  */
 const receivablePaymentFacts = (
   payment: {
-    kind: "cattle" | "milk";
+    kind: "cattle" | "milk" | "other";
     amountMoney: number;
     cleared: readonly { itemId: string; amountMoney: number }[];
   },
   saleFacts: ReadonlyMap<string, { tagNumber: string; side: Side }>
 ): RecordFacts => {
+  // Anything else sold is no one Side's: its own Category says what it was.
+  if (payment.kind === "other") {
+    return { reference: null, sides: WHOLE_FARM };
+  }
   if (payment.kind === "milk") {
     return { reference: null, sides: [{ side: "dairy", part: 1 }] };
   }

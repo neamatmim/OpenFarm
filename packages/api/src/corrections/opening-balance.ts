@@ -1,12 +1,13 @@
 import { eq } from "@OpenFarm/db/operators";
-import { openingReceivable } from "@OpenFarm/db/schema/money";
+import { statedReceivable } from "@OpenFarm/db/schema/money";
+import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import type { Tx } from "../audit";
 import { changeByOf } from "../closed-month-store";
 import { farmDay } from "../farm-clock";
 import { amountInput, noteInput } from "../money-inputs";
-import { answerForOwed, assertItsDays } from "../opening-balance-store";
+import { answerForOwed, assertItsDays } from "../owed-on-its-day";
 import {
   assertNothingStandsAgainst,
   assertOwedCoversPaid,
@@ -17,11 +18,11 @@ import type { CorrectionKind } from "./correction";
 import { changeOf, correctionInput } from "./correction";
 
 const loadReceivable = (tx: Tx, farmId: string, id: string) =>
-  tx.query.openingReceivable.findFirst({ where: { id, farmId } });
+  tx.query.statedReceivable.findFirst({ where: { id, farmId } });
 
 /** What putting right what a buyer owed before the books may change: how much, since when, the day he promised, what it
  *  was for — or that he never owed it, written twice or against the wrong man. */
-export const openingReceivableCorrectionInput = correctionInput({
+export const statedReceivableCorrectionInput = correctionInput({
   amountMoney: changeOf(amountInput, z.number()),
   owedOn: changeOf(farmDay, z.string()),
   promisedBy: changeOf(farmDay.nullable(), z.string().nullable()),
@@ -29,17 +30,17 @@ export const openingReceivableCorrectionInput = correctionInput({
   voided: changeOf(z.literal(true), z.boolean()),
 });
 
-/** What a buyer owed before the books, put right: the Owner's alone, as writing it is, and never to less than he has paid
- *  of it or the Owner has written off. */
-export const openingReceivableCorrection: CorrectionKind<
+/** What a buyer owes by the farm's own word, put right by whoever may write it — the Owner's alone for what was owed before
+ *  the books — and never to less than he has paid of it or the Owner has written off. */
+export const statedReceivableCorrection: CorrectionKind<
   NonNullable<Awaited<ReturnType<typeof loadReceivable>>>,
-  z.infer<typeof openingReceivableCorrectionInput>["changes"]
+  z.infer<typeof statedReceivableCorrectionInput>["changes"]
 > = {
-  entity: "opening_receivable",
-  table: openingReceivable,
+  entity: "stated_receivable",
+  table: statedReceivable,
   money: true,
-  roles: ["owner"],
-  missing: "No such opening balance",
+  roles: ["owner", "manager"],
+  missing: "No such receivable",
   load: loadReceivable,
   entry: (row) => ({ enteredAt: row.recordedAt, enteredBy: row.recordedBy }),
   shown: (_tx, row) =>
@@ -53,15 +54,16 @@ export const openingReceivableCorrection: CorrectionKind<
   trail: async (tx, row) =>
     (await loadReceivable(tx, row.farmId, row.id)) ?? null,
   apply: async (tx, row, to, { context, now }) => {
+    if (row.kind !== "other" && !context.roles.includes("owner")) {
+      throw new ORPCError("FORBIDDEN", { data: { refusal: "owner_only" } });
+    }
     // Under his lock, as a payment is taken: one at the same moment is counted before this is lowered.
     await lockTheBuyer(tx, row.counterpartyId);
     const by = changeByOf(context, now);
     if (to.voided) {
       await assertNothingStandsAgainst(tx, row.farmId, row);
-      await answerForOwed(tx, by, "opening_balance", row.id, row, null);
-      await tx
-        .delete(openingReceivable)
-        .where(eq(openingReceivable.id, row.id));
+      await answerForOwed(tx, by, "stated_receivable", row.id, row, null);
+      await tx.delete(statedReceivable).where(eq(statedReceivable.id, row.id));
       return;
     }
     const next = {
@@ -72,14 +74,14 @@ export const openingReceivableCorrection: CorrectionKind<
     };
     assertItsDays({ owedOn: next.owedOn, by: next.promisedBy }, now);
     await assertOwedCoversPaid(tx, row.farmId, row, next.amountMoney);
-    await assertOwedCoversWrittenOff(tx, "opening", row.id, next.amountMoney);
-    await answerForOwed(tx, by, "opening_balance", row.id, row, {
+    await assertOwedCoversWrittenOff(tx, "stated", row.id, next.amountMoney);
+    await answerForOwed(tx, by, "stated_receivable", row.id, row, {
       ...row,
       ...next,
     });
     await tx
-      .update(openingReceivable)
+      .update(statedReceivable)
       .set(next)
-      .where(eq(openingReceivable.id, row.id));
+      .where(eq(statedReceivable.id, row.id));
   },
 };

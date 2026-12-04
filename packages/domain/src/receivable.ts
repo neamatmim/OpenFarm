@@ -144,9 +144,10 @@ export const receivablePutRight = ({
   });
 };
 
-/** What a buyer's Receivable is for: the cattle he took, or the milk. A payment is for one or the other, and is booked
- *  under that one's Category, so the reports' milk sales and cattle sales stay what they are. */
-export const RECEIVABLE_KINDS = ["cattle", "milk"] as const;
+/** What a buyer's Receivable is for: the cattle he took, the milk, or anything else the farm sells. A payment is for one of
+ *  them, and is booked under that one's Category, so the reports' milk sales and cattle sales stay what they are. What is
+ *  neither names its own Category, and is paid for by it: manure's money clears no sacks. */
+export const RECEIVABLE_KINDS = ["cattle", "milk", "other"] as const;
 export type ReceivableKind = (typeof RECEIVABLE_KINDS)[number];
 
 /** One Sale or Dispatch a buyer left owing on. */

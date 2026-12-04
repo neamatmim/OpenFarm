@@ -84,7 +84,7 @@ export const ENTITIES = [
   "venture",
   "receivable_payment",
   "receivable_write_off",
-  "opening_receivable",
+  "stated_receivable",
   "buying_trip",
   "selling_trip",
   "venture_movement",

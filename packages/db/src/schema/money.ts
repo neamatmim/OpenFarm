@@ -468,7 +468,7 @@ export const vetFeeAnimal = pgTable(
 );
 
 /** What a buyer's **Receivable** is for, and so which Category his payment books under. */
-export const RECEIVABLE_KINDS = ["cattle", "milk"] as const;
+export const RECEIVABLE_KINDS = ["cattle", "milk", "other"] as const;
 
 /**
  * One handover of money from a buyer towards his **Receivable**, for his cattle or for his milk: its own Money Event on the
@@ -486,6 +486,8 @@ export const receivablePayment = pgTable(
       .notNull()
       .references(() => counterparty.id),
     kind: text("kind", { enum: RECEIVABLE_KINDS }).notNull(),
+    /** What else it was for, where it was for neither cattle nor milk. */
+    categoryId: text("category_id").references(() => moneyCategory.id),
     amountMoney: numericMoney("amount_money").notNull(),
     /** The farm day ("YYYY-MM-DD") the money came. */
     paidOn: text("paid_on").notNull(),
@@ -496,6 +498,10 @@ export const receivablePayment = pgTable(
     recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
   },
   (table) => [
+    check(
+      "receivable_payment_category",
+      sql`(${table.kind} = 'other') = (${table.categoryId} IS NOT NULL)`
+    ),
     index("receivable_payment_buyer_idx").on(
       table.farmId,
       table.counterpartyId,
@@ -505,13 +511,13 @@ export const receivablePayment = pgTable(
 );
 
 /**
- * What a buyer already owed the Farm when its books here began, as the Owner's paper says it (the Owner, 2026-12-04): for
- * cattle or for milk that left before any of it was written here. It stands in his **Receivable** as a Sale's or a
- * Dispatch's does, oldest first by the day he has owed since, and no Sale is behind it: what it was for fetched nothing
- * in these books until he pays.
+ * What a buyer owes by the farm's own word, with no Sale and no Dispatch behind it (the Owner, 2026-12-04): cattle or milk
+ * that left before the books here began, and anything else sold on credit — manure, empty sacks — before or since. It stands
+ * in his **Receivable** as a Sale's or a Dispatch's does, oldest first by the day he has owed it, and is money only as he
+ * pays.
  */
-export const openingReceivable = pgTable(
-  "opening_receivable",
+export const statedReceivable = pgTable(
+  "stated_receivable",
   {
     id: text("id").primaryKey(),
     farmId: text("farm_id")
@@ -521,6 +527,8 @@ export const openingReceivable = pgTable(
       .notNull()
       .references(() => counterparty.id),
     kind: text("kind", { enum: RECEIVABLE_KINDS }).notNull(),
+    /** What else it was, by its Category, which his payments for it book under: only of what is neither cattle nor milk. */
+    categoryId: text("category_id").references(() => moneyCategory.id),
     amountMoney: numericMoney("amount_money").notNull(),
     /** The farm day ("YYYY-MM-DD") he has owed it since. */
     owedOn: text("owed_on").notNull(),
@@ -533,27 +541,28 @@ export const openingReceivable = pgTable(
   },
   (table) => [
     check(
-      "opening_receivable_kind_known",
-      sql`${table.kind} IN ('cattle', 'milk')`
+      "stated_receivable_kind_known",
+      sql`${table.kind} IN ('cattle', 'milk', 'other')`
     ),
-    check("opening_receivable_amount_check", sql`${table.amountMoney} > 0`),
     check(
-      "opening_receivable_amount_money_not_negative",
+      "stated_receivable_category",
+      sql`(${table.kind} = 'other') = (${table.categoryId} IS NOT NULL)`
+    ),
+    check("stated_receivable_amount_check", sql`${table.amountMoney} > 0`),
+    check(
+      "stated_receivable_amount_money_not_negative",
       sql`${table.amountMoney} >= 0`
     ),
     check(
-      "opening_receivable_days",
+      "stated_receivable_days",
       sql`${table.owedOn} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' AND (${table.promisedBy} IS NULL OR ${table.promisedBy} >= ${table.owedOn})`
     ),
-    index("opening_receivable_buyer_idx").on(
-      table.farmId,
-      table.counterpartyId
-    ),
+    index("stated_receivable_buyer_idx").on(table.farmId, table.counterpartyId),
   ]
 );
 
 /** What a **Write-off** closes: a Sale's Receivable, a Dispatch's, or what a buyer owed before the books. */
-export const RECEIVABLE_SOURCES = ["sale", "dispatch", "opening"] as const;
+export const RECEIVABLE_SOURCES = ["sale", "dispatch", "stated"] as const;
 
 /**
  * The Owner closing a **Receivable** that will not be paid, with a reason: so much of one Sale's or one Dispatch's. What the
@@ -637,7 +646,7 @@ export const CLOSED_MONTH_SOURCES = [
   "cash_count",
   "bank_check",
   "buyer_statement",
-  "opening_balance",
+  "stated_receivable",
   "supplier_invoice",
   "supplier_held",
 ] as const;
