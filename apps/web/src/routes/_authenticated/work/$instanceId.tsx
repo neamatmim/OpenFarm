@@ -67,6 +67,7 @@ import { heldHere } from "@/lib/skipping";
 import type { StepAnswer } from "@/lib/step-answer";
 import { journeyOf } from "@/lib/step-answer";
 import { toast } from "@/lib/toast";
+import { workAsItStands } from "@/lib/work-as-it-stands";
 import { client, orpc } from "@/utils/orpc";
 
 /** Work opened by Start on the day's list is taken as it opens, once, as the Claim button would take it: not work
@@ -107,9 +108,7 @@ const WorkPage = () => {
   const [openStep, setOpenStep] = useState<Step | null>(null);
   const [outcome, setOutcome] = useState<BulkOutcome | null>(null);
 
-  const instance = useQuery(
-    orpc.work.get.queryOptions({ input: { id: instanceId } })
-  );
+  const instance = useQuery(workAsItStands(instanceId));
   const someoneElse = useHeldByOther(instance.data);
   // Opened by tapping Start on the day's list: taken as it opens, as the Claim button would take it.
   const { start } = Route.useSearch();

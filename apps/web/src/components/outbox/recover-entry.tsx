@@ -48,6 +48,7 @@ import type { RecoveryBoard } from "@/lib/recovery-board";
 import { sayWhy } from "@/lib/saying";
 import type { StepAnswer } from "@/lib/step-answer";
 import { toast } from "@/lib/toast";
+import { workAsItStands } from "@/lib/work-as-it-stands";
 import { orpc } from "@/utils/orpc";
 
 type Save = (draft: EntryDraft, photos?: RecoveryPhoto[]) => Promise<void>;
@@ -529,12 +530,11 @@ const WorkRecovery = ({
 }: EditorProps & { entry: WorkEntry }) => {
   const { t } = useLanguage();
   const work = useQuery(
-    orpc.work.get.queryOptions({
-      input:
-        entry.kind === "step_completion"
-          ? { id: entry.body.instanceId }
-          : { completionId: entry.body.completionId },
-    })
+    entry.kind === "step_completion"
+      ? workAsItStands(entry.body.instanceId)
+      : orpc.work.get.queryOptions({
+          input: { completionId: entry.body.completionId },
+        })
   );
   const photos = useQuery({
     queryKey: ["outbox", "photos", entry.id],
@@ -575,9 +575,7 @@ const ActionRecovery = ({
   ...props
 }: EditorProps & { entry: ActionRecoveryEntry }) => {
   const { t, language } = useLanguage();
-  const work = useQuery(
-    orpc.work.get.queryOptions({ input: { id: entry.body.instanceId } })
-  );
+  const work = useQuery(workAsItStands(entry.body.instanceId));
   return (
     <RecoveryDialog
       {...props}

@@ -6,6 +6,7 @@ import type { EntryBody } from "./outbox";
 import { phoneOutbox } from "./outbox-client";
 import { answeredOrGoOn, SAVING_PATIENCE_MS } from "./patience";
 import { pinAnswerOf } from "./pin-answer";
+import { completionShown } from "./work-as-it-stands";
 
 /**
  * For a save that writes only to this phone: run it whatever the network says. React Query otherwise parks a mutation
@@ -132,23 +133,7 @@ export const recordStep = async (
 
   // Now the screen. The Completion the farm will write is not here yet, so the board shows
   // what the person just did, keyed on the same id the farm will use.
-  const optimistic: OptimisticCompletion = {
-    id,
-    stepId: record.stepId,
-    animalId: animalId ?? null,
-    status: record.skipReason ? "skipped" : "done",
-    skipReason: record.skipReason ?? null,
-    evidence: record.evidence,
-    destination: record.destination ?? null,
-    outOfRange: record.outOfRange ?? null,
-    facts: {
-      ...(record.feeding ? { feeding: record.feeding } : {}),
-      ...(record.counts ? { counts: record.counts } : {}),
-      ...(record.medicineCounts
-        ? { medicineCounts: record.medicineCounts }
-        : {}),
-    },
-  };
+  const optimistic = completionShown(id, record, animalId ?? null);
   showOnTheBoard(queryClient, instanceKey, optimistic);
   return id;
 };
@@ -300,21 +285,11 @@ export const correctOnThePhone = async (
       }
     );
     if (replaced) {
-      showOnTheBoard(queryClient, instanceKey, {
-        id: correction.id,
-        stepId,
-        animalId,
-        status: to.skipReason ? "skipped" : "done",
-        skipReason: to.skipReason ?? null,
-        evidence: to.evidence,
-        destination: to.destination ?? null,
-        outOfRange: to.outOfRange ?? null,
-        facts: {
-          ...(to.feeding ? { feeding: to.feeding } : {}),
-          ...(to.counts ? { counts: to.counts } : {}),
-          ...(to.medicineCounts ? { medicineCounts: to.medicineCounts } : {}),
-        },
-      });
+      showOnTheBoard(
+        queryClient,
+        instanceKey,
+        completionShown(correction.id, { ...to, stepId }, animalId)
+      );
       return { how: "replaced" };
     }
   }

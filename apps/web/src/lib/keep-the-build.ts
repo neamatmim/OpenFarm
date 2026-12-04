@@ -42,8 +42,11 @@ interface ChunkLoader {
   loadRouteChunk: (route: any) => Promise<unknown> | undefined;
 }
 
-/** Tells the worker which build this is and waits for it to settle: a new build turns its kept files over. */
-const tellTheWorker = async (build: string): Promise<void> => {
+/** Tells the worker which build this is, or that its screens are all kept, and waits for it to settle. */
+const tellTheWorker = async (
+  kind: "this-build" | "this-build-kept",
+  build: string
+): Promise<void> => {
   const ready = await navigator.serviceWorker.ready;
   const worker = ready.active;
   if (!worker) {
@@ -56,7 +59,7 @@ const tellTheWorker = async (build: string): Promise<void> => {
     channel.port1.start();
     setTimeout(resolve, 10_000);
   });
-  worker.postMessage({ kind: "this-build", build }, [channel.port2]);
+  worker.postMessage({ kind, build }, [channel.port2]);
   await settled;
 };
 
@@ -74,7 +77,7 @@ export const keepThisBuild = async (
     return;
   }
   try {
-    await tellTheWorker(build);
+    await tellTheWorker("this-build", build);
     for (const id of SHED_ROUTES) {
       const route = (router.routesById as Record<string, unknown>)[id];
       if (route) {
@@ -83,6 +86,8 @@ export const keepThisBuild = async (
         await router.loadRouteChunk(route);
       }
     }
+    // All of them on the phone: with no signal the app may open on this build from now on, at every address.
+    await tellTheWorker("this-build-kept", build);
   } catch {
     // No worker or no signal: the next page load asks again, and the app still runs with signal.
   }
