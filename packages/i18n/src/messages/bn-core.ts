@@ -5713,6 +5713,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "settings.group.people": "মানুষ",
   "settings.group.lists": "তালিকা",
   "settings.group.keeping": "চালু রাখা",
+  "settings.allParts": "সব সেটিংস",
   "settings.section.farm": "খামারের তথ্য",
   "settings.section.rules": "নিয়ম ও সতর্কবার্তা",
   "settings.section.money": "আর্থিক",

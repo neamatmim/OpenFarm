@@ -379,10 +379,7 @@ export const SyncBanner = () => {
           <span className="truncate font-medium">{label}</span>
         )}
         <span
-          className={cn(
-            "truncate text-xs opacity-80",
-            linksToHeld && "hidden md:inline"
-          )}
+          className={cn("truncate text-xs", linksToHeld && "hidden md:inline")}
         >
           {sent}
         </span>

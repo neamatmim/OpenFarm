@@ -6133,6 +6133,7 @@ export const enCore = {
   "settings.group.people": "People",
   "settings.group.lists": "Lists",
   "settings.group.keeping": "Keeping it running",
+  "settings.allParts": "All settings",
   "settings.section.farm": "Farm details",
   "settings.section.rules": "Rules and alerts",
   "settings.section.money": "Money",
