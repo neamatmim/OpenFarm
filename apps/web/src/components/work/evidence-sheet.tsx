@@ -29,6 +29,7 @@ import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { Label } from "@OpenFarm/ui/components/label";
 import { cn } from "@OpenFarm/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import type { LucideIcon } from "lucide-react";
 import {
   Baby,
@@ -65,6 +66,7 @@ import { passedFirstWith, skipReasonsOffered } from "@/lib/skipping";
 import type { StepAnswer } from "@/lib/step-answer";
 import { enteredFrom } from "@/lib/step-answer";
 import { toast } from "@/lib/toast";
+import { orpc } from "@/utils/orpc";
 
 /**
  * What a Step that counts the store is being told: the box for each Feed Item and why it differs,
@@ -925,6 +927,24 @@ const ChoiceButtons = ({
   );
 };
 
+/** Where a Service Step names its sire: the second thing it asks (`SERVICE_STEP`). */
+const SIRE_AT = 1;
+
+/** The straws the farm keeps, offered under the box a Service names its straw in: chosen, it is the one the store counts. A
+ *  phone with no signal, and a farm that keeps none, types it as ever. */
+const StrawsToGive = ({ id }: { id: string }) => {
+  const straws = useQuery(orpc.semen.toGive.queryOptions());
+  return (
+    <datalist id={id}>
+      {(straws.data ?? []).map((one) => (
+        <option key={one.code} value={one.code}>
+          {one.about ?? one.code}
+        </option>
+      ))}
+    </datalist>
+  );
+};
+
 /** One piece of Evidence: a big number pad, a note, a choice, or the camera. A tick needs no
  *  control — confirming the Step is the tick. */
 const EvidenceControl = ({
@@ -935,7 +955,10 @@ const EvidenceControl = ({
   hasPhoto,
   onValue,
   onPhoto,
+  namesTheStraw,
 }: {
+  /** Whether it is where a Service names its straw. */
+  namesTheStraw: boolean;
   /** The sheet's first figure, which takes the keypad as the sheet opens. */
   first: boolean;
   evidence: Evidence;
@@ -992,9 +1015,11 @@ const EvidenceControl = ({
         <Input
           className="h-12 text-base md:h-12 md:text-base"
           id={id}
+          list={namesTheStraw ? `${id}-straws` : undefined}
           value={String(value ?? "")}
           onChange={(event) => onValue(event.target.value)}
         />
+        {namesTheStraw ? <StrawsToGive id={`${id}-straws`} /> : null}
       </FieldWithLabel>
     );
   }
@@ -1279,6 +1304,7 @@ export const EvidenceSheet = ({
         <EvidenceControl
           key={`${step.id}-${index}`}
           first={index === firstNumber}
+          namesTheStraw={step.effect?.kind === "service" && index === SIRE_AT}
           evidence={item}
           language={language}
           value={values[index]}

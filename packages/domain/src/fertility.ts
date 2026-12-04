@@ -60,7 +60,9 @@ export interface BreedingCycle {
 }
 
 /** The Attempts that took: the one each Calving says she was served for, and any the Vet last found positive. */
-const attemptsThatTook = (cow: CowBreeding): Set<string> => {
+export const attemptsThatTook = (
+  cow: Pick<CowBreeding, "services" | "checks" | "calvings">
+): Set<string> => {
   const services = [...cow.services];
   const took = new Set<string>();
   for (const calving of cow.calvings) {

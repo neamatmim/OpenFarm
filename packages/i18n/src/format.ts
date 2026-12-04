@@ -54,6 +54,7 @@ export type DateStyle =
   | "monthYear"
   | "month"
   | "monthShort"
+  | "dayMonth"
   | "time";
 
 const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
@@ -75,6 +76,8 @@ const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   month: { month: "long" },
   /** A month named short, under a chart's bar where a year of them stand side by side. */
   monthShort: { month: "short" },
+  /** A day near enough that its year needs no saying, where days stand side by side: the weeks ahead. */
+  dayMonth: { day: "numeric", month: "long" },
 };
 
 /** Gregorian dates, read on the farm's own clock unless a zone is named; Bangla month names and numerals in

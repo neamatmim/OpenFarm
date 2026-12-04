@@ -307,6 +307,19 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.supplierInvoice.id,
     }),
   },
+  semen: {
+    movements: r.many.strawMovement({
+      from: r.semen.id,
+      to: r.strawMovement.semenId,
+    }),
+  },
+  strawMovement: {
+    semen: r.one.semen({
+      from: r.strawMovement.semenId,
+      to: r.semen.id,
+      optional: false,
+    }),
+  },
   wageEarner: {
     person: r.one.counterparty({
       from: r.wageEarner.counterpartyId,

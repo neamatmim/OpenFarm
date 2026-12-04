@@ -9,6 +9,7 @@ import { breedingRouter } from "./breeding";
 import { breedsRouter } from "./breeds";
 import { buyingTripsRouter } from "./buying-trips";
 import { cashRouter } from "./cash";
+import { cashForecastRouter } from "./cash-forecast";
 import { costsRouter } from "./costs";
 import { counterpartiesRouter } from "./counterparties";
 import { coversRouter } from "./covers";
@@ -55,6 +56,7 @@ import { returnsRouter } from "./returns";
 import { reviewQueueRouter } from "./review-queue";
 import { salesRouter } from "./sales";
 import { sellingTripsRouter } from "./selling-trips";
+import { semenRouter } from "./semen";
 import { shedsRouter } from "./sheds";
 import { sopsRouter } from "./sops";
 import { stockRouter } from "./stock";
@@ -95,6 +97,7 @@ type AppRouterShape = {
   feedMaking: typeof feedMakingRouter;
   feedPurchasing: typeof feedPurchasingRouter;
   feedingPlans: typeof feedingPlansRouter;
+  semen: typeof semenRouter;
   sheds: typeof shedsRouter;
   home: typeof homeRouter;
   overview: typeof overviewRouter;
@@ -119,6 +122,7 @@ type AppRouterShape = {
   inspectorView: typeof inspectorViewRouter;
   money: typeof moneyRouter;
   cash: typeof cashRouter;
+  cashForecast: typeof cashForecastRouter;
   receivables: typeof receivablesRouter;
   reports: typeof reportsRouter;
   breeding: typeof breedingRouter;
@@ -164,6 +168,7 @@ export const appRouter: AppRouterShape = {
   feedMaking: feedMakingRouter,
   feedPurchasing: feedPurchasingRouter,
   feedingPlans: feedingPlansRouter,
+  semen: semenRouter,
   sheds: shedsRouter,
   home: homeRouter,
   overview: overviewRouter,
@@ -188,6 +193,7 @@ export const appRouter: AppRouterShape = {
   inspectorView: inspectorViewRouter,
   money: moneyRouter,
   cash: cashRouter,
+  cashForecast: cashForecastRouter,
   receivables: receivablesRouter,
   reports: reportsRouter,
   breeding: breedingRouter,

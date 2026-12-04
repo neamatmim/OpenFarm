@@ -1,29 +1,21 @@
-import { daysOfMonth, farmDayOf, monthBefore } from "@OpenFarm/domain";
+import { daysOfMonth, farmDayOf } from "@OpenFarm/domain";
 import { formatDate, formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Skeleton } from "@OpenFarm/ui/components/skeleton";
 import { cn } from "@OpenFarm/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, HandCoins, Users } from "lucide-react";
+import { HandCoins, Users } from "lucide-react";
 import { useState } from "react";
 
 import type { EarnersMonth } from "@/components/attendance/attendance-words";
 import { MARKS } from "@/components/attendance/attendance-words";
 import { DrawSheet } from "@/components/money/wage-draws";
 import { WageRunSheet } from "@/components/money/wage-run-sheet";
+import { MonthStepper } from "@/components/month-stepper";
 import { EmptyState, Loaded, StatusBadge } from "@/components/page";
 import { useLanguage } from "@/i18n/language-provider";
 import { useMoney } from "@/lib/money";
-import { saidMonth } from "@/lib/months";
 import { orpc } from "@/utils/orpc";
-
-/** The month after one, "YYYY-MM". */
-const monthAfter = (month: string): string => {
-  const [year = 0, at = 0] = month.split("-").map(Number);
-  return at === 12
-    ? `${year + 1}-01`
-    : `${year}-${String(at + 1).padStart(2, "0")}`;
-};
 
 /** The month as a strip of days, each with its letter: at a glance who was away and when. */
 const DaysStrip = ({ one, month }: { one: EarnersMonth; month: string }) => {
@@ -151,7 +143,7 @@ const PersonMonth = ({
 
 /** A month of everybody's days, the wage each comes to, and the ways to pay it: something ahead now, or the month's at once. */
 export const MonthTab = ({ onPeople }: { onPeople: () => void }) => {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const thisMonth = farmDayOf(new Date()).slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
   const [paying, setPaying] = useState(false);
@@ -163,30 +155,7 @@ export const MonthTab = ({ onPeople }: { onPeople: () => void }) => {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Button
-            aria-label={t("attendance.monthBefore")}
-            onClick={() => setMonth(monthBefore(`${month}-01`))}
-            size="icon"
-            type="button"
-            variant="outline"
-          >
-            <ChevronLeft aria-hidden />
-          </Button>
-          <span className="min-w-36 text-center font-medium">
-            {saidMonth(month, language)}
-          </span>
-          <Button
-            aria-label={t("attendance.monthAfter")}
-            disabled={month >= thisMonth}
-            onClick={() => setMonth(monthAfter(month))}
-            size="icon"
-            type="button"
-            variant="outline"
-          >
-            <ChevronRight aria-hidden />
-          </Button>
-        </div>
+        <MonthStepper last={thisMonth} month={month} onMonth={setMonth} />
         {rows.some((one) => !one.wagePaid) ? (
           <Button onClick={() => setPaying(true)} type="button">
             <Users aria-hidden data-icon="inline-start" />

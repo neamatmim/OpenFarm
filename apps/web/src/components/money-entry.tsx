@@ -705,6 +705,7 @@ export const EnterMoneySheet = ({
           {onCredit.nothingPaid ? null : (
             <HowPaid
               account={account}
+              direction={chosen?.direction}
               heldBy={heldBy}
               id="entry"
               onAccount={setAccount}
