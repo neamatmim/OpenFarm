@@ -375,8 +375,8 @@ export type StockMovement =
       /** The Feed Making it was taken out for, where it was made into another feed rather than fed: it leaves the
        *  store all the same, but no Pen ate it, so it is not how fast the feed is fed. */
       into?: string;
-      /** Sent back to the supplier it came from: gone from the store, and eaten by nobody. */
-      back?: true;
+      /** Gone from the store and eaten by nobody: sent back to the supplier it came from, or sold (ADR 0043). */
+      gone?: "sent_back" | "sold";
     }
   /** A Stock Count: what was really there. It wins over whatever the store was thought to hold. The Step it was
    *  recorded in, where it is known, so a count being recorded again can be left out of what it is compared against. */
@@ -692,7 +692,7 @@ export const fedPerDayOf = (
     if (
       one.kind !== "out" ||
       one.into !== undefined ||
-      one.back ||
+      one.gone !== undefined ||
       one.at > now
     ) {
       continue;

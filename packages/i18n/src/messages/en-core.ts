@@ -1444,6 +1444,16 @@ export const enCore = {
   "refusal.categoryNotSoldOnCredit": "No buyer can owe under this category",
   "refusal.nothingLeftOwing":
     "Nothing is left owing. Untick it where it was paid in full",
+  "refusal.notThatMuchInTheStore":
+    "The store did not hold that much from that day: {most} at most",
+  "refusal.bundlesAreWhole": "Write whole bundles",
+  "refusal.itsStoreSaleSays":
+    "A sale out of the store left this owing. Take that sale back and write it again",
+  "refusal.goneSinceItWasMade":
+    "Some of it was sold or used since. Take that back first",
+  "refusal.farmProductExists": "There is a product by that name already",
+  "refusal.farmProductRetired": "That product is off the list",
+  "refusal.nothingMoved": "Write how much",
   "refusal.billInUse":
     "A load, a payment or a copy stands on this bill, so it cannot be removed. Correct the amount instead",
   "refusal.monthBeforeTheVenture": "That month is before this venture opened",
@@ -2542,6 +2552,54 @@ export const enCore = {
   "feed.tab.counts": "Counts",
   "feed.tab.rations": "Rations",
   "feed.tab.items": "Feed items",
+  "feed.tab.sold": "Sold outside",
+  "feed.tab.products": "Manure and products",
+  "storeSale.sell": "Sell",
+  "storeSale.hint":
+    "Grass, maize, silage or organic manure beyond the farm's own need. It leaves the store, and the money goes in the books.",
+  "storeSale.tabHint":
+    "What was sold out of the farm's stores, the latest first.",
+  "storeSale.what": "What was sold",
+  "storeSale.day": "On what day",
+  "storeSale.quantity": "How much ({unit})",
+  "storeSale.rate": "Rate per {unit} ({currencySign})",
+  "storeSale.worth": "In all ({currencySign})",
+  "storeSale.notThatMuch": "The store holds {amount} {unit}",
+  "storeSale.leaves": "Leaves {amount} {unit}",
+  "storeSale.daysForOurOwn":
+    "{days, plural, one {# day} other {# days}} of feed for our own animals",
+  "storeSale.saved": "The sale is written down",
+  "storeSale.nothingToSell": "There is nothing in the stores to sell.",
+  "storeSale.none": "Nothing has been sold outside yet",
+  "storeSale.col.quantity": "Quantity",
+  "storeSale.col.worth": "Price",
+  "storeSale.col.leftOwing": "Left owing",
+  "storeSale.leftOwing": "Left owing {amount}",
+  "storeSale.takeBackHint":
+    "If it was written wrong, take it back and write it again. It goes back in the store, and its money and what was owed leave the books.",
+  "farmProduct.hint":
+    "What the farm makes and no animal eats: organic manure, worm compost, dried dung. How much was made, put on the land, sold, and is left.",
+  "farmProduct.none": "No product yet",
+  "farmProduct.add": "Add a product",
+  "farmProduct.addHint":
+    "If the animals eat it, add it to the feed items instead.",
+  "farmProduct.added": "The product is added",
+  "farmProduct.name": "Name",
+  "farmProduct.nameLike": "Organic manure, say",
+  "farmProduct.onHand": "{amount} {unit} there",
+  "farmProduct.made": "Made",
+  "farmProduct.used": "Put on our land",
+  "farmProduct.sold": "Sold",
+  "farmProduct.counted": "Counted",
+  "farmProduct.howMuchMade": "How much was made ({unit})",
+  "farmProduct.howMuchUsed": "How much was used ({unit})",
+  "farmProduct.howMuchThere": "How much is there ({unit})",
+  "farmProduct.whichHeap": "Which heap or pit (optional)",
+  "farmProduct.whichField": "Which field (optional)",
+  "farmProduct.save": "Save",
+  "farmProduct.saved": "Written down",
+  "farmProduct.takeBackHint":
+    "If it was written wrong, take it back and write it again.",
   "feed.tab.leftovers": "Leftovers",
   "leftovers.summary":
     "In the last {days, plural, one {# day} other {# days}} the pens left feed worth {worth} uneaten.",
@@ -5278,6 +5336,8 @@ export const enCore = {
   "months.closing.from.supplierInvoice": "Supplier's bill",
   "months.closing.from.supplierHeld": "Held by a supplier",
   "money.from.supplierAdvance": "Advance to a supplier",
+  "money.from.feedSale": "Fodder and feed sold",
+  "money.from.productSale": "Farm product sold",
   "money.from.supplierRefund": "Paid back by a supplier",
   "months.closing.from.statedReceivable": "Buyer's receivable",
   "months.closing.from.buyerStatement": "Buyer statement",

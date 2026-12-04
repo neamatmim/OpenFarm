@@ -25,6 +25,7 @@ import {
   CorrectionDialog,
   useCorrecting,
 } from "@/components/correction-dialog";
+import { HowPaid } from "@/components/how-paid";
 import { categoryName } from "@/components/money";
 import { SideField } from "@/components/money/side-field";
 import type { SideChoice } from "@/components/money/side-field";
@@ -38,14 +39,9 @@ import {
   WorkedOut,
 } from "@/components/page-kit";
 import type { AccountTyped } from "@/components/payment-method";
-import {
-  accountSent,
-  NO_ACCOUNT,
-  PaymentMethodField,
-} from "@/components/payment-method";
+import { accountSent, NO_ACCOUNT } from "@/components/payment-method";
 import { PhotoField } from "@/components/photo-field";
 import { ReceivableFields } from "@/components/receivable-fields";
-import { WhoseHandField } from "@/components/whose-hand";
 import { useLanguage } from "@/i18n/language-provider";
 import { amount, note, voiding } from "@/lib/correcting";
 import { useMoney } from "@/lib/money";
@@ -415,42 +411,6 @@ const LeftOwing = ({
     />
   ) : null;
 
-/** How the money changed hands, and whose hand the cash is in. */
-const HowPaid = ({
-  paymentMethod,
-  account,
-  heldBy,
-  onMethod,
-  onAccount,
-  onHeldBy,
-}: {
-  paymentMethod: PaymentMethod;
-  account: AccountTyped;
-  heldBy: string;
-  onMethod: (method: PaymentMethod) => void;
-  onAccount: (account: AccountTyped) => void;
-  onHeldBy: (heldBy: string) => void;
-}) => (
-  <>
-    <div className="grid gap-4 sm:grid-cols-3">
-      <PaymentMethodField
-        account={{ typed: account, onChange: onAccount }}
-        id="entry-paid-by"
-        onChange={onMethod}
-        row
-        value={paymentMethod}
-      />
-    </div>
-    {paymentMethod === "cash" ? (
-      <WhoseHandField
-        id="entry-whose-hand"
-        onChange={onHeldBy}
-        value={heldBy}
-      />
-    ) : null}
-  </>
-);
-
 /**
  * Money no record catches, entered by hand by the Manager in a sheet beside the register: how much, the day, the
  * Category, who with, how it was paid, a note, and a photo of the receipt. A wage names the month it pays for. What is
@@ -668,6 +628,7 @@ export const EnterMoneySheet = ({
             <HowPaid
               account={account}
               heldBy={heldBy}
+              id="entry"
               onAccount={setAccount}
               onHeldBy={setHeldBy}
               onMethod={setPaymentMethod}

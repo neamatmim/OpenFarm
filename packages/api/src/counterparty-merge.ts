@@ -10,6 +10,7 @@ import {
   receivablePayment,
   wageDraw,
 } from "@OpenFarm/db/schema/money";
+import { storeSale } from "@OpenFarm/db/schema/store-sale";
 import { supplierInvoice, supplierProfile } from "@OpenFarm/db/schema/supplier";
 import {
   supplierHeld,
@@ -464,6 +465,7 @@ const MOVED_PLAIN = [
   supplierInvoice,
   supplierHeld,
   supplierHeldUse,
+  storeSale,
   supplierProfile,
   buyerStatement,
 ] as const;

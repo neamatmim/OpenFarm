@@ -205,7 +205,26 @@ const everyMovement = async (
         // Gone by its day, as what came in came by its own.
         at: cameInAt(startOfFarmDay(one.heldOn), one.recordedAt),
         quantity: Number(one.feedQuantity),
-        back: true,
+        gone: "sent_back",
+      });
+    }
+  }
+  const sold = await db.query.storeSale.findMany({
+    where: { farmId, feedItemId: { isNotNull: true } },
+    columns: {
+      feedItemId: true,
+      quantity: true,
+      soldOn: true,
+      recordedAt: true,
+    },
+  });
+  for (const one of sold) {
+    if (one.feedItemId) {
+      add(one.feedItemId, {
+        kind: "out",
+        at: cameInAt(startOfFarmDay(one.soldOn), one.recordedAt),
+        quantity: Number(one.quantity),
+        gone: "sold",
       });
     }
   }

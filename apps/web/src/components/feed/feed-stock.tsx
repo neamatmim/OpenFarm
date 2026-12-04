@@ -3,7 +3,13 @@ import { currencySign, formatNumber } from "@OpenFarm/i18n";
 import { Input } from "@OpenFarm/ui/components/input";
 import { cn } from "@OpenFarm/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
-import { BellRing, PackagePlus, Sprout, Warehouse } from "lucide-react";
+import {
+  HandCoins,
+  BellRing,
+  PackagePlus,
+  Sprout,
+  Warehouse,
+} from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -30,6 +36,7 @@ import { orpc } from "@/utils/orpc";
 import { OtherName, TwoNames } from "./feed-name";
 import type { StockLine, StockStanding } from "./feed-types";
 import { standingOf, valueOf } from "./feed-types";
+import { SellSheet } from "./store-sale";
 
 const STANDING_TONE: Record<StockStanding, Tone> = {
   out: "danger",
@@ -46,6 +53,7 @@ interface StockActions {
   handleReceive: (feedItemId: string) => void;
   handleSetLevel: (line: StockLine) => void;
   handleSetFodderPrice: (line: StockLine) => void;
+  handleSell: (line: StockLine) => void;
 }
 
 interface StockRow extends StockLine {
@@ -162,7 +170,8 @@ const StockRowMenu = ({
   actions: StockActions;
 }) => {
   const { t, language } = useLanguage();
-  const { handleReceive, handleSetLevel, handleSetFodderPrice } = actions;
+  const { handleReceive, handleSetLevel, handleSetFodderPrice, handleSell } =
+    actions;
   if (!actions.mayRecord || line.retiredAt) {
     return null;
   }
@@ -174,6 +183,16 @@ const StockRowMenu = ({
           icon: PackagePlus,
           handleSelect: () => handleReceive(line.feedItemId),
         },
+        // What is left over of the farm's own need, sold: only where there is any.
+        ...(line.onHand > 0
+          ? [
+              {
+                label: t("storeSale.sell"),
+                icon: HandCoins,
+                handleSelect: () => handleSell(line),
+              },
+            ]
+          : []),
         {
           label: t("stock.setLevel"),
           icon: BellRing,
@@ -476,6 +495,7 @@ export const StockTab = ({
   const { t } = useLanguage();
   const [levelFor, setLevelFor] = useState<StockLine | null>(null);
   const [fodderFor, setFodderFor] = useState<StockLine | null>(null);
+  const [selling, setSelling] = useState<StockLine | null>(null);
   const maySetFodderPrice = useIsOwner();
   const live = lines.filter((line) => !line.retiredAt);
   const actions: StockActions = {
@@ -484,6 +504,7 @@ export const StockTab = ({
     handleReceive: onReceive,
     handleSetLevel: setLevelFor,
     handleSetFodderPrice: setFodderFor,
+    handleSell: setSelling,
   };
   const table = useListTable({
     columns: stockColumns,
@@ -496,6 +517,17 @@ export const StockTab = ({
   return (
     <div className="surface p-4 md:p-5">
       <DataTable card={stockCard} minWidth="52rem" table={table} />
+      {selling ? (
+        <SellSheet
+          onOpenChange={(open) => {
+            if (!open) {
+              setSelling(null);
+            }
+          }}
+          open
+          startWith={`feed:${selling.feedItemId}`}
+        />
+      ) : null}
       <FigureDialog
         key={`level-${levelFor?.feedItemId ?? "none"}`}
         kind="level"

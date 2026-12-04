@@ -30,6 +30,33 @@ export const statedReceivableCorrectionInput = correctionInput({
   voided: changeOf(z.literal(true), z.boolean()),
 });
 
+/** What a Store Sale left owing is its worth less what was paid: how much and since when are the sale's to say, and only the
+ *  day he promised and the note are put right here. */
+const assertNoSaleSaysIt = async (
+  tx: Tx,
+  id: string,
+  to: { amountMoney?: unknown; owedOn?: unknown; voided?: unknown }
+) => {
+  if (
+    to.amountMoney === undefined &&
+    to.owedOn === undefined &&
+    to.voided === undefined
+  ) {
+    return;
+  }
+  const sale = await tx.query.storeSale.findFirst({
+    where: { receivableId: id },
+    columns: { id: true },
+  });
+  if (sale) {
+    throw new ORPCError("BAD_REQUEST", {
+      message:
+        "It was left owing by a sale out of the store: put the sale right",
+      data: { refusal: "its_store_sale_says" },
+    });
+  }
+};
+
 /** What a buyer owes by the farm's own word, put right by whoever may write it — the Owner's alone for what was owed before
  *  the books — and never to less than he has paid of it or the Owner has written off. */
 export const statedReceivableCorrection: CorrectionKind<
@@ -57,6 +84,7 @@ export const statedReceivableCorrection: CorrectionKind<
     if (row.kind !== "other" && !context.roles.includes("owner")) {
       throw new ORPCError("FORBIDDEN", { data: { refusal: "owner_only" } });
     }
+    await assertNoSaleSaysIt(tx, row.id, to);
     // Under his lock, as a payment is taken: one at the same moment is counted before this is lowered.
     await lockTheBuyer(tx, row.counterpartyId);
     const by = changeByOf(context, now);

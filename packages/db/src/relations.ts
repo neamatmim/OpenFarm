@@ -307,6 +307,40 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.supplierInvoice.id,
     }),
   },
+  farmProductMovement: {
+    product: r.one.farmProduct({
+      from: r.farmProductMovement.productId,
+      to: r.farmProduct.id,
+      optional: false,
+    }),
+    recorder: r.one.user({
+      from: r.farmProductMovement.recordedBy,
+      to: r.user.id,
+    }),
+  },
+  storeSale: {
+    recorder: r.one.user({
+      from: r.storeSale.recordedBy,
+      to: r.user.id,
+    }),
+    buyer: r.one.counterparty({
+      from: r.storeSale.counterpartyId,
+      to: r.counterparty.id,
+      optional: false,
+    }),
+    feedItem: r.one.feedItem({
+      from: r.storeSale.feedItemId,
+      to: r.feedItem.id,
+    }),
+    product: r.one.farmProduct({
+      from: r.storeSale.productId,
+      to: r.farmProduct.id,
+    }),
+    receivable: r.one.statedReceivable({
+      from: r.storeSale.receivableId,
+      to: r.statedReceivable.id,
+    }),
+  },
   statedReceivable: {
     category: r.one.moneyCategory({
       from: r.statedReceivable.categoryId,

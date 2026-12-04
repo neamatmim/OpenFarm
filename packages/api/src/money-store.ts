@@ -145,6 +145,17 @@ const CATEGORIES: Record<
     nameEn: "Medicine",
     direction: "out",
   },
+  // What the farm grows and makes, sold out of its stores (ADR 0043).
+  feed_sale: {
+    nameBn: "ঘাস ও খাবার বিক্রি",
+    nameEn: "Fodder and feed sold",
+    direction: "in",
+  },
+  product_sale: {
+    nameBn: "জৈব সার ও পণ্য বিক্রি",
+    nameEn: "Manure and farm products sold",
+    direction: "in",
+  },
   // What a supplier held of the farm's and paid back: money in that takes back an earlier cost (ADR 0042).
   supplier_refund: {
     nameBn: "সরবরাহকারীর ফেরত দেওয়া টাকা",
