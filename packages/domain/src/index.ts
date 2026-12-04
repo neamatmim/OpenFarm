@@ -590,6 +590,8 @@ export {
   herdShares,
   marginOf,
   monthOf,
+  monthAt,
+  monthIndexOf,
   monthRangeOf,
   monthsEndingIn,
   roundedCosts,
@@ -1222,6 +1224,20 @@ export type {
 } from "./capital-employed";
 export { capitalEmployedOf, monthsReturnOf } from "./capital-employed";
 export { changeBetween } from "./month-change";
+export {
+  FORECAST_KINDS,
+  cashForecastOf,
+  comesIn,
+  monthlyDaysIn,
+  paceOf,
+} from "./cash-forecast";
+export type {
+  CashForecast,
+  DailyMoney,
+  DatedMoney,
+  ForecastKind,
+  ForecastWeek,
+} from "./cash-forecast";
 export { daysOfMonth, monthsAttendanceOf, workedHereOn } from "./attendance";
 export type {
   AttendanceDay,

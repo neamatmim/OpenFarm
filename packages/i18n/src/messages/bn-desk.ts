@@ -37,6 +37,7 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "audit.entity.crop": "ফসল",
   "audit.entity.crop_line": "ফসলের হিসাবের লেখা",
   "audit.entity.store_sale": "গুদাম থেকে বিক্রি",
+  "audit.entity.planned_money": "সামনের টাকার পরিকল্পনা",
   "audit.entity.wage_earner": "কর্মী ও মজুরির দর",
   "audit.entity.attendance": "হাজিরা",
   "audit.entity.reservation": "বুকিং",
