@@ -6,7 +6,7 @@ import { countSaid, moneySaid } from "./joining-letter";
 import { daySaid } from "./nominees";
 import type { Produced } from "./paper-saying";
 import { TOTAL, dayOrNone, momentSaid, numberSaid } from "./paper-saying";
-import type { PaperDocument } from "./paper-template";
+import type { PaperDocument, PaperSection } from "./paper-template";
 import { letterheadOf } from "./paper-template";
 import type { DocumentRow, Said } from "./papers";
 
@@ -25,6 +25,8 @@ export interface SaleReceiptFacts extends Produced {
     /** Each tag he still owed on, and the day he promised for it; nothing where he named none. */
     toBePaidBy: { tagNumber: string; day: string | null }[];
   } | null;
+  /** What of their price he had paid ahead, on a Reservation; nothing where he had not. */
+  earnestMoney?: number;
 }
 
 /** A row of a paper's facts, left out where it would say nothing. */
@@ -48,6 +50,52 @@ const promisedSaid = (
   return { bn: said("bn"), en: said("en") };
 };
 
+/** How the price was met, where it was not simply paid: what he had paid ahead, what he paid that day, and what he still
+ *  owed and by when. */
+const paymentOf = (
+  { receivable, earnestMoney = 0 }: SaleReceiptFacts,
+  totalMoney: number
+): PaperSection[] => {
+  if (!receivable && earnestMoney === 0) {
+    return [];
+  }
+  return [
+    {
+      kind: "facts",
+      heading: { bn: "পরিশোধ", en: "Payment" },
+      rows: [
+        ...(earnestMoney > 0
+          ? [
+              {
+                label: { bn: "আগে দেওয়া বায়না", en: "Earnest money paid before" },
+                value: moneySaid(earnestMoney),
+              },
+            ]
+          : []),
+        {
+          label: { bn: "পরিশোধ", en: "Paid" },
+          value: moneySaid(
+            (receivable?.paidMoney ?? totalMoney) - earnestMoney
+          ),
+        },
+        ...(receivable
+          ? [
+              {
+                label: { bn: "বাকি", en: "Still owed" },
+                value: moneySaid(receivable.owedMoney),
+              },
+              {
+                label: { bn: "পরিশোধের তারিখ", en: "To be paid by" },
+                value: promisedSaid(receivable.toBePaidBy),
+              },
+            ]
+          : []),
+      ],
+      note: null,
+    },
+  ];
+};
+
 /**
  * The receipt on paper: every animal that went to one buyer on one day, on one sheet — at Eid a man buys five beasts in
  * a morning, and handing him five pieces of paper is how one of them gets lost. On the Farm Identity letterhead, read in
@@ -59,7 +107,6 @@ export const saleReceiptPaper = (facts: SaleReceiptFacts): PaperDocument => {
     throw new Error("a receipt with no animals on it is not a receipt");
   }
   const total = facts.animals.reduce((sum, one) => sum + one.priceMoney, 0);
-  const { receivable } = facts;
   return {
     letterhead: letterheadOf(facts.farm),
     title: { bn: "বিক্রয় রসিদ", en: "Sale receipt" },
@@ -95,29 +142,131 @@ export const saleReceiptPaper = (facts: SaleReceiptFacts): PaperDocument => {
         foot: [TOTAL, "", moneySaid(total)],
         note: null,
       },
-      ...(receivable
-        ? [
-            {
-              kind: "facts" as const,
-              heading: { bn: "পরিশোধ", en: "Payment" },
-              rows: [
+      ...paymentOf(facts, total),
+      {
+        kind: "signatures",
+        heading: { bn: "স্বাক্ষর", en: "Signatures" },
+        signers: [
+          { role: { bn: "ক্রেতা", en: "Buyer" }, name: facts.buyer.name },
+          { role: { bn: "বিক্রেতা", en: "Seller" }, name: facts.farm.name },
+        ],
+        dateBlank: null,
+        witnesses: [],
+        witnessBlanks: [],
+      },
+    ],
+    closing: [],
+    produced: producedSaid(facts.producedAt, facts.producedBy),
+  };
+};
+
+/** A price a kilo, in each language. */
+const perKg = (amount: number): Said => {
+  const said = moneySaid(amount);
+  return { bn: `${said.bn} প্রতি কেজি`, en: `${said.en} a kilo` };
+};
+
+/** What the reservation slip prints from: the Animals promised to a buyer, and what he has paid ahead. */
+export interface ReservationSlipFacts extends Produced {
+  farm: FarmIdentity;
+  buyer: { name: string; address: string | null; phone: string | null };
+  reservedOn: string;
+  handOverOn: string | null;
+  animals: {
+    tagNumber: string;
+    priceMoney: number | null;
+    perKgMoney: number | null;
+  }[];
+  heldMoney: number;
+  note: string | null;
+}
+
+/**
+ * The slip a buyer leaves with when he has chosen his animals: which by tag, what was agreed for each, what he paid ahead and
+ * the day they are handed over, and room for both to sign. What is still to be paid is said only where every animal has a
+ * price: one sold by the kilo comes to what she weighs that day.
+ */
+export const reservationSlipPaper = (
+  facts: ReservationSlipFacts
+): PaperDocument => {
+  if (facts.animals.length === 0) {
+    throw new Error("a reservation slip with no animals on it is not one");
+  }
+  const byTheKilo = facts.animals.some((one) => one.priceMoney === null);
+  const total = facts.animals.reduce(
+    (sum, one) => sum + (one.priceMoney ?? 0),
+    0
+  );
+  return {
+    letterhead: letterheadOf(facts.farm),
+    title: { bn: "বুকিং রসিদ", en: "Reservation slip" },
+    preamble: {
+      bn: "নিচের পশু এই ক্রেতার জন্য রাখা হলো।",
+      en: "The animals below are kept for this buyer.",
+    },
+    sections: [
+      {
+        kind: "facts",
+        heading: { bn: "ক্রেতা", en: "Buyer" },
+        rows: [
+          { label: { bn: "নাম", en: "Name" }, value: facts.buyer.name },
+          ...rowOf({ bn: "ঠিকানা", en: "Address" }, facts.buyer.address),
+          ...rowOf({ bn: "মোবাইল", en: "Phone" }, facts.buyer.phone),
+          {
+            label: { bn: "বুকিংয়ের তারিখ", en: "Reserved on" },
+            value: daySaid(facts.reservedOn),
+          },
+          {
+            label: { bn: "হস্তান্তরের তারিখ", en: "To be handed over on" },
+            value: dayOrNone(facts.handOverOn),
+          },
+          ...rowOf({ bn: "মন্তব্য", en: "Note" }, facts.note),
+        ],
+        note: null,
+      },
+      {
+        kind: "table",
+        heading: { bn: "পশু", en: "Animals" },
+        columns: [
+          { label: { bn: "ট্যাগ নম্বর", en: "Tag number" }, whole: true },
+          { label: { bn: "ঠিক হওয়া দাম", en: "Agreed" }, figures: true },
+        ],
+        rows: facts.animals.map((one) => [
+          one.tagNumber,
+          one.priceMoney === null
+            ? perKg(one.perKgMoney ?? 0)
+            : moneySaid(one.priceMoney),
+        ]),
+        foot: byTheKilo ? null : [TOTAL, moneySaid(total)],
+        note: byTheKilo
+          ? {
+              bn: "কেজি দরের পশুর দাম হস্তান্তরের দিনের ওজনে হবে।",
+              en: "An animal at a price a kilo comes to what she weighs the day she is handed over.",
+            }
+          : null,
+      },
+      {
+        kind: "facts",
+        heading: { bn: "পরিশোধ", en: "Payment" },
+        rows: [
+          {
+            label: { bn: "বায়না জমা", en: "Earnest money paid" },
+            value: moneySaid(facts.heldMoney),
+          },
+          ...(byTheKilo
+            ? []
+            : [
                 {
-                  label: { bn: "পরিশোধ", en: "Paid" },
-                  value: moneySaid(receivable.paidMoney),
+                  label: {
+                    bn: "হস্তান্তরের দিন দিতে হবে",
+                    en: "To pay on the day",
+                  },
+                  value: moneySaid(Math.max(0, total - facts.heldMoney)),
                 },
-                {
-                  label: { bn: "বাকি", en: "Still owed" },
-                  value: moneySaid(receivable.owedMoney),
-                },
-                {
-                  label: { bn: "পরিশোধের তারিখ", en: "To be paid by" },
-                  value: promisedSaid(receivable.toBePaidBy),
-                },
-              ],
-              note: null,
-            },
-          ]
-        : []),
+              ]),
+        ],
+        note: null,
+      },
       {
         kind: "signatures",
         heading: { bn: "স্বাক্ষর", en: "Signatures" },

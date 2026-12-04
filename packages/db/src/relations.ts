@@ -307,6 +307,44 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.supplierInvoice.id,
     }),
   },
+  reservation: {
+    buyer: r.one.counterparty({
+      from: r.reservation.counterpartyId,
+      to: r.counterparty.id,
+      optional: false,
+    }),
+    animals: r.many.reservedAnimal({
+      from: r.reservation.id,
+      to: r.reservedAnimal.reservationId,
+    }),
+    earnest: r.many.earnestMoney({
+      from: r.reservation.id,
+      to: r.earnestMoney.reservationId,
+    }),
+  },
+  reservedAnimal: {
+    reservation: r.one.reservation({
+      from: r.reservedAnimal.reservationId,
+      to: r.reservation.id,
+      optional: false,
+    }),
+    animal: r.one.animal({
+      from: r.reservedAnimal.animalId,
+      to: r.animal.id,
+      optional: false,
+    }),
+    sale: r.one.sale({
+      from: r.reservedAnimal.saleId,
+      to: r.sale.id,
+    }),
+  },
+  earnestMoney: {
+    reservation: r.one.reservation({
+      from: r.earnestMoney.reservationId,
+      to: r.reservation.id,
+      optional: false,
+    }),
+  },
   crop: {
     lines: r.many.cropLine(),
   },

@@ -25,6 +25,10 @@ describe("the Sales page's address", () => {
     ).toEqual({ tab: "sold" });
   });
 
+  it("keeps the tab of those promised to buyers", () => {
+    expect(saleSearchOf({ tab: "reserved" })).toEqual({ tab: "reserved" });
+  });
+
   it("keeps which animal another page sent here to sell", () => {
     expect(saleSearchOf({ sell: "F-0007" })).toEqual({ sell: "F-0007" });
   });

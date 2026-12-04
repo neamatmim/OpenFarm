@@ -5,17 +5,12 @@ import { formatDate, formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { History, Plus } from "lucide-react";
-import type { ReactNode } from "react";
-import { useId, useState } from "react";
+import { History } from "lucide-react";
+import { useState } from "react";
 
-import { NewPersonDialog } from "@/components/counterparties/new-person-dialog";
-import { NumberNotHis } from "@/components/counterparties/number-not-his";
-import { PersonPicker } from "@/components/counterparties/person-picker";
-import { PhoneBelongsTo } from "@/components/counterparties/phone-belongs-to";
 import { useConfirmReady } from "@/components/fattening/confirm-ready";
 import { fitOnFrom } from "@/components/fattening/fattening-types";
-import { Notice, SECTION_TITLE } from "@/components/page";
+import { Notice } from "@/components/page";
 import {
   FormField,
   FormSheet,
@@ -28,7 +23,16 @@ import {
   NO_ACCOUNT,
   PaymentMethodField,
 } from "@/components/payment-method";
-import { ReceivableFields, BuyerOwes } from "@/components/receivable-fields";
+import { ReceivableFields } from "@/components/receivable-fields";
+import type { Reservation } from "@/components/sale/herd-options";
+import { promisedNow } from "@/components/sale/herd-options";
+import {
+  BuyerFields,
+  SheetPart,
+  TextField,
+  TransportFields,
+  buyerSent,
+} from "@/components/sale/sheet-parts";
 import { useShrinkWords } from "@/components/sale/shrink-words";
 import { SearchablePicker } from "@/components/searchable-picker";
 import { WhoseHandField } from "@/components/whose-hand";
@@ -95,33 +99,6 @@ export const NOTHING_TYPED: SaleAnswers = {
   receivable: NO_RECEIVABLE,
   brokerMoney: "",
   soldAt: "",
-};
-
-/** A part of the sheet with a name, and — for the buyer — the button that fills it in from the last sale. */
-const SheetPart = ({
-  title,
-  action,
-  children,
-}: {
-  title: ReactNode;
-  action?: ReactNode;
-  children: ReactNode;
-}) => {
-  const id = useId();
-  return (
-    <section
-      aria-labelledby={id}
-      className="flex flex-col gap-4 border-t pt-5 first:border-t-0 first:pt-0"
-    >
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
-        <h3 className={SECTION_TITLE} id={id}>
-          {title}
-        </h3>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
 };
 
 /** The last buyer and lorry of the day, one button away. Nothing at all on a day the farm has
@@ -288,6 +265,35 @@ const AnimalPart = ({
   );
 };
 
+/** The animal chosen is promised to a buyer: she is handed over to him, with what he paid ahead, and sold to no other. */
+const PromisedElsewhere = ({
+  tagNumber,
+  onHandOver,
+}: {
+  tagNumber: string;
+  onHandOver: (reservation: Reservation) => void;
+}) => {
+  const { t } = useLanguage();
+  const reservations = useQuery(orpc.reservations.list.queryOptions());
+  const its = promisedNow(reservations.data ?? []).get(tagNumber);
+  return its ? (
+    <Notice
+      action={
+        <Button
+          onClick={() => onHandOver(its)}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          {t("reserve.handOver")}
+        </Button>
+      }
+      title={t("reserve.promisedTo", { name: its.buyer.name })}
+      tone="warning"
+    />
+  ) : null;
+};
+
 /** What a kilo fetched, worked out as the price and weight are typed. */
 const PerKg = ({ answers }: { answers: SaleAnswers }) => {
   const { t, language } = useLanguage();
@@ -307,46 +313,6 @@ const PerKg = ({ answers }: { answers: SaleAnswers }) => {
     </WorkedOut>
   );
 };
-
-/** One text box of the sheet, labeled. */
-const TextField = ({
-  id,
-  label,
-  value,
-  onChange,
-  maxLength,
-  required = false,
-  hint,
-  inputMode,
-  type,
-  step,
-}: {
-  id: string;
-  label: ReactNode;
-  value: string;
-  onChange: (value: string) => void;
-  maxLength?: number;
-  required?: boolean;
-  hint?: ReactNode;
-  inputMode?: "decimal" | "numeric" | "tel";
-  type?: "number";
-  step?: string;
-}) => (
-  <FormField hint={hint} id={id} label={label}>
-    <Input
-      autoComplete="off"
-      id={id}
-      inputMode={inputMode}
-      maxLength={maxLength}
-      min={type === "number" ? 0 : undefined}
-      onChange={(event) => onChange(event.target.value)}
-      required={required}
-      step={step}
-      type={type}
-      value={value}
-    />
-  </FormField>
-);
 
 /** What she last weighed and when, and — once the day's weight is typed — the Shrink since. */
 const useLastWeighedWords = (
@@ -374,48 +340,6 @@ const useLastWeighedWords = (
   return shrink ? `${weighed} · ${shrinkWords(shrink)}` : weighed;
 };
 
-/** A buyer written down here, his name spelled once and right: the sale fills itself in with him. */
-const NewBuyer = ({
-  onAdded,
-}: {
-  onAdded: (patch: {
-    buyerName: string;
-    buyerId: string;
-    buyerAddress: string;
-    buyerPhone: string;
-  }) => void;
-}) => {
-  const { t } = useLanguage();
-  const [adding, setAdding] = useState(false);
-  return (
-    <>
-      <Button
-        className="self-start"
-        onClick={() => setAdding(true)}
-        size="sm"
-        type="button"
-        variant="outline"
-      >
-        <Plus aria-hidden data-icon="inline-start" />
-        {t("counterparties.newBuyer")}
-      </Button>
-      <NewPersonDialog
-        onAdded={(person) =>
-          onAdded({
-            buyerName: person.name,
-            buyerId: person.id,
-            buyerAddress: person.address ?? "",
-            buyerPhone: person.phone ?? "",
-          })
-        }
-        onOpenChange={setAdding}
-        open={adding}
-        who="buyer"
-      />
-    </>
-  );
-};
-
 /**
  * Selling an animal, on Eid morning, on a phone, in a sheet beside the day's sales.
  *
@@ -429,9 +353,12 @@ export const SaleSheet = ({
   onOpenChange,
   answers,
   onAnswers,
+  onHandOver,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** She is promised: the way to hand her over as she was. */
+  onHandOver: (reservation: Reservation) => void;
   answers: SaleAnswers;
   onAnswers: (answers: SaleAnswers) => void;
 }) => {
@@ -500,12 +427,7 @@ export const SaleSheet = ({
       onSubmit={() =>
         record.mutate({
           tagNumber: answers.tagNumber,
-          buyer: {
-            ...(answers.buyerId ? { id: answers.buyerId } : {}),
-            name: answers.buyerName,
-            address: answers.buyerAddress || undefined,
-            phone: answers.buyerPhone || undefined,
-          },
+          buyer: buyerSent(answers),
           priceMoney: Number(answers.priceMoney),
           weightKg: Number(answers.weightKg),
           destination: answers.destination,
@@ -534,63 +456,16 @@ export const SaleSheet = ({
       wide
     >
       <AnimalPart answers={answers} onEdit={edit} />
+      <PromisedElsewhere
+        onHandOver={onHandOver}
+        tagNumber={answers.tagNumber}
+      />
 
       <SheetPart
         action={<LastBuyerOfTheDay onUse={edit} />}
         title={t("sale.groupBuyer")}
       >
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="flex flex-col gap-2">
-            <FormField id="sale-buyer" label={t("sale.buyerName")}>
-              <PersonPicker
-                as="buyer"
-                chosenId={answers.buyerId}
-                id="sale-buyer"
-                name={answers.buyerName}
-                onChoose={(him) =>
-                  edit({
-                    buyerName: him.name,
-                    buyerId: him.id,
-                    buyerAddress: answers.buyerAddress || (him.address ?? ""),
-                    buyerPhone: answers.buyerPhone || (him.phone ?? ""),
-                  })
-                }
-                // Typed over, the man chosen is let go: the name is what stands now.
-                onType={(buyerName) => edit({ buyerName, buyerId: "" })}
-                required
-              />
-            </FormField>
-            <BuyerOwes name={answers.buyerName} />
-            <NewBuyer onAdded={edit} />
-          </div>
-          <TextField
-            id="sale-address"
-            label={t("sale.buyerAddress")}
-            maxLength={200}
-            onChange={(buyerAddress) => edit({ buyerAddress })}
-            value={answers.buyerAddress}
-          />
-          <TextField
-            id="sale-phone"
-            inputMode="tel"
-            label={t("sale.buyerPhone")}
-            maxLength={20}
-            onChange={(buyerPhone) => edit({ buyerPhone })}
-            value={answers.buyerPhone}
-          />
-        </div>
-        <PhoneBelongsTo
-          name={answers.buyerName}
-          onUse={(him) =>
-            edit({
-              buyerName: him.name,
-              buyerId: him.id,
-              buyerAddress: answers.buyerAddress || (him.address ?? ""),
-            })
-          }
-          phone={answers.buyerPhone}
-        />
-        <NumberNotHis chosenId={answers.buyerId} phone={answers.buyerPhone} />
+        <BuyerFields idPrefix="sale" onEdit={edit} typed={answers} />
       </SheetPart>
 
       <SheetPart title={t("sale.groupPrice")}>
@@ -660,32 +535,7 @@ export const SaleSheet = ({
       </SheetPart>
 
       <SheetPart title={t("sale.groupTransport")}>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <TextField
-            id="sale-destination"
-            label={t("sale.destination")}
-            maxLength={200}
-            onChange={(destination) => edit({ destination })}
-            required
-            value={answers.destination}
-          />
-          <TextField
-            id="sale-vehicle"
-            label={t("sale.vehicle")}
-            maxLength={60}
-            onChange={(vehicle) => edit({ vehicle })}
-            required
-            value={answers.vehicle}
-          />
-          <TextField
-            id="sale-driver"
-            label={t("sale.driver")}
-            maxLength={120}
-            onChange={(driver) => edit({ driver })}
-            required
-            value={answers.driver}
-          />
-        </div>
+        <TransportFields idPrefix="sale" onEdit={edit} typed={answers} />
         <TextField
           hint={t("sale.noteWhy")}
           id="sale-note"

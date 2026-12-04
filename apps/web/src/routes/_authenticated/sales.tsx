@@ -10,14 +10,26 @@ import {
   redirect,
   useNavigate,
 } from "@tanstack/react-router";
-import { Banknote, CircleCheck, ReceiptText, Scale, Store } from "lucide-react";
+import {
+  Banknote,
+  CalendarClock,
+  CircleCheck,
+  ReceiptText,
+  Scale,
+  Store,
+  Truck,
+} from "lucide-react";
 import { useState } from "react";
 
 import { NextEid } from "@/components/fattening/next-eid";
 import { Loaded, Page, PageHeader } from "@/components/page";
 import { FormField, PageTabs, SummaryFigures } from "@/components/page-kit";
+import { HandOverSheet } from "@/components/sale/hand-over-sheet";
+import type { Reservation } from "@/components/sale/herd-options";
+import { promisedNow } from "@/components/sale/herd-options";
 import type { Sellable } from "@/components/sale/ready-to-go";
 import { ReadyToGo } from "@/components/sale/ready-to-go";
+import { ReservationsTab } from "@/components/sale/reservations-tab";
 import type { SaleAnswers } from "@/components/sale/sale-sheet";
 import { NOTHING_TYPED, SaleSheet } from "@/components/sale/sale-sheet";
 import type { Sold } from "@/components/sale/sales-of-the-day";
@@ -141,7 +153,21 @@ const SalePage = () => {
     me.data?.roles.some((role) => role === "manager" || role === "owner") ??
     false;
 
+  const reservations = useQuery(orpc.reservations.list.queryOptions());
+  const reserved = reservations.data ?? [];
+  // Several sold together: those of one Reservation, or any others.
+  const [together, setTogether] = useState<Reservation | "any" | null>(null);
+
+  const handOver = (reservation: Reservation) => {
+    setSelling(false);
+    setTogether(reservation);
+  };
   const openFor = (tagNumber: string) => {
+    const its = promisedNow(reserved).get(tagNumber);
+    if (its) {
+      handOver(its);
+      return;
+    }
     setAnswers({ ...answers, tagNumber });
     setSelling(true);
   };
@@ -150,10 +176,20 @@ const SalePage = () => {
     <Page>
       <PageHeader
         actions={
-          <Button onClick={() => setSelling(true)} type="button">
-            <Store aria-hidden data-icon="inline-start" />
-            {t("sale.record")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() => setTogether("any")}
+              type="button"
+              variant="outline"
+            >
+              <Truck aria-hidden data-icon="inline-start" />
+              {t("reserve.together")}
+            </Button>
+            <Button onClick={() => setSelling(true)} type="button">
+              <Store aria-hidden data-icon="inline-start" />
+              {t("sale.record")}
+            </Button>
+          </div>
         }
         description={t("sale.subtitle")}
         title={t("nav.sale")}
@@ -179,6 +215,23 @@ const SalePage = () => {
                 skeleton={<Skeleton className="h-40 rounded-xl" />}
               >
                 <ReadyToGo onSell={openFor} sellable={sellable.data ?? []} />
+              </Loaded>
+            ),
+          },
+          {
+            value: "reserved",
+            label: t("reserve.tab"),
+            icon: CalendarClock,
+            count: reserved.filter((one) => one.open).length,
+            content: (
+              <Loaded
+                query={reservations}
+                skeleton={<Skeleton className="h-40 rounded-xl" />}
+              >
+                <ReservationsTab
+                  onHandOver={handOver}
+                  reservations={reserved}
+                />
               </Loaded>
             ),
           },
@@ -239,6 +292,7 @@ const SalePage = () => {
       <SaleSheet
         answers={answers}
         onAnswers={setAnswers}
+        onHandOver={handOver}
         onOpenChange={(open) => {
           setSelling(open);
           // The address said which animal to sell; once the sheet is closed it has been answered.
@@ -248,6 +302,13 @@ const SalePage = () => {
         }}
         open={selling}
       />
+      {together ? (
+        <HandOverSheet
+          onClose={() => setTogether(null)}
+          reservation={together === "any" ? undefined : together}
+          reservations={reserved}
+        />
+      ) : null}
     </Page>
   );
 };

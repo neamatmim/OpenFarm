@@ -1,10 +1,10 @@
 import { farmDayOf, isAFarmDay } from "@OpenFarm/domain";
 
 /** The Sales page's own tabs: the Selling Trips are on the Trips page alone. */
-export type SaleTab = "ready" | "sold";
+export type SaleTab = "ready" | "reserved" | "sold";
 
 export interface SaleSearch {
-  tab?: "sold";
+  tab?: "reserved" | "sold";
   /** The animal another page sent here to sell. */
   sell?: string;
   /** The farm day the sold list shows; none is today. */
@@ -17,7 +17,9 @@ export const saleSearchOf = (
   search: Record<string, unknown>,
   today: string = farmDayOf(new Date())
 ): SaleSearch => ({
-  ...(search.tab === "sold" ? { tab: "sold" as const } : {}),
+  ...(search.tab === "sold" || search.tab === "reserved"
+    ? { tab: search.tab }
+    : {}),
   ...(typeof search.sell === "string" && search.sell !== ""
     ? { sell: search.sell }
     : {}),

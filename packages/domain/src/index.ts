@@ -1195,8 +1195,16 @@ export type {
   WithdrawalSummaryFacts,
 } from "./animal-papers";
 export { animalPassportPaper, withdrawalSummaryPaper } from "./animal-papers";
-export type { SaleReceiptFacts, TransportCardFacts } from "./sale-papers";
-export { saleReceiptPaper, transportCardPaper } from "./sale-papers";
+export type {
+  ReservationSlipFacts,
+  SaleReceiptFacts,
+  TransportCardFacts,
+} from "./sale-papers";
+export {
+  reservationSlipPaper,
+  saleReceiptPaper,
+  transportCardPaper,
+} from "./sale-papers";
 export type { SideResult, SideResults } from "./side-results";
 export { sideResultsOf } from "./side-results";
 export type { ReceivableAge, ReceivablesByAge } from "./receivable-ages";
@@ -1214,6 +1222,8 @@ export type {
 } from "./capital-employed";
 export { capitalEmployedOf, monthsReturnOf } from "./capital-employed";
 export { changeBetween } from "./month-change";
+export { agreedMoney, earnestHeld, metTogether } from "./reservation";
+export type { Agreed, GoingTogether, MetBy } from "./reservation";
 export {
   cropResultOf,
   cropsDidAnything,

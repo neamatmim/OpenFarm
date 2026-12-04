@@ -15,6 +15,7 @@ import { animal, animalMove, tagSequence } from "@OpenFarm/db/schema/herd";
 import type { CalledOffBy } from "@OpenFarm/db/schema/instance";
 import { sopInstance } from "@OpenFarm/db/schema/instance";
 import { missing } from "@OpenFarm/db/schema/missing";
+import { reservedAnimal } from "@OpenFarm/db/schema/reservation";
 import type {
   AnimalState,
   CalvingLead,
@@ -27,6 +28,7 @@ import {
   MAY_CALVE_FROM,
   OPEN_INSTANCE_STATES,
   formatTagNumber,
+  farmDayOf,
   isExitState,
   canTransition,
   parseTagNumber,
@@ -976,6 +978,20 @@ export const leaves = async (
           eq(missing.animalId, her.id),
           isNull(missing.foundAt),
           isNull(missing.writtenOffAt)
+        )
+      );
+  }
+  // Promised to a buyer and gone another way: the farm cannot keep the promise, and what he paid ahead is still his. Why
+  // is the State she left as.
+  if (state !== "sold") {
+    await tx
+      .update(reservedAnimal)
+      .set({ letGoOn: farmDayOf(at), letGoWhy: state })
+      .where(
+        and(
+          eq(reservedAnimal.animalId, her.id),
+          isNull(reservedAnimal.saleId),
+          isNull(reservedAnimal.letGoOn)
         )
       );
   }
