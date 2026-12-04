@@ -1473,6 +1473,44 @@ export const UploadButton = ({
   </label>
 );
 
+/** A day as a period may be read from: whole, and of this century — a year half typed is 0002, then 0020. */
+const WHOLE_DAY = /^20\d{2}-\d{2}-\d{2}$/u;
+
+/**
+ * One end of a period. What is half typed or rubbed out stays in the box and is not read as a day: the page keeps the period
+ * it has until there is another, and leaving the box puts that back.
+ */
+const PeriodDay = ({
+  id,
+  day,
+  onDay,
+  mayBeEmpty,
+}: {
+  id: string;
+  day: string;
+  onDay: (day: string) => void;
+  mayBeEmpty: boolean;
+}) => {
+  const [typing, setTyping] = useState<string | null>(null);
+  return (
+    <Input
+      className="sm:w-44"
+      id={id}
+      onBlur={() => setTyping(null)}
+      onChange={(event) => {
+        const typed = event.target.value;
+        const isRead = WHOLE_DAY.test(typed) || (mayBeEmpty && typed === "");
+        setTyping(isRead ? null : typed);
+        if (isRead) {
+          onDay(typed);
+        }
+      }}
+      type="date"
+      value={typing ?? day}
+    />
+  );
+};
+
 /**
  * The period a page reads, as two days side by side with their names over them — on a phone as much as at a desk, so
  * whatever they are the period for is never far from them — and whatever goes with them after: the shortcuts to a
@@ -1486,6 +1524,7 @@ export const PeriodFilter = ({
   to,
   onFrom,
   onTo,
+  mayBeOpen = false,
   children,
 }: {
   label: string;
@@ -1495,6 +1534,8 @@ export const PeriodFilter = ({
   to: string;
   onFrom: (day: string) => void;
   onTo: (day: string) => void;
+  /** Whether either end may be left empty, for a list that then shows everything. */
+  mayBeOpen?: boolean;
   children?: ReactNode;
 }) => {
   const id = useId();
@@ -1502,21 +1543,30 @@ export const PeriodFilter = ({
     <fieldset className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
       <legend className="sr-only">{label}</legend>
       <FormField id={`${id}-from`} label={fromLabel}>
-        <Input
-          className="sm:w-44"
+        <PeriodDay
+          day={from}
           id={`${id}-from`}
-          onChange={(event) => onFrom(event.target.value)}
-          type="date"
-          value={from}
+          mayBeEmpty={mayBeOpen}
+          onDay={(day) => {
+            onFrom(day);
+            // A period never runs backwards: the other end comes along, and is there to be seen beside it.
+            if (day && to && day > to) {
+              onTo(day);
+            }
+          }}
         />
       </FormField>
       <FormField id={`${id}-to`} label={toLabel}>
-        <Input
-          className="sm:w-44"
+        <PeriodDay
+          day={to}
           id={`${id}-to`}
-          onChange={(event) => onTo(event.target.value)}
-          type="date"
-          value={to}
+          mayBeEmpty={mayBeOpen}
+          onDay={(day) => {
+            onTo(day);
+            if (day && from && day < from) {
+              onFrom(day);
+            }
+          }}
         />
       </FormField>
       {children ? (

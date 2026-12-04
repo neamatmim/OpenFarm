@@ -723,6 +723,7 @@ export const RegisterPeriod = ({
         from={from}
         fromLabel={t("dispatch.from")}
         label={t("inspector.period")}
+        mayBeOpen
         onFrom={onFrom}
         onTo={onTo}
         to={to}

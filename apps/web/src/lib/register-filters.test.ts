@@ -3,49 +3,46 @@ import { describe, expect, it } from "vitest";
 import type { PaidThrough } from "./register-filters";
 import {
   NO_FILTERS,
+  filtersAsked,
+  isNarrowed,
   paidThroughOf,
   paidThroughValue,
-  passes,
 } from "./register-filters";
-
-const bkashFee = {
-  direction: "out" as const,
-  approval: "not_needed" as const,
-  counterpartyName: "বিকাশ",
-  note: null,
-  paymentMethod: "mobile_money" as const,
-  farmAccountId: "acc-bkash",
-};
-const cashRent = {
-  ...bkashFee,
-  counterpartyName: "বাড়িওয়ালা",
-  paymentMethod: "cash" as const,
-  farmAccountId: null,
-};
-const bankRent = {
-  ...bkashFee,
-  paymentMethod: "bank" as const,
-  farmAccountId: "acc-sonali",
-};
 
 const through = (paidThrough: PaidThrough) => ({ ...NO_FILTERS, paidThrough });
 
 describe("the money book read against one statement", () => {
-  it("lets through only what went through the account chosen", () => {
-    const filters = through({ kind: "account", accountId: "acc-bkash" });
-    expect(passes(filters, bkashFee, "Fees")).toBe(true);
-    expect(passes(filters, bankRent, "Rent")).toBe(false);
-    expect(passes(filters, cashRent, "Rent")).toBe(false);
+  it("asks the farm for what went through the account chosen, or one way whichever account", () => {
+    expect(
+      filtersAsked(through({ kind: "account", accountId: "acc-bkash" }))
+    ).toEqual({
+      farmAccountId: "acc-bkash",
+    });
+    expect(filtersAsked(through({ kind: "method", method: "cash" }))).toEqual({
+      paymentMethod: "cash",
+    });
   });
 
-  it("lets through every entry paid one way, whichever account", () => {
-    const filters = through({ kind: "method", method: "cash" });
-    expect(passes(filters, cashRent, "Rent")).toBe(true);
-    expect(passes(filters, bkashFee, "Fees")).toBe(false);
+  it("asks for nothing where nothing is chosen, spaces typed into the search among them", () => {
+    expect(filtersAsked({ ...NO_FILTERS, search: "  " })).toEqual({});
+    expect(isNarrowed({ ...NO_FILTERS, search: "  " })).toBe(false);
   });
 
-  it("lets everything through when nothing is chosen", () => {
-    expect(passes(NO_FILTERS, bankRent, "Rent")).toBe(true);
+  it("asks for each thing chosen together", () => {
+    const filters = {
+      ...NO_FILTERS,
+      direction: "out" as const,
+      category: "cat-feed",
+      status: "awaiting" as const,
+      search: " মতিন ",
+    };
+    expect(filtersAsked(filters)).toEqual({
+      direction: "out",
+      categoryId: "cat-feed",
+      approval: "awaiting",
+      search: "মতিন",
+    });
+    expect(isNarrowed(filters)).toBe(true);
   });
 
   it("keeps a way and an account apart, whatever an account's id looks like", () => {

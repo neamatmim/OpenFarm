@@ -1,5 +1,5 @@
 import { uuidv7 as newId } from "@OpenFarm/db/ids";
-import { vetFee, vetFeeAnimal } from "@OpenFarm/db/schema/money";
+import { moneyEvent, vetFee, vetFeeAnimal } from "@OpenFarm/db/schema/money";
 import { startOfFarmDay, tagNumberAsWritten } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
@@ -22,6 +22,11 @@ import {
   paymentMethodInput,
   referenceInput,
 } from "../money-inputs";
+import {
+  narrowedTo,
+  periodAtLarge,
+  registerFilterInput,
+} from "../money-register";
 import {
   THE_FARMS_PURSE,
   accountSaid,
@@ -99,10 +104,12 @@ export const moneyRouter = {
         ...periodInput,
         /** Whose money to read. Left out, the Farm's own. */
         ventureId: z.string().optional(),
+        ...registerFilterInput,
       })
     )
     .handler(async ({ context, input }) => {
       const { from, until } = periodOf(input);
+      const narrow = narrowedTo(input);
       if (
         input.ventureId !== undefined &&
         !context.roles.some((role) => role === "owner")
@@ -117,6 +124,7 @@ export const moneyRouter = {
           purseVentureId:
             input.ventureId === undefined ? THE_FARMS_PURSE : input.ventureId,
           occurredAt: { gte: from, lt: until },
+          RAW: narrow,
         },
         with: {
           category: { columns: { key: true, nameBn: true, nameEn: true } },
@@ -190,13 +198,16 @@ export const moneyRouter = {
           : null,
         reference: row.reference,
       }));
-      // Told from every entry in the period, not from the rows above: what the screens' totals read.
-      const totals = await moneyTotalsOf(context.db, context.farm.id, {
-        ventureId: input.ventureId,
-        from,
-        until,
-      });
-      return { events, more: rows.length > LISTED, totals };
+      // Told from every entry the list is narrowed to, not from the rows above: what the screens' totals read.
+      const whose = { ventureId: input.ventureId, from, until };
+      const [totals, atLarge] = await Promise.all([
+        moneyTotalsOf(context.db, context.farm.id, {
+          ...whose,
+          narrowed: narrow(moneyEvent),
+        }),
+        periodAtLarge(context.db, context.farm.id, whose),
+      ]);
+      return { events, more: rows.length > LISTED, totals, ...atLarge };
     }),
 
   /**
