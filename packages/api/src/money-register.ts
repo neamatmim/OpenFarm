@@ -14,7 +14,7 @@ import {
   moneyCategory,
   moneyEvent,
 } from "@OpenFarm/db/schema/money";
-import { tagNumberAsWritten } from "@OpenFarm/domain";
+import { farmDayOf, tagNumberAsWritten } from "@OpenFarm/domain";
 import { currencySign, latinDigitsOf } from "@OpenFarm/i18n";
 import type { SQL } from "drizzle-orm";
 import { z } from "zod";
@@ -91,39 +91,63 @@ export const narrowedTo =
       filter.search ? saying(table, filter.search) : undefined
     ) ?? sql`true`;
 
-/** What a period's money can be narrowed by, and how much of it waits for the Owner, whatever it is narrowed to now: every
- *  Category something in it was booked under. */
-export const periodAtLarge = async (
-  db: Pick<Database, "select">,
+/** Whose money, in which period. */
+interface PurseInAPeriod {
+  ventureId: string | undefined;
+  from: Date;
+  until: Date;
+}
+
+const inThePurse = (farmId: string, ventureId: string | undefined) =>
+  and(
+    eq(moneyEvent.farmId, farmId),
+    ventureId === undefined
+      ? isNull(moneyEvent.purseVentureId)
+      : eq(moneyEvent.purseVentureId, ventureId)
+  );
+
+/** Every Category something in a period was booked under, whatever the register is narrowed to: what it can be narrowed by. */
+export const categoriesIn = (
+  db: Pick<Database, "selectDistinct">,
   farmId: string,
-  {
-    ventureId,
-    from,
-    until,
-  }: { ventureId: string | undefined; from: Date; until: Date }
-) => {
-  const rows = await db
-    .select({
+  { ventureId, from, until }: PurseInAPeriod
+) =>
+  db
+    .selectDistinct({
       id: moneyCategory.id,
       categoryBn: moneyCategory.nameBn,
       categoryEn: moneyCategory.nameEn,
-      awaiting: sql<number>`(count(*) filter (where ${moneyEvent.approval} = 'awaiting'))::int`,
     })
     .from(moneyEvent)
     .innerJoin(moneyCategory, eq(moneyCategory.id, moneyEvent.categoryId))
     .where(
       and(
-        eq(moneyEvent.farmId, farmId),
-        ventureId === undefined
-          ? isNull(moneyEvent.purseVentureId)
-          : eq(moneyEvent.purseVentureId, ventureId),
+        inThePurse(farmId, ventureId),
         gte(moneyEvent.occurredAt, from),
         lt(moneyEvent.occurredAt, until)
       )
-    )
-    .groupBy(moneyCategory.id);
+    );
+
+/** How much money waits for the Owner, in any period, and the farm day of the oldest of it: the page opens on this month, and
+ *  what has waited since the last is not out of sight in it. */
+export const waitingForTheOwner = async (
+  db: Pick<Database, "select">,
+  farmId: string,
+  ventureId: string | undefined
+): Promise<{ count: number; since: string | null }> => {
+  const [row] = await db
+    .select({
+      count: sql<number>`count(*)::int`,
+      since: sql<Date | null>`min(${moneyEvent.occurredAt})`.mapWith(
+        moneyEvent.occurredAt
+      ),
+    })
+    .from(moneyEvent)
+    .where(
+      and(inThePurse(farmId, ventureId), eq(moneyEvent.approval, "awaiting"))
+    );
   return {
-    categories: rows.map(({ awaiting: _waiting, ...one }) => one),
-    awaitingInPeriod: rows.reduce((sum, row) => sum + Number(row.awaiting), 0),
+    count: row?.count ?? 0,
+    since: row?.since ? farmDayOf(row.since) : null,
   };
 };

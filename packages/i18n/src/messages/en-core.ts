@@ -3542,6 +3542,11 @@ export const enCore = {
   "money.subtitle":
     "Every {currencyOne} in and out, as the farm's own records made it — and what waits for the owner's approval.",
   "money.period": "Period",
+  "money.months": "Months",
+  "money.thisMonth": "This month",
+  "money.lastMonth": "Last month",
+  "money.waitingBefore":
+    "Money from before this period still waits for your approval",
   "money.thisFinancialYear": "This financial year",
   "money.lastFinancialYear": "Last financial year",
   "money.totalIn": "Money in",

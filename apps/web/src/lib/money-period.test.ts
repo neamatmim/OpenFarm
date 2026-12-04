@@ -1,28 +1,39 @@
 import { describe, expect, it } from "vitest";
 
-import { readsMoneyFrom } from "./money-period";
+import { financialYears, lastMonth, thisMonth } from "./money-period";
 
 const NOW = new Date("2026-12-04T06:00:00.000Z");
-const YEAR = { current: { from: "2026-07-01" }, failed: false };
 
-describe("the day the money page reads from", () => {
-  it("is the first of this Financial Year when nobody chose another", () => {
-    expect(readsMoneyFrom(undefined, YEAR, NOW)).toBe("2026-07-01");
+describe("the periods the money page offers", () => {
+  it("opens on this month up to today, on the farm's clock", () => {
+    expect(thisMonth(NOW)).toEqual({ from: "2026-12-01", to: "2026-12-04" });
+    // Already the first of January on the farm.
+    expect(thisMonth(new Date("2026-12-31T19:00:00.000Z"))).toEqual({
+      from: "2027-01-01",
+      to: "2027-01-01",
+    });
   });
 
-  it("is the day chosen, or named by the address, whatever the year", () => {
-    expect(readsMoneyFrom("2025-02-03", YEAR, NOW)).toBe("2025-02-03");
+  it("has the whole of the month before, over a year's end and in February", () => {
+    expect(lastMonth(NOW)).toEqual({ from: "2026-11-01", to: "2026-11-30" });
+    expect(lastMonth(new Date("2028-03-10T06:00:00.000Z"))).toEqual({
+      from: "2028-02-01",
+      to: "2028-02-29",
+    });
+    expect(lastMonth(new Date("2027-01-10T06:00:00.000Z"))).toEqual({
+      from: "2026-12-01",
+      to: "2026-12-31",
+    });
   });
 
-  it("is not settled while the farm's years are being read", () => {
-    expect(
-      readsMoneyFrom(undefined, { current: undefined, failed: false }, NOW)
-    ).toBeNull();
-  });
-
-  it("is this month's first where the years cannot be read", () => {
-    expect(
-      readsMoneyFrom(undefined, { current: undefined, failed: true }, NOW)
-    ).toBe("2026-12-01");
+  it("has this Financial Year up to today, and the whole of the last", () => {
+    const years = {
+      current: { from: "2026-07-01", to: "2027-06-30" },
+      previous: { from: "2025-07-01", to: "2026-06-30" },
+    };
+    expect(financialYears(years, NOW)).toEqual({
+      current: { from: "2026-07-01", to: "2026-12-04" },
+      previous: { from: "2025-07-01", to: "2026-06-30" },
+    });
   });
 });
