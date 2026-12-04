@@ -698,6 +698,174 @@ export const VENTURE_GUIDE: readonly GuideSection[] = [
     ],
   },
   {
+    id: "already-running",
+    title: {
+      bn: "আগে থেকে চলা ভেঞ্চার তোলা",
+      en: "Bringing in a venture already running",
+    },
+    lead: {
+      bn: "অ্যাপ ব্যবহারের আগেই শুরু হওয়া ভেঞ্চার এই ক্রমে তুলুন। ক্রম ভাঙলে মাঝপথে আটকে যেতে পারে।",
+      en: "Enter a venture that began before the app in this order. Out of order, a later step may be refused.",
+    },
+    checks: {
+      title: { bn: "হাতের কাছে রাখুন", en: "Have beside you" },
+      items: [
+        {
+          bn: "চুক্তির কাগজ আর ব্যাংকের বিবরণী, শুরু থেকে আজ পর্যন্ত।",
+          en: "The agreements, and the bank statements from the start to today.",
+        },
+        {
+          bn: "প্রতিটি গরু কেনার দিন, দাম, ওজন আর বিক্রেতার নাম।",
+          en: "Each animal's buying day, price, weight and seller.",
+        },
+        {
+          bn: "ওজনের খাতা, ওষুধের খাতা, আর কোন মাসে খাবার ও ওষুধে কত গেছে।",
+          en: "The weighing book, the medicine book, and what each month's feed and medicine came to.",
+        },
+      ],
+    },
+    steps: [
+      {
+        who: "owner",
+        title: { bn: "খোলার আসল দিন দিন", en: "Give the day it really opened" },
+        text: {
+          bn: "“[[nav.ventures]]” পাতায় ভেঞ্চার খোলার সময় “[[ventures.openedOn]]” ঘরে আসল দিন লিখুন। পরে মনে পড়লে ভেঞ্চারের পাতায় “[[ventures.correctOpenedOn]]”।",
+          en: "Write it under “[[ventures.openedOn]]” when you open the venture on the “[[nav.ventures]]” page. Remembered later, “[[ventures.correctOpenedOn]]” is on the venture's page.",
+        },
+      },
+      {
+        who: "owner",
+        title: { bn: "চুক্তিগুলো লিখুন", en: "Write the agreements" },
+        text: {
+          bn: "“[[ventures.sign]]” চেপে কাগজের আসল স্ট্যাম্প নম্বর আর সইয়ের দিন দিন। টাকা তোলার আগে দিনটি মিলিয়ে নিন, মূলধন উঠে গেলে আর বদলায় না।",
+          en: "“[[ventures.sign]]”, with the stamp number and signing day that are on the paper. Check the day before taking any money: once capital is in, it cannot be changed.",
+        },
+      },
+      {
+        who: "owner",
+        title: { bn: "মূলধন তুলুন", en: "Take the capital" },
+        text: {
+          bn: "প্রত্যেকের টাকা “[[ventures.takeCapital]]” দিয়ে, যেদিন ব্যাংকে এসেছে সেই দিনে, স্লিপের নম্বরসহ।",
+          en: "Each investor's money with “[[ventures.takeCapital]]”, on the day the bank had it and with the slip's number.",
+        },
+      },
+      {
+        who: "owner",
+        title: { bn: "কেনা শুরু করুন", en: "Start buying" },
+        text: {
+          bn: "সব সই আর টাকা উঠলে “[[ventures.startBuying]]”। মাসে মাসে টাকা দেওয়ার ভেঞ্চারে শুধু গরু কেনার অংশটি উঠলেই হয়।",
+          en: "“[[ventures.startBuying]]” once every signature and sum is in. Where investors pay by the month, only the cattle part need be.",
+        },
+      },
+      {
+        who: "manager",
+        title: { bn: "গরু তুলুন", en: "Take the animals in" },
+        text: {
+          bn: "হাটের যাত্রা, হাটের টাকা, তারপর “[[nav.intake]]” পাতায় প্রতিটি গরু তার আসল দিনে। গরুটি কোন ভেঞ্চারের তা অবশ্যই বাছুন। “[[herd.import]]” দিয়ে ভেঞ্চারের গরু তুলবেন না, ওটা খামারের নিজের গরুর জন্য।",
+          en: "The trip, its float, then each animal on the “[[nav.intake]]” page on its real day. Always choose whose venture it is. Never bring a venture's animal in by “[[herd.import]]”: that is for the farm's own.",
+        },
+      },
+      {
+        who: "manager",
+        title: {
+          bn: "আগে দেওয়া ওষুধ লিখুন",
+          en: "Write the medicine already given",
+        },
+        text: {
+          bn: "গরুর পাতায় “[[dose.give]]”, আসল দিনসহ। গত দুই মাসের ওষুধ আর শেষ টিকা ও কৃমিনাশক লিখলেই চলে, বিক্রি আটকে রাখার হিসাব এখান থেকে হয়।",
+          en: "“[[dose.give]]” on the animal's page, with the real day. The last two months, and the last vaccine and deworming, are enough: what may be sold is worked out from them.",
+        },
+      },
+      {
+        who: "manager",
+        title: {
+          bn: "কোয়ারেন্টিন থেকে ছাড়ুন, পেন বদল লিখুন",
+          en: "Out of quarantine, and from pen to pen",
+        },
+        text: {
+          bn: "সবচেয়ে পুরোনোটি আগে। দিন লিখুন “[[animals.onDay]]” ঘরে। কয়েকটি গরু একসঙ্গে গেলে “[[nav.animals]]” পাতায় টিক দিয়ে একবারে করুন।",
+          en: "The earliest first, with its day under “[[animals.onDay]]”. For several at once, tick them on the “[[nav.animals]]” page.",
+        },
+      },
+      {
+        who: "manager",
+        title: { bn: "পুরোনো ওজন তুলুন", en: "Add the old weights" },
+        text: {
+          bn: "“[[nav.animals]]” পাতায় “[[weighSheet.title]]” চেপে এক্সেলের ঘরগুলো পেস্ট করুন। আগে “[[weighSheet.check]]” চেপে দেখে নিন।",
+          en: "“[[weighSheet.title]]” on the “[[nav.animals]]” page: paste the cells from your spreadsheet. Press “[[weighSheet.check]]” first.",
+        },
+      },
+      {
+        who: "manager",
+        title: {
+          bn: "কোন পেনে কোন রেশন চলেছে লিখুন",
+          en: "Write which ration each pen was on",
+        },
+        text: {
+          bn: "“[[nav.feed]]” পাতার “[[feed.tab.rations]]” ভাগে পেনের ইতিহাস খুলে “[[rationSpells.add]]”।",
+          en: "Open the pen's history under “[[feed.tab.rations]]” on the “[[nav.feed]]” page, then “[[rationSpells.add]]”.",
+        },
+      },
+      {
+        who: "owner",
+        title: { bn: "কেনা শেষ করুন", en: "Close the buying" },
+        text: {
+          bn: "সব গরু ওঠার পরেই “[[ventures.startFattening]]”, বিক্রি লেখার আগে। এরপর আর গরু তোলা যায় না; প্রথম বিক্রি লিখলেও একই কথা।",
+          en: "“[[ventures.startFattening]]” only once every animal is in, and before any sale is written. None can be taken in after it, nor after a first sale.",
+        },
+      },
+      {
+        who: "manager",
+        title: {
+          bn: "বিক্রি বা মারা যাওয়া গরু লিখুন",
+          en: "Write the animals sold or dead",
+        },
+        text: {
+          bn: "গরুটির ওজন আর ওষুধ আগে, তারপর বিক্রি বা মৃত্যু তার আসল দিনে। একবার গেলে তার আগের ওজন আর তোলা যায় না।",
+          en: "The animal's weights and medicine first, then the sale or the death on its real day. Once it has gone, no earlier weight can be added.",
+        },
+      },
+      {
+        who: "owner",
+        title: {
+          bn: "আগের মাসের খরচ লিখুন",
+          en: "Write the earlier months' costs",
+        },
+        text: {
+          bn: "ভেঞ্চারের মেনুতে “[[ventures.earlierKeep.act]]”। প্রতি মাসে খাবার কত, ওষুধ কত, আর ভেঞ্চার থেকে খামারকে টাকা দেওয়া হয়ে থাকলে তার দিন ও নম্বর। সব মাস এক ফর্মেই।",
+          en: "“[[ventures.earlierKeep.act]]” in the venture's menu: each month's feed, its medicine and, if the venture has already paid the farm, that transfer's day and reference. Every month is in the one form.",
+        },
+      },
+      {
+        who: "owner",
+        title: { bn: "ব্যাংকের সঙ্গে মেলান", en: "Check it with the bank" },
+        text: {
+          bn: "“[[ventures.checkTheBank]]”: সবচেয়ে পুরোনো মাস থেকে শুরু করে এক এক মাস।",
+          en: "“[[ventures.checkTheBank]]”, a month at a time from the earliest.",
+        },
+      },
+    ],
+    notes: [
+      {
+        title: {
+          bn: "সব শেষ না হলে মাস বন্ধ করবেন না",
+          en: "Close no month until all of it is in",
+        },
+        text: {
+          bn: "বন্ধ মাসে কিছু লিখতে গেলে মালিককে কারণ লিখে করতে হয়, আর তা আলাদা তালিকায় থাকে।",
+          en: "Anything written into a closed month is the owner's alone, with a reason, and is listed apart.",
+        },
+      },
+      {
+        title: { bn: "আগে একটি গরু দিয়ে দেখুন", en: "Try one animal first" },
+        text: {
+          bn: "একটি গরু কেনা থেকে ওজন পর্যন্ত তুলে তার পাতা মিলিয়ে নিন। ঠিক থাকলে বাকিগুলো তুলুন।",
+          en: "Enter one from its buying to its weights and read its page. If it is right, enter the rest.",
+        },
+      },
+    ],
+  },
+  {
     id: "trouble",
     title: { bn: "সমস্যা হলে কী করবেন", en: "When something goes wrong" },
     lead: {
