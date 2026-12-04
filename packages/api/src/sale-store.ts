@@ -4,6 +4,8 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import type { Tx } from "./audit";
+import type { PassedOn } from "./earnest-store";
+import { bookEarnestMet } from "./earnest-store";
 import { ownerOf } from "./intake-store";
 import type { Booking } from "./money-store";
 import { bookMoney, moneySnapshotOf, paymentMethodOf } from "./money-store";
@@ -97,7 +99,10 @@ export const bookSaleMoney = async (
   /** Left out, the Money Event keeps the method it was booked with. */
   paymentMethod?: PaymentMethod,
   /** Whose hand took the notes, where the record names one (`assertTheHand`); left out, as `handOf` decides. */
-  heldBy?: string
+  heldBy?: string,
+  /** How Earnest Money the Farm held was handed on to the Venture whose animal she was; left out, as it was booked, or
+   *  in notes with the rest. */
+  passed?: PassedOn
 ) => {
   const row = await tx.query.sale.findFirst({ where: { id } });
   if (!row) {
@@ -141,6 +146,12 @@ export const bookSaleMoney = async (
       purseVentureId: ventureId,
     });
   }
+  await bookEarnestMet(
+    tx,
+    booking,
+    { ...row, paidMoney, isAVentures: ventureId !== null },
+    passed
+  );
   await bookBrokerMoney(tx, booking, row);
   const her = await tx.query.animal.findFirst({
     where: { id: row.animalId, farmId: row.farmId },

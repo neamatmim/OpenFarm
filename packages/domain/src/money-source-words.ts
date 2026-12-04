@@ -35,5 +35,8 @@ export const MONEY_SOURCE_WORD = {
   supplier_refund: "money.from.supplierRefund",
   feed_sale: "money.from.feedSale",
   product_sale: "money.from.productSale",
+  earnest_taken: "money.from.earnestTaken",
+  earnest_used: "money.from.earnestUsed",
+  earnest_returned: "money.from.earnestReturned",
   by_hand: "money.from.byHand",
 } as const satisfies Record<string, MessageKey>;

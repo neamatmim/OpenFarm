@@ -1,6 +1,4 @@
 import { uuidv7 as newId } from "@OpenFarm/db/ids";
-import { eq } from "@OpenFarm/db/operators";
-import { sale } from "@OpenFarm/db/schema/fattening";
 import {
   receivableAtTheGate,
   farmDayOf,
@@ -9,48 +7,38 @@ import {
   windowHasClosed,
   tagNumberAsWritten,
 } from "@OpenFarm/domain";
-import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import {
-  tellIfShrankTooMuch,
-  tellIfSoldUnderCost,
-} from "../animal-price-store";
 import { audited } from "../audit";
-import { assertTheHand } from "../cash-store";
-import { changeByOf } from "../closed-month-store";
 import { correct } from "../corrections/correction";
 import { saleCorrection, saleCorrectionInput } from "../corrections/sale";
-import { counterpartyNamed } from "../counterparty-store";
 import { lockTheFarm } from "../farm-lock";
-import { leaves, loadLiveAnimal } from "../herd-store";
 import { protectedProcedure } from "../index";
-import { tellTheOwnerAPaperIsDue } from "../investor-statement-notice";
 import {
   farmAccountIdInput,
   paymentMethodInput,
   referenceInput,
 } from "../money-inputs";
-import { accountSaid, bookingOf } from "../money-store";
-import { closePayInNotes } from "../pay-in-notes";
 import { fatteningRows } from "../ready-store";
 import {
-  answerForCredit,
   receivableOrRefuse,
   paidNowInput,
   promisedByInput,
-  tellIfLentAfterWriteOff,
 } from "../receivable-store";
+import { promisedTo } from "../reservation-store";
 import { requireRole } from "../roles";
 import {
-  bookSaleMoney,
   brokerInput,
   buyerInput,
   readSale,
   salePriceInput,
 } from "../sale-store";
+import { saveKeyInput } from "../saved-once";
+import { assertSoldByNow, sellHer, sellTogether } from "../selling-store";
 import { lastWeighingsBefore } from "../shrink-store";
-import { reachesSellingOnASale } from "../venture-store";
+
+/** How many go in one sheet: more is a different kind of selling, and one refused among them holds back the rest. */
+const MOST_TOGETHER = 40;
 
 const tagInput = z.string().trim().min(1).max(32);
 
@@ -93,12 +81,15 @@ export const salesRouter = {
     .use(requireRole("owner", "manager"))
     .handler(async ({ context }) => {
       const now = context.clock.now();
-      const rows = await fatteningRows(
-        context.db,
-        context.farm.id,
-        { states: ["ready_for_sale"] },
-        now
-      );
+      const [rows, promised] = await Promise.all([
+        fatteningRows(
+          context.db,
+          context.farm.id,
+          { states: ["ready_for_sale"] },
+          now
+        ),
+        promisedTo(context.db, context.farm.id),
+      ]);
       return rows.flatMap((row) =>
         underMeatWithdrawal(row, now)
           ? []
@@ -111,6 +102,8 @@ export const salesRouter = {
                 latestKg: row.view.latestKg,
                 /** Her Eid has gone by and she is still here, confirmed Ready and unsold. */
                 windowClosed: windowHasClosed(row.window, now),
+                /** Whom she is promised to, where a Reservation holds her: she goes to nobody else. */
+                promisedTo: promised.get(row.id) ?? null,
               },
             ]
       );
@@ -171,12 +164,7 @@ export const salesRouter = {
       const now = context.clock.now();
       const tagNumber = tagNumberAsWritten(input.tagNumber);
       const soldAt = input.soldAt ?? now;
-      if (soldAt.getTime() > now.getTime()) {
-        throw new ORPCError("BAD_REQUEST", {
-          message: "An animal cannot have been sold tomorrow",
-          data: { refusal: "sold_in_the_future" },
-        });
-      }
+      assertSoldByNow(soldAt, now);
       // Asked before anything is written: what he owes is a fact about the handshake, not about the farm.
       const receivable = receivableOrRefuse(
         receivableAtTheGate({
@@ -204,143 +192,68 @@ export const salesRouter = {
           // Venture Account, and a count read out from under this write is a count that was true a
           // moment ago.
           await lockTheFarm(tx, context.farm.id);
-          // Live, because an animal who has already left cannot leave again — and a second exit
-          // written over the first would lose which one the farm stands behind.
-          const her = await loadLiveAnimal(tx, context.farm.id, tagNumber);
-          // Belt as well as braces: the unique index is the guarantee, and this is the message
-          // somebody reads when two phones sell one beast in the same minute.
-          const already = await tx.query.sale.findFirst({
-            where: { animalId: her.id },
-            columns: { id: true },
-          });
-          if (already) {
-            throw new ORPCError("BAD_REQUEST", {
-              message: "She has already been sold",
-              data: { refusal: "already_sold" },
-            });
-          }
-          if (underMeatWithdrawal(her, soldAt)) {
-            throw new ORPCError("BAD_REQUEST", {
-              message: "She is still inside her meat withdrawal",
-              data: {
-                refusal: "meat_withdrawal",
-                fitOn: her.meatWithdrawalUntil?.toISOString() ?? null,
-              },
-            });
-          }
-          const buyerId = await counterpartyNamed(
-            tx,
-            context.farm.id,
-            input.buyer,
-            now
-          );
-          await tx.insert(sale).values({
+          ({ workClosed: closed } = await sellHer(tx, context, {
             id,
-            farmId: context.farm.id,
-            animalId: her.id,
-            counterpartyId: buyerId,
-            priceMoney: input.priceMoney,
-            ...receivable,
-            brokerMoney: input.brokerMoney ?? 0,
-            weightKg: input.weightKg.toFixed(2),
-            destination: input.destination,
-            vehicle: input.vehicle,
-            driver: input.driver,
-            note: input.note ?? null,
+            tagNumber,
             soldAt,
-            // What she comes back as, should the Owner void this Sale written against the wrong animal.
-            stateBefore: her.state,
-            stateChangedBefore: her.stateChangedAt,
-            recordedBy: context.actor.id,
-            recordedByRole: context.roleUsed,
-            createdAt: now,
-          });
-          await bookSaleMoney(
-            tx,
-            bookingOf(
-              context,
-              context.roleUsed,
-              now,
-              accountSaid(["sale"], input)
-            ),
-            id,
-            input.paymentMethod,
-            await assertTheHand(
-              tx,
-              context.farm.id,
-              {
-                id: context.actor.id,
-                roles: context.roles,
-              },
-              input.heldBy
-            )
-          );
-          // What he left owing is the month's too: into a closed month, the Owner's alone (ADR 0028 addendum).
-          await answerForCredit(tx, changeByOf(context, now), "sale", id, null);
-          // Told, never refused: the livestock market is the Manager's call, and what she cost is the Owner's to read.
-          await tellIfSoldUnderCost(tx, context.farm.id, id, now);
-          await tellIfLentAfterWriteOff(
-            tx,
-            context.farm.id,
-            {
-              id,
-              counterpartyId: buyerId,
-              receivableMoney: receivable.receivableMoney,
-            },
-            now
-          );
-          await tellIfShrankTooMuch(tx, context.farm.id, id, now);
-          ({ workClosed: closed } = await leaves(tx, context.farm.id, her, {
-            state: "sold",
-            at: soldAt,
+            receivable,
+            said: input,
             now,
-            trail: audited(context).recordEvent,
           }));
-          // A Venture keeps up with its own animals rather than waiting to be told: the Manager at the
-          // livestock market is not asked whose animal this is, and the Owner is not asked to remember.
-          if (her.ownerVentureId) {
-            const started = await reachesSellingOnASale(
-              tx,
-              context.farm.id,
-              her.ownerVentureId,
-              audited(context).recordEvent
-            );
-            if (started) {
-              // Kept on the Sale that moved it, so a void of it puts the Venture back where it stood.
-              await tx
-                .update(sale)
-                .set({ ventureStateBefore: started })
-                .where(eq(sale.id, id));
-              // Selling, a Venture paid by the month takes no more Monthly Sums: a note of one sent is waiting for
-              // nothing the farm can still record (ADR 0018), as when any Venture stops taking capital.
-              await closePayInNotes(
-                tx,
-                audited(context).recordEvent,
-                context.farm.id,
-                { ventureId: her.ownerVentureId },
-                "venture_takes_no_capital",
-                now
-              );
-              // The first Sale: one of the four moments an Investor hears at.
-              const its = await tx.query.venture.findFirst({
-                where: { id: her.ownerVentureId, farmId: context.farm.id },
-                columns: { id: true, name: true, state: true },
-              });
-              if (its) {
-                await tellTheOwnerAPaperIsDue(
-                  tx,
-                  context.farm.id,
-                  its,
-                  { kind: "first_sale" },
-                  now
-                );
-              }
-            }
-          }
         }
       );
       return { id, tagNumber, state: "sold" as const, workClosed: closed };
     }),
+
+  /**
+   * Sells several Animals to one buyer in one go — a Qurbani family's share of a herd, a trader's lorry — all of them or
+   * none. Each is her own Sale, through the same gates; what he paid, with the Earnest Money he paid ahead on a
+   * Reservation, is shared out over them.
+   */
+  recordTogether: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .input(
+      z.object({
+        key: saveKeyInput,
+        animals: z
+          .array(
+            z.object({
+              tagNumber: tagInput,
+              priceMoney: salePriceInput,
+              weightKg: z.number().positive().max(2000),
+            })
+          )
+          .min(1)
+          .max(MOST_TOGETHER),
+        buyer: buyerInput,
+        destination: z.string().trim().min(1).max(200),
+        vehicle: z.string().trim().min(1).max(60),
+        driver: z.string().trim().min(1).max(120),
+        note: z.string().trim().max(300).optional(),
+        soldAt: z.coerce.date().optional(),
+        paymentMethod: paymentMethodInput,
+        farmAccountId: farmAccountIdInput,
+        reference: referenceInput,
+        heldBy: z.string().optional(),
+        /** What he paid there and then, beside his Earnest Money; left out, all the rest. */
+        paidNowMoney: paidNowInput.optional(),
+        promisedBy: promisedByInput.optional(),
+        /** What of the Earnest Money held on their Reservation meets their price. */
+        earnestMoney: z.number().min(0).max(100_000_000).optional(),
+        /** How what the Farm held was handed on, where it meets the price of a Venture's animal paid for by bank. */
+        earnestPassedOn: z
+          .object({
+            paymentMethod: paymentMethodInput,
+            farmAccountId: farmAccountIdInput,
+            reference: referenceInput,
+            heldBy: z.string().optional(),
+          })
+          .optional(),
+      })
+    )
+    .handler(({ context, input: { key, ...input } }) =>
+      sellTogether(context, { key, ...input })
+    ),
 
   /**
    * Puts right what a Sale says she fetched, who bought her, or how he paid — and with it the Money Event,

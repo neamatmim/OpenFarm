@@ -156,6 +156,22 @@ const CATEGORIES: Record<
     nameEn: "Manure and farm products sold",
     direction: "in",
   },
+  // A buyer's money held on a Reservation: his until his Animal goes (ADR 0046).
+  earnest_taken: {
+    nameBn: "বায়না নেওয়া",
+    nameEn: "Earnest money taken",
+    direction: "in",
+  },
+  earnest_used: {
+    nameBn: "বায়না থেকে দাম মেটানো",
+    nameEn: "Earnest money put towards the price",
+    direction: "out",
+  },
+  earnest_returned: {
+    nameBn: "বায়না ফেরত",
+    nameEn: "Earnest money given back",
+    direction: "out",
+  },
   // What a supplier held of the farm's and paid back: money in that takes back an earlier cost (ADR 0042).
   supplier_refund: {
     nameBn: "সরবরাহকারীর ফেরত দেওয়া টাকা",
@@ -231,7 +247,7 @@ const CATEGORIES: Record<
 /**
  * The standard Categories whose money moves the cash and is never the Farm's income or its cost (ADR 0027; CONTEXT.md:
  * **Outside the Results**): the Owner's own money in and out, a loan and its principal paid back, a machine or a
- * building that lasts years, and a Venture's Prepayment held, used and sent back (ADR 0040). The cash figures count them; no Overhead, Side Result, Cost by Side or income and expense
+ * building that lasts years, a Venture's Prepayment held, used and sent back (ADR 0040), and a buyer's Earnest Money the same (ADR 0046). The cash figures count them; no Overhead, Side Result, Cost by Side or income and expense
  * does. A loan's interest is a cost, and is not among them.
  */
 export const OUTSIDE_THE_RESULTS: ReadonlySet<CategoryKey> =
@@ -245,6 +261,10 @@ export const OUTSIDE_THE_RESULTS: ReadonlySet<CategoryKey> =
     "venture_prepaid",
     "venture_prepaid_used",
     "venture_prepaid_back",
+    // A buyer's money held until his Animal goes: what she fetched is the Sale's, whole (ADR 0046).
+    "earnest_taken",
+    "earnest_used",
+    "earnest_returned",
   ]);
 
 /** Whether money under this Category stays out of every result (ADR 0027). */

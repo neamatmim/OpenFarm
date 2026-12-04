@@ -49,6 +49,7 @@ export const recordExport = (
 export type ExportedPaper =
   | "receipt"
   | "transport_card"
+  | "reservation_slip"
   | "passport"
   | "withdrawal_summary"
   | "agreement_draft"

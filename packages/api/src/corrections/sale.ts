@@ -20,6 +20,7 @@ import { audited } from "../audit";
 import { assertTheHand, handOfTheRecord } from "../cash-store";
 import { changeByOf } from "../closed-month-store";
 import { counterpartyNamed } from "../counterparty-store";
+import { promisedAgain } from "../earnest-store";
 import { comesBackFromAVoidedExit, correctHowSheLeft } from "../herd-store";
 import { farmAccountChange, paymentMethodChange } from "../money-inputs";
 import {
@@ -142,6 +143,8 @@ const voidTheSale = async (
   }
   // Cash deposited into the Venture Account is in the bank: voiding the Sale would take it off the account's books.
   await assertNotDeposited(tx, row.id);
+  // Sold as she was promised: she is promised again, and what was paid ahead on her is held again.
+  await promisedAgain(tx, changeByOf(context, now), row.id);
   await tx
     .update(sale)
     .set({
@@ -257,6 +260,23 @@ const moveTheDay = async (
   await tx.update(sale).set({ soldAt }).where(eq(sale.id, row.id));
 };
 
+/** Sold as she was promised to him: another buyer is another Sale, so this one is voided and hers written again. */
+const assertNotPromisedHim = async (
+  tx: Tx,
+  row: { id: string; farmId: string }
+) => {
+  const promised = await tx.query.reservedAnimal.findFirst({
+    where: { farmId: row.farmId, saleId: row.id },
+    columns: { id: true },
+  });
+  if (promised) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "She went on this buyer's Reservation",
+      data: { refusal: "went_as_promised" },
+    });
+  }
+};
+
 /** What a Sale's Correction may change: what she fetched, what she weighed on the day, who bought her, how he paid,
  *  what he paid there and then, the day he promised to pay the rest by, and what the broker took. */
 export const saleCorrectionInput = correctionInput({
@@ -321,6 +341,7 @@ const owedAfter = async (
       : await counterpartyNamed(tx, row.farmId, to.buyer, now);
   if (buyerId !== row.counterpartyId) {
     await assertNothingStandsAgainst(tx, row.farmId, row);
+    await assertNotPromisedHim(tx, row);
   }
   return { receivable, receivableMoved, buyerId };
 };

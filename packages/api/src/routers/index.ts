@@ -49,6 +49,7 @@ import { pushRouter } from "./push";
 import { readyForSaleRouter } from "./ready-for-sale";
 import { receivablesRouter } from "./receivables";
 import { reportsRouter } from "./reports";
+import { reservationsRouter } from "./reservations";
 import { returnsRouter } from "./returns";
 import { reviewQueueRouter } from "./review-queue";
 import { salesRouter } from "./sales";
@@ -96,6 +97,7 @@ type AppRouterShape = {
   home: typeof homeRouter;
   overview: typeof overviewRouter;
   monthlyReport: typeof monthlyReportRouter;
+  reservations: typeof reservationsRouter;
   returns: typeof returnsRouter;
   work: typeof workRouter;
   intakes: typeof intakesRouter;
@@ -163,6 +165,7 @@ export const appRouter: AppRouterShape = {
   home: homeRouter,
   overview: overviewRouter,
   monthlyReport: monthlyReportRouter,
+  reservations: reservationsRouter,
   returns: returnsRouter,
   work: workRouter,
   intakes: intakesRouter,

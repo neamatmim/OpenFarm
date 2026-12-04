@@ -1,7 +1,7 @@
 import { formatNumber } from "@OpenFarm/i18n";
 import { Button, buttonVariants } from "@OpenFarm/ui/components/button";
 import { Link } from "@tanstack/react-router";
-import { CalendarX, Store } from "lucide-react";
+import { CalendarClock, CalendarX, Store } from "lucide-react";
 
 import {
   ActionsHeader,
@@ -36,6 +36,17 @@ interface SellableCell {
   row: { original: SellableRow };
 }
 
+/** Promised to a buyer already: said beside her tag, and she goes to nobody else. An answer kept from before has no word of
+ *  it. */
+const PromisedTo = ({ row }: { row: SellableRow }) => {
+  const { t } = useLanguage();
+  return row.promisedTo ? (
+    <StatusBadge icon={CalendarClock} tone="info">
+      {t("reserve.promisedTo", { name: row.promisedTo.buyerName })}
+    </StatusBadge>
+  ) : null;
+};
+
 /** The one act on a Ready animal from here: selling her, with her already chosen in the sheet. */
 const SellButton = ({ row }: { row: SellableRow }) => {
   const { t } = useLanguage();
@@ -43,7 +54,7 @@ const SellButton = ({ row }: { row: SellableRow }) => {
   return (
     <Button onClick={() => handleSell(row.tagNumber)} size="sm" type="button">
       <Store aria-hidden data-icon="inline-start" />
-      {t("sale.sellThis")}
+      {t(row.promisedTo ? "reserve.handOver" : "sale.sellThis")}
     </Button>
   );
 };
@@ -62,6 +73,7 @@ const PastHerEid = ({ row }: { row: SellableRow }) => {
 const TagCell = ({ row }: SellableCell) => (
   <span className="flex flex-wrap items-center gap-2">
     <TagLink tagNumber={row.original.tagNumber} />
+    <PromisedTo row={row.original} />
     <PastHerEid row={row.original} />
   </span>
 );
@@ -156,6 +168,7 @@ const SellableCard = ({ row }: { row: SellableRow }) => (
       <div className="flex flex-wrap items-center gap-2">
         <TagLink tagNumber={row.tagNumber} />
         <span className="text-muted-foreground text-sm">{row.penName}</span>
+        <PromisedTo row={row} />
         <PastHerEid row={row} />
       </div>
       <span className="font-semibold tabular-nums">

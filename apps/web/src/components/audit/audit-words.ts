@@ -57,6 +57,8 @@ export const ENTITIES = [
   "farm_product",
   "farm_product_movement",
   "store_sale",
+  "reservation",
+  "earnest_money",
   "crop",
   "crop_line",
   "supplier_held_use",

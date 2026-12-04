@@ -378,6 +378,13 @@ export const papersRouter = {
         priceMoney: row.priceMoney,
       }));
       const totalMoney = rows.reduce((sum, row) => sum + row.priceMoney, 0);
+      const paidAhead = await context.db.query.earnestMoney.findMany({
+        where: {
+          farmId: context.farm.id,
+          saleId: { in: rows.map((row) => row.id) },
+        },
+        columns: { amountMoney: true },
+      });
       const document = saleReceiptPaper({
         farm: context.farm,
         buyer: {
@@ -388,6 +395,9 @@ export const papersRouter = {
         day: farmDayOf(day),
         animals,
         receivable: receivableOnTheReceipt(rows, totalMoney),
+        earnestMoney: roundMoney(
+          paidAhead.reduce((sum, one) => sum + one.amountMoney, 0)
+        ),
         producedAt: madeOn(now),
         producedBy: context.actor.name,
       });
