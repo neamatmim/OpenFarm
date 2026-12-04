@@ -179,6 +179,35 @@ describe("Attendance", () => {
 });
 
 describe("the list of Wage Earners", () => {
+  it("pays a month gone by at what it was worked for, where the wage is put up after it", async () => {
+    const { client } = await as("manager");
+    const put = (
+      said: Partial<Parameters<typeof client.attendance.change>[0]>
+    ) =>
+      client.attendance.change({
+        id: rahim,
+        ...MONTHLY,
+        leftOn: null,
+        ...said,
+      });
+    const each = async () => {
+      const may = await monthOf(rahim, "2078-05");
+      const june = await monthOf(rahim);
+      return [may?.rateMoney, june?.rateMoney];
+    };
+    await put({ rateMoney: 18_000, rateFromMonth: "2078-06" });
+    expect(await each()).toEqual([15_000, 18_000]);
+    const may = await monthOf(rahim, "2078-05");
+    expect(may?.wageMoney).toBe(15_000);
+    // Something else put right leaves it as it is.
+    await put({ rateMoney: 18_000, work: "রাখাল" });
+    expect(await each()).toEqual([15_000, 18_000]);
+    // Written wrong from the start is wrong for every month.
+    await put({ rateMoney: 16_000 });
+    expect(await each()).toEqual([16_000, 16_000]);
+    await put({});
+  });
+
   it("has each once, and starts from whoever was paid a wage lately", async () => {
     const { client } = await as("manager");
     await expect(

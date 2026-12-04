@@ -9,6 +9,7 @@ import {
   farmDayOf,
   monthBefore,
   monthsAttendanceOf,
+  rateInMonth,
   workedHereOn,
 } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
@@ -144,7 +145,13 @@ export const attendanceInMonth = async (
       return {
         ...one,
         days: its.map(({ wageEarnerId: _whose, ...mark }) => mark),
-        ...monthsAttendanceOf(one, its, month, today),
+        rateMoney: rateInMonth(one, month),
+        ...monthsAttendanceOf(
+          { ...one, rateMoney: rateInMonth(one, month) },
+          its,
+          month,
+          today
+        ),
         /** Drawn ahead and not yet taken off a wage. */
         drawnMoney,
         wagePaid: paid.has(one.counterpartyId),
@@ -255,11 +262,42 @@ export const addEarners = (
   );
 };
 
+/** From which month a changed wage by the month is paid, and what stood before it: nothing kept where the one before was
+ *  written wrong, or where they are no longer paid by the month. */
+const rateFrom = (
+  before: NonNullable<Awaited<ReturnType<typeof readEarner>>>,
+  terms: TermsSaid,
+  fromMonth: string | null
+) => {
+  if (before.paidBy === terms.paidBy && before.rateMoney === terms.rateMoney) {
+    return {};
+  }
+  return before.paidBy === "month" &&
+    terms.paidBy === "month" &&
+    fromMonth !== null &&
+    fromMonth > terms.startedOn.slice(0, 7)
+    ? {
+        rateFromMonth: fromMonth,
+        earlierRateMoney: rateInMonth(before, monthBefore(fromMonth)),
+      }
+    : { rateFromMonth: null, earlierRateMoney: null };
+};
+
 /** Puts right what was agreed with somebody, or says the day they last worked here. Refused where a day already marked
  *  would be before they began or after they left. */
 export const changeEarner = (
   context: Keeping,
-  { id, leftOn, ...terms }: TermsSaid & { id: string; leftOn: string | null }
+  {
+    id,
+    leftOn,
+    rateFromMonth,
+    ...terms
+  }: TermsSaid & {
+    id: string;
+    leftOn: string | null;
+    /** The month a changed wage by the month is paid from; null where it was wrong from the start. */
+    rateFromMonth: string | null;
+  }
 ): Promise<void> => {
   const farmId = context.farm.id;
   return seenWhenDone(
@@ -289,7 +327,7 @@ export const changeEarner = (
       }
       await tx
         .update(wageEarner)
-        .set({ ...terms, leftOn })
+        .set({ ...terms, ...rateFrom(before, terms, rateFromMonth), leftOn })
         .where(eq(wageEarner.id, id));
       await audited(context).recordEvent(tx, {
         entity: "wage_earner",

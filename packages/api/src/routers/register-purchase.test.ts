@@ -105,13 +105,15 @@ describe("a fattening animal bought before the app", () => {
       `F-7003,male,fattening,fattening,${pen},bought,2050-06-01,2052-01-10,,205,`,
       `F-7004,male,fattening,fattening,${pen},bought,,2052-01-10,60000,205,`,
       `F-7005,male,fattening,fattening,${pen},bought,2050-06-01,2052-07-01,60000,205,`,
-      `D-7006,female,dairy,heifer,${pen},bought,2050-06-01,2052-01-10,60000,205,`
+      `D-7006,female,dairy,heifer,${pen},bought,2050-06-01,2052-01-10,60000,205,`,
+      `F-7007,male,fattening,fattening,${pen},bought,2052-01-11,2052-01-10,60000,205,`
     );
     expect(taken.failed.map((one) => [one.refusal, one.column])).toEqual([
       ["register_purchase_incomplete", "price"],
       ["register_purchase_incomplete", "birth_date"],
       ["arrived_in_the_future", "bought_on"],
       ["register_price_not_of_row", "bought_on"],
+      ["register_bought_before_born", "bought_on"],
     ]);
   });
 });

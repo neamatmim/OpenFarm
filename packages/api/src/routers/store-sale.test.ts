@@ -293,6 +293,26 @@ describe("a Farm Product", () => {
     expect(await product()).toMatchObject({ onHand: 50 });
   });
 
+  it("is written once, however often the same form arrives", async () => {
+    const { client } = await as("manager");
+    const said = {
+      key: `made-${suffix}`,
+      productId: manure,
+      kind: "made" as const,
+      quantity: 5,
+      movedOn: "2059-06-10",
+    };
+    const { id } = await client.farmProducts.move(said);
+    const again = await client.farmProducts.move(said);
+    expect(again.id).toBe(id);
+    expect(await product()).toMatchObject({ onHand: 55 });
+    await client.farmProducts.correctMove({
+      id,
+      reason: "পরীক্ষা",
+      changes: { voided: { from: false, to: true } },
+    });
+  });
+
   it("is written once, and retired without losing what became of it", async () => {
     const { client } = await as("manager");
     await expect(

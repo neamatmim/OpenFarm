@@ -39,6 +39,10 @@ export const wageEarner = pgTable(
     paidBy: text("paid_by", { enum: PAID_BY }).notNull(),
     /** A month's wage, or a whole day's. */
     rateMoney: numericMoney("rate_money").notNull(),
+    /** For a wage by the month put up or down: the month ("YYYY-MM") it is paid from, and what a month before it is paid at.
+     *  Both null where one rate has stood since they began. */
+    rateFromMonth: text("rate_from_month"),
+    earlierRateMoney: numericMoney("earlier_rate_money"),
     /** For a wage by the month, how many days off in it cost nothing; null where none is ever taken off. */
     paidDaysOff: integer("paid_days_off"),
     /** The farm days ("YYYY-MM-DD") they began and last worked; null while they work here. */
@@ -57,6 +61,10 @@ export const wageEarner = pgTable(
       sql`${table.paidBy} IN ('month', 'day')`
     ),
     check("wage_earner_rate_money_not_negative", sql`${table.rateMoney} >= 0`),
+    check(
+      "wage_earner_earlier_rate",
+      sql`(${table.rateFromMonth} is null) = (${table.earlierRateMoney} is null) and (${table.rateFromMonth} is null or (${table.rateFromMonth} ~ '^[0-9]{4}-[0-9]{2}$' and ${table.paidBy} = 'month' and ${table.earlierRateMoney} >= 0))`
+    ),
     check(
       "wage_earner_paid_days_off",
       sql`${table.paidDaysOff} between 0 and 31 and (${table.paidDaysOff} is null or ${table.paidBy} = 'month')`

@@ -1,0 +1,3 @@
+ALTER TABLE "wage_earner" ADD COLUMN "rate_from_month" text;--> statement-breakpoint
+ALTER TABLE "wage_earner" ADD COLUMN "earlier_rate_money" numeric(12,2);--> statement-breakpoint
+ALTER TABLE "wage_earner" ADD CONSTRAINT "wage_earner_earlier_rate" CHECK (("rate_from_month" is null) = ("earlier_rate_money" is null) and ("rate_from_month" is null or ("rate_from_month" ~ '^[0-9]{4}-[0-9]{2}$' and "paid_by" = 'month' and "earlier_rate_money" >= 0)));

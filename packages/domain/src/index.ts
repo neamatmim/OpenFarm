@@ -1255,7 +1255,12 @@ export type {
   ForecastKind,
   ForecastWeek,
 } from "./cash-forecast";
-export { daysOfMonth, monthsAttendanceOf, workedHereOn } from "./attendance";
+export {
+  daysOfMonth,
+  monthsAttendanceOf,
+  rateInMonth,
+  workedHereOn,
+} from "./attendance";
 export type {
   AttendanceDay,
   AttendanceMark,

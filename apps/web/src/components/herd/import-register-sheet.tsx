@@ -28,6 +28,7 @@ const ROW_REFUSED: Partial<Record<string, MessageKey>> = {
   not_a_tag_number: "herd.row.notATagNumber",
   register_not_taken: "herd.row.registerNotTaken",
   register_price_not_of_row: "herd.row.registerPriceNotOfRow",
+  register_bought_before_born: "herd.row.registerBoughtBeforeBorn",
   register_purchase_incomplete: "herd.row.registerPurchaseIncomplete",
   arrived_in_the_future: "herd.row.arrivedInTheFuture",
   pen_in_two_sheds: "herd.row.penInTwoSheds",

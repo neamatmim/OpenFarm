@@ -130,6 +130,7 @@ export const reservationsRouter = {
   /** Takes back a sum of Earnest Money written wrong, its money with it. */
   correctEarnest: protectedProcedure
     .use(requireRole(...earnestCorrection.roles))
+    .use(requirePersonalSession())
     .input(earnestCorrectionInput)
     .handler(({ context, input }) =>
       correct(context, earnestCorrection, input)

@@ -1,6 +1,6 @@
 import { eq } from "@OpenFarm/db/operators";
 import { animalMove } from "@OpenFarm/db/schema/herd";
-import { farmDayOf } from "@OpenFarm/domain";
+import { farmDayOf, isExitState } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
 import type { Tx } from "./audit";
@@ -47,6 +47,26 @@ export const moveToPutRight = async (
   return move;
 };
 
+/** A Move's moment, where she was here for it: on the day she went, just before she did, and refused after it — a cow walked to
+ *  another Pen a week after she died ate there, and stood in its count. */
+const whileSheWasHere = async (
+  tx: Tx,
+  animalId: string,
+  movedAt: Date
+): Promise<Date> => {
+  const her = await tx.query.animal.findFirst({
+    where: { id: animalId },
+    columns: { state: true, stateChangedAt: true },
+  });
+  if (!her || !isExitState(her.state) || movedAt < her.stateChangedAt) {
+    return movedAt;
+  }
+  if (farmDayOf(movedAt) > farmDayOf(her.stateChangedAt)) {
+    throw refuse("She had left the farm by that day", "moved_after_she_left");
+  }
+  return new Date(her.stateChangedAt.getTime() - 1);
+};
+
 /** Puts a Move on the day it was made: after the one before it, and before the one after. */
 export const putMoveOnDay = async (
   tx: Tx,
@@ -76,7 +96,11 @@ export const putMoveOnDay = async (
   const at = moves.findIndex((one) => one.id === id);
   const before = moves[at - 1];
   const after = moves[at + 1];
-  const movedAt = momentOnDay(change.to, now, before?.movedAt ?? null);
+  const movedAt = await whileSheWasHere(
+    tx,
+    move.animalId,
+    momentOnDay(change.to, now, before?.movedAt ?? null)
+  );
   if (
     (before && movedAt <= before.movedAt) ||
     (after && movedAt >= after.movedAt)

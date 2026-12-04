@@ -1692,6 +1692,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "herd.row.registerNotTaken": "খামার এই সারিটি নিতে পারেনি",
   "herd.row.registerPriceNotOfRow":
     "কেনার দাম শুধু কেনা মোটাতাজাকরণের পশুর জন্য: source কেনা আর side মোটাতাজাকরণ হতে হবে",
+  "herd.row.registerBoughtBeforeBorn": "জন্মের আগে পশু কেনা হতে পারে না",
   "herd.row.registerPurchaseIncomplete":
     "{column} লাগবে: কেনার দিন, দাম, কেনার ওজন আর জন্ম তারিখ একসঙ্গে দিন",
   "herd.row.arrivedInTheFuture": "কেনার দিন «{value}» এখনো আসেনি",
@@ -2607,6 +2608,11 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "attendance.monthRate": "মাসে কত ({currencySign})",
   "attendance.dayRate": "দিনে কত ({currencySign})",
   "attendance.daysOff": "মাসে কয় দিন ছুটিতে মজুরি কাটবে না",
+  "attendance.rateFrom": "নতুন বেতন কবে থেকে",
+  "attendance.rateFromHint": "এর আগের মাসের বেতন বাকি থাকলে তা পুরনো হিসাবেই থাকবে",
+  "attendance.rateFromThis": "এই মাস থেকে",
+  "attendance.rateFromLast": "গত মাস থেকে",
+  "attendance.rateFromAlways": "শুরু থেকেই: আগের বেতন ভুল লেখা ছিল",
   "attendance.daysOffHint":
     "এর বেশি না এলে প্রতিদিনের মজুরি কাটা ধরা হবে। খালি রাখলে কখনো কাটা হবে না।",
   "attendance.freeDays": "মাসে {count} দিন ছুটি",
@@ -4728,6 +4734,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "weighIn.recordedFlagged":
     "ওজন যোগ হলো, তবে প্রশ্ন রইল: যতটা বদলেছে ততটা বদলানো সম্ভব নয়",
   "refusal.weighedInTheFuture": "যে দিন আসেনি সেদিন ওজন নেওয়া হতে পারে না",
+  "refusal.movedAfterSheLeft": "ওই দিনের আগেই সে খামার ছেড়েছে",
+  "refusal.weighedBeforeBorn": "জন্মের আগে পশুর ওজন নেওয়া হতে পারে না",
   "refusal.weighedBeforeArrival": "পশু আসার আগে এখানে তার ওজন নেওয়া হতে পারে না",
   "refusal.managerOnly": "এটি ম্যানেজারের কাজ",
   "refusal.noSuchBull": "এই খামারে এই ট্যাগের কোনো ষাঁড় নেই",

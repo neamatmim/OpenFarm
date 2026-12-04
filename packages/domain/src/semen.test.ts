@@ -57,6 +57,17 @@ describe("the straws left", () => {
     expect(strawsLeft([], [at("2070-01-02T06:00:00.000Z")])).toBe(0);
   });
 
+  it("leave out one given the morning the first were written in", () => {
+    const tank = moved(
+      "a",
+      "bought",
+      10,
+      "2070-01-05",
+      "2070-01-05T10:00:00.000Z"
+    );
+    expect(strawsLeft([tank], [at("2070-01-05T04:00:00.000Z")])).toBe(9);
+  });
+
   it("are what was last counted, and what came and went after it", () => {
     const movements = [
       moved("a", "bought", 10, "2070-01-05"),

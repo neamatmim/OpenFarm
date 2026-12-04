@@ -886,12 +886,20 @@ const refusedPurchase = (
   const missing = ["bought_on", "price", "buying_weight", "birth_date"].find(
     (column) => (values[column] ?? "") === ""
   );
-  return missing
+  if (missing) {
+    return {
+      reason: `${missing} is needed beside her price`,
+      refusal: "register_purchase_incomplete",
+      column: missing,
+      value: "",
+    };
+  }
+  return data.birthDate && (values.bought_on ?? "") < farmDayOf(data.birthDate)
     ? {
-        reason: `${missing} is needed beside her price`,
-        refusal: "register_purchase_incomplete",
-        column: missing,
-        value: "",
+        reason: "She cannot have been bought before she was born",
+        refusal: "register_bought_before_born",
+        column: "bought_on",
+        value: values.bought_on ?? "",
       }
     : null;
 };
@@ -1917,6 +1925,14 @@ export const animalsRouter = {
               message:
                 "An animal leaves the herd by the record of how she went, not by a change of state",
               data: { refusal: "exit_needs_a_record", state: input.state },
+            });
+          }
+          // A day gone by is the opening register's business, which is the Owner's and the Manager's: a Vet says how she is
+          // now.
+          if (input.on && context.roleUsed === "vet") {
+            throw new ORPCError("FORBIDDEN", {
+              message: "Only the Owner or the Manager says a day gone by",
+              data: { refusal: "manager_only" },
             });
           }
           // Readiness is a judgment with a gate behind it: an animal inside her meat

@@ -1861,6 +1861,8 @@ export const enCore = {
   "herd.row.registerNotTaken": "the farm could not take this row",
   "herd.row.registerPriceNotOfRow":
     "A price is kept only for a bought fattening animal: source bought, and side fattening",
+  "herd.row.registerBoughtBeforeBorn":
+    "She cannot have been bought before she was born",
   "herd.row.registerPurchaseIncomplete":
     "{column} is needed: the day she was bought, her price, her weight then and her birth date go together",
   "herd.row.arrivedInTheFuture":
@@ -2838,6 +2840,12 @@ export const enCore = {
   "attendance.monthRate": "A month ({currencySign})",
   "attendance.dayRate": "A day ({currencySign})",
   "attendance.daysOff": "Days off a month that cost nothing",
+  "attendance.rateFrom": "Paid from",
+  "attendance.rateFromHint":
+    "A month before it that is not paid yet stays at the old wage",
+  "attendance.rateFromThis": "This month",
+  "attendance.rateFromLast": "Last month",
+  "attendance.rateFromAlways": "From the start: the old wage was written wrong",
   "attendance.daysOffHint":
     "Beyond these a day's share comes off. Left empty, nothing ever does.",
   "attendance.freeDays":
@@ -5091,6 +5099,9 @@ export const enCore = {
     "Weigh-in added and queried: it changed more than she could have",
   "refusal.weighedInTheFuture":
     "An animal cannot have been weighed on a day that has not come yet",
+  "refusal.movedAfterSheLeft": "She had left the farm by that day",
+  "refusal.weighedBeforeBorn":
+    "An animal cannot have been weighed before she was born",
   "refusal.weighedBeforeArrival":
     "An animal cannot have been weighed here before she arrived",
   "refusal.managerOnly": "This is the manager's to record",

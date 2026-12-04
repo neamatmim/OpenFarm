@@ -31,6 +31,9 @@ export const passwordGuess = pgTable(
     /** The address signed in with, as Better Auth reads it, lowercased: an account's or none at all, so a wrong one
      *  for nobody is counted the same as one for somebody and says nothing about who exists. */
     login: text("login").notNull(),
+    /** Where it was typed, where that is somewhere this account's password has been given before: a browser signed in on
+     *  already, or the session asked for it again. Null for anywhere else, all of it counted as one. */
+    place: text("place"),
     guessedAt: timestamp("guessed_at", { withTimezone: true }).notNull(),
   },
   (table) => [

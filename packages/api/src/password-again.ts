@@ -59,7 +59,7 @@ export const requirePasswordGiven = () =>
   });
 
 /**
- * Takes the signed-in person's password again. Wrong ones count against the account as at signing in — five within
+ * Takes the signed-in person's password again. Wrong ones are counted as at signing in, by this session — five within
  * the hour and it takes one try a minute, and the Owner is told — so this is no second door for guessing.
  */
 export const givePassword = async (
@@ -72,7 +72,10 @@ export const givePassword = async (
   }
   const now = context.clock.now();
   const login = session.user.email.trim().toLowerCase();
-  const recent = await guessesOf(db, login, now);
+  // Counted by this session: somebody guessing at the sign-in from elsewhere does not stop the Owner approving a payment
+  // here, nor does the Owner's own mistyping here slow their signing in.
+  const place = `session:${session.session.id}`;
+  const recent = await guessesOf(db, login, place, now);
   const newest = recent[0]?.guessedAt;
   if (
     recent.length >= GUESSES_BEFORE_SLOWING &&
@@ -85,7 +88,7 @@ export const givePassword = async (
     );
   }
   const right = await passwordIsTheirs(auth, session.user.id, password);
-  await countTheGuess(db, login, right, now);
+  await countTheGuess(db, login, place, right, now);
   if (!right) {
     throw refused("That is not your password", "password_wrong");
   }

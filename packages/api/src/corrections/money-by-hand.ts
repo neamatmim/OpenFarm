@@ -1,4 +1,6 @@
+import { and, eq } from "@OpenFarm/db/operators";
 import { moneyEvent } from "@OpenFarm/db/schema/money";
+import { strawMovement } from "@OpenFarm/db/schema/semen";
 import type { HerdCostToSplit, Side } from "@OpenFarm/domain";
 import { farmDayOf, herdShares, startOfFarmDay } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
@@ -268,6 +270,18 @@ export const moneyByHandCorrection: CorrectionKind<
         side: to.side === undefined ? row.side : to.side,
       }
     );
+    if (to.amountMoney !== undefined) {
+      // Straws bought by it came to what was paid: their line in the semen's book says so too.
+      await tx
+        .update(strawMovement)
+        .set({ priceMoney: to.amountMoney })
+        .where(
+          and(
+            eq(strawMovement.farmId, row.farmId),
+            eq(strawMovement.moneyEventId, row.id)
+          )
+        );
+    }
     if (to.side !== undefined || to.categoryId !== undefined) {
       await assertStillACrops(tx, row.farmId, row.id);
     }
