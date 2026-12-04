@@ -11,7 +11,7 @@ import {
   cropRead,
   cropsOf,
   recordsForACrop,
-  sayWhoseCrop,
+  sayWhoseCrops,
 } from "../crop-store";
 import { farmDay } from "../farm-clock";
 import { assertHasCome } from "../farm-product-store";
@@ -149,17 +149,7 @@ export const cropsRouter = {
       })
     )
     .handler(async ({ context, input }) => {
-      const now = context.clock.now();
-      // The cuts before what was sold of them, whichever was ticked first.
-      const inOrder = input.records.toSorted(
-        (a, b) => Number(a.what === "sale") - Number(b.what === "sale")
-      );
-      await context.db.transaction(async (tx) => {
-        for (const record of inOrder) {
-          // oxlint-disable-next-line no-await-in-loop -- each is asked of the Crop as the one before left it
-          await sayWhoseCrop(tx, context, record, input.cropId, now);
-        }
-      });
+      await sayWhoseCrops(context, input.records, input.cropId);
       return { said: input.records.length };
     }),
 };

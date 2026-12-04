@@ -9,11 +9,13 @@ import { ORPCError } from "@orpc/server";
 import type { Tx } from "./audit";
 import { audited } from "./audit";
 import type { Context } from "./context";
+import { lockTheFarm } from "./farm-lock";
 import {
   isOutsideTheResults,
   mayBeEnteredByHand,
   THE_FARMS_PURSE,
 } from "./money-store";
+import { seenWhenDone } from "./writes-seen";
 
 // **Crops** (the Owner, 2026-12-04; ADR 0044): what each sowing cost and gave. Every figure is read off records the farm keeps
 // already — money by hand, a bill, a cut brought in, feed sold — and all a Crop keeps of its own is which of them are its.
@@ -632,4 +634,27 @@ export const assertStillACrops = async (
   if (line) {
     await MAY_BE_ITS.money(tx, farmId, "", moneyEventId);
   }
+};
+
+/** Says records are a Crop's, or — for no Crop — no Crop's, all of them or none: behind the one lock a sale takes too, so
+ *  what a Crop has left to sell is read and then taken by one at a time. */
+export const sayWhoseCrops = async (
+  context: Farming,
+  records: readonly CropRecord[],
+  cropId: string | null
+): Promise<void> => {
+  const now = context.clock.now();
+  // A Crop is given its cuts before what was sold of them, and lets go of them after, whichever was ticked first.
+  const salesLast = (one: CropRecord) =>
+    Number(one.what === "sale") * (cropId === null ? -1 : 1);
+  const inOrder = records.toSorted((a, b) => salesLast(a) - salesLast(b));
+  await seenWhenDone(
+    context.db.transaction(async (tx) => {
+      await lockTheFarm(tx, context.farm.id);
+      for (const record of inOrder) {
+        // oxlint-disable-next-line no-await-in-loop -- each is asked of the Crop as the one before left it
+        await sayWhoseCrop(tx, context, record, cropId, now);
+      }
+    })
+  );
 };

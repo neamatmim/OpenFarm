@@ -180,6 +180,15 @@ describe("a Crop", () => {
         records: cuts.map(({ what, id }) => ({ what, id })),
       })
     ).rejects.toMatchObject({ data: { refusal: "the_crop_sold_of_it" } });
+    // Let go with what was sold of them, whichever is named first, and given back the same way.
+    const its = [...cuts, ...now.entries.filter((one) => one.what === "sale")];
+    const records = its.map(({ what, id }) => ({ what, id }));
+    await client.crops.say({ cropId: null, records });
+    const without = await readIt();
+    expect(without.gaveMoney).toBe(0);
+    await client.crops.say({ cropId: maize, records: records.toReversed() });
+    const again = await readIt();
+    expect(again.gaveMoney).toBe(now.gaveMoney);
     const spent = now.entries.find((one) => one.amountMoney === 700);
     await client.money.correctEntered({
       id: spent?.id ?? "",
