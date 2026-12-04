@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserRoundCheck } from "lucide-react";
 import { useState } from "react";
 
-import { RecordList, Section } from "@/components/page";
+import { FoldedSection, RecordList } from "@/components/page";
 import { NativeSelect } from "@/components/page-kit";
 import { useT } from "@/i18n/language-provider";
 import {
@@ -79,7 +79,11 @@ export const CoveringToday = () => {
   const readyToSet = away !== "" && cover !== "" && !set.isPending;
 
   return (
-    <Section description={t("cover.hint")} title={t("cover.title")}>
+    <FoldedSection
+      description={t("cover.hint")}
+      open={standing.length > 0}
+      title={t("cover.title")}
+    >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <NativeSelect
           aria-label={t("cover.away")}
@@ -146,6 +150,6 @@ export const CoveringToday = () => {
           ))}
         </RecordList>
       ) : null}
-    </Section>
+    </FoldedSection>
   );
 };

@@ -35,7 +35,9 @@ export const TopBar = ({ roles }: { roles: readonly Role[] }) => {
           <SyncBanner />
         </div>
         <div className={cn("flex shrink-0 items-center gap-1", BAR_END)}>
-          <WriteMenu roles={roles} />
+          <div className="hidden md:block">
+            <WriteMenu roles={roles} />
+          </div>
           <GoTo />
           <NoticeBell />
           {/* On a phone the bar is the sync status's, and a language one tap away on a shared Shed Phone was pressed by

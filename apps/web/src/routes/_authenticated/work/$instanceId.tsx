@@ -70,7 +70,8 @@ import { toast } from "@/lib/toast";
 import { client, orpc } from "@/utils/orpc";
 
 /** Work opened by Start on the day's list is taken as it opens, once, as the Claim button would take it: not work
- *  somebody else holds, and not work already under way. */
+ *  somebody else holds, and not work already under way. Says whether it is being taken now: the same button standing there
+ *  to be pressed again read as if the first press had done nothing. */
 const useClaimOnOpen = ({
   start,
   work,
@@ -80,16 +81,18 @@ const useClaimOnOpen = ({
   start: true | undefined;
   work: { state: string } | undefined;
   mine: boolean;
-  claim: () => void;
-}) => {
+  claim: { mutate: () => void; isPending: boolean; isIdle: boolean };
+}): boolean => {
+  const { mutate } = claim;
   const claimed = useRef(false);
   const state = work?.state;
   useEffect(() => {
     if (start && state === "due" && mine && !claimed.current) {
       claimed.current = true;
-      claim();
+      mutate();
     }
-  }, [start, state, mine, claim]);
+  }, [start, state, mine, mutate]);
+  return claim.isPending || (start === true && mine && claim.isIdle);
 };
 
 /** The pen board: chips for the Steps that happen once, the Pen's animals as photo tiles in
@@ -158,11 +161,11 @@ const WorkPage = () => {
    * about it when there is signal. A milker in a shed cannot wait for a round trip that may
    * not be possible for hours (ADR 0002).
    */
-  useClaimOnOpen({
+  const starting = useClaimOnOpen({
     start,
     work: instance.data,
     mine: someoneElse === null,
-    claim: claim.mutate,
+    claim,
   });
   const record = useMutation({
     ...keptOnThePhone,
@@ -324,6 +327,7 @@ const WorkPage = () => {
             <ClaimOrWhose
               onClaim={() => claim.mutate()}
               someoneElse={someoneElse}
+              starting={starting}
             />
           </div>
           {/* What the Manager is taking on, before they take it. */}

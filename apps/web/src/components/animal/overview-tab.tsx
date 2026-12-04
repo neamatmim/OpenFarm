@@ -305,6 +305,10 @@ const Withdrawals = ({
   if (!(detail.milkWithdrawalUntil || detail.meatWithdrawalUntil)) {
     return null;
   }
+  // A hold gone by is said as one: "held until September" in December reads as held.
+  const milkHeld = detail.underMilkWithdrawal
+    ? "animals.milkHeldUntil"
+    : "animals.milkFreeSince";
   return (
     <Section
       action={
@@ -329,7 +333,7 @@ const Withdrawals = ({
             heldWord={t("animals.milkHeld")}
             icon={Milk}
           >
-            {t("animals.milkHeldUntil", {
+            {t(milkHeld, {
               date: formatDate(
                 new Date(detail.milkWithdrawalUntil),
                 language,

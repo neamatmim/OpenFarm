@@ -286,7 +286,7 @@ export const SyncBanner = () => {
     <output
       aria-live="polite"
       className={cn(
-        "inline-flex max-w-full min-w-0 items-center gap-2 rounded-xl border px-3 py-1 text-sm lg:rounded-full",
+        "inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-xl border px-2 py-1 text-xs md:gap-2 md:px-3 md:text-sm lg:rounded-full",
         attention
           ? "border-warning/30 bg-warning-surface text-warning"
           : "bg-muted/60 text-muted-foreground border-transparent"

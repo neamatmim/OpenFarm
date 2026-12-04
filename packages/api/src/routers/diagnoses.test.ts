@@ -304,6 +304,38 @@ describe("a Diagnosis, and the Vet who makes it", () => {
     expect(mine.map((one) => one.tagNumber)).toContain(cow.tagNumber);
   });
 
+  it("leaves a heat out of what waits for the Vet, and reads it when asked for by name", async () => {
+    const clock = new FakeClock("2028-05-06T02:00:00.000Z");
+    const { cow } = await aLameCow(clock);
+    const manager = await createTestClient(appRouter, { as: "manager", clock });
+    const heat = await manager.client.observations.record({
+      tagNumber: cow.tagNumber,
+      saw: "heat",
+    });
+    const vet = await createTestClient(appRouter, { as: "vet", clock });
+    const waiting = await vet.client.diagnoses.waiting();
+    expect(waiting.map((one) => one.id)).not.toContain(heat.id);
+    const heats = await vet.client.diagnoses.waiting({ saw: "heat" });
+    expect(heats.map((one) => one.id)).toContain(heat.id);
+  });
+
+  it("names the work and the animal in the trail of whoever did it", async () => {
+    const clock = new FakeClock("2028-05-08T02:00:00.000Z");
+    const { cow } = await aLameCow(clock);
+    const owner = await createTestClient(appRouter, { as: "owner", clock });
+    const events = await owner.client.audit.list({
+      entity: "step_completion",
+      limit: 5,
+    });
+    expect(
+      events.find((event) => event.tagNumber === cow.tagNumber)?.work
+    ).toEqual({
+      nameBn: "স্বাস্থ্য পরিদর্শন",
+      nameEn: "Health walk",
+      where: "রোগ পেন",
+    });
+  });
+
   it("stops waiting on what was seen of a cow who has since died, and offers no course for her", async () => {
     const clock = new FakeClock("2028-05-07T02:00:00.000Z");
     const { cow, seen } = await aLameCow(clock);

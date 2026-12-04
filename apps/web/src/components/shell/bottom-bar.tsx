@@ -2,6 +2,7 @@ import { useSidebar } from "@OpenFarm/ui/components/sidebar";
 import { cn } from "@OpenFarm/ui/lib/utils";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { useT } from "@/i18n/language-provider";
 
@@ -15,7 +16,14 @@ const tab =
  * More for everything else: thumb-reach, labeled, never icons alone. Hidden while somebody is working a Step, so the
  * completion action owns the bottom.
  */
-export const BottomBar = ({ items }: { items: readonly NavItem[] }) => {
+export const BottomBar = ({
+  items,
+  write,
+}: {
+  items: readonly NavItem[];
+  /** The way to write something down, at the bar's middle; none in the portal. */
+  write?: ReactNode;
+}) => {
   const t = useT();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { openMobile, setOpenMobile } = useSidebar();
@@ -62,10 +70,13 @@ export const BottomBar = ({ items }: { items: readonly NavItem[] }) => {
                 </span>
               ) : null}
             </span>
-            <span className="max-w-full truncate">{t(item.label)}</span>
+            <span className="max-w-full truncate">
+              {t(item.barLabel ?? item.label)}
+            </span>
           </Link>
         );
       })}
+      {write}
       <button
         aria-expanded={openMobile}
         className={cn(

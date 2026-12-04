@@ -55,6 +55,11 @@ export const VenturesAtWork = () => {
             }
             meta={
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {one.runningBudgetLow ? (
+                  <StatusBadge tone="warning">
+                    {t("venturesAtWork.runningLow")}
+                  </StatusBadge>
+                ) : null}
                 <span>
                   {t("venturesAtWork.feedingLeft", {
                     // Less what its animals have cost the Farm since the last Reimbursement — missing from an
@@ -93,13 +98,6 @@ export const VenturesAtWork = () => {
               >
                 {one.name}
               </Link>
-            }
-            trailing={
-              one.runningBudgetLow ? (
-                <StatusBadge tone="warning">
-                  {t("venturesAtWork.runningLow")}
-                </StatusBadge>
-              ) : null
             }
           />
         ))}

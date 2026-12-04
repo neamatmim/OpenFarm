@@ -1416,7 +1416,7 @@ export const ChoiceCard = ({
   children: ReactNode;
 }) => (
   <label
-    className="has-data-checked:border-primary/40 has-data-checked:bg-primary/5 hover:bg-muted/50 flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm md:min-h-9"
+    className="has-data-checked:border-primary/40 has-data-checked:bg-primary/5 hover:bg-muted/50 flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm md:min-h-9"
     htmlFor={htmlFor}
   >
     {children}

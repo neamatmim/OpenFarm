@@ -18,6 +18,7 @@ import { BottomBar } from "./bottom-bar";
 import type { NavItem, Role } from "./navigation";
 import { BOTTOM_BAR, barWithCounts, primaryRole } from "./navigation";
 import { TopBar } from "./top-bar";
+import { WriteMenu } from "./write-menu";
 
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
@@ -85,8 +86,10 @@ export const useSidebarOpen = () => {
 const RoleBottomBar = ({
   items,
   me,
+  roles,
 }: {
   items: readonly NavItem[];
+  roles: readonly Role[];
   me: string | undefined;
 }) => {
   const { language } = useLanguage();
@@ -113,7 +116,12 @@ const RoleBottomBar = ({
     "/review-queue":
       (signOff.data?.waiting ?? 0) + (deciding.data?.waiting ?? 0),
   };
-  return <BottomBar items={barWithCounts(items, waiting, language)} />;
+  return (
+    <BottomBar
+      items={barWithCounts(items, waiting, language)}
+      write={<WriteMenu bar roles={roles} />}
+    />
+  );
 };
 
 /**
@@ -150,6 +158,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
         <RoleBottomBar
           items={BOTTOM_BAR[primaryRole(roles)]}
           me={me.data?.id}
+          roles={roles}
         />
       )}
     </SidebarProvider>

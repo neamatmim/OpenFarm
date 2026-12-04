@@ -6,13 +6,19 @@ const MIDNIGHT = "2026-12-03T18:00:00.000Z";
 const one = (
   id: string,
   definitionId: string,
-  over: Partial<{ penId: string; animalId: string | null; dueAt: string }> = {}
+  over: Partial<{
+    penId: string | null;
+    animalId: string | null;
+    dueAt: string;
+    state: string;
+  }> = {}
 ) => ({
   id,
   definitionId,
   penId: "quarantine",
   animalId: `animal-${id}`,
   dueAt: MIDNIGHT,
+  state: "due",
   ...over,
 });
 const ids = (runs: { id: string }[][]) =>
@@ -32,15 +38,37 @@ describe("the day's work put together", () => {
     ).toEqual([["a", "b", "c"], ["milking"]]);
   });
 
-  it("leaves two apart, another Pen's, another time's, and a Pen's own work", () => {
+  it("is one run for the same round of several Pens, due at one time", () => {
+    const fed = (id: string, dueAt = MIDNIGHT) =>
+      one(id, "feeding", { animalId: null, penId: `pen-${id}`, dueAt });
+    const evening = "2026-12-04T10:00:00.000Z";
+    expect(
+      ids(workTogether([fed("a"), fed("b"), fed("c"), fed("d", evening)]))
+    ).toEqual([["a", "b", "c"], ["d"]]);
+  });
+
+  it("keeps what somebody has begun on its own", () => {
+    expect(
+      ids(
+        workTogether([
+          one("a", "release"),
+          one("b", "release", { state: "in_progress" }),
+          one("c", "release"),
+          one("d", "release"),
+        ])
+      )
+    ).toEqual([["a", "c", "d"], ["b"]]);
+  });
+
+  it("leaves two apart, another Pen's animals, another time's, and the whole farm's work", () => {
     const apart = [
       one("a", "release"),
       one("b", "release"),
       one("c", "release", { penId: "other" }),
       one("d", "release", { dueAt: "2026-12-04T18:00:00.000Z" }),
-      one("e", "feeding", { animalId: null }),
-      one("f", "feeding", { animalId: null }),
-      one("g", "feeding", { animalId: null }),
+      one("e", "gate", { animalId: null, penId: null }),
+      one("f", "gate", { animalId: null, penId: null }),
+      one("g", "gate", { animalId: null, penId: null }),
     ];
     expect(ids(workTogether(apart))).toEqual(apart.map((work) => [work.id]));
   });

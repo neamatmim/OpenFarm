@@ -8,6 +8,7 @@ import {
   withoutTheOwnersFigures,
 } from "../owners-figures";
 import { requireRole } from "../roles";
+import { contentOf } from "../sop-content";
 
 const LIMIT_MAX = 200;
 const LIMIT_DEFAULT = 50;
@@ -33,6 +34,33 @@ const animalNamedIn = (snapshot: unknown): string | null => {
   const tag = (snapshot as { animal?: { tagNumber?: unknown } } | null)?.animal
     ?.tagNumber;
   return typeof tag === "string" ? tag : null;
+};
+
+/** What names a piece of work: its procedure's name as the Version it was raised from has it, where, and for which animal. */
+const WORK_NAMED = {
+  version: { columns: { content: true } },
+  pen: { columns: { name: true } },
+  animal: { columns: { tagNumber: true } },
+} as const;
+
+const workNamed = (
+  work:
+    | {
+        version: { content: unknown };
+        pen: { name: string } | null;
+        animal: { tagNumber: string } | null;
+      }
+    | undefined
+) => {
+  if (!work) {
+    return null;
+  }
+  const { name } = contentOf(work.version);
+  return {
+    nameBn: name.bn,
+    nameEn: name.en ?? null,
+    where: work.animal?.tagNumber ?? work.pen?.name ?? null,
+  };
 };
 
 /** The audit log. Owner and Manager see everyone's actions, less the Owner's own records for the Manager; every
@@ -114,7 +142,8 @@ export const auditRouter = {
       // Work is named by its id, but not everything written under its name is a piece of it: the day's
       // raising of work is recorded as one event for the whole schedule. Only work that exists leads anywhere.
       const workIds = idsOf("sop_instance");
-      const [animals, work] = await Promise.all([
+      const entryIds = idsOf("step_completion");
+      const [animals, work, entries] = await Promise.all([
         animalIds.length === 0
           ? []
           : context.db.query.animal.findMany({
@@ -126,10 +155,25 @@ export const auditRouter = {
           : context.db.query.sopInstance.findMany({
               where: { farmId: context.farm.id, id: { in: workIds } },
               columns: { id: true },
+              with: WORK_NAMED,
+            }),
+        entryIds.length === 0
+          ? []
+          : context.db.query.stepCompletion.findMany({
+              where: {
+                id: { in: entryIds },
+                instance: { farmId: context.farm.id },
+              },
+              columns: { id: true, instanceId: true },
+              with: {
+                animal: { columns: { tagNumber: true } },
+                instance: { columns: { id: true }, with: WORK_NAMED },
+              },
             }),
       ]);
       const tagOf = new Map(animals.map((one) => [one.id, one.tagNumber]));
-      const isWork = new Set(work.map((one) => one.id));
+      const workOf = new Map(work.map((one) => [one.id, one]));
+      const entryOf = new Map(entries.map((one) => [one.id, one]));
       // The Farm's settings are the farm's trail, but the Owner's figures in them are the Owner's alone (owners-figures).
       const shown = seesTheMoney
         ? rows
@@ -148,14 +192,22 @@ export const auditRouter = {
             );
       return shown.map((row) => ({
         ...row,
+        /** Which work an event about work or one of its Steps is of — "Morning milking, Pen 1" — so a page of them is not the
+         *  same three words over and over to whoever did it. */
+        work: workNamed(
+          row.entity === "step_completion"
+            ? entryOf.get(row.entityId)?.instance
+            : workOf.get(row.entityId)
+        ),
         /** Her tag, where the event is about an Animal — or about her death or her Sale, whose snapshot names her. */
         tagNumber:
           row.entity === "animal"
             ? (tagOf.get(row.entityId) ?? null)
-            : animalNamedIn(row.after ?? row.before),
+            : (entryOf.get(row.entityId)?.animal?.tagNumber ??
+              animalNamedIn(row.after ?? row.before)),
         /** The work, where the event is about a piece of it that exists. */
         instanceId:
-          row.entity === "sop_instance" && isWork.has(row.entityId)
+          row.entity === "sop_instance" && workOf.has(row.entityId)
             ? row.entityId
             : null,
       }));

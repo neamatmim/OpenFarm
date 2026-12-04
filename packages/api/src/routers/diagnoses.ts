@@ -2,7 +2,12 @@ import { uuidv7 } from "@OpenFarm/db/ids";
 import { eq, sql } from "@OpenFarm/db/operators";
 import { DIAGNOSIS_OUTCOMES, diagnosis } from "@OpenFarm/db/schema/health";
 import type { observation } from "@OpenFarm/db/schema/observation";
-import { EXIT_STATES, isExitState, tagNumberAsWritten } from "@OpenFarm/domain";
+import {
+  EXIT_STATES,
+  HEAT,
+  isExitState,
+  tagNumberAsWritten,
+} from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -315,6 +320,9 @@ export const diagnosesRouter = {
             days: input.days,
             now: context.clock.now(),
           }),
+          // A heat is no illness and no Diagnosis answers it: it raises its own service work for the Manager, and left here
+          // it stood among the sick for a month. Asked for by name, it is still read.
+          ...(input.saw ? {} : { saw: { ne: HEAT } }),
           RAW: unanswered,
           // Only about an animal still here: one sold or dead has nothing left to diagnose, and the farm refuses a
           // Diagnosis of her — left in the list, her cough would wait for ever and count in the Vet's figure.
