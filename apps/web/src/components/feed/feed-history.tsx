@@ -8,7 +8,7 @@ import {
 } from "@OpenFarm/domain";
 import { currencySign, formatDate, formatNumber } from "@OpenFarm/i18n";
 import { cn } from "@OpenFarm/ui/lib/utils";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { ClipboardList, Truck } from "lucide-react";
 import { useState } from "react";
 
@@ -44,6 +44,8 @@ import {
 } from "@/lib/correcting";
 import { useMoney } from "@/lib/money";
 import { namesIn } from "@/lib/names-in";
+import type { Before } from "@/lib/older";
+import { NOT_YET, afterAFull, olderParts, useOlderAsked } from "@/lib/older";
 import { orpc } from "@/utils/orpc";
 
 import { inputsSaid } from "./feed-makings";
@@ -423,6 +425,8 @@ const ItemFilter = ({
   );
 };
 
+const receivedOnOf = (arrival: Arrival) => arrival.receivedOn;
+
 /** Feed that came into the store, newest first, filtered by Feed Item and by bought or grown, a page at a time. */
 export const ArrivalsTab = ({
   arrivals,
@@ -442,8 +446,28 @@ export const ArrivalsTab = ({
     ...orpc.stock.feedIn.queryOptions({ input: { feedItemId: itemId } }),
     enabled: itemId !== "",
   });
-  const read = itemId === "" ? arrivals : (ofOneFeed.data ?? []);
-  const olderNotShown = read.length >= FEED_IN_SHOWN;
+  const newest = itemId === "" ? arrivals : (ofOneFeed.data ?? []);
+  // The older arrivals, a part at a time, once somebody pages past the newest.
+  const { asked, ask } = useOlderAsked(itemId);
+  const start = afterAFull(FEED_IN_SHOWN, receivedOnOf)(newest);
+  const olderRead = useInfiniteQuery({
+    ...orpc.stock.feedIn.infiniteOptions({
+      input: (before: Before) => ({
+        ...(itemId === "" ? {} : { feedItemId: itemId }),
+        before,
+      }),
+      initialPageParam: start ?? NOT_YET,
+      getNextPageParam: afterAFull(FEED_IN_SHOWN, receivedOnOf),
+    }),
+    enabled: asked && start !== undefined,
+  });
+  const { rows: older, older: more } = olderParts(olderRead, {
+    asked,
+    ask,
+    start,
+    rowsOf: (part: Arrival[]) => part,
+  });
+  const read = [...newest, ...older];
   const shown = read.filter(
     (one) =>
       (itemId === "" || one.feedItemId === itemId) &&
@@ -466,6 +490,7 @@ export const ArrivalsTab = ({
         card={arrivalCard}
         key={`${itemId}:${kind}`}
         minWidth="52rem"
+        older={more}
         pageSize={HISTORY_PAGE}
         table={table}
       />
@@ -496,18 +521,6 @@ export const ArrivalsTab = ({
             {list}
           </Loaded>
         )}
-        {olderNotShown ? (
-          <p className="text-muted-foreground text-xs">
-            {t(
-              itemId === ""
-                ? "stock.olderNotShown"
-                : "stock.olderOfOneNotShown",
-              {
-                count: FEED_IN_SHOWN,
-              }
-            )}
-          </p>
-        ) : null}
       </div>
     </div>
   );

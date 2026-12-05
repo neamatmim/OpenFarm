@@ -1,5 +1,5 @@
 import { currencySign, formatDate, formatNumber } from "@OpenFarm/i18n";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { ShoppingCart } from "lucide-react";
 
 import {
@@ -15,6 +15,7 @@ import {
   listHeader,
   useListTable,
 } from "@/components/data-table";
+import type { OlderRows } from "@/components/data-table";
 import { LotAndExpiry } from "@/components/expiry";
 import { Nothing, SaidDate } from "@/components/list-cells";
 import { useIsOwner } from "@/components/money";
@@ -22,6 +23,8 @@ import { EmptyState, Loaded } from "@/components/page";
 import { FilterBar, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { amount as amountHeld, day, figure, voiding } from "@/lib/correcting";
+import type { Before } from "@/lib/older";
+import { NOT_YET, afterAFull, olderParts, useOlderAsked } from "@/lib/older";
 import { orpc } from "@/utils/orpc";
 
 import type { DrugProduct, Purchase } from "./drug-types";
@@ -261,7 +264,13 @@ const BoughtSummary = ({ purchases }: { purchases: Purchase[] }) => {
 };
 
 /** One product's purchases, as a table where there is room and cards on a phone. */
-const PurchaseList = ({ purchases }: { purchases: Purchase[] }) => {
+const PurchaseList = ({
+  purchases,
+  older,
+}: {
+  purchases: Purchase[];
+  older: OlderRows;
+}) => {
   const { t } = useLanguage();
   const table = useListTable({
     columns: purchaseColumns,
@@ -277,11 +286,17 @@ const PurchaseList = ({ purchases }: { purchases: Purchase[] }) => {
     <DataTable
       card={purchaseCard}
       minWidth="44rem"
+      older={older}
       pageSize={HISTORY_PAGE}
       table={table}
     />
   );
 };
+
+/** How many purchases of a medicine the farm sends at a time (`drugs.purchases`). */
+const PURCHASES_READ = 100;
+
+const purchasedOnOf = (one: Purchase) => one.purchasedOn;
 
 /**
  * The medicine the farm has bought, a product at a time: chosen above, its purchases below, newest first, with what
@@ -307,6 +322,24 @@ export const PurchasesTab = ({
     }),
     enabled: chosen !== undefined,
   });
+  // The older ones, a part at a time, once somebody pages past the newest.
+  const drugProductId = chosen?.id ?? "";
+  const { asked, ask } = useOlderAsked(drugProductId);
+  const start = afterAFull(PURCHASES_READ, purchasedOnOf)(bought.data ?? []);
+  const olderRead = useInfiniteQuery({
+    ...orpc.drugs.purchases.infiniteOptions({
+      input: (before: Before) => ({ drugProductId, before }),
+      initialPageParam: start ?? NOT_YET,
+      getNextPageParam: afterAFull(PURCHASES_READ, purchasedOnOf),
+    }),
+    enabled: asked && start !== undefined,
+  });
+  const { rows: older, older: more } = olderParts(olderRead, {
+    asked,
+    ask,
+    start,
+    rowsOf: (part: Purchase[]) => part,
+  });
   if (!chosen) {
     return <EmptyState icon={ShoppingCart} title={t("drugs.none")} />;
   }
@@ -330,7 +363,11 @@ export const PurchasesTab = ({
         <BoughtSummary purchases={bought.data ?? []} />
       </FilterBar>
       <Loaded query={bought}>
-        <PurchaseList key={chosen.id} purchases={bought.data ?? []} />
+        <PurchaseList
+          key={chosen.id}
+          older={more}
+          purchases={[...(bought.data ?? []), ...older]}
+        />
       </Loaded>
     </div>
   );

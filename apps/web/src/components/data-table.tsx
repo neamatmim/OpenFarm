@@ -2,6 +2,7 @@ import type { MessageKey } from "@OpenFarm/i18n";
 import { formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Checkbox } from "@OpenFarm/ui/components/checkbox";
+import { Spinner } from "@OpenFarm/ui/components/spinner";
 import {
   Table,
   TableBody,
@@ -235,12 +236,17 @@ const Pager = ({
   from,
   to,
   total,
+  moreToCome = false,
+  loading = false,
   onPrevious,
   onNext,
 }: {
   from: number;
   to: number;
   total: number;
+  /** Older ones are on the farm and not read yet: the total is so many and more. */
+  moreToCome?: boolean;
+  loading?: boolean;
   onPrevious?: () => void;
   onNext?: () => void;
 }) => {
@@ -251,7 +257,7 @@ const Pager = ({
       className="flex items-center justify-between gap-3 border-t pt-3 text-sm"
     >
       <span className="text-muted-foreground tabular-nums">
-        {t("common.pager", {
+        {t(moreToCome ? "common.pagerMore" : "common.pager", {
           from: formatNumber(from, language),
           to: formatNumber(to, language),
           total: formatNumber(total, language),
@@ -272,18 +278,54 @@ const Pager = ({
         <Button
           aria-label={t("common.nextPage")}
           className="size-11 md:size-8"
-          disabled={!onNext}
+          disabled={!onNext || loading}
           onClick={onNext}
           size="icon-sm"
           type="button"
           variant="outline"
         >
-          <ChevronRight aria-hidden />
+          {loading ? <Spinner /> : <ChevronRight aria-hidden />}
         </Button>
       </div>
     </nav>
   );
 };
+
+/** A history the farm sends a part at a time (`useOlder`). */
+export interface OlderRows {
+  has: boolean;
+  loading: boolean;
+  onMore: () => void;
+}
+
+/** The next page: the one after this, or on the last one read, the older ones asked for and moved on to once they come. */
+const nextOf = (
+  shown: number,
+  pages: number,
+  older: OlderRows | undefined,
+  setPage: (page: number) => void
+): (() => void) | undefined => {
+  if (shown < pages - 1) {
+    return () => setPage(shown + 1);
+  }
+  if (older?.has) {
+    return () => {
+      older.onMore();
+      setPage(shown + 1);
+    };
+  }
+  return undefined;
+};
+
+/** Whether a list is read a page at a time: longer than a page, or with older rows still to come. */
+const isPaged = (
+  rows: number,
+  pageSize: number | undefined,
+  moreToCome: boolean
+): boolean => pageSize !== undefined && (rows > pageSize || moreToCome);
+
+/** How many rows a page of a list that grows with the farm shows: a screen's worth, read a page at a time. */
+export const LIST_PAGE = 20;
 
 /**
  * A list as a table where there is room for one, and as the page's own cards on a phone, where a row of six columns
@@ -309,6 +351,7 @@ export const DataTable = <TData extends object>({
   className,
   renderDetail,
   selection,
+  older,
 }: {
   table: TableInstance<ListFeatures, TData>;
   card?: (row: TData) => ReactNode;
@@ -318,6 +361,9 @@ export const DataTable = <TData extends object>({
   bare?: boolean;
   pageSize?: number;
   className?: string;
+  /** A history the farm sends a part at a time: whether it has older rows still to send, and how to ask for them. The
+   *  last page's next button asks, and moves on once they come. */
+  older?: OlderRows;
 }) => {
   const [page, setPage] = useState(0);
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
@@ -338,7 +384,8 @@ export const DataTable = <TData extends object>({
   const rows = pageSize
     ? all.slice(shown * pageSize, (shown + 1) * pageSize)
     : all;
-  const paged = pageSize !== undefined && all.length > pageSize;
+  const moreToCome = older?.has === true;
+  const paged = isPaged(all.length, pageSize, moreToCome);
   const tickable = selection
     ? rows.filter((row) => selection.selectable(row.original))
     : [];
@@ -531,7 +578,9 @@ export const DataTable = <TData extends object>({
       {paged ? (
         <Pager
           from={shown * size + 1}
-          onNext={shown < pages - 1 ? () => setPage(shown + 1) : undefined}
+          loading={older?.loading}
+          moreToCome={moreToCome}
+          onNext={nextOf(shown, pages, older, setPage)}
           onPrevious={shown > 0 ? () => setPage(shown - 1) : undefined}
           to={Math.min((shown + 1) * size, all.length)}
           total={all.length}

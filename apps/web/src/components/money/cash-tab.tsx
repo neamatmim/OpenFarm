@@ -16,6 +16,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { Nothing } from "@/components/list-cells";
 import { CountOutingSheet } from "@/components/money/count-outing-sheet";
@@ -786,7 +787,7 @@ const FloatsTable = ({ rows }: { rows: FloatRow[] }) => {
     data: rows,
     getRowId: (row) => row.float.tripId,
   });
-  return <DataTable card={floatCard} table={table} />;
+  return <DataTable card={floatCard} pageSize={LIST_PAGE} table={table} />;
 };
 
 /** The Buying Floats the Farm handed out for its own outings and has not yet counted home. Nothing while none is out —
@@ -898,6 +899,7 @@ const HandsTable = ({ rows }: { rows: HandRow[] }) => {
   return (
     <DataTable
       card={handCard}
+      pageSize={LIST_PAGE}
       renderDetail={(row) => <HandDetail row={row} />}
       table={table}
     />

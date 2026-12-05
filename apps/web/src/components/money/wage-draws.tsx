@@ -18,6 +18,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { SideField } from "@/components/money/side-field";
 import type { SideChoice } from "@/components/money/side-field";
@@ -405,6 +406,7 @@ const DrawsTable = ({ people }: { people: Person[] }) => {
   return (
     <DataTable
       card={personCard}
+      pageSize={LIST_PAGE}
       renderDetail={(person) => <PersonDraws person={person} />}
       table={table}
     />

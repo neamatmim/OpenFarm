@@ -352,6 +352,7 @@ const MoneyPage = () => {
                   />
                 ) : null}
                 <RegisterTab
+                  asking={{ from, to, ...narrowing }}
                   entersMoney={entersMoney}
                   filters={filters}
                   isOwner={isOwner}

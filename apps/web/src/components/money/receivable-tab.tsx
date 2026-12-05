@@ -10,6 +10,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { TagLink } from "@/components/fattening/fattening-words";
 import { phoneLink } from "@/components/investors/phone-link";
@@ -479,6 +480,7 @@ const BuyersTable = ({
         <BuyerBreakdown buyer={buyer} mayWriteOff={mayWriteOff} onPay={onPay} />
       )}
       minWidth="56rem"
+      pageSize={LIST_PAGE}
       table={table}
     />
   );

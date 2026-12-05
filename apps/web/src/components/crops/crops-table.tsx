@@ -5,6 +5,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { Nothing, SaidDate } from "@/components/list-cells";
 import { StatusBadge } from "@/components/page";
@@ -159,7 +160,12 @@ export const CropsTable = ({ crops }: { crops: CropRow[] }) => {
   });
   return (
     <div className="surface p-4 md:p-5">
-      <DataTable card={cropCard} minWidth="52rem" table={table} />
+      <DataTable
+        card={cropCard}
+        minWidth="52rem"
+        pageSize={LIST_PAGE}
+        table={table}
+      />
     </div>
   );
 };

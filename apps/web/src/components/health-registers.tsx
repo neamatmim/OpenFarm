@@ -21,6 +21,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { TagLink } from "@/components/fattening/fattening-words";
 import { SaidDate } from "@/components/list-cells";
@@ -211,7 +212,12 @@ const VaccinationRegister = ({
       title="inspector.vaccinations"
       {...controls}
     >
-      <DataTable card={vaccinationCard} minWidth="40rem" table={table} />
+      <DataTable
+        card={vaccinationCard}
+        minWidth="40rem"
+        pageSize={LIST_PAGE}
+        table={table}
+      />
     </RegisterSection>
   );
 };
@@ -363,7 +369,12 @@ const TreatmentRegister = ({
       title="inspector.treatments"
       {...controls}
     >
-      <DataTable card={treatmentCard} minWidth="56rem" table={table} />
+      <DataTable
+        card={treatmentCard}
+        minWidth="56rem"
+        pageSize={LIST_PAGE}
+        table={table}
+      />
     </RegisterSection>
   );
 };
@@ -480,7 +491,12 @@ const DiseaseHistory = ({
       title="inspector.diseases"
       {...controls}
     >
-      <DataTable card={diagnosisCard} minWidth="44rem" table={table} />
+      <DataTable
+        card={diagnosisCard}
+        minWidth="44rem"
+        pageSize={LIST_PAGE}
+        table={table}
+      />
     </RegisterSection>
   );
 };
@@ -589,7 +605,12 @@ const MortalityRegister = ({
       title="inspector.mortalities"
       {...controls}
     >
-      <DataTable card={deathCard} minWidth="48rem" table={table} />
+      <DataTable
+        card={deathCard}
+        minWidth="48rem"
+        pageSize={LIST_PAGE}
+        table={table}
+      />
     </RegisterSection>
   );
 };

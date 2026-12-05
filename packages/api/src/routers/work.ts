@@ -922,11 +922,20 @@ export const workRouter = {
       // Their Scope: every late piece of work for those who run the farm, and for Barn Staff the work in their Pens and
       // the farm-wide work that is theirs to do.
       const mine = late.filter((row) => isWorkInScope(context.scope, row));
+      // What the list shows of each, and no more: a farm that let its work go late for a season has thousands of them, and
+      // every field of every one was megabytes to a phone.
       return mine
         .map((row) => ({
-          ...row,
-          // Its procedure by name, which is all the list shows: every Step of every late piece of work, a year on, was
-          // megabytes to a phone.
+          id: row.id,
+          definitionId: row.definitionId,
+          animalId: row.animalId,
+          penId: row.penId,
+          state: row.state,
+          dueAt: row.dueAt,
+          graceMinutes: row.graceMinutes,
+          assignedRole: row.assignedRole,
+          pen: row.pen,
+          // Its procedure by name, which is all the list shows of it.
           version: {
             content: { name: (row.version.content as SopContent).name },
           },

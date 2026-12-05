@@ -20,6 +20,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { Nothing } from "@/components/list-cells";
 import { EmptyState, SegmentedControl, StatusBadge } from "@/components/page";
@@ -412,7 +413,12 @@ export const ProceduresTab = ({
       {rows.length === 0 ? (
         <EmptyState bare icon={Search} title={t("sop.noMatch")} />
       ) : (
-        <DataTable card={procedureCard} minWidth="60rem" table={table} />
+        <DataTable
+          card={procedureCard}
+          minWidth="60rem"
+          pageSize={LIST_PAGE}
+          table={table}
+        />
       )}
     </div>
   );

@@ -13,6 +13,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { Opens, QueueGroup, QueueRow } from "@/components/home/queue";
 import { Nothing } from "@/components/list-cells";
@@ -325,7 +326,7 @@ const GivingLessTable = ({ rows }: { rows: GivingLessRows }) => {
     data: rows,
     getRowId: (row) => row.animalId,
   });
-  return <DataTable table={table} />;
+  return <DataTable pageSize={LIST_PAGE} table={table} />;
 };
 
 /**

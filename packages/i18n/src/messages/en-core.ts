@@ -2519,6 +2519,7 @@ export const enCore = {
   "alerts.sopRestored": "{sop} was restored — its work is raised again",
   "alerts.sopPublished": "{sop} — new version {number}",
   "common.pages": "Pages",
+  "common.pagerMore": "{from}–{to} of {total} and older",
   "common.pager": "{from}–{to} of {total}",
   "common.previousPage": "Previous page",
   "common.nextPage": "Next page",
@@ -3225,9 +3226,6 @@ export const enCore = {
   "stock.levelSaved": "Level saved",
   "stock.allItems": "All feed items",
   "stock.filterItem": "Filter by feed item",
-  "stock.olderNotShown":
-    "Only the newest {count} are shown. Choose a feed to see its older ones",
-  "stock.olderOfOneNotShown": "Only the newest {count} of this feed are shown",
   "stock.noPriceYet": "No price yet",
   "stock.harvestUnpriced":
     "What this home-grown fodder is worth is not set yet. The cut is kept, and priced when the owner sets it",
@@ -3619,8 +3617,6 @@ export const enCore = {
   "money.anyWayPaid": "Paid any way",
   "money.handoversOnCash":
     "Money handed into or out of this account is on the Cash in hand tab, not here: count it too before reading this against the statement.",
-  "money.newestOnly":
-    "Only the newest are listed, at most {count}, and there are more. The totals above count them all; choose a category or a shorter period to see the older ones.",
   "money.clearFilters": "Clear filters",
   "money.ofPeriod": "Everything in this period",
   "money.ofNarrowed": "Only what is filtered",

@@ -9,6 +9,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { Nothing } from "@/components/list-cells";
 import { RaisingBar } from "@/components/ventures/raising-bar";
@@ -339,5 +340,12 @@ export const VenturesTable = ({
     getRowId: (row) => row.venture.id,
   });
   // As narrow as the row can honestly go — a 1366-pixel laptop's page, beside the sidebar — before it scrolls.
-  return <DataTable card={ventureCard} minWidth="60rem" table={table} />;
+  return (
+    <DataTable
+      card={ventureCard}
+      minWidth="60rem"
+      pageSize={LIST_PAGE}
+      table={table}
+    />
+  );
 };

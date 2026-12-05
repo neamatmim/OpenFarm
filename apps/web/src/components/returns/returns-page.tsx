@@ -11,6 +11,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { useIsOwner } from "@/components/fattening/animal-prices";
 import {
@@ -514,6 +515,7 @@ const FinishedTable = ({
   });
   return (
     <DataTable
+      pageSize={LIST_PAGE}
       renderDetail={(row) => <FinishedDetail floorDays={floorDays} row={row} />}
       table={table}
     />

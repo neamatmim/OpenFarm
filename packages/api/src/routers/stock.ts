@@ -30,6 +30,7 @@ import {
   paymentMethodInput,
   referenceInput,
 } from "../money-inputs";
+import { olderThan, olderThanInput } from "../older-rows";
 import { requireRole } from "../roles";
 import {
   assertShapeOf,
@@ -180,12 +181,21 @@ export const stockRouter = {
    */
   feedIn: protectedProcedure
     .use(requireRole("owner", "manager"))
-    .input(z.object({ feedItemId: z.string().optional() }).default({}))
+    .input(
+      z
+        .object({
+          feedItemId: z.string().optional(),
+          /** The last arrival read: the part older than it. */
+          before: olderThanInput,
+        })
+        .default({})
+    )
     .handler(async ({ context, input }) => {
       const rows = await context.db.query.feedIn.findMany({
         where: {
           farmId: context.farm.id,
           ...(input.feedItemId ? { feedItemId: input.feedItemId } : {}),
+          ...olderThan("receivedOn", input.before),
         },
         with: {
           feedItem: { columns: { nameBn: true, nameEn: true, unit: true } },

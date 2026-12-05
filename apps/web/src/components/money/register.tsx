@@ -4,7 +4,7 @@ import { currencySign, formatDate, formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { cn } from "@OpenFarm/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { Hourglass, Search, SlidersHorizontal, Wallet } from "lucide-react";
 import { useState } from "react";
 
@@ -33,6 +33,8 @@ import { PAYMENT_METHOD_WORD } from "@/components/payment-method";
 import { CorrectVetFee } from "@/components/vet/correct-vet-fee";
 import { useLanguage } from "@/i18n/language-provider";
 import { saidMonth } from "@/lib/months";
+import type { Before } from "@/lib/older";
+import { NOT_YET, beforeOf, olderParts, useOlderAsked } from "@/lib/older";
 import type { Filters } from "@/lib/register-filters";
 import {
   NO_FILTERS,
@@ -45,9 +47,6 @@ import { orpc } from "@/utils/orpc";
 
 /** How many entries the register shows before the next page. */
 const REGISTER_PAGE = 20;
-
-/** How many of a period's entries the farm sends at most, newest first (the money list's own limit). */
-const LISTED_AT_MOST = 500;
 
 const SOURCE_WORD = MONEY_SOURCE_WORD satisfies Record<
   MoneyEvent["source"],
@@ -489,18 +488,51 @@ const RegisterFilters = ({
   );
 };
 
+const occurredAtOf = (event: MoneyEvent) => event.occurredAt;
+
+/** Where the part after one begins: after its last entry, where the farm said it has more. */
+const afterAPart = (part: MoneyList) =>
+  beforeOf(part.events, occurredAtOf, part.more);
+
+/** The period's older entries, a part at a time, once somebody pages past the newest. */
+const useOlderMoney = (
+  asking: Omit<Parameters<typeof orpc.money.list.call>[0], "before">,
+  newest: MoneyList | undefined
+) => {
+  const { asked, ask } = useOlderAsked(asking);
+  const start = newest ? afterAPart(newest) : undefined;
+  const read = useInfiniteQuery({
+    ...orpc.money.list.infiniteOptions({
+      input: (before: Before) => ({ ...asking, before }),
+      initialPageParam: start ?? NOT_YET,
+      getNextPageParam: afterAPart,
+    }),
+    enabled: asked && start !== undefined,
+  });
+  const { rows, older } = olderParts(read, {
+    asked,
+    ask,
+    start,
+    rowsOf: (part: MoneyList) => part.events,
+  });
+  return { older: rows, more: older };
+};
+
 /**
  * The register: every Money Event in the period, newest first, filtered by which way, Category, where it stands with
  * the Owner and words in it, a page at a time — a card for each entry on a phone, a table where there is room. The
  * Owner approves what waits for them in one press on its row.
  */
 export const RegisterTab = ({
+  asking,
   money,
   filters,
   onFilters,
   isOwner,
   entersMoney,
 }: {
+  /** What the list was asked for: its period and filters, which the older parts are asked for under too. */
+  asking: Omit<Parameters<typeof orpc.money.list.call>[0], "before">;
   /** The period's money as the farm narrowed it to the filters. */
   money: {
     data: MoneyList | undefined;
@@ -517,7 +549,8 @@ export const RegisterTab = ({
 }) => {
   const { t, language } = useLanguage();
   const approve = useApproveMoney();
-  const events = money.data?.events ?? [];
+  const { older, more } = useOlderMoney(asking, money.data);
+  const events = [...(money.data?.events ?? []), ...older];
   const rows = events.map((event) => ({
     id: event.id,
     event,
@@ -561,14 +594,6 @@ export const RegisterTab = ({
       {oneAccount ? (
         <Notice title={t("money.handoversOnCash")} tone="info" />
       ) : null}
-      {money.data?.more ? (
-        <Notice
-          title={t("money.newestOnly", {
-            count: formatNumber(LISTED_AT_MOST, language),
-          })}
-          tone="warning"
-        />
-      ) : null}
       <Loaded query={money} skeleton={<TableSkeleton />}>
         {nothing && !narrowed ? (
           <EmptyState bare icon={Wallet} title={t("money.none")} />
@@ -588,6 +613,7 @@ export const RegisterTab = ({
               card={moneyCard}
               key={JSON.stringify(filters)}
               minWidth="60rem"
+              older={more}
               pageSize={REGISTER_PAGE}
               table={table}
             />
