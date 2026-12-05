@@ -31,6 +31,7 @@ import {
   proposeAmendmentInApp,
   withdrawAmendment,
 } from "../../amendment-offer-store";
+import { arbitratorsNamed } from "../../arbitrators";
 import { audited } from "../../audit";
 import {
   agreementCorrection,
@@ -87,6 +88,12 @@ const signInput = z.object({
 export const agreementsProcedures = {
   /** A Venture's Investment Agreements, and their offers and Amendments. */
   agreements: {
+    /** The Arbitrators named before, the most named first, for the signing sheet to offer (`arbitratorsNamed`). */
+    arbitrators: protectedProcedure
+      .use(requireOnly("owner", OWNER_ONLY))
+      .use(requirePersonalSession())
+      .handler(({ context }) => arbitratorsNamed(context.db, context.farm.id)),
+
     /**
      * Who has signed for this Venture, and for how much. The stamped paper itself is not sent back — only
      * whether the farm holds it, which is what may be acted on.

@@ -23,6 +23,7 @@ import type { StillMissing } from "@/components/page-kit";
 import { FormField, FormSheet, NativeSelect } from "@/components/page-kit";
 import { PhotoField } from "@/components/photo-field";
 import { TO_THE_KEEPERS } from "@/components/templates/data-keepers";
+import { ArbitratorField } from "@/components/ventures/arbitrator-field";
 import type { WordingSaid } from "@/components/ventures/paper-dialog";
 import { PaperDialog } from "@/components/ventures/paper-dialog";
 import { useLanguage } from "@/i18n/language-provider";
@@ -974,20 +975,10 @@ export const SignAgreementSheet = ({
           />
         </FormField>
       </div>
-      <FormField
-        hint={t("ventures.arbitratorHint")}
-        id="agreement-arbitrator"
-        label={t("ventures.arbitrator")}
-      >
-        <Input
-          autoComplete="off"
-          id="agreement-arbitrator"
-          onChange={(event) =>
-            setTerms({ ...terms, arbitrator: event.target.value })
-          }
-          value={terms.arbitrator}
-        />
-      </FormField>
+      <ArbitratorField
+        onChange={(arbitrator) => setTerms({ ...terms, arbitrator })}
+        value={terms.arbitrator}
+      />
       <TheNomineesItNames
         chosen={terms.investorId !== ""}
         organization={
