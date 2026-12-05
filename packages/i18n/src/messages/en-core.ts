@@ -3806,6 +3806,8 @@ export const enCore = {
   "byHand.on": "Day",
   "byHand.counterparty": "Paid to or received from",
   "byHand.wagePerson": "Who the wage is for",
+  "byHand.phone": "Mobile (optional)",
+  "byHand.place": "Area (optional)",
   "byHand.lookAlike":
     "Somebody is already written as “{names}”. Pick the name from the list if it is them; keep it as typed if it is somebody new.",
   "byHand.newPerson":

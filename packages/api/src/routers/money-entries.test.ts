@@ -423,4 +423,28 @@ describe("money entered by hand", () => {
       staff.client.money.peopleIn({ categoryId: repairs.id })
     ).rejects.toThrow();
   });
+
+  it("keeps somebody new's mobile and area, and never writes over what the farm has of him", async () => {
+    const transport = await categoryKeyed("transport");
+    const manager = await as("manager", "2038-04-10T04:00:00.000Z");
+    const driver = `ভ্যানচালক সবুজ ${suffix}`;
+    await manager.client.money.enter({
+      categoryId: transport.id,
+      amountMoney: 300,
+      occurredOn: "2038-04-02",
+      counterparty: { name: driver, phone: "01712-345678", address: "কাশিনাথপুর" },
+    });
+    // Written with again, another number typed for him: the farm keeps the one it has.
+    await manager.client.money.enter({
+      categoryId: transport.id,
+      amountMoney: 350,
+      occurredOn: "2038-04-03",
+      counterparty: { name: driver, phone: "01899-000000", address: "বেড়া" },
+    });
+    const people = await manager.client.counterparties.list();
+    expect(people.find((one) => one.name === driver)).toMatchObject({
+      phone: "01712-345678",
+      address: "কাশিনাথপুর",
+    });
+  });
 });

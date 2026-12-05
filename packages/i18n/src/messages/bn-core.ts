@@ -3517,6 +3517,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "byHand.on": "দিন",
   "byHand.counterparty": "কাকে দেওয়া বা কার কাছ থেকে",
   "byHand.wagePerson": "কার মজুরি",
+  "byHand.phone": "মোবাইল (ঐচ্ছিক)",
+  "byHand.place": "এলাকা (ঐচ্ছিক)",
   "byHand.lookAlike":
     "“{names}” নামে আগে থেকেই একজন আছেন। তিনি হলে তালিকা থেকে নামটি বাছুন; নতুন কেউ হলে এভাবেই রাখুন।",
   "byHand.newPerson":

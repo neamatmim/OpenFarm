@@ -1,9 +1,12 @@
 import { looksLikeButIsNot, sameName } from "@OpenFarm/domain";
+import { Input } from "@OpenFarm/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import { PersonPicker } from "@/components/counterparties/person-picker";
+import { PhoneBelongsTo } from "@/components/counterparties/phone-belongs-to";
 import { Notice } from "@/components/page";
+import { FormField } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { orpc } from "@/utils/orpc";
 
@@ -79,4 +82,73 @@ export const LookAlikeNotice = ({ name }: { name: string }) => {
       tone="info"
     />
   ) : null;
+};
+
+/**
+ * Whether the name typed is somebody the farm has not got yet: only then are his mobile and area asked. Somebody it has
+ * keeps what it has of him, which a sheet never writes over; it is put right on the people page, with why.
+ */
+export const useIsANewPerson = (name: string): boolean => {
+  const people = useQuery(orpc.counterparties.list.queryOptions());
+  return (
+    name.trim() !== "" &&
+    people.data !== undefined &&
+    !people.data.some((one) => sameName(one.name, name))
+  );
+};
+
+/** What is asked of somebody new: his mobile and his area, both his to leave out. */
+export interface NewPersonTyped {
+  phone: string;
+  place: string;
+}
+
+/**
+ * The mobile and the area of somebody money is written with for the first time (the Owner, 2026-12-05), neither
+ * required — an electricity bill or a van hired once needs no number. A mobile the farm already has under another name
+ * asks whether it is him, and with one press makes it him, as the Intake and the Sale sheets do.
+ */
+export const NewPersonDetails = ({
+  name,
+  typed,
+  onType,
+  onUse,
+}: {
+  name: string;
+  typed: NewPersonTyped;
+  onType: (patch: Partial<NewPersonTyped>) => void;
+  /** Him whose number it is, chosen instead of the name typed. */
+  onUse: (name: string) => void;
+}) => {
+  const { t } = useLanguage();
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField id="entry-phone" label={t("byHand.phone")}>
+          <Input
+            autoComplete="off"
+            id="entry-phone"
+            inputMode="tel"
+            maxLength={20}
+            onChange={(event) => onType({ phone: event.target.value })}
+            value={typed.phone}
+          />
+        </FormField>
+        <FormField id="entry-place" label={t("byHand.place")}>
+          <Input
+            autoComplete="off"
+            id="entry-place"
+            maxLength={200}
+            onChange={(event) => onType({ place: event.target.value })}
+            value={typed.place}
+          />
+        </FormField>
+      </div>
+      <PhoneBelongsTo
+        name={name}
+        onUse={(him) => onUse(him.name)}
+        phone={typed.phone}
+      />
+    </>
+  );
 };

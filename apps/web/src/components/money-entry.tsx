@@ -31,6 +31,8 @@ import { CategoryPicker } from "@/components/money/category-picker";
 import {
   LookAlikeNotice,
   MoneyPersonField,
+  NewPersonDetails,
+  useIsANewPerson,
 } from "@/components/money/money-person";
 import { SideField } from "@/components/money/side-field";
 import type { SideChoice } from "@/components/money/side-field";
@@ -91,6 +93,9 @@ const NOTHING_TYPED = {
   categoryId: "",
   amount: "",
   counterparty: "",
+  /** Somebody new's mobile and area, asked of nobody the farm has. */
+  phone: "",
+  place: "",
   wageMonth: "",
   note: "",
 };
@@ -337,6 +342,47 @@ const NewPersonNotice = ({
   ) : null;
 };
 
+/**
+ * What is said and asked under the person: for a wage, whether the name is somebody paid before and what draws come off
+ * it; for anybody else, a name that looks like one the farm has, and somebody new's mobile and area.
+ */
+const AboutWho = ({
+  isWage,
+  isNew,
+  typed,
+  wagePeople,
+  onPatch,
+}: {
+  isWage: boolean;
+  isNew: boolean;
+  typed: typeof NOTHING_TYPED;
+  wagePeople: readonly string[] | undefined;
+  onPatch: (some: Partial<typeof NOTHING_TYPED>) => void;
+}) =>
+  isWage ? (
+    <>
+      <NewPersonNotice name={typed.counterparty} people={wagePeople} />
+      <WageDrawsNote
+        name={typed.counterparty}
+        wageMoney={Number(typed.amount)}
+      />
+    </>
+  ) : (
+    <>
+      <LookAlikeNotice name={typed.counterparty} />
+      {isNew ? (
+        <NewPersonDetails
+          name={typed.counterparty}
+          onType={onPatch}
+          onUse={(name) =>
+            onPatch({ counterparty: name, phone: "", place: "" })
+          }
+          typed={typed}
+        />
+      ) : null}
+    </>
+  );
+
 /** One entry as the sheet sends it, as far as a sale left owing reads it. */
 interface Sending {
   categoryId: string;
@@ -452,6 +498,20 @@ const startOf = ({ cropId = "", ...typed }: EnterMoneyStart = {}) => ({
   startTyped: { ...NOTHING_TYPED, ...typed },
 });
 
+/** Who the money was with, as sent: somebody new with the mobile and area typed for him, where they were. */
+const personSent = (
+  typed: { counterparty: string; phone: string; place: string },
+  isNew: boolean
+) => {
+  const phone = isNew ? typed.phone.trim() : "";
+  const address = isNew ? typed.place.trim() : "";
+  return {
+    name: typed.counterparty.trim(),
+    ...(phone ? { phone } : {}),
+    ...(address ? { address } : {}),
+  };
+};
+
 /** Whether money under the Category chosen is a wage, and whether it may be a Crop's: no wage is, nor money that is no cost
  *  or income at all. */
 const kindOf = (
@@ -550,6 +610,8 @@ export const EnterMoneySheet = ({
   );
   const chosen = openingCategory(usable, typed.categoryId, startingCrop !== "");
   const { isWage, mayBeACrops } = kindOf(chosen);
+  // A wage's person is the farm's own; anybody else new is asked his mobile and area.
+  const isNew = useIsANewPerson(typed.counterparty) && !isWage;
   // Asked only of a wage: no other money names a person from the farm's list.
   const wagePeople = useQuery({
     ...orpc.money.wagePeople.queryOptions(),
@@ -598,7 +660,7 @@ export const EnterMoneySheet = ({
           categoryId: chosen.id,
           amountMoney: Number(typed.amount),
           occurredOn,
-          counterparty: { name: typed.counterparty.trim() },
+          counterparty: personSent(typed, isNew),
           paymentMethod,
           ...accountSent(paymentMethod, account),
           ...(paymentMethod === "cash" && heldBy ? { heldBy } : {}),
@@ -609,6 +671,8 @@ export const EnterMoneySheet = ({
           ...(sameAgain ? { sameAgain } : {}),
         }
       : null;
+  const patch = (some: Partial<typeof NOTHING_TYPED>) =>
+    setTyped((current) => ({ ...current, ...some }));
   const set = (key: keyof typeof NOTHING_TYPED) => (value: string) =>
     setTyped((current) => ({ ...current, [key]: value }));
   const complete =
@@ -689,20 +753,13 @@ export const EnterMoneySheet = ({
             ) : null}
             <WhoseItWas mayBeACrops={mayBeACrops} whose={whose} />
           </div>
-          {isWage ? (
-            <NewPersonNotice
-              name={typed.counterparty}
-              people={wagePeople.data}
-            />
-          ) : (
-            <LookAlikeNotice name={typed.counterparty} />
-          )}
-          {isWage ? (
-            <WageDrawsNote
-              name={typed.counterparty}
-              wageMoney={Number(typed.amount)}
-            />
-          ) : null}
+          <AboutWho
+            isNew={isNew}
+            isWage={isWage}
+            onPatch={patch}
+            typed={typed}
+            wagePeople={wagePeople.data}
+          />
 
           <LeftOwing onCredit={onCredit} worthMoney={Number(typed.amount)} />
           {/* Left wholly owing, no money changed hands: there is no way it was paid to ask for, nor a slip of it. */}
