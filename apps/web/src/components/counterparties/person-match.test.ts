@@ -81,4 +81,25 @@ describe("the people a picker offers", () => {
       "pharmacy",
     ]);
   });
+
+  it("puts whom money under the chosen Category was written with first, then whoever money was written with most", () => {
+    const withMoney = [
+      ...PEOPLE,
+      { ...person("bamboo", "Bamboo Karim"), money: 2 },
+      { ...person("power", "Palli Bidyut"), money: 20 },
+    ];
+    // Nothing under this Category yet: whoever money was written with most.
+    expect(peopleMatching(withMoney, "", "money")[0]?.id).toBe("power");
+    // Under Repairs, the bamboo man, however seldom money was written with him otherwise.
+    const repairs = new Map([["bamboo", 3]]);
+    expect(
+      peopleMatching(withMoney, "", "money", repairs)
+        .slice(0, 2)
+        .map((one) => one.id)
+    ).toEqual(["bamboo", "power"]);
+    // What is typed still decides who is offered at all.
+    expect(
+      peopleMatching(withMoney, "palli", "money", repairs).map((one) => one.id)
+    ).toEqual(["power"]);
+  });
 });

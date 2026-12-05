@@ -3517,6 +3517,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "byHand.on": "দিন",
   "byHand.counterparty": "কাকে দেওয়া বা কার কাছ থেকে",
   "byHand.wagePerson": "কার মজুরি",
+  "byHand.lookAlike":
+    "“{names}” নামে আগে থেকেই একজন আছেন। তিনি হলে তালিকা থেকে নামটি বাছুন; নতুন কেউ হলে এভাবেই রাখুন।",
   "byHand.newPerson":
     "এই নামে আগে কাউকে মজুরি দেওয়া হয়নি। নতুন কেউ, নাকি আগে মজুরি পাওয়া কারও নাম অন্যভাবে লেখা? তিনি হলে তালিকা থেকে নামটি বাছুন।",
   "wageRun.open": "মাসের মজুরি দিন",
@@ -3919,6 +3921,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "counterparties.sold": "তাঁর কাছ থেকে কেনা পশু: {count}",
   "counterparties.bought": "তাঁর কাছে বিক্রি: {count}",
   "counterparties.supplies": "সরবরাহ: {count}",
+  "counterparties.inCategory": "এই খাতে: {count}",
   "counterparties.paid": "মজুরি: {count}",
   "counterparties.nothingYet": "এখনো তাঁর নামে কিছু লেখা হয়নি",
   "counterparties.otherPhones": "আরও মোবাইল নম্বর",

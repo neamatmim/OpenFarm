@@ -18,7 +18,12 @@ import {
   supplierHeld,
   supplierHeldUse,
 } from "@OpenFarm/db/schema/supplier-held";
-import { nameAsCompared, phoneKey } from "@OpenFarm/domain";
+import {
+  bareName,
+  bareNamesLookAlike,
+  nameAsCompared,
+  phoneKey,
+} from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
 import type { Tx } from "./audit";
@@ -66,47 +71,18 @@ export interface CounterpartyListed {
   otherPhones: string[];
 }
 
-/** A name as two typings of one man are compared for looking alike: no spaces, dots or dashes. */
-const bare = (name: string): string =>
-  nameAsCompared(name).replaceAll(/[\s.\-_,()]/gu, "");
-
-/** Whether two bare names are one letter apart at most: a letter left out, put in or typed wrong. */
-const oneLetterApart = (one: string, other: string): boolean => {
-  if (Math.abs(one.length - other.length) > 1) {
-    return false;
-  }
-  const [shorter, longer] =
-    one.length <= other.length ? [one, other] : [other, one];
-  let at = 0;
-  let skipped = 0;
-  for (const letter of longer) {
-    if (shorter[at] === letter) {
-      at += 1;
-      continue;
-    }
-    skipped += 1;
-    if (skipped > 1) {
-      return false;
-    }
-    if (shorter.length === longer.length) {
-      at += 1;
-    }
-  }
-  return true;
-};
-
 /** Which of the names on the list look like which: the same bare letters, or one letter apart where long enough. */
 export const lookAlikesOf = (
   people: readonly { id: string; name: string }[]
 ): Map<string, string[]> => {
-  const bareOf = people.map((one) => ({ id: one.id, bare: bare(one.name) }));
+  const bareOf = people.map((one) => ({
+    id: one.id,
+    bare: bareName(one.name),
+  }));
   const alike = new Map<string, string[]>();
   for (const one of bareOf) {
     const others = bareOf.filter(
-      (other) =>
-        other.id !== one.id &&
-        (other.bare === one.bare ||
-          (one.bare.length >= 4 && oneLetterApart(one.bare, other.bare)))
+      (other) => other.id !== one.id && bareNamesLookAlike(one.bare, other.bare)
     );
     alike.set(
       one.id,
@@ -132,6 +108,30 @@ const countedBy = async (
     .where(eq(table.farmId, farmId))
     .groupBy(table.counterpartyId);
   return new Map(rows.flatMap((one) => (one.id ? [[one.id, one.many]] : [])));
+};
+
+/**
+ * Whom money under one Category was written with, and how often, whatever wrote it: who the money sheet offers first
+ * once that Category is chosen — the electrician for electricity, the bamboo man for repairs.
+ */
+export const dealtWithIn = async (
+  db: Pick<Database, "select">,
+  farmId: string,
+  categoryId: string
+): Promise<{ id: string; many: number }[]> => {
+  const rows = await db
+    .select({
+      id: moneyEvent.counterpartyId,
+      many: sql<number>`count(*)::int`,
+    })
+    .from(moneyEvent)
+    .where(
+      and(eq(moneyEvent.farmId, farmId), eq(moneyEvent.categoryId, categoryId))
+    )
+    .groupBy(moneyEvent.counterpartyId);
+  return rows.flatMap((one) =>
+    one.id ? [{ id: one.id, many: one.many }] : []
+  );
 };
 
 /** Everybody the farm has a record of, by name, with what each is to it and the names that look like his. */

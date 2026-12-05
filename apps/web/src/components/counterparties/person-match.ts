@@ -9,15 +9,20 @@ export interface Pickable extends Searchable {
   bought: number;
   /** Feed and medicine bought from him. */
   supplies: number;
+  /** Other money written by hand to or from him, where the list says it. */
+  money?: number;
 }
 
-/** Which side of the farm he is chosen for, which says whom the farm deals with most. */
-export type DealtAs = "seller" | "buyer" | "supplier";
+/** Which side of the farm he is chosen for, which says whom the farm deals with most: money written by hand too. */
+export type DealtAs = "seller" | "buyer" | "supplier" | "money";
 
 /** How often the farm has dealt with him on that side. */
 export const oftenAs = (one: Pickable, as: DealtAs): number => {
   if (as === "seller") {
     return one.sold;
+  }
+  if (as === "money") {
+    return one.money ?? 0;
   }
   return as === "buyer" ? one.bought : one.supplies;
 };
@@ -59,22 +64,31 @@ export const matchesTyped = (one: Searchable, typed: string): boolean => {
   );
 };
 
+/** Some people counted before everybody, by id: money written with them under the Category chosen. */
+export type CountedFirst = ReadonlyMap<string, number>;
+
 /** How many a picker shows at once: a list to choose from, not the whole book. */
 const SHOWN = 8;
 
 /**
  * The people a picker offers for what is typed (the Owner, 2026-12-02): those whose name or place has it in it, however
  * it was spaced or capitalised, or whose phone has its digits — the ones the farm deals with most first, as a seller
- * for an Intake, a buyer for a Sale or a Dispatch, or a supplier for medicine. With nothing typed, the most dealt with.
+ * for an Intake, a buyer for a Sale or a Dispatch, a supplier for medicine, or anybody money was written with. With
+ * nothing typed, the most dealt with. Where `first` counts some of them — money under the Category chosen — those come
+ * before everybody, the most counted first.
  */
 export const peopleMatching = <P extends Pickable>(
   people: readonly P[],
   typed: string,
-  as: DealtAs
+  as: DealtAs,
+  first: CountedFirst = new Map()
 ): P[] =>
   people
     .filter((one) => matchesTyped(one, typed))
     .toSorted(
-      (a, b) => oftenAs(b, as) - oftenAs(a, as) || a.name.localeCompare(b.name)
+      (a, b) =>
+        (first.get(b.id) ?? 0) - (first.get(a.id) ?? 0) ||
+        oftenAs(b, as) - oftenAs(a, as) ||
+        a.name.localeCompare(b.name)
     )
     .slice(0, SHOWN);

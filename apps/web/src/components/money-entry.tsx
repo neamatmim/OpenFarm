@@ -28,6 +28,10 @@ import {
 import { CropField, useCropsToName } from "@/components/crops/crop-field";
 import { HowPaid } from "@/components/how-paid";
 import { CategoryPicker } from "@/components/money/category-picker";
+import {
+  LookAlikeNotice,
+  MoneyPersonField,
+} from "@/components/money/money-person";
 import { SideField } from "@/components/money/side-field";
 import type { SideChoice } from "@/components/money/side-field";
 import { WageDrawsNote } from "@/components/money/wage-draws";
@@ -265,16 +269,19 @@ const LooksEnteredDialog = ({
 };
 
 /**
- * Who money went to or came from — and for a wage, whose wage, chosen from everybody paid before and the farm's own
- * people, so "Rahim Mia" is not a second Rahim. A name nobody has is still typed.
+ * Who money went to or came from, chosen from the farm's people or typed (`MoneyPersonField`) — and for a wage, whose
+ * wage, chosen from everybody paid before and the farm's own people, so "Rahim Mia" is not a second Rahim. A name
+ * nobody has is still typed.
  */
 const WhoField = ({
   isWage,
+  categoryId,
   value,
   onChange,
   people,
 }: {
   isWage: boolean;
+  categoryId: string;
   value: string;
   onChange: (value: string) => void;
   people: readonly string[] | undefined;
@@ -286,23 +293,32 @@ const WhoField = ({
       id="entry-who"
       label={t(isWage ? "byHand.wagePerson" : "byHand.counterparty")}
     >
-      <Input
-        autoComplete="off"
-        id="entry-who"
-        list={isWage ? "entry-who-people" : undefined}
-        onChange={(event) => onChange(event.target.value)}
-        required
-        value={value}
-      />
       {isWage ? (
-        <datalist id="entry-who-people">
-          {(people ?? []).map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </datalist>
-      ) : null}
+        <>
+          <Input
+            autoComplete="off"
+            id="entry-who"
+            list="entry-who-people"
+            onChange={(event) => onChange(event.target.value)}
+            required
+            value={value}
+          />
+          <datalist id="entry-who-people">
+            {(people ?? []).map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </datalist>
+        </>
+      ) : (
+        <MoneyPersonField
+          categoryId={categoryId}
+          id="entry-who"
+          onChange={onChange}
+          value={value}
+        />
+      )}
     </FormField>
   );
 };
@@ -662,6 +678,7 @@ export const EnterMoneySheet = ({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <WhoField
+              categoryId={chosen.id}
               isWage={isWage}
               onChange={set("counterparty")}
               people={wagePeople.data}
@@ -677,7 +694,9 @@ export const EnterMoneySheet = ({
               name={typed.counterparty}
               people={wagePeople.data}
             />
-          ) : null}
+          ) : (
+            <LookAlikeNotice name={typed.counterparty} />
+          )}
           {isWage ? (
             <WageDrawsNote
               name={typed.counterparty}

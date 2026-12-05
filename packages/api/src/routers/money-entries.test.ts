@@ -376,4 +376,51 @@ describe("money entered by hand", () => {
       manager.client.money.enter({ ...entry, occurredOn: "2038-05-02" })
     ).rejects.toMatchObject({ data: { refusal: "entered_in_the_future" } });
   });
+
+  it("says whom money under a Category was written with, so the sheet offers them first", async () => {
+    const repairs = await categoryKeyed("repairs");
+    const utilities = await categoryKeyed("utilities");
+    const manager = await as("manager", "2038-03-10T04:00:00.000Z");
+    const mason = `বাঁশের দোকান ${suffix}`;
+    const power = `পল্লী বিদ্যুৎ অফিস ${suffix}`;
+    const bamboo = {
+      categoryId: repairs.id,
+      counterparty: { name: mason },
+    };
+    await manager.client.money.enter({
+      ...bamboo,
+      amountMoney: 800,
+      occurredOn: "2038-03-02",
+    });
+    await manager.client.money.enter({
+      ...bamboo,
+      amountMoney: 450,
+      occurredOn: "2038-03-05",
+    });
+    await manager.client.money.enter({
+      categoryId: utilities.id,
+      amountMoney: 3200,
+      occurredOn: "2038-03-06",
+      counterparty: { name: power },
+    });
+    const people = await manager.client.counterparties.list();
+    const idOf = (name: string) =>
+      people.find((one) => one.name === name)?.id ?? "";
+
+    const underRepairs = await manager.client.money.peopleIn({
+      categoryId: repairs.id,
+    });
+    expect(underRepairs).toContainEqual({ id: idOf(mason), many: 2 });
+    expect(underRepairs.map((one) => one.id)).not.toContain(idOf(power));
+    const underUtilities = await manager.client.money.peopleIn({
+      categoryId: utilities.id,
+    });
+    expect(underUtilities).toContainEqual({ id: idOf(power), many: 1 });
+
+    // The farm's people and its money are the Owner's and the Manager's to read.
+    const staff = await as("staff", "2038-03-10T04:00:00.000Z");
+    await expect(
+      staff.client.money.peopleIn({ categoryId: repairs.id })
+    ).rejects.toThrow();
+  });
 });
