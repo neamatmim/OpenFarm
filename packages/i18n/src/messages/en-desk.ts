@@ -2252,8 +2252,6 @@ export const enDesk = {
   "audit.filterWho": "Who",
   "audit.everybody": "Everybody",
   "audit.clearFilters": "Clear filters",
-  "audit.latest":
-    "{count, plural, one {The latest event} other {The latest # events}} for these filters, newest first.",
   "audit.details": "Details",
   "audit.changedFields": "What changed",
   "audit.noFields": "No single field to show — the whole record is below.",

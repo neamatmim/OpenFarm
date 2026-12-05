@@ -10,6 +10,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { TagLink } from "@/components/fattening/fattening-words";
 import { Nothing } from "@/components/list-cells";
@@ -249,7 +250,14 @@ const AnimalsTable = ({ animals }: { animals: AnimalRow[] }) => {
     data: animals,
     getRowId: (row) => row.tagNumber,
   });
-  return <DataTable card={animalCard} minWidth="48rem" table={table} />;
+  return (
+    <DataTable
+      card={animalCard}
+      minWidth="48rem"
+      pageSize={LIST_PAGE}
+      table={table}
+    />
+  );
 };
 
 /**

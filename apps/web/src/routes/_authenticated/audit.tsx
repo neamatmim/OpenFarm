@@ -1,7 +1,7 @@
 import { OWNERS_TRAIL } from "@OpenFarm/domain";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { History, X } from "lucide-react";
 import { useState } from "react";
@@ -17,9 +17,38 @@ import {
 } from "@/components/page";
 import { FilterBar, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
+import type { Before } from "@/lib/older";
+import { NOT_YET, afterAFull, olderParts, useOlderAsked } from "@/lib/older";
 import { orpc } from "@/utils/orpc";
 
 const PAGE_SIZE = 100;
+
+type TrailEvent = Awaited<ReturnType<typeof orpc.audit.list.call>>[number];
+
+const receivedAtOf = (event: TrailEvent) => event.receivedAt;
+
+/** The trail as asked: the newest part, and the older ones, a part at a time, once somebody pages past it. */
+const useTrail = (asking: Parameters<typeof orpc.audit.list.call>[0]) => {
+  const log = useQuery(orpc.audit.list.queryOptions({ input: asking }));
+  // The older events, a part at a time, once somebody pages past the newest.
+  const { asked, ask } = useOlderAsked(asking);
+  const start = afterAFull(PAGE_SIZE, receivedAtOf)(log.data ?? []);
+  const olderRead = useInfiniteQuery({
+    ...orpc.audit.list.infiniteOptions({
+      input: (before: Before) => ({ ...asking, before }),
+      initialPageParam: start ?? NOT_YET,
+      getNextPageParam: afterAFull(PAGE_SIZE, receivedAtOf),
+    }),
+    enabled: asked && start !== undefined,
+  });
+  const { rows: older, older: more } = olderParts(olderRead, {
+    asked,
+    ask,
+    start,
+    rowsOf: (part: TrailEvent[]) => part,
+  });
+  return { log, older, more };
+};
 
 /** What the trail is narrowed to: a kind of record, a person, and the days between. Empty is everything. */
 interface Narrowed {
@@ -92,17 +121,14 @@ const AuditPage = () => {
   const isNarrowed = Object.values(narrowed).some((value) => value !== "");
 
   // Days are passed through untouched; the API owns the farm-local day boundaries.
-  const log = useQuery(
-    orpc.audit.list.queryOptions({
-      input: {
-        entity: narrowed.entity || undefined,
-        actorId: (seesAll && narrowed.actorId) || undefined,
-        fromDay: narrowed.from || undefined,
-        toDay: narrowed.to || undefined,
-        limit: PAGE_SIZE,
-      },
-    })
-  );
+  const asking = {
+    entity: narrowed.entity || undefined,
+    actorId: (seesAll && narrowed.actorId) || undefined,
+    fromDay: narrowed.from || undefined,
+    toDay: narrowed.to || undefined,
+    limit: PAGE_SIZE,
+  };
+  const { log, older, more } = useTrail(asking);
 
   return (
     <Page>
@@ -165,14 +191,15 @@ const AuditPage = () => {
             </Button>
           ) : null}
         </FilterBar>
-        <p className="text-muted-foreground text-xs">
-          {t("audit.latest", { count: PAGE_SIZE })}
-        </p>
       </div>
 
       <Loaded query={log} skeleton={<TableSkeleton rows={10} />}>
         {log.data?.length ? (
-          <AuditTrail events={log.data} seesPeople={seesAll} />
+          <AuditTrail
+            events={[...log.data, ...older]}
+            older={more}
+            seesPeople={seesAll}
+          />
         ) : (
           <EmptyState icon={History} title={t("audit.empty")} />
         )}

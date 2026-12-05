@@ -38,6 +38,7 @@ import {
   settleMoneyNotices,
   termsOf,
 } from "../money-store";
+import { olderThan, olderThanInput } from "../older-rows";
 import { requirePasswordGiven } from "../password-again";
 import { periodInput, periodOf } from "../period";
 import {
@@ -106,6 +107,8 @@ export const moneyRouter = {
         /** Whose money to read. Left out, the Farm's own. */
         ventureId: z.string().optional(),
         ...registerFilterInput,
+        /** The last entry read: the part older than it. */
+        before: olderThanInput,
       })
     )
     .handler(async ({ context, input }) => {
@@ -125,6 +128,7 @@ export const moneyRouter = {
           purseVentureId:
             input.ventureId === undefined ? THE_FARMS_PURSE : input.ventureId,
           occurredAt: { gte: from, lt: until },
+          ...olderThan("occurredAt", input.before),
           RAW: narrow,
         },
         with: {

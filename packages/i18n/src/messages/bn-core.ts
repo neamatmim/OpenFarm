@@ -2304,6 +2304,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "alerts.sopRestored": "{sop} ফিরিয়ে আনা হয়েছে — এর কাজ আবার উঠবে",
   "alerts.sopPublished": "{sop} — নতুন সংস্করণ {number}",
   "common.pages": "পাতা",
+  "common.pagerMore": "{total}টির বেশি, এখানে {from}–{to}",
   "common.pager": "{total}টির মধ্যে {from}–{to}",
   "common.previousPage": "আগের পাতা",
   "common.nextPage": "পরের পাতা",
@@ -2972,9 +2973,6 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "stock.levelSaved": "সীমা সংরক্ষিত",
   "stock.allItems": "সব উপাদান",
   "stock.filterItem": "উপাদান দিয়ে ছাঁকুন",
-  "stock.olderNotShown":
-    "শুধু নতুন {count}টি দেখানো হচ্ছে। পুরোনোগুলো দেখতে একটি খাবার বেছে নিন",
-  "stock.olderOfOneNotShown": "এই খাবারের শুধু নতুন {count}টি দেখানো হচ্ছে",
   "stock.noPriceYet": "এখনো দাম নেই",
   "stock.harvestUnpriced":
     "এই খাবারের নিজের ফসলের দাম এখনো ঠিক হয়নি। কাটা খাবারটি রাখা হবে, মালিক দাম ঠিক করলে তার দাম ধরা হবে",
@@ -3339,8 +3337,6 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "money.anyWayPaid": "যেভাবেই দেওয়া",
   "money.handoversOnCash":
     "এই হিসাবে যে টাকা হাতবদল হয়ে ঢুকেছে বা বেরিয়েছে, তা এখানে নয়, «হাতে নগদ» ট্যাবে আছে: স্টেটমেন্টের সাথে মেলানোর আগে সেটাও ধরুন।",
-  "money.newestOnly":
-    "তালিকায় শুধু নতুন {count}টি লেখা দেখানো হচ্ছে, আরও আছে। উপরের যোগফলে সবগুলোই ধরা; পুরনোগুলো দেখতে খাত বা ছোট সময় বেছে নিন।",
   "money.clearFilters": "ফিল্টার মুছুন",
   "money.ofPeriod": "এই সময়ের সব হিসাব",
   "money.ofNarrowed": "শুধু বাছাই করা হিসাব",

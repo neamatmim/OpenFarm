@@ -10,6 +10,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { bandSaid } from "@/components/feed/band-words";
 import { Chip, EmptyState, Notice } from "@/components/page";
@@ -246,7 +247,15 @@ const BreakdownTable = ({
     data: rows.map((row) => ({ ...row, said: said(row.line, by) })),
     getRowId: (row) => JSON.stringify(row.line),
   });
-  return <DataTable bare card={breakdownCard} minWidth="32rem" table={table} />;
+  return (
+    <DataTable
+      bare
+      card={breakdownCard}
+      minWidth="32rem"
+      pageSize={LIST_PAGE}
+      table={table}
+    />
+  );
 };
 
 /**

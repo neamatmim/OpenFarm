@@ -21,6 +21,7 @@ import {
   listHeader,
   useListTable,
 } from "@/components/data-table";
+import type { OlderRows } from "@/components/data-table";
 import { Nothing, SaidDate } from "@/components/list-cells";
 import { StatusBadge } from "@/components/page";
 import { useLanguage, useT } from "@/i18n/language-provider";
@@ -481,9 +482,12 @@ const EventSheet = ({
  */
 export const AuditTrail = ({
   events,
+  older,
   seesPeople,
 }: {
   events: AuditEvent[];
+  /** Older events the farm has still to send, where the trail is read a part at a time. */
+  older?: OlderRows;
   /** Whether the reader may open the farm's people, so a name in the trail leads to its person. */
   seesPeople: boolean;
 }) => {
@@ -502,6 +506,7 @@ export const AuditTrail = ({
       <DataTable
         card={trailCard}
         minWidth="52rem"
+        older={older}
         pageSize={TRAIL_PAGE}
         table={table}
       />

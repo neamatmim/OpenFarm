@@ -36,6 +36,7 @@ import {
   referenceInput,
 } from "../money-inputs";
 import { accountSaid, bookingOf } from "../money-store";
+import { olderThan, olderThanInput } from "../older-rows";
 import { answerForLoadOwed } from "../owed-on-its-day";
 import {
   forbidden,
@@ -146,6 +147,9 @@ const assertIsVet = (context: { roles: readonly string[] }) => {
     throw forbidden(VET_ONLY);
   }
 };
+
+/** How many purchases of a medicine are read at a time, newest first: the screen asks for the older ones. */
+export const PURCHASES_READ = 100;
 
 export const drugsRouter = {
   /** The farm's Drug List, and which of it may actually be prescribed. */
@@ -332,13 +336,23 @@ export const drugsRouter = {
    *  prices, and money is not the Vet's or Barn Staff's. */
   purchases: protectedProcedure
     .use(requireRole("owner", "manager"))
-    .input(z.object({ drugProductId: z.string() }))
+    .input(
+      z.object({
+        drugProductId: z.string(),
+        /** The last purchase read: the part older than it. */
+        before: olderThanInput,
+      })
+    )
     .handler(async ({ context, input }) => {
       const rows = await context.db.query.medicinePurchase.findMany({
-        where: { farmId: context.farm.id, drugProductId: input.drugProductId },
+        where: {
+          farmId: context.farm.id,
+          drugProductId: input.drugProductId,
+          ...olderThan("purchasedOn", input.before),
+        },
         with: { seller: { columns: { name: true } } },
         orderBy: { purchasedOn: "desc", id: "desc" },
-        limit: 100,
+        limit: PURCHASES_READ,
       });
       const window = expiryWindow(
         context.clock.now(),

@@ -20,6 +20,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { SaidDate } from "@/components/list-cells";
 import { EmptyState, Notice, SUBHEADING, StatusBadge } from "@/components/page";
@@ -387,7 +388,12 @@ export const ProposalsTab = ({
   }
   return (
     <div className="surface p-4 md:p-5">
-      <DataTable card={proposalCard} minWidth="48rem" table={table} />
+      <DataTable
+        card={proposalCard}
+        minWidth="48rem"
+        pageSize={LIST_PAGE}
+        table={table}
+      />
       <ProposalSheet
         onOpenChange={(open) => {
           if (!open) {

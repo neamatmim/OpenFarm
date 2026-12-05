@@ -23,6 +23,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { LotAndExpiry } from "@/components/expiry";
 import { Nothing, SaidDate, nameTone } from "@/components/list-cells";
@@ -968,7 +969,12 @@ export const ProductsTab = ({
       {products.length === 0 ? (
         <EmptyState bare icon={Pill} title={t("drugs.none")} />
       ) : (
-        <DataTable card={productCard} minWidth="52rem" table={table} />
+        <DataTable
+          card={productCard}
+          minWidth="52rem"
+          pageSize={LIST_PAGE}
+          table={table}
+        />
       )}
       {mayAdd ? (
         <AddProductDialog onOpenChange={setAdding} open={adding} />

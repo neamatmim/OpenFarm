@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { farmDay } from "../farm-clock";
 import { protectedProcedure } from "../index";
+import { olderThan, olderThanInput } from "../older-rows";
 import {
   saysMoreThanTheOwners,
   withoutTheOwnersFigures,
@@ -78,6 +79,8 @@ export const auditRouter = {
           fromDay: farmDay.optional(),
           toDay: farmDay.optional(),
           limit: z.number().int().min(1).max(LIMIT_MAX).default(LIMIT_DEFAULT),
+          /** The last event read: the part older than it. */
+          before: olderThanInput,
         })
         .default({ limit: LIMIT_DEFAULT })
     )
@@ -114,6 +117,7 @@ export const auditRouter = {
           entityId: input.entityId,
           actorId,
           receivedAt: { gte: from, lt: toExclusive },
+          ...olderThan("receivedAt", input.before),
           ...(investorIds.length > 0
             ? {
                 OR: [

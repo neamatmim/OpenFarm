@@ -2103,7 +2103,6 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "audit.filterWho": "কে",
   "audit.everybody": "সবাই",
   "audit.clearFilters": "ফিল্টার মুছুন",
-  "audit.latest": "এই ফিল্টারে সর্বশেষ {count}টি ঘটনা, নতুনটি আগে।",
   "audit.details": "বিস্তারিত",
   "audit.changedFields": "কী বদলেছে",
   "audit.noFields": "আলাদা করে দেখানোর মতো ঘর নেই — পুরো রেকর্ড নিচে আছে।",

@@ -17,6 +17,7 @@ import {
   createListColumns,
   listHeader,
   useListTable,
+  LIST_PAGE,
 } from "@/components/data-table";
 import { Nothing, SaidDate } from "@/components/list-cells";
 import { EmptyState, Loaded, TableSkeleton } from "@/components/page";
@@ -404,7 +405,12 @@ export const HandedOverTab = ({
             title={t("dispatch.noneThatDay")}
           />
         ) : (
-          <DataTable card={dispatchCard} minWidth="56rem" table={table} />
+          <DataTable
+            card={dispatchCard}
+            minWidth="56rem"
+            pageSize={LIST_PAGE}
+            table={table}
+          />
         )}
       </Loaded>
     </div>
