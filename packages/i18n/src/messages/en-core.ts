@@ -3806,6 +3806,10 @@ export const enCore = {
   "byHand.on": "Day",
   "byHand.counterparty": "Paid to or received from",
   "byHand.wagePerson": "Who the wage is for",
+  "byHand.phone": "Mobile (optional)",
+  "byHand.place": "Area (optional)",
+  "byHand.lookAlike":
+    "Somebody is already written as “{names}”. Pick the name from the list if it is them; keep it as typed if it is somebody new.",
   "byHand.newPerson":
     "Nobody paid before is written so. A new person, or another spelling of somebody already paid? Pick the name from the list if it is them.",
   "wageRun.open": "Pay the month's wages",
@@ -4229,6 +4233,7 @@ export const enCore = {
   "counterparties.sold": "Animals bought from him: {count}",
   "counterparties.bought": "Sold to him: {count}",
   "counterparties.supplies": "Supplies: {count}",
+  "counterparties.inCategory": "Under this category: {count}",
   "counterparties.paid": "Wages: {count}",
   "counterparties.nothingYet": "Nothing written under him yet",
   "counterparties.otherPhones": "Other mobile numbers",

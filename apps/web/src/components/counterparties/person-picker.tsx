@@ -13,7 +13,7 @@ import { CircleCheck } from "lucide-react";
 import { useLanguage } from "@/i18n/language-provider";
 import { orpc } from "@/utils/orpc";
 
-import type { DealtAs, Pickable } from "./person-match";
+import type { CountedFirst, DealtAs, Pickable } from "./person-match";
 import { oftenAs, peopleMatching } from "./person-match";
 
 /** What the count under his name says, on each side of the farm. */
@@ -21,16 +21,35 @@ const OFTEN = {
   seller: "counterparties.sold",
   buyer: "counterparties.bought",
   supplier: "counterparties.supplies",
+  money: "counterparties.money",
 } as const;
 
-/** What one offered person says under his name: where he is, his phone, and how often the farm dealt with him. */
-const AboutHim = ({ one, as }: { one: Pickable; as: DealtAs }) => {
+/**
+ * What one offered person says under his name: where he is, his phone, and how often the farm dealt with him — under
+ * the Category chosen, where money was written with him there.
+ */
+const AboutHim = ({
+  one,
+  as,
+  inFirst,
+}: {
+  one: Pickable;
+  as: DealtAs;
+  inFirst: number;
+}) => {
   const { t, language } = useLanguage();
   const often = oftenAs(one, as);
   const said = [
     one.address,
     one.phone,
-    often > 0 ? t(OFTEN[as], { count: formatNumber(often, language) }) : null,
+    inFirst > 0
+      ? t("counterparties.inCategory", {
+          count: formatNumber(inFirst, language),
+        })
+      : null,
+    inFirst === 0 && often > 0
+      ? t(OFTEN[as], { count: formatNumber(often, language) })
+      : null,
   ].filter(Boolean);
   return said.length > 0 ? (
     <span className="text-muted-foreground block w-full truncate text-xs">
@@ -69,6 +88,7 @@ export const PersonPicker = ({
   name,
   chosenId,
   required = false,
+  first,
   onType,
   onChoose,
 }: {
@@ -78,11 +98,13 @@ export const PersonPicker = ({
   /** The man chosen, while he is. */
   chosenId: string;
   required?: boolean;
+  /** Some of them counted before everybody, the most first: money written with them under the Category chosen. */
+  first?: CountedFirst;
   onType: (name: string) => void;
   onChoose: (him: Pickable) => void;
 }) => {
   const people = useQuery(orpc.counterparties.list.queryOptions());
-  const offered = peopleMatching(people.data ?? [], name, as);
+  const offered = peopleMatching(people.data ?? [], name, as, first);
   return (
     <div className="flex flex-col gap-1.5">
       <Autocomplete
@@ -111,7 +133,7 @@ export const PersonPicker = ({
             {(one: Pickable) => (
               <AutocompleteItem key={one.id} value={one}>
                 <span className="font-medium">{one.name}</span>
-                <AboutHim as={as} one={one} />
+                <AboutHim as={as} inFirst={first?.get(one.id) ?? 0} one={one} />
               </AutocompleteItem>
             )}
           </AutocompleteList>

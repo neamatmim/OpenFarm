@@ -17,6 +17,7 @@ import {
   wageDrawCorrection,
   wageDrawCorrectionInput,
 } from "../corrections/wage-draw";
+import { dealtWithIn } from "../counterparty-merge";
 import { counterpartyNamed } from "../counterparty-store";
 import { sayWhoseCrop } from "../crop-store";
 import { farmDay } from "../farm-clock";
@@ -783,6 +784,14 @@ export const moneyEntryProcedures = {
     )
     .handler(({ context, input }) =>
       payWages(context, context.roleUsed, input, context.clock.now())
+    ),
+
+  /** Whom money under one Category was written with, and how often: who the money sheet offers first. */
+  peopleIn: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .input(z.object({ categoryId: z.string().min(1) }))
+    .handler(({ context, input }) =>
+      dealtWithIn(context.db, context.farm.id, input.categoryId)
     ),
 
   /** Whom a wage may name: everybody paid a wage before, and the farm's own people. */

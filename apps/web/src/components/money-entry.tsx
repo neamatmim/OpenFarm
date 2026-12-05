@@ -28,6 +28,12 @@ import {
 import { CropField, useCropsToName } from "@/components/crops/crop-field";
 import { HowPaid } from "@/components/how-paid";
 import { CategoryPicker } from "@/components/money/category-picker";
+import {
+  LookAlikeNotice,
+  MoneyPersonField,
+  NewPersonDetails,
+  useIsANewPerson,
+} from "@/components/money/money-person";
 import { SideField } from "@/components/money/side-field";
 import type { SideChoice } from "@/components/money/side-field";
 import { WageDrawsNote } from "@/components/money/wage-draws";
@@ -87,6 +93,9 @@ const NOTHING_TYPED = {
   categoryId: "",
   amount: "",
   counterparty: "",
+  /** Somebody new's mobile and area, asked of nobody the farm has. */
+  phone: "",
+  place: "",
   wageMonth: "",
   note: "",
 };
@@ -265,16 +274,19 @@ const LooksEnteredDialog = ({
 };
 
 /**
- * Who money went to or came from — and for a wage, whose wage, chosen from everybody paid before and the farm's own
- * people, so "Rahim Mia" is not a second Rahim. A name nobody has is still typed.
+ * Who money went to or came from, chosen from the farm's people or typed (`MoneyPersonField`) — and for a wage, whose
+ * wage, chosen from everybody paid before and the farm's own people, so "Rahim Mia" is not a second Rahim. A name
+ * nobody has is still typed.
  */
 const WhoField = ({
   isWage,
+  categoryId,
   value,
   onChange,
   people,
 }: {
   isWage: boolean;
+  categoryId: string;
   value: string;
   onChange: (value: string) => void;
   people: readonly string[] | undefined;
@@ -286,23 +298,32 @@ const WhoField = ({
       id="entry-who"
       label={t(isWage ? "byHand.wagePerson" : "byHand.counterparty")}
     >
-      <Input
-        autoComplete="off"
-        id="entry-who"
-        list={isWage ? "entry-who-people" : undefined}
-        onChange={(event) => onChange(event.target.value)}
-        required
-        value={value}
-      />
       {isWage ? (
-        <datalist id="entry-who-people">
-          {(people ?? []).map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </datalist>
-      ) : null}
+        <>
+          <Input
+            autoComplete="off"
+            id="entry-who"
+            list="entry-who-people"
+            onChange={(event) => onChange(event.target.value)}
+            required
+            value={value}
+          />
+          <datalist id="entry-who-people">
+            {(people ?? []).map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </datalist>
+        </>
+      ) : (
+        <MoneyPersonField
+          categoryId={categoryId}
+          id="entry-who"
+          onChange={onChange}
+          value={value}
+        />
+      )}
     </FormField>
   );
 };
@@ -320,6 +341,47 @@ const NewPersonNotice = ({
     <Notice title={t("byHand.newPerson")} tone="info" />
   ) : null;
 };
+
+/**
+ * What is said and asked under the person: for a wage, whether the name is somebody paid before and what draws come off
+ * it; for anybody else, a name that looks like one the farm has, and somebody new's mobile and area.
+ */
+const AboutWho = ({
+  isWage,
+  isNew,
+  typed,
+  wagePeople,
+  onPatch,
+}: {
+  isWage: boolean;
+  isNew: boolean;
+  typed: typeof NOTHING_TYPED;
+  wagePeople: readonly string[] | undefined;
+  onPatch: (some: Partial<typeof NOTHING_TYPED>) => void;
+}) =>
+  isWage ? (
+    <>
+      <NewPersonNotice name={typed.counterparty} people={wagePeople} />
+      <WageDrawsNote
+        name={typed.counterparty}
+        wageMoney={Number(typed.amount)}
+      />
+    </>
+  ) : (
+    <>
+      <LookAlikeNotice name={typed.counterparty} />
+      {isNew ? (
+        <NewPersonDetails
+          name={typed.counterparty}
+          onType={onPatch}
+          onUse={(name) =>
+            onPatch({ counterparty: name, phone: "", place: "" })
+          }
+          typed={typed}
+        />
+      ) : null}
+    </>
+  );
 
 /** One entry as the sheet sends it, as far as a sale left owing reads it. */
 interface Sending {
@@ -436,6 +498,20 @@ const startOf = ({ cropId = "", ...typed }: EnterMoneyStart = {}) => ({
   startTyped: { ...NOTHING_TYPED, ...typed },
 });
 
+/** Who the money was with, as sent: somebody new with the mobile and area typed for him, where they were. */
+const personSent = (
+  typed: { counterparty: string; phone: string; place: string },
+  isNew: boolean
+) => {
+  const phone = isNew ? typed.phone.trim() : "";
+  const address = isNew ? typed.place.trim() : "";
+  return {
+    name: typed.counterparty.trim(),
+    ...(phone ? { phone } : {}),
+    ...(address ? { address } : {}),
+  };
+};
+
 /** Whether money under the Category chosen is a wage, and whether it may be a Crop's: no wage is, nor money that is no cost
  *  or income at all. */
 const kindOf = (
@@ -534,6 +610,8 @@ export const EnterMoneySheet = ({
   );
   const chosen = openingCategory(usable, typed.categoryId, startingCrop !== "");
   const { isWage, mayBeACrops } = kindOf(chosen);
+  // A wage's person is the farm's own; anybody else new is asked his mobile and area.
+  const isNew = useIsANewPerson(typed.counterparty) && !isWage;
   // Asked only of a wage: no other money names a person from the farm's list.
   const wagePeople = useQuery({
     ...orpc.money.wagePeople.queryOptions(),
@@ -582,7 +660,7 @@ export const EnterMoneySheet = ({
           categoryId: chosen.id,
           amountMoney: Number(typed.amount),
           occurredOn,
-          counterparty: { name: typed.counterparty.trim() },
+          counterparty: personSent(typed, isNew),
           paymentMethod,
           ...accountSent(paymentMethod, account),
           ...(paymentMethod === "cash" && heldBy ? { heldBy } : {}),
@@ -593,6 +671,8 @@ export const EnterMoneySheet = ({
           ...(sameAgain ? { sameAgain } : {}),
         }
       : null;
+  const patch = (some: Partial<typeof NOTHING_TYPED>) =>
+    setTyped((current) => ({ ...current, ...some }));
   const set = (key: keyof typeof NOTHING_TYPED) => (value: string) =>
     setTyped((current) => ({ ...current, [key]: value }));
   const complete =
@@ -662,6 +742,7 @@ export const EnterMoneySheet = ({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <WhoField
+              categoryId={chosen.id}
               isWage={isWage}
               onChange={set("counterparty")}
               people={wagePeople.data}
@@ -672,18 +753,13 @@ export const EnterMoneySheet = ({
             ) : null}
             <WhoseItWas mayBeACrops={mayBeACrops} whose={whose} />
           </div>
-          {isWage ? (
-            <NewPersonNotice
-              name={typed.counterparty}
-              people={wagePeople.data}
-            />
-          ) : null}
-          {isWage ? (
-            <WageDrawsNote
-              name={typed.counterparty}
-              wageMoney={Number(typed.amount)}
-            />
-          ) : null}
+          <AboutWho
+            isNew={isNew}
+            isWage={isWage}
+            onPatch={patch}
+            typed={typed}
+            wagePeople={wagePeople.data}
+          />
 
           <LeftOwing onCredit={onCredit} worthMoney={Number(typed.amount)} />
           {/* Left wholly owing, no money changed hands: there is no way it was paid to ask for, nor a slip of it. */}
