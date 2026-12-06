@@ -8,6 +8,9 @@ import {
   ArrowRightLeft,
   Baby,
   Camera,
+  Droplet,
+  HeartPulse,
+  Milk,
   CircleCheck,
   Handshake,
   MapPin,
@@ -17,6 +20,7 @@ import {
   Skull,
   Store,
   Tag,
+  Venus,
 } from "lucide-react";
 
 import { AnimalPhoto } from "@/components/animal-photo";
@@ -39,7 +43,12 @@ import { toast } from "@/lib/toast";
 import { wayToSell } from "@/lib/way-to-sell";
 import { client, orpc } from "@/utils/orpc";
 
-import type { AnimalAct, AnimalDetail, AnimalPowers } from "./animal-types";
+import type {
+  AnimalAct,
+  AnimalDetail,
+  AnimalPowers,
+  OpenedByHand,
+} from "./animal-types";
 import {
   HeldBadges,
   SideWord,
@@ -114,6 +123,15 @@ const useMenuActs = (detail: AnimalDetail, powers: AnimalPowers) => {
   return acts.filter((one) => one.offered);
 };
 
+/** Her breeding opened about her, to record on the work's own page — on a farm whose Playbook raises none of it, of
+ *  the farm's own procedure. */
+const BREEDING_OPENED: { kind: OpenedByHand; icon: LucideIcon }[] = [
+  { kind: "service", icon: Venus },
+  { kind: "pregnancyCheck", icon: HeartPulse },
+  { kind: "dryOff", icon: Droplet },
+  { kind: "weaning", icon: Milk },
+];
+
 /**
  * The acts that take her on to the next record of her own, first in her menu: the night milker finding her calving opens
  * the Calving record about her; one being fattened is confirmed Ready, so her Pre-sale check is raised; one Ready, or a
@@ -134,8 +152,24 @@ const useSellAndCalveActs = (
       onError: refused,
     })
   );
+  const openBreeding = useMutation(
+    orpc.directEntry.openBreeding.mutationOptions({
+      onSuccess: ({ id }) =>
+        navigate({ to: "/work/$instanceId", params: { instanceId: id } }),
+      onError: refused,
+    })
+  );
   const way = powers.runsTheFarm ? wayToSell(detail) : null;
   return [
+    ...BREEDING_OPENED.filter(({ kind }) => powers.mayOpen[kind]).map(
+      ({ kind, icon }) => ({
+        label: t(`direct.breeding.${kind}`),
+        icon,
+        handleSelect: () =>
+          openBreeding.mutate({ kind, tagNumber: detail.tagNumber }),
+        disabled: openBreeding.isPending,
+      })
+    ),
     ...(powers.mayOpenCalvingRecord
       ? [
           {

@@ -1,5 +1,8 @@
+import type { DirectBreeding } from "@OpenFarm/domain";
 import {
   MAY_CALVE_FROM,
+  appliesToAnimal,
+  directContent,
   isExitState,
   statesSetByHand,
   whyNotBetweenPurses,
@@ -110,7 +113,36 @@ export interface AnimalPowers {
   /** Open the Calving record about her, found calving with no round open: a cow who may calve, opened by her Pen's
    *  Barn Staff or those who run the farm. */
   mayOpenCalvingRecord: boolean;
+  /** Open her service, the Vet's check of it, her dry-off or a calf's weaning about her, to record on its page: each
+   *  for an animal it is for, by whoever records it. */
+  mayOpen: Record<OpenedByHand, boolean>;
 }
+
+/** Her breeding opened about her from her page; her calving is the Calving record's. */
+export type OpenedByHand = Exclude<DirectBreeding, "calving">;
+
+/** Whether the work of a kind is for her as she stands: a calf weaned, a cow in milk dried off. */
+const isFor = (kind: OpenedByHand, detail: AnimalDetail | undefined) =>
+  detail !== undefined &&
+  !isExitState(detail.state) &&
+  appliesToAnimal(directContent(kind).appliesTo, detail);
+
+/** Which of her breeding this person may open about her: a service those who run the farm, the check of it the Vet,
+ *  her dry-off and a calf's weaning whoever handles her — those who run the farm, and her Pen's Barn Staff. */
+const openersOf = (
+  detail: AnimalDetail | undefined,
+  who: { runsTheFarm: boolean; isVet: boolean; handlesHer: boolean }
+): Record<OpenedByHand, boolean> => ({
+  service: who.runsTheFarm && isFor("service", detail),
+  // Of a service: a heifer never served has nothing to check. A page kept from before services were sent has none.
+  pregnancyCheck:
+    who.isVet &&
+    isFor("pregnancyCheck", detail) &&
+    detail?.sex === "female" &&
+    (detail.services?.length ?? 0) > 0,
+  dryOff: who.handlesHer && isFor("dryOff", detail),
+  weaning: who.handlesHer && isFor("weaning", detail),
+});
 
 /** Whether there is a State she may simply be set to: a Fattening bull's next steps are each a record of their own —
  *  Ready on its page, a Sale, a Mortality — and are not offered to be refused. */
@@ -174,6 +206,13 @@ export const useAnimalPowers = (detail: AnimalDetail | undefined) => {
       runsTheFarm,
       mayHandle,
       ownPens,
+    }),
+    mayOpen: openersOf(detail, {
+      runsTheFarm,
+      isVet,
+      handlesHer:
+        detail !== undefined &&
+        (runsTheFarm || (mayHandle && ownPens.includes(detail.penId))),
     }),
   };
   return powers;

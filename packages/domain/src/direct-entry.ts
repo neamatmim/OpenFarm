@@ -1,5 +1,5 @@
-import type { SopContent } from "./sop";
-import { raisesItsOwnWork } from "./sop";
+import type { SopContent, Step } from "./sop";
+import { STAYS_A_HEIFER, raisesItsOwnWork } from "./sop";
 import { standardPlaybook } from "./standard-playbook";
 
 // Direct Entry (the Owner, 2026-12-06): a farm that runs on no procedure of the Playbook still writes what it fed, milked,
@@ -15,6 +15,11 @@ export const DIRECT_KINDS = [
   "medicineCount",
   "headCount",
   "cashCount",
+  "service",
+  "pregnancyCheck",
+  "dryOff",
+  "calving",
+  "weaning",
 ] as const;
 export type DirectKind = (typeof DIRECT_KINDS)[number];
 
@@ -29,7 +34,12 @@ const TAKEN_FROM: Record<
       | "stockCount"
       | "medicineCount"
       | "headCount"
-      | "cashCount";
+      | "cashCount"
+      | "insemination"
+      | "pregnancyCheck"
+      | "dryOff"
+      | "calvingRecord"
+      | "weaning";
     steps: string[];
   }
 > = {
@@ -43,6 +53,13 @@ const TAKEN_FROM: Record<
   medicineCount: { from: "medicineCount", steps: ["count"] },
   headCount: { from: "headCount", steps: ["count"] },
   cashCount: { from: "cashCount", steps: ["count"] },
+  // Her breeding, opened about her from her page and recorded on the work's own page, as the Playbook's is.
+  service: { from: "insemination", steps: ["serve"] },
+  pregnancyCheck: { from: "pregnancyCheck", steps: ["check"] },
+  dryOff: { from: "dryOff", steps: ["dry"] },
+  calving: { from: "calvingRecord", steps: ["calved"] },
+  // What she weighed, then where she goes: the starter's three days are not a record the farm keeps.
+  weaning: { from: "weaning", steps: ["weigh", "wean"] },
 };
 
 /** What a Direct Procedure is called: apart from every standard, so it is never taken for one, nor clashes with one. */
@@ -60,7 +77,55 @@ const NAMES: Record<DirectKind, SopContent["name"]> = {
   },
   headCount: { bn: "মাথা গণনা — সরাসরি লেখা", en: "Head count — written directly" },
   cashCount: { bn: "নগদ গণনা — সরাসরি লেখা", en: "Cash count — written directly" },
+  service: { bn: "পাল দেওয়া — সরাসরি লেখা", en: "Service — written directly" },
+  pregnancyCheck: {
+    bn: "গর্ভ পরীক্ষা — সরাসরি লেখা",
+    en: "Pregnancy check — written directly",
+  },
+  dryOff: { bn: "দুধ বন্ধ — সরাসরি লেখা", en: "Dry-off — written directly" },
+  calving: { bn: "প্রসব — সরাসরি লেখা", en: "Calving — written directly" },
+  weaning: { bn: "দুধ ছাড়ানো — সরাসরি লেখা", en: "Weaning — written directly" },
 };
+
+/** Her breeding, opened about one animal from her page: each a Direct Procedure of its own. */
+export const DIRECT_BREEDING = [
+  "service",
+  "pregnancyCheck",
+  "dryOff",
+  "calving",
+  "weaning",
+] as const satisfies readonly DirectKind[];
+export type DirectBreeding = (typeof DIRECT_BREEDING)[number];
+
+/** The farm's Pens as a weaned calf may be walked into one: the standard names one; the farm's own form offers each. */
+export interface WeaningPen {
+  id: string;
+  name: string;
+}
+
+/** The weaning Step with every Pen of the farm offered beside staying a heifer, where the standard offers its one. */
+const weanedInto = (step: Step, pens: readonly WeaningPen[]): Step =>
+  step.effect?.kind === "wean"
+    ? {
+        ...step,
+        evidence: step.evidence.map((one) =>
+          one.type === "choice"
+            ? {
+                ...one,
+                choices: [
+                  ...(one.choices ?? []).filter(
+                    (choice) => choice.value === STAYS_A_HEIFER
+                  ),
+                  ...pens.map((pen) => ({
+                    value: pen.id,
+                    label: { bn: pen.name, en: pen.name },
+                  })),
+                ],
+              }
+            : one
+        ),
+      }
+    : step;
 
 /** The counts written directly: each at the moment it was counted, said by its day and its time. */
 export const DIRECT_COUNTS = [
@@ -79,16 +144,27 @@ export type DirectMilking = keyof typeof DIRECT_MILKINGS;
  * What a Direct Procedure says: the standard's own writing Steps, so its record is the record the standard writes, with
  * no trigger of its own — it raises nothing; the form raises each piece as it writes it, and a Prescription its doses.
  * Fed once a day: a Pen's day's feed is one entry, owed its whole day's Ration; milked as the morning's or the
- * evening's Session; counted at the moment the count was made.
+ * evening's Session; counted at the moment the count was made; her breeding opened about her alone, a weaned calf
+ * walked into any Pen the farm keeps.
  */
-export const directContent = (kind: DirectKind): SopContent => {
+export const directContent = (
+  kind: DirectKind,
+  farm: { pens?: readonly WeaningPen[] } = {}
+): SopContent => {
   const { from, steps } = TAKEN_FROM[kind];
   const standard = standardPlaybook()[from];
   return {
     ...standard,
     name: NAMES[kind],
-    // Only what a record raises — a Prescription its doses — which raises nothing of itself.
-    triggers: standard.triggers.filter(raisesItsOwnWork),
-    steps: standard.steps.filter((step) => steps.includes(step.id)),
+    // Only what a record raises — a Prescription its doses — which raises nothing of itself. A pregnancy check keeps its
+    // service: the farm publishes no check that a service does not raise, and the one opened from her page is of her
+    // latest. Nothing raises a Direct Procedure's work by its triggers — the farm's procedures in force leave it out.
+    triggers:
+      kind === "pregnancyCheck"
+        ? standard.triggers
+        : standard.triggers.filter(raisesItsOwnWork),
+    steps: standard.steps
+      .filter((step) => steps.includes(step.id))
+      .map((step) => weanedInto(step, farm.pens ?? [])),
   };
 };

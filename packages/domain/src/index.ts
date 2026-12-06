@@ -904,8 +904,15 @@ export {
   isPenNeed,
   standardPlaybook,
 } from "./standard-playbook";
-export type { DirectCount, DirectKind, DirectMilking } from "./direct-entry";
+export type {
+  DirectBreeding,
+  DirectCount,
+  DirectKind,
+  DirectMilking,
+  WeaningPen,
+} from "./direct-entry";
 export {
+  DIRECT_BREEDING,
   DIRECT_COUNTS,
   DIRECT_KINDS,
   DIRECT_MILKINGS,

@@ -69,13 +69,14 @@ export const directProcedureOf = async (
   tx: Tx,
   context: DirectWriter,
   kind: DirectKind,
-  now: Date
+  now: Date,
+  /** What it says where the farm's own Pens shape it — a weaned calf walked into any of them; the standard's otherwise. */
+  content: SopContent = directContent(kind)
 ): Promise<{
   definitionId: string;
   versionId: string;
   content: SopContent;
 }> => {
-  const content = directContent(kind);
   const find = () =>
     tx.query.sopDefinition.findFirst({
       where: { farmId: context.farm.id, directKind: kind },

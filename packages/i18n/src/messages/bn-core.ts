@@ -4917,8 +4917,6 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "calving.col.lactation": "দুগ্ধকাল",
   "refusal.staffOrManagerOnly": "বাচ্চা দেওয়ার রেকর্ড খামারকর্মী বা ম্যানেজার রাখেন",
   "refusal.calvingOfACowNotInCalf": "এই পশু বাচ্চা দেওয়ার মতো অবস্থায় নেই",
-  "refusal.noCalvingRecord":
-    "খামারে এখনো প্রসব রেকর্ডের কোনো নিয়ম নেই: প্লেবুক থেকে একটি গ্রহণ করুন",
   "refusal.calvingOfAMale": "ষাঁড় বাচ্চা দেয় না",
   "refusal.calvedInTheFuture": "বাচ্চা দেওয়ার সময় এখনের পরে হতে পারে না",
   "sop.trigger.registrationRenewal": "নিবন্ধন নবায়নের সময় হলে",
@@ -6373,6 +6371,11 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "সন্ধ্যার গণনায় {pen}-এ {counted}টি পশু পাওয়া গেছে, খাতায় আছে {expected}টি",
   "animals.markNotFound": "পাওয়া যাচ্ছে না বলে জানান",
   "animals.calved": "বাচ্চা দিয়েছে",
+  "direct.breeding.service": "পাল দেওয়া লিখুন",
+  "direct.breeding.pregnancyCheck": "গর্ভ পরীক্ষা লিখুন",
+  "direct.breeding.dryOff": "দুধ বন্ধ করা লিখুন",
+  "direct.breeding.weaning": "দুধ ছাড়ানো লিখুন",
+  "refusal.breedingNotForHer": "এই কাজ এই পশুর জন্য নয়",
   "animals.confirmReady": "বিক্রির জন্য প্রস্তুত নিশ্চিত করুন",
   "animals.sell": "বিক্রি করুন",
   "animals.markNotFoundHint":
