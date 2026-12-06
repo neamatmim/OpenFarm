@@ -1,8 +1,15 @@
 import type { AnimalState, Side } from "@OpenFarm/domain";
-import { MAY_CALVE_FROM, isOpen, mayRaiseByHand } from "@OpenFarm/domain";
+import {
+  MAY_CALVE_FROM,
+  OPEN_INSTANCE_STATES,
+  isOpen,
+  mayRaiseByHand,
+} from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
 import type { Tx } from "./audit";
+import type { DirectWriter } from "./direct-entry-store";
+import { directProcedureOf } from "./direct-entry-store";
 import { raiseDueInstances } from "./instances-store";
 import { contentOf } from "./sop-content";
 import { calvedCauseOf, calvedPrefixOf } from "./work-cause";
@@ -23,15 +30,17 @@ interface Her {
  * is recorded on it by its Step, as on any round (ADR 0004). Opened twice while one is open it is the
  * same work; one closed on "not calved yet" is followed by another.
  *
- * Refused for an animal that cannot calve, as her calving would be; and while the farm has adopted no procedure whose
- * Step records a Calving, since there is nothing to open.
+ * Refused for an animal that cannot calve, as her calving would be. While the Playbook has no procedure whose Step
+ * records a Calving, it is opened of the farm's Direct Procedure for one (the Owner, 2026-12-07): a farm that runs on no
+ * Playbook still records its calvings and registers its calves.
  */
 export const openCalvingRecord = async (
   tx: Tx,
-  farmId: string,
+  context: DirectWriter,
   her: Her,
   now: Date
 ): Promise<{ id: string }> => {
+  const farmId = context.farm.id;
   const mayCalve =
     her.sex === "female" &&
     her.side === "dairy" &&
@@ -42,8 +51,30 @@ export const openCalvingRecord = async (
       data: { refusal: "calving_of_a_cow_not_in_calf" },
     });
   }
+  // Work about her that records her calving, open already — the Playbook's or the farm's own, opened before the other
+  // was adopted: the one to record on, so her calving is never recorded twice.
+  const aboutHer = await tx.query.sopInstance.findMany({
+    where: {
+      farmId,
+      animalId: her.id,
+      state: { in: [...OPEN_INSTANCE_STATES] },
+    },
+    columns: { id: true },
+    with: { version: { columns: { content: true } } },
+    orderBy: { dueAt: "asc", id: "asc" },
+  });
+  const calvingOpen = aboutHer.find((one) =>
+    contentOf(one.version).steps.some((step) => step.effect?.kind === "calving")
+  );
+  if (calvingOpen) {
+    return { id: calvingOpen.id };
+  }
   const live = await tx.query.sopDefinition.findMany({
-    where: { farmId, retiredAt: { isNull: true } },
+    where: {
+      farmId,
+      retiredAt: { isNull: true },
+      directKind: { isNull: true },
+    },
     with: { currentVersion: true },
     orderBy: { id: "asc" },
   });
@@ -59,17 +90,18 @@ export const openCalvingRecord = async (
       )
     );
   });
-  if (!record?.currentVersion) {
-    throw new ORPCError("BAD_REQUEST", {
-      message: "The farm keeps no Calving record to open",
-      data: { refusal: "no_calving_record" },
-    });
-  }
-  const content = contentOf(record.currentVersion);
+  const kept = record?.currentVersion
+    ? {
+        definitionId: record.id,
+        versionId: record.currentVersion.id,
+        content: contentOf(record.currentVersion),
+      }
+    : await directProcedureOf(tx, context, "calving", now);
+  const { definitionId, versionId, content } = kept;
   const before = await tx.query.sopInstance.findMany({
     where: {
       farmId,
-      definitionId: record.id,
+      definitionId,
       cause: { like: `${calvedPrefixOf(her)}%` },
     },
     columns: { id: true, state: true },
@@ -85,8 +117,8 @@ export const openCalvingRecord = async (
     farmId,
     [
       {
-        definitionId: record.id,
-        versionId: record.currentVersion.id,
+        definitionId,
+        versionId,
         penId: her.penId,
         animalId: her.id,
         dueAt: now,
@@ -99,7 +131,7 @@ export const openCalvingRecord = async (
     now
   );
   const opened = await tx.query.sopInstance.findFirst({
-    where: { farmId, definitionId: record.id, cause },
+    where: { farmId, definitionId, cause },
     columns: { id: true },
   });
   if (!opened) {

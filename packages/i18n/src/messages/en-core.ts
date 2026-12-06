@@ -5301,8 +5301,6 @@ export const enCore = {
   "refusal.staffOrManagerOnly":
     "A calving is recorded by barn staff or the manager",
   "refusal.calvingOfACowNotInCalf": "She is not a cow who calves",
-  "refusal.noCalvingRecord":
-    "The farm has no Calving record procedure yet: adopt one from the Playbook",
   "refusal.calvingOfAMale": "A bull does not calve",
   "refusal.calvedInTheFuture": "A calving cannot be later than now",
   "sop.trigger.registrationRenewal": "the registration coming up for renewal",
@@ -6833,6 +6831,11 @@ export const enCore = {
     "The evening count in {pen} found {counted, plural, one {# animal} other {# animals}}; the register has {expected}",
   "animals.markNotFound": "Mark not found",
   "animals.calved": "She has calved",
+  "direct.breeding.service": "Write a service",
+  "direct.breeding.pregnancyCheck": "Write a pregnancy check",
+  "direct.breeding.dryOff": "Write a dry-off",
+  "direct.breeding.weaning": "Write a weaning",
+  "refusal.breedingNotForHer": "This work is not for this animal",
   "animals.confirmReady": "Confirm ready for sale",
   "animals.sell": "Sell",
   "animals.markNotFoundHint":

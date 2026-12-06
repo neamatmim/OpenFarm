@@ -465,7 +465,7 @@ export const workRouter = {
           after: { animalId: her.id, penId: her.penId },
         },
         async (tx) => {
-          opened = await openCalvingRecord(tx, context.farm.id, her, now);
+          opened = await openCalvingRecord(tx, context, her, now);
         }
       );
       return opened;

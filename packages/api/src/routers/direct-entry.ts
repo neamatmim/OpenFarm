@@ -1,12 +1,17 @@
 import {
+  DIRECT_BREEDING,
   DIRECT_COUNTS,
   DIRECT_MILKINGS,
   farmDayOf,
   startOfFarmDay,
+  tagNumberAsWritten,
 } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { audited } from "../audit";
+import type { OpenedByHand } from "../direct-breeding-store";
+import { openBreedingWork } from "../direct-breeding-store";
 import { countLookOf, writeCountDirect } from "../direct-count-store";
 import {
   DIRECT_DAYS_AT_ONCE,
@@ -21,7 +26,9 @@ import {
 } from "../entries/step-completion";
 import { farmDay, timeOfDay } from "../farm-clock";
 import { protectedProcedure } from "../index";
-import { requireRole } from "../roles";
+import type { RefusalReason, RoleName } from "../roles";
+import { forbidden, requireRole } from "../roles";
+import { requireAnimalInScope } from "../scope";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -29,6 +36,32 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const milkingOf = z.enum(
   Object.keys(DIRECT_MILKINGS) as [keyof typeof DIRECT_MILKINGS]
 );
+
+/** Her breeding opened from her page: her calving is opened as the Calving record is. */
+const openedByHand = z.enum(
+  DIRECT_BREEDING.filter((kind) => kind !== "calving") as [
+    OpenedByHand,
+    ...OpenedByHand[],
+  ]
+);
+
+/** Who opens each about her: whoever records it — the Vet's check the Vet's, a service the Manager's or the Owner's,
+ *  a dry-off or a weaning anybody who handles her — and what a Vet who may not is told: the barn's work. */
+const OPENERS: Record<
+  OpenedByHand,
+  { roles: readonly RoleName[]; reason: RefusalReason }
+> = {
+  service: { roles: ["owner", "manager"], reason: "manager_only" },
+  pregnancyCheck: { roles: ["vet"], reason: "vet_only" },
+  dryOff: {
+    roles: ["owner", "manager", "staff"],
+    reason: "manager_only",
+  },
+  weaning: {
+    roles: ["owner", "manager", "staff"],
+    reason: "manager_only",
+  },
+};
 
 /** The moment a count was made: its day and its time. */
 const countedThen = { day: farmDay, time: timeOfDay };
@@ -236,6 +269,50 @@ export const directEntryRouter = {
         context.clock.now()
       );
       return { written: true };
+    }),
+
+  /**
+   * Opens her service, the Vet's check of it, her dry-off or a calf's weaning, now, for the work's page to record — or
+   * the work about her that records it, open already.
+   */
+  openBreeding: protectedProcedure
+    .use(requireRole("owner", "manager", "staff", "vet"))
+    .input(z.object({ kind: openedByHand, tagNumber: z.string().min(1) }))
+    .handler(async ({ context, input }) => {
+      const openers = OPENERS[input.kind];
+      if (!openers.roles.some((role) => context.roles.includes(role))) {
+        throw forbidden({
+          message: "This work is not yours to open",
+          reason: openers.reason,
+        });
+      }
+      const her = await context.db.query.animal.findFirst({
+        where: {
+          farmId: context.farm.id,
+          tagNumber: tagNumberAsWritten(input.tagNumber),
+        },
+        columns: { id: true, sex: true, side: true, state: true, penId: true },
+      });
+      if (!her) {
+        throw new ORPCError("NOT_FOUND", {
+          message: `No animal with tag ${input.tagNumber}`,
+        });
+      }
+      requireAnimalInScope(context.scope, her);
+      const now = context.clock.now();
+      let opened = { id: "" };
+      await audited(context).write(
+        {
+          entity: "sop_instance",
+          entityId: `${input.kind}:${her.id}:${now.toISOString()}`,
+          action: "create",
+          after: { animalId: her.id, penId: her.penId, kind: input.kind },
+        },
+        async (tx) => {
+          opened = await openBreedingWork(tx, context, input.kind, her, now);
+        }
+      );
+      return opened;
     }),
 
   /** Writes the Pens' head counted at one moment, each Pen all or none: which were written, and why any was not. */

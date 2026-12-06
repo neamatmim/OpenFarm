@@ -130,7 +130,7 @@ const everyServiceOf = (tx: Tx, animalId: string): Promise<Served[]> =>
   });
 
 /** Her latest attempt, or none: the only one whose check is still worth making. */
-const latestAttemptOf = async (
+export const latestAttemptOf = async (
   tx: Tx,
   animalId: string
 ): Promise<Served | null> => {

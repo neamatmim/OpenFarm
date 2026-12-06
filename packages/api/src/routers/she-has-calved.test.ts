@@ -77,11 +77,46 @@ beforeAll(async () => {
 });
 
 describe("the calving record opened about her", () => {
-  it("is refused while the farm has adopted no Calving record", async () => {
+  it("is opened of the farm's own Calving record while the Playbook has none, and records her calving and her calf", async () => {
+    const owner = await as("owner");
+    const early = await owner.client.animals.register({
+      sex: "female",
+      side: "dairy",
+      state: "pregnant_heifer",
+      penId: calvingPen,
+      source: "bought",
+      aliases: [],
+      expectedCalvingOn: "2033-05-12",
+    });
     const staff = await as("staff");
-    await expect(
-      staff.client.work.openCalvingRecord({ tagNumber: tags.carrying })
-    ).rejects.toMatchObject({ data: { refusal: "no_calving_record" } });
+    const { id } = await staff.client.work.openCalvingRecord({
+      tagNumber: early.tagNumber,
+    });
+    const work = await scratchDb().query.sopInstance.findFirst({
+      where: { id },
+      columns: { animalId: true },
+      with: { definition: { columns: { directKind: true } } },
+    });
+    expect([work?.animalId, work?.definition?.directKind]).toEqual([
+      early.id,
+      "calving",
+    ]);
+    await staff.client.work.claim({ id });
+    await staff.client.work.completeStep({
+      instanceId: id,
+      stepId: "calved",
+      animalTag: early.tagNumber,
+      evidence: [
+        "2033-05-10T19:30:00.000Z",
+        "unassisted",
+        "male",
+        "alive",
+        "",
+        "",
+      ],
+    });
+    const her = await staff.client.animals.get({ tagNumber: early.tagNumber });
+    expect([her.state, her.calvings.length]).toEqual(["milking", 1]);
   });
 
   it("is opened by the milker for a cow in his Pen, about her alone, and records her calving", async () => {
@@ -98,6 +133,12 @@ describe("the calving record opened about her", () => {
       tagNumber: tags.carrying,
     });
     expect(again.id).toBe(id);
+    // The Playbook's, once the farm has adopted one: not the farm's own.
+    const playbooks = await scratchDb().query.sopInstance.findFirst({
+      where: { id },
+      with: { definition: { columns: { directKind: true } } },
+    });
+    expect(playbooks?.definition?.directKind).toBeNull();
     const board = await staff.client.work.get({ id });
     expect(board.animals.map((one) => one.tagNumber)).toEqual([tags.carrying]);
     expect(board.penId).toBe(calvingPen);
