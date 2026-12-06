@@ -1,5 +1,5 @@
 import { offersTheFiveScores } from "./body-condition";
-import type { CalvingLead } from "./breeding";
+import type { CalfSex, CalvingLead } from "./breeding";
 import { CALVING_RECORDERS, HEAT, SERVICE, isCalvingLead } from "./breeding";
 import {
   campaignIntervalTriggerOf,
@@ -413,6 +413,9 @@ export type Trigger =
       weekdays?: number[];
       everyOtherWeek?: boolean;
       firstOfTheMonth?: boolean;
+      /** Only in these months of the year, one to twelve: the pre-monsoon vaccinations, the year's tests (the Owner,
+       *  2026-12-06). Absent, every month. */
+      months?: number[];
     }
   /** Something happened to an animal, optionally some days before the work is due. */
   | { kind: "event"; event: FarmEvent; offsetDays?: number }
@@ -449,6 +452,8 @@ export type Trigger =
 export interface AppliesTo {
   side?: Side;
   states?: AnimalState[];
+  /** Only the cows and heifers, or only the bulls: a heifer calf's brucellosis vaccine (the Owner, 2026-12-06). */
+  sex?: CalfSex;
 }
 
 export interface SopContent {
@@ -795,10 +800,16 @@ const scheduleDayProblems = (
     weekdays?: number[];
     everyOtherWeek?: boolean;
     firstOfTheMonth?: boolean;
+    months?: number[];
   },
   at: string
 ): string[] => {
   const problems: string[] = [];
+  for (const month of trigger.months ?? []) {
+    if (!(Number.isInteger(month) && month >= 1 && month <= 12)) {
+      problems.push(`${at}.months: "${month}" is not a month of the year`);
+    }
+  }
   for (const day of trigger.weekdays ?? []) {
     if (!(Number.isInteger(day) && day >= 0 && day <= 6)) {
       problems.push(`${at}.weekdays: "${day}" is not a day of the week`);
@@ -1392,9 +1403,16 @@ export const scheduleFallsOn = (
     weekdays?: number[];
     everyOtherWeek?: boolean;
     firstOfTheMonth?: boolean;
+    months?: number[];
   },
   at: Date
 ): boolean => {
+  if (
+    trigger.months?.length &&
+    !trigger.months.includes(Number(farmDayOf(at).slice(5, 7)))
+  ) {
+    return false;
+  }
   if (!trigger.weekdays?.length) {
     return true;
   }
@@ -1417,12 +1435,16 @@ export const scheduleFallsOn = (
 /** Does this SOP concern that animal? */
 export const appliesToAnimal = (
   appliesTo: AppliesTo | undefined,
-  animal: { side: Side; state: AnimalState }
+  animal: { side: Side; state: AnimalState; sex?: CalfSex }
 ): boolean => {
   if (!appliesTo) {
     return true;
   }
   if (appliesTo.side && appliesTo.side !== animal.side) {
+    return false;
+  }
+  // Asked of an animal read without her sex, a procedure for one sex concerns nobody: never the wrong one.
+  if (appliesTo.sex && appliesTo.sex !== animal.sex) {
     return false;
   }
   if (appliesTo.states && appliesTo.states.length > 0) {

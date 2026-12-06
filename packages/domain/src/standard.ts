@@ -351,6 +351,11 @@ export const STANDARD_DRUGS = {
   hs: { bn: "গলাফোলা রোগের টিকা", en: "Hemorrhagic septicemia (HS) vaccine" },
   bq: { bn: "বাদলা রোগের টিকা", en: "Black quarter (BQ) vaccine" },
   anthrax: { bn: "তড়কা রোগের টিকা", en: "Anthrax vaccine" },
+  // A heifer calf's, once, at four to eight months (the Owner, 2026-12-06). The Vet may name another strain.
+  brucella: {
+    bn: "ব্রুসেলা রোগের টিকা (এস-১৯)",
+    en: "Brucellosis vaccine (S19)",
+  },
   // For the calf's roundworm, Toxocara vitulorum: 97% in trials, where piperazine cleared 42–57%
   // (docs/research/newborn-calf-care.md §5). The Vet may name another.
   pyrantel: {
@@ -378,6 +383,7 @@ export const STANDARD_DRUG_FOR: Record<
   anthraxVaccine: "anthrax",
   tickSpray: "cypermethrin",
   calfDewormer: "pyrantel",
+  brucellaVaccine: "brucella",
 };
 
 /**

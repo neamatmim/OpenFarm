@@ -4,8 +4,9 @@ import type { PersonKey } from "./standing";
 
 /**
  * Who does each piece of the Playbook the seed's farm keeps, and who signs it off — and so which pieces it keeps: the
- * whole Standard Playbook but the anthrax vaccination, which is for a farm where anthrax occurs, and the calf's doses,
- * which wait on the Vet's withdrawal days.
+ * whole Standard Playbook but the anthrax vaccinations, which are for a farm where anthrax occurs, the calf's doses
+ * and the heifer calf's brucellosis vaccine, which wait on the Vet's withdrawal days, and the dairy tick spray, whose
+ * spray keeps a cow's milk out of the tank a day each week.
  */
 export const CREW = {
   morningMilking: { worker: "milker", checker: "manager" },
@@ -56,6 +57,13 @@ export const CREW = {
   fmdBooster: { worker: "stockman", checker: "vet" },
   dewormBooster: { worker: "stockman", checker: "vet" },
   preSale: { worker: "manager" },
+  // The Playbook's first step (2026-12-06): the herd's own HS and BQ, the month's mastitis test, the year's tests, and
+  // the vaccine fridge read morning and evening.
+  herdHsVaccination: { worker: "stockman", checker: "vet" },
+  herdBqVaccination: { worker: "stockman", checker: "vet" },
+  mastitisTest: { worker: "milker", checker: "manager" },
+  brucellaTbTest: { worker: "vet", checker: "manager" },
+  vaccineFridge: { worker: "manager" },
 } as const satisfies Partial<
   Record<PlaybookKey, { worker: PersonKey; checker?: PersonKey }>
 >;

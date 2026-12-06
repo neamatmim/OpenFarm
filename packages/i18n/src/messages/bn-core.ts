@@ -1972,6 +1972,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "sop.standard.need.bqVaccine": "বাদলা টিকা",
   "sop.standard.need.anthraxVaccine": "তড়কা টিকা",
   "sop.standard.need.tickSpray": "আঁটুলি-মাছির স্প্রে",
+  "sop.standard.need.brucellaVaccine": "ব্রুসেলা টিকা",
   "sop.standard.choose": "বেছে নিন…",
   "sop.standard.noPens": "খামারে এখনো কোনো পেন নেই",
   "sop.standard.noProducts":
@@ -1991,6 +1992,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "sop.everyDay": "কোনো দিন বাছাই নেই: প্রতিদিন",
   "sop.onTheseDays": "শুধু বাছাই করা দিনগুলোতে",
   "sop.firstOfTheMonth": "শুধু মাসের প্রথমটিতে",
+  "sop.months": "মাস",
+  "sop.everyMonth": "কোনো মাস বাছা না থাকলে প্রতি মাসে",
+  "sop.inTheseMonths": "শুধু বাছা মাসগুলোতে",
   "sop.everyOtherWeek": "এক সপ্তাহ পর পর (পাক্ষিক)",
   "sop.wholeFarm": "প্রতিটি পেনের জন্য নয়, পুরো খামারের জন্য একবার",
   "sop.wholeFarmHint":
@@ -2152,6 +2156,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "এই ধরনের ধাপ যা জিজ্ঞেস করে, এর উত্তরগুলো তা নয়; এই ধাপ কী লেখে তা আবার বেছে নিন",
   "sop.problem.notATime": "“{value}” দিনের কোনো সময় নয়; ০৫:০০ এভাবে লিখুন",
   "sop.problem.notADay": "“{value}” সপ্তাহের কোনো দিন নয়",
+  "sop.problem.notAMonth": "“{value}” বছরের কোনো মাস নয়",
   "sop.problem.notAState": "“{value}” পশুর কোনো অবস্থা নয়",
   "sop.problem.notALead": "বাচ্চা দেওয়ার আগে খামার “{value}” আগাম রাখে না",
   "sop.problem.notAnEvent": "খামার “{value}” লেখে না",

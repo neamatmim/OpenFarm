@@ -2158,6 +2158,7 @@ export const enCore = {
   "sop.standard.need.bqVaccine": "The BQ vaccine",
   "sop.standard.need.anthraxVaccine": "The anthrax vaccine",
   "sop.standard.need.tickSpray": "The tick and fly spray",
+  "sop.standard.need.brucellaVaccine": "The brucellosis vaccine",
   "sop.standard.need.calfDewormer": "The calf dewormer",
   "sop.standard.choose": "Choose…",
   "sop.standard.noPens": "The farm has no pens yet",
@@ -2179,6 +2180,9 @@ export const enCore = {
   "sop.everyDay": "No day ticked: every day",
   "sop.onTheseDays": "Only on the ticked days",
   "sop.firstOfTheMonth": "The first in the month only",
+  "sop.months": "Months",
+  "sop.everyMonth": "Every month, when none is ticked",
+  "sop.inTheseMonths": "Only in the months ticked",
   "sop.everyOtherWeek": "Every other week (fortnightly)",
   "sop.wholeFarm": "Once for the whole farm, not for each pen",
   "sop.wholeFarmHint":
@@ -2349,6 +2353,7 @@ export const enCore = {
     "its answers are not the ones this kind of step asks; choose what it records again",
   "sop.problem.notATime": "“{value}” is not a time of day; write it like 05:00",
   "sop.problem.notADay": "“{value}” is not a day of the week",
+  "sop.problem.notAMonth": "“{value}” is not a month of the year",
   "sop.problem.notAState": "“{value}” is not a state an animal is in",
   "sop.problem.notALead":
     "“{value}” is not a lead the farm keeps before calving",

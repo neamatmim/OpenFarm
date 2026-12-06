@@ -17,6 +17,7 @@ import { Chip, SUBHEADING, Section } from "@/components/page";
 import { FormField, InsetPanel, NativeSelect } from "@/components/page-kit";
 import { FigureBox } from "@/components/playbook/figure-box";
 import { ListInput } from "@/components/playbook/list-input";
+import { monthNamed } from "@/components/playbook/playbook-types";
 import { useLanguage, useT } from "@/i18n/language-provider";
 import { timeOf } from "@/lib/course-times";
 import type { HappeningTrigger } from "@/lib/sop-draft";
@@ -25,11 +26,13 @@ import {
   happeningTriggers,
   scheduleEveryOtherWeek,
   scheduleFirstOfTheMonth,
+  scheduleMonths,
   scheduleTimes,
   scheduleWeekdays,
   splitList,
   withEveryOtherWeek,
   withFirstOfTheMonth,
+  withScheduleMonths,
   withHappeningTriggers,
   withScheduleTimes,
   withScheduleWeekdays,
@@ -295,6 +298,50 @@ const TriggerFields = ({
   );
 };
 
+/** The months of the year, January first, as the farm's schedule numbers them. */
+const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+
+/** Which months of the year the scheduled work keeps to — every month when none is ticked: the pre-monsoon
+ *  vaccinations, the year's tests (the Owner, 2026-12-06). */
+const ScheduleMonths = ({
+  content,
+  onChange,
+}: {
+  content: SopContent;
+  onChange: (content: SopContent) => void;
+}) => {
+  const { t, language } = useLanguage();
+  const months = scheduleMonths(content);
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1.5 text-sm font-medium">{t("sop.months")}</legend>
+      <div className="flex flex-wrap gap-2">
+        {MONTHS.map((month) => {
+          const on = months.includes(month);
+          return (
+            <Chip
+              chosen={on}
+              key={month}
+              label={monthNamed(month, language)}
+              onChoose={() =>
+                onChange(
+                  withScheduleMonths(
+                    content,
+                    on ? months.filter((m) => m !== month) : [...months, month]
+                  )
+                )
+              }
+            />
+          );
+        })}
+      </div>
+      <p className="text-muted-foreground text-xs">
+        {months.length === 0 ? t("sop.everyMonth") : t("sop.inTheseMonths")}
+      </p>
+    </fieldset>
+  );
+};
+
 /** The days of the week, Sunday first, as the farm's schedule numbers them. */
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
@@ -409,6 +456,7 @@ export const WhenSection = ({
           />
         </FormField>
         <ScheduleDays content={content} onChange={onChange} />
+        <ScheduleMonths content={content} onChange={onChange} />
         <div className="flex min-h-11 items-start gap-2 text-sm md:min-h-0">
           <Checkbox
             checked={content.wholeFarm === true}

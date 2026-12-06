@@ -713,6 +713,7 @@ const organizeThePeople = ({ farm, on }: Script) => {
           "newbornCalfCare",
           "newbornSecondFeed",
           "dryOff",
+          "mastitisTest",
         ],
       ],
       ["feeder", "2468", ["feeding"]],
@@ -739,6 +740,8 @@ const organizeThePeople = ({ farm, on }: Script) => {
           "shedDisinfection",
           "fmdBooster",
           "dewormBooster",
+          "herdHsVaccination",
+          "herdBqVaccination",
         ],
       ],
     ];

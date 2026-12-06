@@ -64,6 +64,7 @@ export interface HerdMember {
   penId: string;
   side: string;
   state: string;
+  sex: string;
   createdAt: Date;
 }
 
@@ -80,6 +81,7 @@ export const herdOnTheFarm = (
       penId: true,
       side: true,
       state: true,
+      sex: true,
       createdAt: true,
     },
   });

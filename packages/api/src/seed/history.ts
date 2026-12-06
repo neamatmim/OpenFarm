@@ -52,7 +52,8 @@ export const RESPONDERS: Partial<Record<PlaybookKey, Responder>> = {};
 const milking =
   (share: number): Responder =>
   (step, beast, { farm, herd, day, tally }) => {
-    if (step.id === "udder") {
+    // The udder washed before, and every teat dipped after: done each milking, said once.
+    if (step.id === "udder" || step.id === "dip") {
       return { evidence: [true] };
     }
     if (step.id === "tank") {

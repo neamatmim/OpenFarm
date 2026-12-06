@@ -57,35 +57,47 @@ const scheduleOf = (content: Timed) => {
   return schedule?.kind === "schedule" ? schedule : null;
 };
 
-/** The schedule with some of its parts changed, keeping the rest — changing the times keeps the days. */
-const withSchedule = (
-  content: SopContent,
-  change: {
-    times?: string[];
-    weekdays?: number[];
-    everyOtherWeek?: boolean;
-    firstOfTheMonth?: boolean;
+/** A schedule as the farm keeps it: what is none left out, and monthly and fortnightly never both. */
+interface ScheduleChange {
+  times?: string[];
+  weekdays?: number[];
+  everyOtherWeek?: boolean;
+  firstOfTheMonth?: boolean;
+  months?: number[];
+}
+
+/** The schedule's parts as changed, each kept as it was where the change says nothing of it. */
+const changedParts = (
+  current: ReturnType<typeof scheduleOf>,
+  change: ScheduleChange
+) => ({
+  kind: "schedule" as const,
+  times: change.times ?? current?.times ?? [],
+  weekdays: "weekdays" in change ? change.weekdays : current?.weekdays,
+  everyOtherWeek:
+    "everyOtherWeek" in change
+      ? change.everyOtherWeek
+      : current?.everyOtherWeek,
+  firstOfTheMonth:
+    "firstOfTheMonth" in change
+      ? change.firstOfTheMonth
+      : current?.firstOfTheMonth,
+  months: "months" in change ? change.months : current?.months,
+});
+
+/** The parts a schedule does not hold, taken out: no months, no days, and the rhythm the change set aside. */
+const tidied = (
+  next: ReturnType<typeof changedParts>,
+  change: ScheduleChange
+) => {
+  if (!next.months?.length) {
+    delete next.months;
   }
-): SopContent => {
-  const current = scheduleOf(content);
-  const next = {
-    kind: "schedule" as const,
-    times: change.times ?? current?.times ?? [],
-    weekdays: "weekdays" in change ? change.weekdays : current?.weekdays,
-    everyOtherWeek:
-      "everyOtherWeek" in change
-        ? change.everyOtherWeek
-        : current?.everyOtherWeek,
-    firstOfTheMonth:
-      "firstOfTheMonth" in change
-        ? change.firstOfTheMonth
-        : current?.firstOfTheMonth,
-  };
   // Monthly and fortnightly are two rhythms: choosing one sets the other aside.
-  if (change.firstOfTheMonth) {
+  if (change.firstOfTheMonth || !next.everyOtherWeek) {
     delete next.everyOtherWeek;
   }
-  if (change.everyOtherWeek) {
+  if (change.everyOtherWeek || !next.firstOfTheMonth) {
     delete next.firstOfTheMonth;
   }
   if (!next.weekdays?.length) {
@@ -93,12 +105,15 @@ const withSchedule = (
     delete next.everyOtherWeek;
     delete next.firstOfTheMonth;
   }
-  if (!next.everyOtherWeek) {
-    delete next.everyOtherWeek;
-  }
-  if (!next.firstOfTheMonth) {
-    delete next.firstOfTheMonth;
-  }
+  return next;
+};
+
+/** The schedule with some of its parts changed, keeping the rest — changing the times keeps the days. */
+const withSchedule = (
+  content: SopContent,
+  change: ScheduleChange
+): SopContent => {
+  const next = tidied(changedParts(scheduleOf(content), change), change);
   const others = content.triggers.filter((t) => t.kind !== "schedule");
   // No time and no day: no clock raises it, so it is raised by hand or by what happens — not an empty schedule the
   // farm refuses, which nothing in the editor could take away.
@@ -127,6 +142,16 @@ export const withScheduleWeekdays = (
 
 export const scheduleFirstOfTheMonth = (content: Timed): boolean =>
   scheduleOf(content)?.firstOfTheMonth ?? false;
+
+/** The months of the year the schedule keeps to, one to twelve: none is every month. */
+export const scheduleMonths = (content: Timed): number[] =>
+  scheduleOf(content)?.months ?? [];
+
+export const withScheduleMonths = (
+  content: SopContent,
+  months: number[]
+): SopContent =>
+  withSchedule(content, { months: [...months].toSorted((a, b) => a - b) });
 
 export const withFirstOfTheMonth = (
   content: SopContent,
