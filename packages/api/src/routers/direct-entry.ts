@@ -1,4 +1,4 @@
-import { farmDayOf, startOfFarmDay } from "@OpenFarm/domain";
+import { DIRECT_MILKINGS, farmDayOf, startOfFarmDay } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -7,12 +7,31 @@ import {
   feedingDaysOf,
   writeFeedingDirect,
 } from "../direct-entry-store";
+import { milkingSessionOf, writeMilkingDirect } from "../direct-milking-store";
 import { feedingLine } from "../entries/step-completion";
 import { farmDay } from "../farm-clock";
 import { protectedProcedure } from "../index";
 import { requireRole } from "../roles";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The morning's or the evening's Milking Session. */
+const milkingOf = z.enum(
+  Object.keys(DIRECT_MILKINGS) as [keyof typeof DIRECT_MILKINGS]
+);
+
+/** The earliest whoever asks may write: the Manager's Correction Window; nothing for the Owner. */
+const reachOf = (context: {
+  roles: string[];
+  farm: { managerCorrectionDays: number };
+  clock: { now: () => Date };
+}) =>
+  context.roles.includes("owner")
+    ? null
+    : new Date(
+        context.clock.now().getTime() -
+          context.farm.managerCorrectionDays * DAY_MS
+      );
 
 /** Why one day was not written, as the screen says it beside the day. */
 const refusalOf = (error: ORPCError<string, unknown>) => {
@@ -59,11 +78,7 @@ export const directEntryRouter = {
         from: input.from,
         to: input.to > today ? today : input.to,
         now,
-        reachFrom: context.roles.includes("owner")
-          ? null
-          : new Date(
-              now.getTime() - context.farm.managerCorrectionDays * DAY_MS
-            ),
+        reachFrom: reachOf(context),
       });
     }),
 
@@ -101,5 +116,45 @@ export const directEntryRouter = {
         }
       }
       return { written, refused };
+    }),
+
+  /** A Pen's morning or evening on a day: whether it may be written, and the cows that stood there in milk then. */
+  milkingSession: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .input(
+      z.object({ penId: z.string().min(1), day: farmDay, session: milkingOf })
+    )
+    .handler(({ context, input }) =>
+      milkingSessionOf(context.db, context.farm.id, {
+        ...input,
+        now: context.clock.now(),
+        reachFrom: reachOf(context),
+      })
+    ),
+
+  /** Writes a Pen's morning or evening, all of it or none: each cow's liters or why she was passed, and the tank. */
+  writeMilking: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .input(
+      z.object({
+        penId: z.string().min(1),
+        day: farmDay,
+        session: milkingOf,
+        cows: z
+          .array(
+            z.object({
+              animalId: z.string().min(1),
+              liters: z.number().min(0).max(100).nullable(),
+              skipReason: z.string().trim().max(120).optional(),
+            })
+          )
+          .max(500),
+        tankLiters: z.number().min(0).max(100_000),
+      })
+    )
+    .handler(async ({ context, input }) => {
+      const { penId, ...session } = input;
+      await writeMilkingDirect(context, penId, session, context.clock.now());
+      return { written: true };
     }),
 };

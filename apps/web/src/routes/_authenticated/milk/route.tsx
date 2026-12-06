@@ -17,6 +17,7 @@ import { useState } from "react";
 import { GivingLessList } from "@/components/giving-less";
 import { MilkMismatches } from "@/components/milk-mismatches";
 import { BuyerStatementsTab } from "@/components/milk/buyer-statements";
+import { DirectMilking } from "@/components/milk/direct-milking";
 import { DispatchSheet } from "@/components/milk/dispatch-sheet";
 import { HandedOverTab } from "@/components/milk/handed-over";
 import { MilkAccountCard } from "@/components/milk/milk-account";
@@ -147,10 +148,13 @@ const MilkPage = () => {
       <PageHeader
         actions={
           mayRecord ? (
-            <Button onClick={() => recording.handleOpen(true)} type="button">
-              <Truck aria-hidden data-icon="inline-start" />
-              {t("dispatch.recordAction")}
-            </Button>
+            <>
+              <DirectMilking />
+              <Button onClick={() => recording.handleOpen(true)} type="button">
+                <Truck aria-hidden data-icon="inline-start" />
+                {t("dispatch.recordAction")}
+              </Button>
+            </>
           ) : null
         }
         description={t("dispatch.subtitle")}
