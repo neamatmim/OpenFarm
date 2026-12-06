@@ -4826,6 +4826,26 @@ export const enCore = {
   "refusal.lateEntry":
     "Something on the farm changed meanwhile; open the work and look",
   "refusal.notFound": "The work was not found",
+  "direct.feed.write": "Write feeding",
+  "direct.feed.title": "Write feeding directly",
+  "direct.feed.hint":
+    "Write what a pen was fed each day without the Playbook — one day or a whole month. Each day starts at its ration's full day; write what was really given. Each day is written on its own date, and its cost falls on the animals that stood in the pen that day.",
+  "direct.feed.choosePen": "Choose a pen",
+  "direct.feed.show": "Show the days",
+  "direct.feed.animals": "Animals: {count}",
+  "direct.feed.fedAlready": "This day's feeding is written already.",
+  "direct.feed.playbookOpen":
+    "The Playbook's feeding is open this day — write it there.",
+  "direct.feed.noRation": "The pen had no ration that day.",
+  "direct.feed.none": "Nothing to write on these days",
+  "direct.feed.send": "Write days: {count}",
+  "direct.feed.written": "Days of feeding written: {count}",
+  "refusal.fedThatDayAlready": "This pen's feeding that day is written already",
+  "refusal.feedingWorkOpen":
+    "The Playbook's feeding is open that day; write it there",
+  "refusal.directDayNotCome": "That day has not come yet",
+  "refusal.directEntry":
+    "Something on the farm changed meanwhile; show the days again",
   "signOff.subtitle":
     "Work waiting for your check, entries that need a decision, and work that has gone late.",
   "signOff.col.work": "Work",

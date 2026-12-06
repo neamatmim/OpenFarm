@@ -904,6 +904,8 @@ export {
   isPenNeed,
   standardPlaybook,
 } from "./standard-playbook";
+export type { DirectKind } from "./direct-entry";
+export { DIRECT_KINDS, directContent } from "./direct-entry";
 export type {
   GainFirmness,
   StandardDrugKey,

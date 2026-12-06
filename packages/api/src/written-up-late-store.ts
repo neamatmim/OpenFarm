@@ -309,6 +309,114 @@ export const lateWorkOf = async (
 /** One piece of work as the paper says it: each Step's answer, and each animal's on a per-animal Step. */
 export type LateAnswer = Omit<StepCompletionInput, "instanceId" | "photoSlots">;
 
+/** Who writes work through: one who may record it, on this farm, with their roles. */
+type Writer = Recorder & {
+  farm: { id: string };
+  roles: string[];
+  actor: { id: string };
+};
+
+/** One open piece of work as it is written through. */
+interface OpenWork {
+  id: string;
+  penId: string | null;
+  animalId: string | null;
+  dueAt: Date;
+  checkerRole: string | null;
+  claimedBy: string | null;
+  assignedTo: string | null;
+  version: { content: unknown };
+}
+
+/**
+ * Writes one open piece of work through on the transaction it is given: each Step dated when the work fell due,
+ * everything it owed answered — each Step once, and each per-animal Step for every animal that stood there then — then
+ * finished then, and signed off by whoever wrote it where they may sign it off. Work written up late and work written
+ * directly are both written so.
+ */
+export const writeItThrough = async (
+  tx: Tx,
+  context: Writer,
+  work: OpenWork,
+  answers: LateAnswer[],
+  now: Date,
+  reason: string
+): Promise<void> => {
+  const content = contentOf(work.version);
+  for (const answer of answers) {
+    // oxlint-disable-next-line no-await-in-loop -- one Step after another, on the work's own transaction
+    await recordHeld(
+      tx,
+      context,
+      stepCompletionEntry,
+      { ...answer, instanceId: work.id },
+      {
+        recordedAt: work.dueAt,
+        receivedAt: now,
+        id: uuidv7(now),
+        eventId: uuidv7(now),
+        writtenUpLate: true,
+      }
+    );
+  }
+  // Everything it owed, answered: each Step once, and each per-animal Step for every animal that stood there then.
+  const owed = await owedThen(tx, context.farm.id, work, content);
+  const written = await tx.query.stepCompletion.findMany({
+    where: { farmId: context.farm.id, instanceId: work.id },
+    columns: { stepId: true, animalId: true },
+  });
+  const outstanding = content.steps.flatMap((step) => {
+    const mine = written.filter((one) => one.stepId === step.id);
+    if (!step.repeatPerAnimal) {
+      return mine.length === 0 ? [step.id] : [];
+    }
+    const covered = new Set(mine.map((one) => one.animalId));
+    return owed
+      .filter((beast) => !covered.has(beast.id))
+      .map((beast) => `${step.id}: ${beast.tagNumber}`);
+  });
+  if (outstanding.length > 0) {
+    throw refuse("late_work_incomplete", "Not all of it is answered", {
+      outstanding,
+    });
+  }
+  const trail = audited(context);
+  const asItStands = await readWork(tx, work.id);
+  const started = await tx.query.sopInstance.findFirst({
+    where: { id: work.id },
+    columns: { id: true, state: true },
+  });
+  if (!started) {
+    throw new ORPCError("NOT_FOUND");
+  }
+  await requireTransition(tx, started, "finish", {
+    set: { completedAt: work.dueAt },
+  });
+  const mayCheck =
+    work.checkerRole !== null &&
+    (context.roles.includes(work.checkerRole) ||
+      context.roles.includes("owner")) &&
+    maySignOff(work, { id: context.actor.id, roles: context.roles });
+  if (mayCheck) {
+    await requireTransition(tx, { id: work.id, state: "completed" }, "approve");
+  }
+  await trail.recordEvent(
+    tx,
+    {
+      entity: "sop_instance",
+      entityId: work.id,
+      action: "update",
+      reason,
+      recordedAt: work.dueAt,
+    },
+    {
+      before: asItStands,
+      after: await readWork(tx, work.id),
+      receivedAt: now,
+    }
+  );
+};
+
 /**
  * Writes one piece of work up late, all of it or none: each Step dated when the work fell due, then the work finished
  * then, and signed off by whoever wrote it up where they may sign it off — they have the paper in front of them. Refused
@@ -356,81 +464,6 @@ export const writeUpLate = async (
     if (whyNot) {
       throw refuse(whyNot, "This work cannot be written up from the paper");
     }
-    for (const answer of answers) {
-      // oxlint-disable-next-line no-await-in-loop -- one Step after another, on the work's own transaction
-      await recordHeld(
-        tx,
-        context,
-        stepCompletionEntry,
-        { ...answer, instanceId },
-        {
-          recordedAt: work.dueAt,
-          receivedAt: now,
-          id: uuidv7(now),
-          eventId: uuidv7(now),
-          writtenUpLate: true,
-        }
-      );
-    }
-    // Everything it owed, answered: each Step once, and each per-animal Step for every animal that stood there then.
-    const owed = await owedThen(tx, context.farm.id, work, content);
-    const written = await tx.query.stepCompletion.findMany({
-      where: { farmId: context.farm.id, instanceId },
-      columns: { stepId: true, animalId: true },
-    });
-    const outstanding = content.steps.flatMap((step) => {
-      const mine = written.filter((one) => one.stepId === step.id);
-      if (!step.repeatPerAnimal) {
-        return mine.length === 0 ? [step.id] : [];
-      }
-      const covered = new Set(mine.map((one) => one.animalId));
-      return owed
-        .filter((beast) => !covered.has(beast.id))
-        .map((beast) => `${step.id}: ${beast.tagNumber}`);
-    });
-    if (outstanding.length > 0) {
-      throw refuse("late_work_incomplete", "Not all of it is answered", {
-        outstanding,
-      });
-    }
-    const trail = audited(context);
-    const asItStands = await readWork(tx, instanceId);
-    const started = await tx.query.sopInstance.findFirst({
-      where: { id: instanceId },
-      columns: { id: true, state: true },
-    });
-    if (!started) {
-      throw new ORPCError("NOT_FOUND");
-    }
-    await requireTransition(tx, started, "finish", {
-      set: { completedAt: work.dueAt },
-    });
-    const mayCheck =
-      work.checkerRole !== null &&
-      (context.roles.includes(work.checkerRole) ||
-        context.roles.includes("owner")) &&
-      maySignOff(work, { id: context.actor.id, roles: context.roles });
-    if (mayCheck) {
-      await requireTransition(
-        tx,
-        { id: instanceId, state: "completed" },
-        "approve"
-      );
-    }
-    await trail.recordEvent(
-      tx,
-      {
-        entity: "sop_instance",
-        entityId: instanceId,
-        action: "update",
-        reason: "written up late",
-        recordedAt: work.dueAt,
-      },
-      {
-        before: asItStands,
-        after: await readWork(tx, instanceId),
-        receivedAt: now,
-      }
-    );
+    await writeItThrough(tx, context, work, answers, now, "written up late");
   });
 };

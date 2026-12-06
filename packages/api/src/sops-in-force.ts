@@ -74,7 +74,12 @@ export const sopsInForce = async (
   farmId: string
 ): Promise<SopInForce[]> => {
   const definitions = await db.query.sopDefinition.findMany({
-    where: { farmId, retiredAt: { isNull: true } },
+    // Not a Direct Procedure: it raises nothing, its form raises each piece as it writes it.
+    where: {
+      farmId,
+      retiredAt: { isNull: true },
+      directKind: { isNull: true },
+    },
     with: {
       currentVersion: true,
       // The Versions before it, newest first: how long each trigger has been in force without a break.

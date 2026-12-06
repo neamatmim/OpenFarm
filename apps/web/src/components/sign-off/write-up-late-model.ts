@@ -87,7 +87,7 @@ export const sharedDefault = (step: StepSaid): string[] =>
   });
 
 /** A figure as it starts on the sheet: the Ration's own for that session, to a tenth. */
-const kgSaid = (kg: number) => String(Math.round(kg * 10) / 10);
+export const kgSaid = (kg: number) => String(Math.round(kg * 10) / 10);
 
 /** A piece of work as it starts: on, fed as its Ration owed, each animal ticked where a tick is asked. */
 export const typedAtFirst = (

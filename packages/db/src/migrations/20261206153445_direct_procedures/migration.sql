@@ -1,0 +1,2 @@
+ALTER TABLE "sop_definition" ADD COLUMN "direct_kind" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "sop_definition_direct_uidx" ON "sop_definition" ("farm_id","direct_kind") WHERE "direct_kind" is not null;

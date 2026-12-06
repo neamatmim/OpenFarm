@@ -176,6 +176,8 @@ export const goingLiveOf = async (
         farmId,
         retiredAt: { isNull: true },
         currentVersionId: { isNotNull: true },
+        // The Playbook's: a Direct Procedure is the app's, made by a form, and no procedure the Owner published.
+        directKind: { isNull: true },
       },
       columns: { standardKey: true },
     }),

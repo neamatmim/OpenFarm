@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { DirectFeeding } from "@/components/feed/direct-feeding";
 import { ProductsTab } from "@/components/feed/farm-products";
 import { ArrivalsTab, CountsTab } from "@/components/feed/feed-history";
 import { ItemsTab } from "@/components/feed/feed-items";
@@ -262,10 +263,13 @@ const FeedPage = () => {
       <PageHeader
         actions={
           mayRecord ? (
-            <Button onClick={() => receiving.handleReceive({})} type="button">
-              <PackagePlus aria-hidden data-icon="inline-start" />
-              {t("stock.recordArrival")}
-            </Button>
+            <>
+              <DirectFeeding />
+              <Button onClick={() => receiving.handleReceive({})} type="button">
+                <PackagePlus aria-hidden data-icon="inline-start" />
+                {t("stock.recordArrival")}
+              </Button>
+            </>
           ) : null
         }
         description={t("feed.subtitle")}

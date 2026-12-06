@@ -17,6 +17,7 @@ import { cropsRouter } from "./crops";
 import { cullListRouter } from "./cull-list";
 import { devicesRouter } from "./devices";
 import { diagnosesRouter } from "./diagnoses";
+import { directEntryRouter } from "./direct-entry";
 import { drugsRouter } from "./drugs";
 import { eidDatesRouter } from "./eid-dates";
 import { farmRouter } from "./farm";
@@ -95,6 +96,7 @@ type AppRouterShape = {
   fattening: typeof fatteningRouter;
   goingLive: typeof goingLiveRouter;
   writtenUpLate: typeof writtenUpLateRouter;
+  directEntry: typeof directEntryRouter;
   feed: typeof feedRouter;
   feedMaking: typeof feedMakingRouter;
   feedPurchasing: typeof feedPurchasingRouter;
@@ -167,6 +169,7 @@ export const appRouter: AppRouterShape = {
   fattening: fatteningRouter,
   goingLive: goingLiveRouter,
   writtenUpLate: writtenUpLateRouter,
+  directEntry: directEntryRouter,
   feed: feedRouter,
   feedMaking: feedMakingRouter,
   feedPurchasing: feedPurchasingRouter,
