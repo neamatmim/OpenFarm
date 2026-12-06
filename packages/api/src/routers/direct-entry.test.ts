@@ -276,3 +276,188 @@ describe("feeding written directly", () => {
     ).toEqual([6]);
   });
 });
+
+/** A milking of the Playbook's, raised only by hand. */
+const handMilking = (): SopContent => ({
+  name: { bn: `হাতে দোহন ${suffix}` },
+  purpose: { bn: "প্রতিটি গাভীর দুধ" },
+  triggers: [],
+  appliesTo: { side: "dairy", states: ["milking"] },
+  assignedRole: "staff",
+  checkerRole: "manager",
+  graceMinutes: 90,
+  steps: [
+    {
+      id: "milk",
+      text: { bn: "দোহন করুন" },
+      repeatPerAnimal: true,
+      evidence: [
+        {
+          type: "number",
+          required: true,
+          unit: { bn: "লিটার" },
+          min: 0,
+          max: 40,
+        },
+      ],
+      skipReasons: [{ bn: "অসুস্থ" }],
+      effect: { kind: "milk_record" },
+    },
+  ],
+});
+
+const dairy = {
+  milkPenId: "",
+  otherPenId: "",
+  cows: [] as string[],
+  ids: [] as string[],
+};
+
+/** A cow brought into milk in a Pen. */
+const cowIn = async (penId: string) => {
+  const { client } = await at("2038-04-08T00:00:00.000Z", "manager");
+  const made = await client.animals.register({
+    sex: "female",
+    side: "dairy",
+    state: "heifer",
+    penId,
+    source: "born",
+    aliases: [],
+  });
+  await client.animals.setState({
+    tagNumber: made.tagNumber,
+    state: "pregnant_heifer",
+    expectedCalvingOn: "2038-04-20",
+  });
+  await client.animals.setState({
+    tagNumber: made.tagNumber,
+    state: "milking",
+  });
+  const her = await scratchDb().query.animal.findFirst({
+    where: { farmId: theFarm().id, tagNumber: made.tagNumber },
+    columns: { id: true },
+  });
+  return { tag: made.tagNumber, id: her?.id ?? "" };
+};
+
+describe("milking written directly", () => {
+  beforeAll(async () => {
+    const manager = await at("2038-04-08T00:00:00.000Z", "manager");
+    const shed = await manager.client.sheds.create({ name: `দোহন ${suffix}` });
+    const milkPen = await manager.client.sheds.pens.create({
+      shedId: shed.id,
+      name: `দোহন পেন ${suffix}`,
+    });
+    const otherPen = await manager.client.sheds.pens.create({
+      shedId: shed.id,
+      name: `আরেক দোহন পেন ${suffix}`,
+    });
+    Object.assign(dairy, { milkPenId: milkPen.id, otherPenId: otherPen.id });
+    for (let one = 0; one < 2; one += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- one cow after another
+      const cow = await cowIn(milkPen.id);
+      dairy.cows.push(cow.tag);
+      dairy.ids.push(cow.id);
+    }
+    const stranger = await cowIn(otherPen.id);
+    dairy.cows.push(stranger.tag);
+    dairy.ids.push(stranger.id);
+  });
+
+  it("shows the cows that stood there in milk, and writes each cow, the passed one, and the tank at the morning's time", async () => {
+    const { client } = await at("2038-04-10T04:00:00.000Z");
+    const seen = await client.directEntry.milkingSession({
+      penId: dairy.milkPenId,
+      day: "2038-04-10",
+      session: "morning",
+    });
+    expect(seen.held).toBeNull();
+    expect(seen.notCome).toBe(false);
+    expect(seen.cows.map((cow) => cow.tagNumber).toSorted()).toEqual(
+      dairy.cows.slice(0, 2).toSorted()
+    );
+    await client.directEntry.writeMilking({
+      penId: dairy.milkPenId,
+      day: "2038-04-10",
+      session: "morning",
+      cows: [
+        { animalId: dairy.ids[0] ?? "", liters: 12.5 },
+        { animalId: dairy.ids[1] ?? "", liters: null, skipReason: "অসুস্থ" },
+      ],
+      tankLiters: 12,
+    });
+    const session = await scratchDb().query.milkingSession.findFirst({
+      where: { farmId: theFarm().id, penId: dairy.milkPenId },
+      columns: { dueAt: true, instanceId: true },
+      with: { records: { columns: { animalId: true, liters: true } } },
+    });
+    expect(session?.dueAt.toISOString()).toBe("2038-04-09T23:30:00.000Z");
+    expect(
+      session?.records.map((one) => [one.animalId, Number(one.liters)])
+    ).toEqual([[dairy.ids[0], 12.5]]);
+    const work = await scratchDb().query.sopInstance.findFirst({
+      where: { id: session?.instanceId ?? "" },
+      columns: { state: true },
+    });
+    expect(work?.state).toBe("approved");
+  });
+
+  it("never writes a session twice, nor one to come, a cow from elsewhere, or beside the Playbook's milking open", async () => {
+    const { client } = await at("2038-04-10T04:00:00.000Z");
+    const write = async (
+      penId: string,
+      session: "morning" | "evening",
+      animalId: string
+    ) => {
+      try {
+        await client.directEntry.writeMilking({
+          penId,
+          day: "2038-04-10",
+          session,
+          cows: [{ animalId, liters: 10 }],
+          tankLiters: 10,
+        });
+        return "written";
+      } catch (error) {
+        return (error as { data?: { refusal?: string } }).data?.refusal;
+      }
+    };
+    expect(await write(dairy.milkPenId, "morning", dairy.ids[0] ?? "")).toBe(
+      "milked_that_session_already"
+    );
+    expect(await write(dairy.milkPenId, "evening", dairy.ids[0] ?? "")).toBe(
+      "direct_day_not_come"
+    );
+    const later = await at("2038-04-10T12:00:00.000Z");
+    const stranger = await later.client.directEntry
+      .writeMilking({
+        penId: dairy.milkPenId,
+        day: "2038-04-10",
+        session: "evening",
+        cows: [{ animalId: dairy.ids[2] ?? "", liters: 9 }],
+        tankLiters: 9,
+      })
+      .catch((error: { data?: { refusal?: string } }) => error.data?.refusal);
+    expect(stranger).toBe("cow_not_milked_there");
+    // A Pen of heifers has no cow in milk: nothing but a tank would be written.
+    const empty = await later.client.directEntry
+      .writeMilking({
+        penId: world.penId,
+        day: "2038-04-10",
+        session: "morning",
+        cows: [],
+        tankLiters: 5,
+      })
+      .catch((error: { data?: { refusal?: string } }) => error.data?.refusal);
+    expect(empty).toBe("no_cow_in_milk_then");
+    const owner = await at("2038-04-10T00:00:00.000Z");
+    const hand = await owner.client.sops.create({ content: handMilking() });
+    await owner.client.work.raiseNow({
+      definitionId: hand.definitionId,
+      penId: dairy.otherPenId,
+    });
+    expect(await write(dairy.otherPenId, "morning", dairy.ids[2] ?? "")).toBe(
+      "milking_work_open"
+    );
+  });
+});

@@ -4826,6 +4826,31 @@ export const enCore = {
   "refusal.lateEntry":
     "Something on the farm changed meanwhile; open the work and look",
   "refusal.notFound": "The work was not found",
+  "direct.milk.write": "Write milking",
+  "direct.milk.title": "Write milking directly",
+  "direct.milk.hint":
+    "Write a pen's morning or evening milking without the Playbook: each cow's liters, and the tank's total. The cows in milk that stood in the pen that day are shown; for a cow left empty, choose why she was passed.",
+  "direct.milk.day": "Day",
+  "direct.milk.session": "Milking",
+  "direct.milk.morning": "Morning",
+  "direct.milk.evening": "Evening",
+  "direct.milk.show": "Show the cows",
+  "direct.milk.liters": "Liters",
+  "direct.milk.why": "Why passed",
+  "direct.milk.tank": "Tank total (liters)",
+  "direct.milk.tankHint": "The cows add up to, in liters: {liters}",
+  "direct.milk.none": "No cow in milk stood in this pen that day.",
+  "direct.milk.playbookOpen":
+    "The Playbook's milking is open then — write it there.",
+  "direct.milk.milkedAlready": "This milking is written already.",
+  "direct.milk.notCome": "This milking has not come yet.",
+  "direct.milk.written": "Milking written",
+  "refusal.milkedThatSessionAlready":
+    "This pen's milking then is written already",
+  "refusal.milkingWorkOpen":
+    "The Playbook's milking is open then; write it there",
+  "refusal.cowNotMilkedThere": "A cow was not in milk in this pen then",
+  "refusal.noCowInMilkThen": "No cow in milk stood in this pen then",
   "direct.feed.write": "Write feeding",
   "direct.feed.title": "Write feeding directly",
   "direct.feed.hint":

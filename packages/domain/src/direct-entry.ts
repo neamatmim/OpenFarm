@@ -6,23 +6,33 @@ import { standardPlaybook } from "./standard-playbook";
 // for it — never shown in the Playbook and raising no work of its own — one piece of work raised and written at once.
 
 /** The forms that write without the Playbook, each through a Direct Procedure of its own. */
-export const DIRECT_KINDS = ["feeding"] as const;
+export const DIRECT_KINDS = ["feeding", "milking"] as const;
 export type DirectKind = (typeof DIRECT_KINDS)[number];
 
 /** Which standard procedure a Direct Procedure takes its Steps from, and which of them: only those that write. */
-const TAKEN_FROM: Record<DirectKind, { from: "feeding"; steps: string[] }> = {
+const TAKEN_FROM: Record<
+  DirectKind,
+  { from: "feeding" | "morningMilking"; steps: string[] }
+> = {
   feeding: { from: "feeding", steps: ["feed"] },
+  // Each cow's liters and the tank's: the udder and the dip are done, but no record is kept of them.
+  milking: { from: "morningMilking", steps: ["milk", "tank"] },
 };
 
 /** What a Direct Procedure is called: apart from every standard, so it is never taken for one, nor clashes with one. */
 const NAMES: Record<DirectKind, SopContent["name"]> = {
   feeding: { bn: "খাবার দেওয়া — সরাসরি লেখা", en: "Feeding — written directly" },
+  milking: { bn: "দোহন — সরাসরি লেখা", en: "Milking — written directly" },
 };
+
+/** A Milking Session written directly: the morning's or the evening's, at the standard's own times. */
+export const DIRECT_MILKINGS = { morning: "05:30", evening: "16:30" } as const;
+export type DirectMilking = keyof typeof DIRECT_MILKINGS;
 
 /**
  * What a Direct Procedure says: the standard's own writing Steps, so its record is the record the standard writes, with
- * no trigger — it raises nothing, the form raises each piece as it writes it — and once a day: a Pen's day's feed is one
- * entry, owed its whole day's Ration.
+ * no trigger — it raises nothing, the form raises each piece as it writes it. Fed once a day: a Pen's day's feed is one
+ * entry, owed its whole day's Ration; milked as the morning's or the evening's Session.
  */
 export const directContent = (kind: DirectKind): SopContent => {
   const { from, steps } = TAKEN_FROM[kind];

@@ -20,6 +20,7 @@ import { requirePen } from "./herd-store";
 import { raiseDueInstances } from "./instances-store";
 import { refuse } from "./refuse";
 import { contentOf } from "./sop-content";
+import type { LateAnswer } from "./written-up-late-store";
 import { writeItThrough } from "./written-up-late-store";
 
 // Direct Entry (the Owner, 2026-12-06): what the farm fed, written without the Playbook. Each piece is raised of the
@@ -134,6 +135,81 @@ export const directProcedureOf = async (
   return { definitionId: found.id, versionId, content };
 };
 
+/**
+ * Refuses work written directly for a moment not come yet, or older than the Manager may reach — their Correction
+ * Window; the Owner's any day.
+ */
+export const assertMayWriteThen = (
+  context: DirectWriter,
+  dueAt: Date,
+  now: Date
+): void => {
+  if (dueAt > now) {
+    throw refuse("direct_day_not_come", "That day has not come yet");
+  }
+  if (
+    !context.roles.includes("owner") &&
+    dueAt.getTime() <
+      now.getTime() - context.farm.managerCorrectionDays * DAY_MS
+  ) {
+    throw refuse(
+      "late_beyond_reach",
+      "Work this old is the Owner's to write up",
+      { days: context.farm.managerCorrectionDays }
+    );
+  }
+};
+
+/**
+ * Raises one piece of work of the farm's Direct Procedure of a kind, when it was done and as of then — so what it is
+ * owed is what the farm said then — and writes it through at once. Refused as written already where its cause has
+ * raised one before.
+ */
+export const raiseAndWrite = async (
+  tx: Tx,
+  context: DirectWriter,
+  kind: DirectKind,
+  {
+    penId,
+    dueAt,
+    cause,
+    writtenAlready,
+  }: { penId: string; dueAt: Date; cause: string; writtenAlready: Error },
+  answers: LateAnswer[],
+  now: Date
+): Promise<void> => {
+  const procedure = await directProcedureOf(tx, context, kind, now);
+  const [raised] = await raiseDueInstances(
+    tx,
+    context.farm.id,
+    [
+      {
+        definitionId: procedure.definitionId,
+        versionId: procedure.versionId,
+        penId,
+        dueAt,
+        cause,
+        graceMinutes: procedure.content.graceMinutes,
+        assignedRole: procedure.content.assignedRole,
+        checkerRole: procedure.content.checkerRole,
+      },
+    ],
+    // Raised as of when it was done: the Ration owed is the one the Pen was on then.
+    dueAt
+  );
+  if (!raised) {
+    throw writtenAlready;
+  }
+  const work = await tx.query.sopInstance.findFirst({
+    where: { id: raised.id },
+    with: { version: { columns: { content: true } } },
+  });
+  if (!work) {
+    throw new ORPCError("NOT_FOUND");
+  }
+  await writeItThrough(tx, context, work, answers, now, "written directly");
+};
+
 /** Whether a procedure feeds a Pen. */
 const feeds = (content: SopContent) =>
   content.steps.some((step) => step.effect?.kind === "feeding");
@@ -245,21 +321,12 @@ export const writeFeedingDirect = async (
   { day, lines }: DirectFeedingDay,
   now: Date
 ): Promise<void> => {
+  // Asked of the day, not its noon: a day still to come is said as now.
   if (day > farmDayOf(now)) {
     throw refuse("direct_day_not_come", "That day has not come yet");
   }
   const dueAt = directDueAt(day, now);
-  if (
-    !context.roles.includes("owner") &&
-    dueAt.getTime() <
-      now.getTime() - context.farm.managerCorrectionDays * DAY_MS
-  ) {
-    throw refuse(
-      "late_beyond_reach",
-      "Work this old is the Owner's to write up",
-      { days: context.farm.managerCorrectionDays }
-    );
-  }
+  assertMayWriteThen(context, dueAt, now);
   await context.db.transaction(async (tx) => {
     await requirePen(tx, context.farm.id, penId);
     const held = await feedingDayHeld(tx, context.farm.id, penId, day);
@@ -272,45 +339,21 @@ export const writeFeedingDirect = async (
         "The Playbook's feeding is open that day: write it there"
       );
     }
-    const procedure = await directProcedureOf(tx, context, "feeding", now);
-    const [raised] = await raiseDueInstances(
-      tx,
-      context.farm.id,
-      [
-        {
-          definitionId: procedure.definitionId,
-          versionId: procedure.versionId,
-          penId,
-          dueAt,
-          cause: `direct:${penId}:${day}`,
-          graceMinutes: procedure.content.graceMinutes,
-          assignedRole: procedure.content.assignedRole,
-          checkerRole: procedure.content.checkerRole,
-        },
-      ],
-      // Raised as of the day it was fed, so the Ration it is owed is the one the Pen was on then.
-      dueAt
-    );
-    if (!raised) {
-      throw refuse(
-        "fed_that_day_already",
-        "This Pen's feed that day is written already"
-      );
-    }
-    const work = await tx.query.sopInstance.findFirst({
-      where: { id: raised.id },
-      with: { version: { columns: { content: true } } },
-    });
-    if (!work) {
-      throw new ORPCError("NOT_FOUND");
-    }
-    await writeItThrough(
+    await raiseAndWrite(
       tx,
       context,
-      work,
+      "feeding",
+      {
+        penId,
+        dueAt,
+        cause: `direct:${penId}:${day}`,
+        writtenAlready: refuse(
+          "fed_that_day_already",
+          "This Pen's feed that day is written already"
+        ),
+      },
       [{ stepId: "feed", evidence: [true], feeding: lines }],
-      now,
-      "written directly"
+      now
     );
   });
 };
