@@ -2,7 +2,7 @@
  * How the farm's people answer each piece of the Playbook, from what the seed knows of the herd: the Owner's
  * Playbook says what to record, and these say what was there to record.
  */
-import { HEAT, STAYS_A_HEIFER } from "@OpenFarm/domain";
+import { HEAT, ROUND_WORDS, STAYS_A_HEIFER } from "@OpenFarm/domain";
 
 import { inThePenAt } from "../head-count-store";
 import { bookAt } from "../medicine-stock";
@@ -269,6 +269,26 @@ RESPONDERS.arrivalFmd = hisDoses;
 RESPONDERS.arrivalLsd = hisDoses;
 RESPONDERS.hsVaccination = campaign;
 RESPONDERS.bqVaccination = campaign;
+RESPONDERS.herdHsVaccination = campaign;
+RESPONDERS.herdBqVaccination = campaign;
+
+/** The month's CMT: now and then a cow's quarter gels, and she is the Manager's and the Vet's to see to. */
+RESPONDERS.mastitisTest = (_step, _beast, { farm }) =>
+  farm.random.chance(0.03)
+    ? { evidence: [ROUND_WORDS.hiddenMastitis] }
+    : { skipReason: "নেগেটিভ — সব বাঁট পরিষ্কার" };
+
+/** The year's blood and skin tests: the herd is clear. */
+RESPONDERS.brucellaTbTest = () => ({ skipReason: "দুটোই নেগেটিভ" });
+
+/** The vaccine fridge, mostly where it should be; once in a while a power cut warms it past eight. */
+RESPONDERS.vaccineFridge = (_step, _beast, { farm }) => ({
+  evidence: [
+    farm.random.chance(0.03)
+      ? Math.round(farm.random.between(8.5, 11) * 10) / 10
+      : Math.round(farm.random.between(3, 7) * 10) / 10,
+  ],
+});
 RESPONDERS.fmdBooster = campaign;
 RESPONDERS.dewormBooster = campaign;
 
