@@ -78,6 +78,9 @@ export interface EntryTimes {
    *  it, and say it was done. A Step is then written on work they had closed as Missed meanwhile — the dose was given,
    *  whatever the work's state says. */
   takenIn?: boolean;
+  /** Written up late from the paper by the Owner or the Manager (the Owner, 2026-12-06): dated when the work fell due,
+   *  its animals those that stood in its Pen then, and an animal the paper says nothing of passed as not in it. */
+  writtenUpLate?: boolean;
 }
 
 /** The Audit Event an Entry is written under: what it is about, what it did, and that thing as it stood either side.
@@ -288,11 +291,14 @@ export const recordHeld = async <Input, Result>(
     receivedAt: Date;
     id: string;
     eventId: string;
-    device: { id: string | null; seq: number };
+    /** The phone and its Sequence Number; none for work written up late from a screen. */
+    device?: { id: string | null; seq: number };
     /** How far behind the farm's the phone's clock was when it sent, where by more than the farm allows. */
     phoneBehindMs?: number;
     /** See `EntryTimes.takenIn`. */
     takenIn?: boolean;
+    /** See `EntryTimes.writtenUpLate`. */
+    writtenUpLate?: boolean;
   }
 ): Promise<Result> => {
   const roleUsed = roleFor(recorder, kind.roles);
@@ -325,6 +331,7 @@ export const recordHeld = async <Input, Result>(
     doneAt,
     receivedAt: held.receivedAt,
     ...(held.takenIn ? { takenIn: true } : {}),
+    ...(held.writtenUpLate ? { writtenUpLate: true } : {}),
     ...(held.phoneBehindMs
       ? {
           doneAtByTheFarm: new Date(

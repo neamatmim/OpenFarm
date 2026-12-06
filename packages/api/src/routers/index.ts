@@ -68,6 +68,7 @@ import { venturesRouter } from "./ventures";
 import { vetCasesRouter } from "./vet-cases";
 import { withdrawalsRouter } from "./withdrawals";
 import { workRouter } from "./work";
+import { writtenUpLateRouter } from "./written-up-late";
 
 /**
  * The router's shape, spelled out as each part's own type. Left to inference, the whole of it is written into the
@@ -93,6 +94,7 @@ type AppRouterShape = {
   farmProducts: typeof farmProductsRouter;
   fattening: typeof fatteningRouter;
   goingLive: typeof goingLiveRouter;
+  writtenUpLate: typeof writtenUpLateRouter;
   feed: typeof feedRouter;
   feedMaking: typeof feedMakingRouter;
   feedPurchasing: typeof feedPurchasingRouter;
@@ -164,6 +166,7 @@ export const appRouter: AppRouterShape = {
   farmProducts: farmProductsRouter,
   fattening: fatteningRouter,
   goingLive: goingLiveRouter,
+  writtenUpLate: writtenUpLateRouter,
   feed: feedRouter,
   feedMaking: feedMakingRouter,
   feedPurchasing: feedPurchasingRouter,

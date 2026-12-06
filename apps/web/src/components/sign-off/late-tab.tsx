@@ -13,6 +13,7 @@ import {
   listHeader,
   useListTable,
 } from "@/components/data-table";
+import { useReadsMoney } from "@/components/money";
 import {
   EmptyState,
   Loaded,
@@ -31,6 +32,7 @@ import { orpc } from "@/utils/orpc";
 import { ReasonDialog } from "./reason-dialog";
 import type { Asked, LateWork } from "./sign-off-types";
 import { titleOf } from "./sign-off-types";
+import { WriteUpLate } from "./write-up-late";
 
 /** What a late row can do: open the dialog that closes it as missed. */
 interface LateActions {
@@ -259,6 +261,7 @@ export const LateTab = ({ late }: { late: Asked<LateWork> }) => {
     busy: (id) => inFlight.has(id) || many.closing,
     handleMissed: setClosing,
   };
+  const writesUp = useReadsMoney();
   const rows = late.data ?? [];
   // One done or closed by somebody else meanwhile is no longer ticked.
   const chosen = rows.filter((row) => ticked.has(row.id)).map((row) => row.id);
@@ -274,7 +277,13 @@ export const LateTab = ({ late }: { late: Asked<LateWork> }) => {
     getRowId: (row) => row.id,
   });
   return (
-    <div className="surface p-4 md:p-5">
+    <div className="surface flex flex-col gap-3 p-4 md:p-5">
+      {writesUp ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted-foreground text-sm">{t("late.offer")}</p>
+          <WriteUpLate />
+        </div>
+      ) : null}
       <Loaded query={late} skeleton={<TableSkeleton />}>
         {rows.length > 0 ? (
           <div className="flex flex-col gap-3">
