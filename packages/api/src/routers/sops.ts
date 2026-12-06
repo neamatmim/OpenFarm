@@ -130,7 +130,12 @@ const assertOneSuchProcedure = async (
     return;
   }
   const live = await tx.query.sopDefinition.findMany({
-    where: { farmId, retiredAt: { isNull: true } },
+    // Not a Direct Procedure: the farm's own, once published, raises the Vet's doses in its place.
+    where: {
+      farmId,
+      retiredAt: { isNull: true },
+      directKind: { isNull: true },
+    },
     columns: { id: true },
     with: { currentVersion: { columns: { content: true } } },
   });

@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { DIRECT_KINDS, directContent } from "./direct-entry";
-import { findPublishBlockers, nameAsCompared } from "./index";
+import { findPublishBlockers, nameAsCompared, raisesItsOwnWork } from "./index";
 import { standardPlaybook } from "./standard-playbook";
 
 describe("a Direct Procedure", () => {
-  it("could be published as it is, raises nothing, and writes only what its standard writes", () => {
+  it("could be published as it is, raises nothing of itself, and writes only what its standard writes", () => {
     for (const kind of DIRECT_KINDS) {
       const content = directContent(kind);
       expect(findPublishBlockers(content)).toEqual([]);
-      expect(content.triggers).toEqual([]);
+      expect(content.triggers.every(raisesItsOwnWork)).toBe(true);
       expect(content.steps.length).toBeGreaterThan(0);
       expect(content.steps.every((step) => step.effect)).toBe(true);
     }

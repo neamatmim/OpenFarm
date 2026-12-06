@@ -461,3 +461,105 @@ describe("milking written directly", () => {
     );
   });
 });
+
+/** The Playbook's own dose procedure, published later. */
+const playbookDose = (): SopContent => ({
+  name: { bn: `চিকিৎসা ${suffix}` },
+  purpose: { bn: "ভেটের লেখা ডোজ দিন" },
+  triggers: [{ kind: "prescription" }],
+  assignedRole: "staff",
+  checkerRole: "manager",
+  graceMinutes: 120,
+  steps: [
+    {
+      id: "dose",
+      text: { bn: "ডোজ দিন" },
+      repeatPerAnimal: false,
+      evidence: [{ type: "tick", required: true }],
+      skipReasons: [],
+      effect: { kind: "treatment" },
+    },
+  ],
+});
+
+describe("a prescribed dose on a farm whose Playbook raises none", () => {
+  const course = async (instant: string, drug: string) => {
+    const owner = await at(instant);
+    const vet = await createTestClient(appRouter, {
+      as: "vet",
+      clock: new FakeClock(instant),
+    });
+    const patient = await owner.client.animals.register({
+      sex: "female",
+      side: "dairy",
+      state: "heifer",
+      penId: world.penId,
+      source: "born",
+      aliases: [],
+    });
+    const product = await vet.client.drugs.create({
+      name: { bn: `${drug} ${suffix}`, en: `Course drug ${drug}` },
+      milkWithdrawalDays: 2,
+      meatWithdrawalDays: 7,
+    });
+    const diagnosis = await vet.client.diagnoses.record({
+      animalTag: patient.tagNumber,
+      disease: { bn: "জ্বর", en: "Fever" },
+    });
+    await vet.client.prescriptions.prescribe({
+      animalTag: patient.tagNumber,
+      diagnosisId: diagnosis.id,
+      productId: product.id,
+      dose: "১০ মিলি",
+      route: "intramuscular",
+      times: ["08:00"],
+      days: 1,
+    });
+    const [written] = await vet.client.prescriptions.forAnimal({
+      tagNumber: patient.tagNumber,
+    });
+    const [dose] = written?.doses ?? [];
+    const work = await scratchDb().query.sopInstance.findFirst({
+      where: { id: dose?.instanceId ?? "" },
+      columns: { id: true, state: true },
+      with: { definition: { columns: { directKind: true } } },
+    });
+    return { work, patient };
+  };
+
+  it("is raised of the farm's Direct Procedure, and given as the day's work", async () => {
+    const { work, patient } = await course(
+      "2038-04-11T00:00:00.000Z",
+      "জ্বরের ওষুধ"
+    );
+    expect(work?.definition.directKind).toBe("dose");
+    const manager = await createTestClient(appRouter, {
+      as: "manager",
+      clock: new FakeClock("2038-04-11T03:00:00.000Z"),
+    });
+    await manager.client.work.claim({ id: work?.id ?? "" });
+    await manager.client.work.completeStep({
+      instanceId: work?.id ?? "",
+      stepId: "dose",
+      evidence: [true],
+    });
+    const her = await scratchDb().query.animal.findFirst({
+      where: { farmId: theFarm().id, tagNumber: patient.tagNumber },
+      columns: { id: true },
+    });
+    const given = await scratchDb().query.treatment.findMany({
+      where: { animalId: her?.id ?? "" },
+      columns: { givenAt: true },
+    });
+    expect(given.map((one) => one.givenAt?.toISOString())).toEqual([
+      "2038-04-11T03:00:00.000Z",
+    ]);
+  });
+
+  it("is raised of the Playbook's own once the Owner publishes one", async () => {
+    const owner = await at("2038-04-12T00:00:00.000Z");
+    await owner.client.sops.create({ content: playbookDose() });
+    const { work } = await course("2038-04-12T00:10:00.000Z", "ব্যথার ওষুধ");
+    expect(work?.definition.directKind).toBeNull();
+  });
+});
