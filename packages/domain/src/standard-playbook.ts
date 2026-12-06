@@ -5,6 +5,7 @@
  */
 import { BODY_CONDITION } from "./body-condition";
 import { HEAT } from "./breeding";
+import type { AnimalState } from "./lifecycle";
 import type { Evidence, SopContent, Step } from "./sop";
 import { CALVED, STAYS_A_HEIFER, UNWELL, UNWELL_URGENT } from "./sop";
 
@@ -61,6 +62,18 @@ const milkingSession = (time: string, bn: string, en: string): SopContent => ({
         { bn: "লাথি মারছে, দোহন করা যায়নি", en: "Kicking, could not be milked" },
       ],
       effect: { kind: "milk_record" },
+    },
+    // A teat dipped after milking closes it to the germs of the floor and the next cow's hands: the cheapest guard
+    // against mastitis there is (DLS GLPP 2023, the Owner 2026-12-06).
+    {
+      id: "dip",
+      text: {
+        bn: "প্রতিটি গাভীর দোহনের পর চার বাঁট টিট-ডিপ দ্রবণে ডোবান",
+        en: "Dip all four teats of each cow in teat dip after milking",
+      },
+      repeatPerAnimal: false,
+      evidence: [{ type: "tick", required: true }],
+      skipReasons: [],
     },
     {
       id: "tank",
@@ -156,6 +169,11 @@ export const ROUND_WORDS = {
   // afterbirth not passed twelve hours on needs the Vet (Merck).
   downCow: "down_cow",
   afterbirth: "afterbirth_retained",
+  // What the month's mastitis test and the year's blood and skin tests find (the Owner, 2026-12-06): each is work for
+  // the Manager and the Vet, as anything the round sees is.
+  hiddenMastitis: "mastitis_cmt",
+  brucellosis: "brucellosis_positive",
+  tuberculosis: "tuberculosis_positive",
 } as const;
 
 /** What the round may see that cannot wait for tomorrow: bloat and labored breathing kill within hours, a cow down
@@ -1808,6 +1826,261 @@ const semenNitrogen = (): SopContent => ({
   ],
 });
 
+/** Every animal past being a calf, whose own doses come at her age: the herd a Campaign of the year is given to. Not one
+ *  Ready for Sale, whose withdrawal would hold up the sale she is ready for. */
+const PAST_CALFHOOD: AnimalState[] = [
+  "heifer",
+  "pregnant_heifer",
+  "milking",
+  "dry",
+  "quarantine",
+  "fattening",
+];
+
+/**
+ * A herd Campaign given on the first Saturday of the months named (the Owner, 2026-12-06): the dairy herd's
+ * vaccinations, which until then only a bull bought in was given, on his own days.
+ */
+const inTheMonths = (
+  content: SopContent,
+  months: number[],
+  states: AnimalState[],
+  purpose: { bn: string; en: string }
+): SopContent => ({
+  ...content,
+  purpose,
+  triggers: [
+    {
+      kind: "schedule",
+      times: ["09:00"],
+      weekdays: [6],
+      firstOfTheMonth: true,
+      months,
+    },
+  ],
+  appliesTo: { states },
+});
+
+/** Hemorrhagic septicemia before the rains and again before winter: April and October (DLS GLPP 2023). */
+const herdHsVaccination = (productId: string | undefined): SopContent =>
+  inTheMonths(
+    vaccination(productId, "পালের গলাফোলা টিকা", "Herd HS vaccination"),
+    [4, 10],
+    PAST_CALFHOOD,
+    {
+      bn: "বর্ষার আগে (এপ্রিল) আর শীতের আগে (অক্টোবর) পালের প্রতিটি পশুকে গলাফোলা টিকা দিন — বাছুর তার বয়সে নিজের টিকা পায়",
+      en: "Vaccinate every animal for hemorrhagic septicemia before the rains (April) and before winter (October) — a calf has hers at her age",
+    }
+  );
+
+/** Black quarter once a year before the rains, for the young stock it kills: up to two and a half to three years. */
+const herdBqVaccination = (productId: string | undefined): SopContent =>
+  inTheMonths(
+    vaccination(productId, "পালের বাদলা টিকা", "Herd BQ vaccination"),
+    [4],
+    ["heifer", "pregnant_heifer", "quarantine", "fattening"],
+    {
+      bn: "প্রতি বছর বর্ষার আগে (এপ্রিল) বকনা আর মোটাতাজার পশুকে বাদলা টিকা দিন — তিন বছরের বেশি বয়সী পশুর লাগে না",
+      en: "Vaccinate the heifers and the fattening animals for black quarter each year before the rains (April) — not needed past three years",
+    }
+  );
+
+/** Anthrax once a year, where it occurs, on the Vet's advice: March, before the rains bring the spores up. */
+const herdAnthraxVaccination = (productId: string | undefined): SopContent =>
+  inTheMonths(
+    vaccination(productId, "পালের তড়কা টিকা", "Herd anthrax vaccination"),
+    [3],
+    PAST_CALFHOOD,
+    {
+      bn: "যে এলাকায় তড়কা হয়, ভেটের পরামর্শে প্রতি বছর মার্চে পালের প্রতিটি পশুকে তড়কা টিকা দিন — টিকার পর এক সপ্তাহ অ্যান্টিবায়োটিক নয়",
+      en: "Where anthrax occurs, on the Vet's advice, vaccinate every animal each March — no antibiotic for a week after it",
+    }
+  );
+
+/**
+ * Mastitis no eye can see: once a month after the morning milking, each quarter's milk in the paddle with the reagent
+ * (the California Mastitis Test). A gel is mastitis before the udder swells, and work for the Manager and the Vet.
+ */
+const mastitisTest = (): SopContent => ({
+  name: { bn: "ম্যাস্টাইটিস পরীক্ষা (সিএমটি)", en: "Mastitis test (CMT)" },
+  purpose: {
+    bn: "মাসে একবার সকালের দোহনের পর প্রতিটি দুধেল গাভীর চার বাঁটের দুধ সিএমটি প্যাডলে পরীক্ষা করুন — জেল জমলে লুকানো ম্যাস্টাইটিস",
+    en: "Once a month after the morning milking, test each cow's four quarters in the CMT paddle — a gel is hidden mastitis",
+  },
+  triggers: [
+    {
+      kind: "schedule",
+      times: ["07:00"],
+      weekdays: [0],
+      firstOfTheMonth: true,
+    },
+  ],
+  appliesTo: { side: "dairy", states: ["milking"] },
+  assignedRole: "staff",
+  checkerRole: "manager",
+  graceMinutes: 6 * 60,
+  steps: [
+    {
+      id: "cmt",
+      text: {
+        bn: "চার বাঁটের দুধ প্যাডলে নিয়ে সমান রিএজেন্ট মিশিয়ে ১০ সেকেন্ড ঘোরান",
+        en: "Take each quarter's milk in the paddle, add as much reagent, swirl for ten seconds",
+      },
+      repeatPerAnimal: true,
+      evidence: [
+        choice(true, [
+          [
+            ROUND_WORDS.hiddenMastitis,
+            "জেল জমেছে — পজিটিভ",
+            "Gel formed — positive",
+          ],
+        ]),
+      ],
+      skipReasons: [
+        {
+          bn: "নেগেটিভ — সব বাঁট পরিষ্কার",
+          en: "Negative — every quarter clear",
+          means: "nothing_to_note",
+        },
+      ],
+      effect: { kind: "observation" },
+    },
+  ],
+});
+
+/** The year's tests are a day's work at most: overdue the next day. */
+const MAX_LATE_TEST_MINUTES = 24 * 60;
+
+/**
+ * Brucellosis and tuberculosis once a year, by the Vet: blood for brucellosis, a skin test for tuberculosis. Both pass
+ * to the people who milk and drink — a positive animal is set apart and is work for the Manager and the Vet.
+ */
+const brucellaTbTest = (): SopContent => ({
+  name: {
+    bn: "ব্রুসেলোসিস ও যক্ষ্মা পরীক্ষা",
+    en: "Brucellosis and tuberculosis test",
+  },
+  purpose: {
+    bn: "বছরে একবার (জানুয়ারি) ভেট প্রতিটি গাভী আর বকনার রক্তে ব্রুসেলা আর চামড়ায় যক্ষ্মা পরীক্ষা করবেন — দুটোই মানুষের রোগ, পজিটিভ পশু আলাদা করুন",
+    en: "Once a year (January) the Vet tests each cow and heifer: blood for brucellosis, skin for tuberculosis — both pass to people; set a positive animal apart",
+  },
+  triggers: [
+    {
+      kind: "schedule",
+      times: ["10:00"],
+      weekdays: [6],
+      firstOfTheMonth: true,
+      months: [1],
+    },
+  ],
+  appliesTo: {
+    side: "dairy",
+    states: ["heifer", "pregnant_heifer", "milking", "dry"],
+  },
+  assignedRole: "vet",
+  checkerRole: "manager",
+  graceMinutes: MAX_LATE_TEST_MINUTES,
+  steps: [
+    {
+      id: "test",
+      text: {
+        bn: "রক্তের নমুনা নিন আর গলার চামড়ায় টিউবারকুলিন দিন; ৭২ ঘণ্টা পর ফলাফল লিখুন",
+        en: "Take blood, and inject tuberculin in the neck skin; write the result 72 hours on",
+      },
+      repeatPerAnimal: true,
+      evidence: [
+        choice(true, [
+          [ROUND_WORDS.brucellosis, "ব্রুসেলা পজিটিভ", "Brucellosis positive"],
+          [ROUND_WORDS.tuberculosis, "যক্ষ্মা পজিটিভ", "Tuberculosis positive"],
+        ]),
+      ],
+      skipReasons: [
+        {
+          bn: "দুটোই নেগেটিভ",
+          en: "Both negative",
+          means: "nothing_to_note",
+        },
+      ],
+      effect: { kind: "observation" },
+    },
+  ],
+});
+
+/**
+ * The heifer calf's brucellosis vaccine, once, at four to eight months: five months after she was born here, on the
+ * Vet's product (the Owner, 2026-12-06). Heifers only — a bull calf is never given it.
+ */
+const calfBrucella = (productId: string | undefined): SopContent => ({
+  ...herDose(
+    productId,
+    "বকনা বাছুরের ব্রুসেলা টিকা",
+    "Heifer calf brucellosis vaccine",
+    {
+      bn: "ভেটের পরামর্শে বকনা বাছুরকে চার থেকে আট মাস বয়সে একবার ব্রুসেলা টিকা দিন — এঁড়ে বাছুরকে নয়",
+      en: "On the Vet's advice, vaccinate each heifer calf for brucellosis once at four to eight months — never a bull calf",
+    },
+    150
+  ),
+  appliesTo: { side: "dairy", states: ["calf", "heifer"], sex: "female" },
+});
+
+/** Vaccines spoil out of the cold, and nobody can see it: the fridge read morning and evening, two to eight degrees. */
+const vaccineFridge = (): SopContent => ({
+  name: { bn: "টিকার ফ্রিজের তাপমাত্রা", en: "Vaccine fridge temperature" },
+  purpose: {
+    bn: "সকাল-বিকেল টিকা রাখার ফ্রিজের থার্মোমিটার দেখে লিখুন — ২ থেকে ৮ ডিগ্রির বাইরে গেলে টিকা নষ্ট হতে পারে, ভেটকে জানান",
+    en: "Morning and evening, read the vaccine fridge's thermometer — outside 2 to 8 degrees a vaccine may be spoiled; tell the Vet",
+  },
+  triggers: [{ kind: "schedule", times: ["09:00", "18:00"] }],
+  wholeFarm: true,
+  assignedRole: "manager",
+  checkerRole: null,
+  graceMinutes: 2 * 60,
+  steps: [
+    {
+      id: "temperature",
+      text: { bn: "থার্মোমিটার দেখুন", en: "Read the thermometer" },
+      repeatPerAnimal: false,
+      evidence: [
+        {
+          type: "number",
+          required: true,
+          label: { bn: "তাপমাত্রা", en: "Temperature" },
+          unit: { bn: "°সে", en: "°C" },
+          min: 2,
+          max: 8,
+        },
+      ],
+      skipReasons: [],
+    },
+  ],
+});
+
+/** The dairy herd's own tick spray: ticks carry the blood parasites that kill cows and calves. Midweek, apart from the
+ *  bulls' Monday, on a product the Vet chooses for a cow in milk. */
+const dairyTickSpray = (productId: string | undefined): SopContent => ({
+  name: { bn: "গাভী-বাছুরের আঁটুলি স্প্রে", en: "Tick spray — dairy" },
+  purpose: {
+    bn: "প্রতি সপ্তাহে গাভী, বকনা আর বাছুরকে আঁটুলি-মাছির স্প্রে দিন — দুধেল গাভীর জন্য দুধে প্রত্যাহার নেই এমন ওষুধ ভেট বেছে দেবেন",
+    en: "Spray the cows, heifers and calves for ticks and flies each week — on a product the Vet chooses with no milk withdrawal",
+  },
+  triggers: [{ kind: "schedule", times: ["08:30"], weekdays: [3] }],
+  appliesTo: { side: "dairy" },
+  assignedRole: "staff",
+  checkerRole: "manager",
+  graceMinutes: 8 * 60,
+  steps: [
+    {
+      id: "spray",
+      text: { bn: "স্প্রে করুন", en: "Spray her" },
+      repeatPerAnimal: true,
+      evidence: [{ type: "tick", required: true }],
+      skipReasons: [UNWELL_LATER],
+      effect: campaignDose(productId),
+    },
+  ],
+});
+
 export type PlaybookKey =
   | "morningMilking"
   | "eveningMilking"
@@ -1857,7 +2130,15 @@ export type PlaybookKey =
   | "shedDisinfection"
   | "fmdBooster"
   | "dewormBooster"
-  | "preSale";
+  | "preSale"
+  | "herdHsVaccination"
+  | "herdBqVaccination"
+  | "herdAnthraxVaccination"
+  | "mastitisTest"
+  | "brucellaTbTest"
+  | "calfBrucella"
+  | "vaccineFridge"
+  | "dairyTickSpray";
 
 /** What a standard SOP asks of the farm before it can be published: the farm's own calving Pen, or the product on
  *  its Drug List a campaign gives. Left blank, the SOP is refused publishing and says why. */
@@ -1872,7 +2153,8 @@ export type StandardSopNeed =
   | "hsVaccine"
   | "bqVaccine"
   | "anthraxVaccine"
-  | "tickSpray";
+  | "tickSpray"
+  | "brucellaVaccine";
 
 export const STANDARD_SOP_NEEDS: Partial<Record<PlaybookKey, StandardSopNeed>> =
   {
@@ -1896,6 +2178,11 @@ export const STANDARD_SOP_NEEDS: Partial<Record<PlaybookKey, StandardSopNeed>> =
     tickSpray: "tickSpray",
     fmdBooster: "fmdVaccine",
     dewormBooster: "dewormer",
+    herdHsVaccination: "hsVaccine",
+    herdBqVaccination: "bqVaccine",
+    herdAnthraxVaccination: "anthraxVaccine",
+    calfBrucella: "brucellaVaccine",
+    dairyTickSpray: "tickSpray",
   };
 
 /** The needs that are one of the farm's Pens rather than a product on its Drug List. */
@@ -1943,10 +2230,19 @@ export const standardPlaybook = (
   fmdVaccination: comesRound(
     vaccination(chosen.fmdVaccine, "ক্ষুরা রোগের (এফএমডি) টিকা", "FMD vaccination")
   ),
-  lsdVaccination: vaccination(
-    chosen.lsdVaccine,
-    "লাম্পি স্কিন রোগের টিকা",
-    "Lumpy skin vaccination"
+  // Once a year in February, before the biting flies of the hot months that carry it (the Owner, 2026-12-06).
+  lsdVaccination: inTheMonths(
+    vaccination(
+      chosen.lsdVaccine,
+      "লাম্পি স্কিন রোগের টিকা",
+      "Lumpy skin vaccination"
+    ),
+    [2],
+    PAST_CALFHOOD,
+    {
+      bn: "প্রতি বছর ফেব্রুয়ারিতে, গরমের মাছি আসার আগে, পালের প্রতিটি পশুকে লাম্পি স্কিন টিকা দিন",
+      en: "Each February, before the flies of the hot months, vaccinate every animal for lumpy skin",
+    }
   ),
   deworming: comesRound(deworming(chosen.dewormer)),
   treatmentDose: treatmentDose(),
@@ -1972,4 +2268,12 @@ export const standardPlaybook = (
   fmdBooster: fmdBooster(chosen.fmdVaccine),
   dewormBooster: dewormBooster(chosen.dewormer),
   preSale: preSale(),
+  herdHsVaccination: herdHsVaccination(chosen.hsVaccine),
+  herdBqVaccination: herdBqVaccination(chosen.bqVaccine),
+  herdAnthraxVaccination: herdAnthraxVaccination(chosen.anthraxVaccine),
+  mastitisTest: mastitisTest(),
+  brucellaTbTest: brucellaTbTest(),
+  calfBrucella: calfBrucella(chosen.brucellaVaccine),
+  vaccineFridge: vaccineFridge(),
+  dairyTickSpray: dairyTickSpray(chosen.tickSpray),
 });

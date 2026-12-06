@@ -1,17 +1,22 @@
 import type { SopContent } from "@OpenFarm/domain";
 import type { Language } from "@OpenFarm/i18n";
-import { timeInDigits } from "@OpenFarm/i18n";
+import { formatDate, timeInDigits } from "@OpenFarm/i18n";
 
 import type { useLanguage } from "@/i18n/language-provider";
 import {
   happeningTriggers,
   scheduleEveryOtherWeek,
   scheduleFirstOfTheMonth,
+  scheduleMonths,
   scheduleTimes,
   scheduleWeekdays,
 } from "@/lib/sop-draft";
 import type { HappeningTrigger } from "@/lib/sop-draft";
 import type { orpc } from "@/utils/orpc";
+
+/** A month's name in the reader's language: the middle of it in any year says it. */
+export const monthNamed = (month: number, language: Language) =>
+  formatDate(new Date(Date.UTC(2026, month - 1, 15)), language, "month");
 
 /** A procedure in the Playbook, with the Version in force. */
 export type Sop = Awaited<ReturnType<typeof orpc.sops.list.call>>[number];
@@ -83,9 +88,13 @@ export const whenWords = (
     if (scheduleFirstOfTheMonth(content)) {
       fortnightly = ` · ${t("sop.firstOfTheMonth")}`;
     }
-    words.push(
-      days ? `${times.join(", ")} · ${days}${fortnightly}` : times.join(", ")
-    );
+    const months = scheduleMonths(content)
+      .map((month) => monthNamed(month, language))
+      .join(", ");
+    const when = days
+      ? `${times.join(", ")} · ${days}${fortnightly}`
+      : times.join(", ");
+    words.push(months ? `${when} · ${months}` : when);
   }
   for (const happening of happeningTriggers(content)) {
     words.push(happeningWord(happening, t));

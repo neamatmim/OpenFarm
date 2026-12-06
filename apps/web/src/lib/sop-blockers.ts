@@ -142,6 +142,7 @@ const SAID: Readonly<Record<string, MessageKey>> = {
 const QUOTED: readonly [RegExp, MessageKey][] = [
   [/^"(?<value>.*)" is not a time of day$/u, "sop.problem.notATime"],
   [/^"(?<value>.*)" is not a day of the week$/u, "sop.problem.notADay"],
+  [/^"(?<value>.*)" is not a month of the year$/u, "sop.problem.notAMonth"],
   [
     /^"(?<value>.*)" is not a State an animal on the farm is in$/u,
     "sop.problem.notAState",

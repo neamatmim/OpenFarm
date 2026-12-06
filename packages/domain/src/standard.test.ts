@@ -34,6 +34,7 @@ const NAMED = {
   anthraxVaccine: "product-anthrax",
   tickSpray: "product-spray",
   calfDewormer: "product-pyrantel",
+  brucellaVaccine: "product-brucella",
 } as const;
 
 describe("the Standard Playbook", () => {

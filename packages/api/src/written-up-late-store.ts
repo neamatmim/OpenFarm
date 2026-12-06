@@ -106,6 +106,7 @@ export const owedThen = async (
       tagNumber: true,
       side: true,
       state: true,
+      sex: true,
       stateChangedAt: true,
     },
     with: {

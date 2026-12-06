@@ -1,5 +1,6 @@
 import {
   ANIMAL_STATES,
+  CALF_SEXES,
   EVIDENCE_MEANINGS,
   EVIDENCE_TYPES,
   MAX_GRACE_MINUTES,
@@ -77,6 +78,7 @@ const trigger = z.discriminatedUnion("kind", [
     weekdays: z.array(z.number().int().min(0).max(6)).max(7).optional(),
     everyOtherWeek: z.boolean().optional(),
     firstOfTheMonth: z.boolean().optional(),
+    months: z.array(z.number().int()).max(12).optional(),
   }),
   z.object({
     kind: z.literal("event"),
@@ -104,6 +106,7 @@ const trigger = z.discriminatedUnion("kind", [
 const appliesTo = z.object({
   side: z.enum(SIDES).optional(),
   states: z.array(z.enum(ANIMAL_STATES)).optional(),
+  sex: z.enum(CALF_SEXES).optional(),
 });
 
 export const sopContentSchema = z.object({

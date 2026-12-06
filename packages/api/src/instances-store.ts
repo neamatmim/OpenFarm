@@ -5,6 +5,7 @@ import type { RoleName } from "@OpenFarm/db/schema/farm";
 import { sopInstance, stepCompletion } from "@OpenFarm/db/schema/instance";
 import type {
   AnimalState,
+  CalfSex,
   CalvingLead,
   FarmEvent,
   QuietHours,
@@ -115,6 +116,8 @@ export interface Happening {
   penId: string;
   side: Side;
   state: AnimalState;
+  /** Hers, for a procedure for one sex only. */
+  sex?: CalfSex;
 }
 
 /** A paper the farm renews — its DLS Registration, or one of its Licenses — as the work that renews it is raised. */
@@ -183,7 +186,7 @@ export const dueSlotsFor = (
     /** Its first Version, which nothing came before. */
     catchesUp?: boolean;
   }[],
-  animals: { penId: string; side: string; state: string }[]
+  animals: { penId: string; side: string; state: string; sex?: string }[]
 ): DueSlot[] => {
   const slots: DueSlot[] = [];
   for (const sop of sops) {
@@ -201,6 +204,7 @@ export const dueSlotsFor = (
             appliesToAnimal(sop.content.appliesTo, {
               side: row.side as never,
               state: row.state as never,
+              sex: row.sex as never,
             })
         )
         .map((row) => row.penId)
@@ -483,6 +487,7 @@ interface Beast {
   penId: string;
   side: Side;
   state: AnimalState;
+  sex: CalfSex;
 }
 
 const happeningAbout = (beast: Beast) => ({
@@ -490,6 +495,7 @@ const happeningAbout = (beast: Beast) => ({
   penId: beast.penId,
   side: beast.side,
   state: beast.state,
+  sex: beast.sex,
 });
 
 /**
@@ -615,6 +621,7 @@ export const recentHappenings = async (
       penId: true,
       side: true,
       state: true,
+      sex: true,
       stateChangedAt: true,
       createdAt: true,
       source: true,
@@ -689,6 +696,7 @@ export const recentHappenings = async (
         penId: beast.penId,
         side: beast.side,
         state: beast.state,
+        sex: beast.sex,
       });
     }
   }
@@ -703,6 +711,7 @@ export const recentHappenings = async (
         penId: beast.penId,
         side: beast.side,
         state: beast.state,
+        sex: beast.sex,
       });
     }
   }
@@ -723,6 +732,7 @@ export const recentHappenings = async (
         penId: beast.penId,
         side: beast.side,
         state: beast.state,
+        sex: beast.sex,
       });
     }
   }
@@ -738,6 +748,7 @@ export const recentHappenings = async (
         penId: beast.penId,
         side: beast.side,
         state: beast.state,
+        sex: beast.sex,
       });
     }
     if (beast.createdAt >= reach) {
@@ -749,6 +760,7 @@ export const recentHappenings = async (
         penId: beast.penId,
         side: beast.side,
         state: beast.state,
+        sex: beast.sex,
       });
     }
     // A death or a cull is its own happening, not a State an animal reached: the Playbook's
@@ -767,6 +779,7 @@ export const recentHappenings = async (
         penId: beast.penId,
         side: beast.side,
         state: beast.state,
+        sex: beast.sex,
       });
     }
     if (beast.stateChangedAt >= reach) {
@@ -778,6 +791,7 @@ export const recentHappenings = async (
         penId: beast.penId,
         side: beast.side,
         state: beast.state,
+        sex: beast.sex,
       });
     }
   }
