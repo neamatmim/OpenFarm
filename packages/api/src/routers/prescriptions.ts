@@ -16,6 +16,8 @@ import { z } from "zod";
 import type { Tx } from "../audit";
 import { audited } from "../audit";
 import { reasonInput } from "../corrections/correction";
+import type { DirectWriter } from "../direct-entry-store";
+import { directProcedureOf } from "../direct-entry-store";
 import {
   prescriptionView,
   doseTimesFor,
@@ -42,11 +44,25 @@ const TIME_PATTERN = /^(?<hour>[01]\d|2[0-3]):(?<minute>[0-5]\d)$/u;
  * The SOP the farm treats with: the one whose Version says a Prescription raises it. An SOP
  * declares what raises it, so the farm needs no second place recording which procedure this
  * is — and the Owner can reword the dose Step, add a glove or a withdrawal reminder to it,
- * and it stays the same procedure.
+ * and it stays the same procedure. A farm whose Playbook has none treats with its Direct
+ * Procedure for a dose (the Owner, 2026-12-06): a farm that runs on no procedure still gives
+ * the Vet's course, ticked off as the day's work.
  */
-const theTreatmentSop = async (tx: Tx, farmId: string) => {
+const theTreatmentSop = async (
+  tx: Tx,
+  context: DirectWriter,
+  now: Date
+): Promise<{
+  definitionId: string;
+  versionId: string;
+  content: SopContent;
+}> => {
   const definitions = await tx.query.sopDefinition.findMany({
-    where: { farmId, retiredAt: { isNull: true } },
+    where: {
+      farmId: context.farm.id,
+      retiredAt: { isNull: true },
+      directKind: { isNull: true },
+    },
     orderBy: { createdAt: "asc" },
     with: { currentVersion: true },
   });
@@ -58,11 +74,7 @@ const theTreatmentSop = async (tx: Tx, farmId: string) => {
     )
   );
   if (!treating?.currentVersion) {
-    throw new ORPCError("BAD_REQUEST", {
-      message:
-        "The farm has no published treatment procedure for a prescription to raise; the Owner publishes one whose trigger is a prescription",
-      data: { refusal: "no_treatment_sop" },
-    });
+    return await directProcedureOf(tx, context, "dose", now);
   }
   // More than one is a Playbook the Owner can put right; the oldest is used meanwhile, so
   // which one a course lands on never depends on the order a query came back in.
@@ -238,7 +250,7 @@ export const prescriptionsRouter = {
               data: { refusal: whyNotPrescribable(product) },
             });
           }
-          const sop = await theTreatmentSop(tx, context.farm.id);
+          const sop = await theTreatmentSop(tx, context, now);
           await tx.insert(prescription).values({
             id,
             farmId: context.farm.id,
