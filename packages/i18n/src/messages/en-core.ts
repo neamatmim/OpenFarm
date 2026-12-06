@@ -6835,6 +6835,9 @@ export const enCore = {
   "direct.breeding.pregnancyCheck": "Write a pregnancy check",
   "direct.breeding.dryOff": "Write a dry-off",
   "direct.breeding.weaning": "Write a weaning",
+  "dose.lotNumber": "Lot number (if there is one)",
+  "dose.lotNumberHint":
+    "The batch number on the vial or the box. The vaccination register shows it.",
   "refusal.breedingNotForHer": "This work is not for this animal",
   "animals.confirmReady": "Confirm ready for sale",
   "animals.sell": "Sell",

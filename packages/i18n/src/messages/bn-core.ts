@@ -6375,6 +6375,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "direct.breeding.pregnancyCheck": "গর্ভ পরীক্ষা লিখুন",
   "direct.breeding.dryOff": "দুধ বন্ধ করা লিখুন",
   "direct.breeding.weaning": "দুধ ছাড়ানো লিখুন",
+  "dose.lotNumber": "লট নম্বর (যদি থাকে)",
+  "dose.lotNumberHint":
+    "শিশি বা বাক্সের গায়ে লেখা ব্যাচ নম্বর। টিকার রেজিস্টারে এটাই দেখায়।",
   "refusal.breedingNotForHer": "এই কাজ এই পশুর জন্য নয়",
   "animals.confirmReady": "বিক্রির জন্য প্রস্তুত নিশ্চিত করুন",
   "animals.sell": "বিক্রি করুন",
