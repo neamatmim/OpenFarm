@@ -670,4 +670,59 @@ describe("Barn Staff writing directly", () => {
       })
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
+
+  it("send from the phone a day the shed had no signal, judged at when it was written there, and only once", async () => {
+    const owner = await at("2038-04-15T06:00:00.000Z");
+    const [owed] = await owner.client.directEntry.feedingDays({
+      penId: world.penId,
+      from: "2038-04-13",
+      to: "2038-04-13",
+    });
+    const lines = (owed?.lines ?? []).map((line) => ({
+      feedItemId: line.feedItemId,
+      givenKg: line.targetKg,
+    }));
+    const phone = await at("2038-04-15T06:00:00.000Z", "staff");
+    // Written on the 14th, of the 13th — yesterday then — and heard of on the 15th.
+    const held = {
+      id: `direct-held-${suffix}`,
+      seq: 1,
+      kind: "direct_feeding" as const,
+      penId: world.penId,
+      day: "2038-04-13",
+      lines,
+      recordedAt: new Date("2038-04-14T05:00:00.000Z"),
+    };
+    const sent = await phone.client.sync.batch({
+      key: `direct-batch-${suffix}-1`,
+      entries: [held],
+    });
+    expect(sent.results.map((one) => one.outcome)).toEqual(["applied"]);
+    const again = await phone.client.sync.batch({
+      key: `direct-batch-${suffix}-2`,
+      entries: [{ ...held, seq: 2 }],
+    });
+    expect(again.results.map((one) => one.outcome)).toEqual(["applied"]);
+    const fed = await feedingsOf(world.penId);
+    expect(
+      fed.filter(
+        (one) => one.fedAt.toISOString() === "2038-04-13T06:00:00.000Z"
+      )
+    ).toHaveLength(1);
+    // Written on the 15th of the 13th: the day before yesterday, the Manager's.
+    const late = await phone.client.sync.batch({
+      key: `direct-batch-${suffix}-3`,
+      entries: [
+        {
+          ...held,
+          id: `direct-held-late-${suffix}`,
+          seq: 3,
+          day: "2038-04-12",
+          recordedAt: new Date("2038-04-15T05:00:00.000Z"),
+        },
+      ],
+    });
+    expect(late.results[0]?.outcome).not.toBe("applied");
+    expect(late.results[0]?.refusal?.word).toBe("direct_beyond_staff_reach");
+  });
 });

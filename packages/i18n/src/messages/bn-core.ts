@@ -4661,6 +4661,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "review.held.observation": "একটি দেখা",
   "review.held.step_correction": "একটি ধাপ ঠিক করা",
   "review.held.animal_photo": "একটি পশুর ছবি",
+  "review.held.direct_feeding": "একটি পেনের দিনের খাওয়ানো",
+  "review.held.direct_milking": "একটি পেনের এক বেলার দোহন",
   "review.heldBy": "{name} লিখেছেন",
   "review.takeIn": "রেকর্ডে নিন",
   "review.takeInHint":
@@ -6382,6 +6384,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "direct.beyondReach": "এত পুরনো দিন আপনার লেখার সীমার বাইরে।",
   "refusal.directBeyondStaffReach":
     "খামারকর্মীরা আজ আর গতকালের লেখা লেখেন; তার আগের দিন ম্যানেজার লেখেন",
+  "direct.kept": "এই ফোনে রাখা হলো — নেটওয়ার্ক পেলে খামারে যাবে",
+  "direct.feed.kept":
+    "{count} দিনের খাওয়ানো এই ফোনে রাখা হলো — নেটওয়ার্ক পেলে খামারে যাবে",
   "refusal.breedingNotForHer": "এই কাজ এই পশুর জন্য নয়",
   "animals.confirmReady": "বিক্রির জন্য প্রস্তুত নিশ্চিত করুন",
   "animals.sell": "বিক্রি করুন",

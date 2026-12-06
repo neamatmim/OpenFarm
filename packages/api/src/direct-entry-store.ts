@@ -212,7 +212,7 @@ export const raiseAndWrite = async (
   },
   answers: LateAnswer[],
   now: Date
-): Promise<void> => {
+): Promise<string> => {
   const procedure = await directProcedureOf(tx, context, kind, now);
   const [raised] = await raiseDueInstances(
     tx,
@@ -243,6 +243,7 @@ export const raiseAndWrite = async (
     throw new ORPCError("NOT_FOUND");
   }
   await writeItThrough(tx, context, work, answers, now, "written directly");
+  return work.id;
 };
 
 /** Whether a procedure feeds a Pen. */
@@ -344,51 +345,58 @@ export interface DirectFeedingDay {
   lines: { feedItemId: string; givenKg: number }[];
 }
 
+/** When one writes: now, with signal; for what a phone held, when it was written there and when the farm heard of it. */
+export interface DirectWhen {
+  /** When the farm heard of it: what the records are stamped with. */
+  now: Date;
+  /** When it was written: what how far back it may go is asked of. Now, but for a phone's held entry. */
+  doneAt?: Date;
+}
+
 /**
- * Writes what a Pen was fed on one day, all of it or none, without the Playbook: one piece of work raised of the
- * farm's Direct Procedure for feeding, dated at the day's noon, and written through at once. Refused for a day not
- * come yet, one older than the Manager's window, one the Pen was fed already, and one the Playbook's feeding is open
- * on — written there, so the feed is never written twice.
+ * Writes what a Pen was fed on one day, all of it or none, without the Playbook, on the transaction it is given: one
+ * piece of work raised of the farm's Direct Procedure for feeding, dated at the day's noon, and written through at once.
+ * Refused for a day not come yet, one older than the writer may reach, one the Pen was fed already, and one the
+ * Playbook's feeding is open on — written there, so the feed is never written twice. Its work, written.
  */
-export const writeFeedingDirect = async (
+export const writeFeedingDirectOn = async (
+  tx: Tx,
   context: DirectWriter,
   penId: string,
   { day, lines }: DirectFeedingDay,
-  now: Date
-): Promise<void> => {
+  { now, doneAt = now }: DirectWhen
+): Promise<string> => {
   // Asked of the day, not its noon: a day still to come is said as now.
-  if (day > farmDayOf(now)) {
+  if (day > farmDayOf(doneAt)) {
     throw refuse("direct_day_not_come", "That day has not come yet");
   }
-  const dueAt = directDueAt(day, now);
-  assertMayWriteThen(context, dueAt, now);
-  await context.db.transaction(async (tx) => {
-    await requirePen(tx, context.farm.id, penId);
-    const held = await feedingDayHeld(tx, context.farm.id, penId, day);
-    if (held === "fed_that_day_already") {
-      throw refuse(held, "This Pen's feed that day is written already");
-    }
-    if (held === "feeding_work_open") {
-      throw refuse(
-        held,
-        "The Playbook's feeding is open that day: write it there"
-      );
-    }
-    await raiseAndWrite(
-      tx,
-      context,
-      "feeding",
-      {
-        penId,
-        dueAt,
-        cause: `direct:${penId}:${day}`,
-        writtenAlready: refuse(
-          "fed_that_day_already",
-          "This Pen's feed that day is written already"
-        ),
-      },
-      [{ stepId: "feed", evidence: [true], feeding: lines }],
-      now
+  const dueAt = directDueAt(day, doneAt);
+  assertMayWriteThen(context, dueAt, doneAt);
+  await requirePen(tx, context.farm.id, penId);
+  const held = await feedingDayHeld(tx, context.farm.id, penId, day);
+  if (held === "fed_that_day_already") {
+    throw refuse(held, "This Pen's feed that day is written already");
+  }
+  if (held === "feeding_work_open") {
+    throw refuse(
+      held,
+      "The Playbook's feeding is open that day: write it there"
     );
-  });
+  }
+  return await raiseAndWrite(
+    tx,
+    context,
+    "feeding",
+    {
+      penId,
+      dueAt,
+      cause: `direct:${penId}:${day}`,
+      writtenAlready: refuse(
+        "fed_that_day_already",
+        "This Pen's feed that day is written already"
+      ),
+    },
+    [{ stepId: "feed", evidence: [true], feeding: lines }],
+    now
+  );
 };

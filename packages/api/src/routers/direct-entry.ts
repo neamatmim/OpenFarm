@@ -17,14 +17,17 @@ import {
   DIRECT_DAYS_AT_ONCE,
   directReachOf,
   feedingDaysOf,
-  writeFeedingDirect,
 } from "../direct-entry-store";
-import { milkingSessionOf, writeMilkingDirect } from "../direct-milking-store";
+import { milkingSessionOf } from "../direct-milking-store";
 import {
-  countLine,
-  feedingLine,
-  medicineCountLine,
-} from "../entries/step-completion";
+  directFeedingEntry,
+  directMilkingInput,
+  directFeedingInput,
+  directMilkingEntry,
+} from "../entries/direct-entry";
+import { recordNowOnce } from "../entries/entry";
+import { countLine, medicineCountLine } from "../entries/step-completion";
+import { entryIdInput } from "../entries/taken-once";
 import { farmDay, timeOfDay } from "../farm-clock";
 import { protectedProcedure } from "../index";
 import type { RefusalReason, RoleName } from "../roles";
@@ -126,16 +129,16 @@ export const directEntryRouter = {
 
   /** Writes a Pen's feed on the days given, each day all of it or none: which were written, and why any was not. */
   writeFeeding: protectedProcedure
-    .use(requireRole("owner", "manager", "staff"))
+    .use(requireRole(...directFeedingEntry.roles))
     .input(
       z.object({
         penId: z.string().min(1),
         days: z
           .array(
-            z.object({
-              day: farmDay,
-              lines: z.array(feedingLine.omit({ leftoverKg: true })).max(40),
-            })
+            directFeedingInput
+              .omit({ penId: true })
+              // The id the phone keeps the day under: sent again after an answer that never came, the same day.
+              .extend({ entryId: entryIdInput })
           )
           .min(1)
           .max(DIRECT_DAYS_AT_ONCE),
@@ -143,13 +146,17 @@ export const directEntryRouter = {
     )
     .handler(async ({ context, input }) => {
       requirePenInScope(context.scope, input.penId);
-      const now = context.clock.now();
       const written: string[] = [];
       const refused: ({ day: string } & ReturnType<typeof refusalOf>)[] = [];
-      for (const one of input.days) {
+      for (const { entryId, ...one } of input.days) {
         try {
           // oxlint-disable-next-line no-await-in-loop -- one day after another, each its own transaction
-          await writeFeedingDirect(context, input.penId, one, now);
+          await recordNowOnce(
+            context,
+            directFeedingEntry,
+            { penId: input.penId, ...one },
+            entryId
+          );
           written.push(one.day);
         } catch (error) {
           if (!(error instanceof ORPCError) || error.code === "FORBIDDEN") {
@@ -178,28 +185,11 @@ export const directEntryRouter = {
 
   /** Writes a Pen's morning or evening, all of it or none: each cow's liters or why she was passed, and the tank. */
   writeMilking: protectedProcedure
-    .use(requireRole("owner", "manager", "staff"))
-    .input(
-      z.object({
-        penId: z.string().min(1),
-        day: farmDay,
-        session: milkingOf,
-        cows: z
-          .array(
-            z.object({
-              animalId: z.string().min(1),
-              liters: z.number().min(0).max(100).nullable(),
-              skipReason: z.string().trim().max(120).optional(),
-            })
-          )
-          .max(500),
-        tankLiters: z.number().min(0).max(100_000),
-      })
-    )
-    .handler(async ({ context, input }) => {
-      const { penId, ...session } = input;
-      requirePenInScope(context.scope, penId);
-      await writeMilkingDirect(context, penId, session, context.clock.now());
+    .use(requireRole(...directMilkingEntry.roles))
+    .input(directMilkingInput.extend({ entryId: entryIdInput }))
+    .handler(async ({ context, input: { entryId, ...milked } }) => {
+      requirePenInScope(context.scope, milked.penId);
+      await recordNowOnce(context, directMilkingEntry, milked, entryId);
       return { written: true };
     }),
 

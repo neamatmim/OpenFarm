@@ -8,7 +8,7 @@ import {
 } from "@OpenFarm/domain";
 
 import type { Tx } from "./audit";
-import type { DirectWriter } from "./direct-entry-store";
+import type { DirectWhen, DirectWriter } from "./direct-entry-store";
 import { assertMayWriteThen, raiseAndWrite } from "./direct-entry-store";
 import { requirePen } from "./herd-store";
 import { refuse } from "./refuse";
@@ -146,51 +146,50 @@ const cowAnswers = (
 };
 
 /**
- * Writes one of a Pen's sessions directly, all of it or none: each cow that stood there in milk then, by her liters or
- * why she was passed, and the tank, dated at the standard's own time that day. Refused for a session not come yet, one
- * older than the Manager's window, one milked already, one the Playbook's milking is open on — written there, so the
- * milk is never written twice — and one with no cow in milk to write.
+ * Writes one of a Pen's sessions directly, all of it or none, on the transaction it is given: each cow that stood there
+ * in milk then, by her liters or why she was passed, and the tank, dated at the standard's own time that day. Refused for
+ * a session not come yet, one older than the writer may reach, one milked already, one the Playbook's milking is open
+ * on — written there, so the milk is never written twice — and one with no cow in milk to write. Its work, written.
  */
-export const writeMilkingDirect = async (
+export const writeMilkingDirectOn = async (
+  tx: Tx,
   context: DirectWriter,
   penId: string,
   { day, session, cows, tankLiters }: DirectMilkingSession,
-  now: Date
-): Promise<void> => {
+  { now, doneAt = now }: DirectWhen
+): Promise<string> => {
   const dueAt = milkingDueAt(day, session);
-  assertMayWriteThen(context, dueAt, now);
-  await context.db.transaction(async (tx) => {
-    await requirePen(tx, context.farm.id, penId);
-    const held = await milkingHeld(tx, context.farm.id, penId, day, session);
-    if (held === "milking_work_open") {
-      throw refuse(held, "The Playbook's milking is open then: write it there");
-    }
-    const writtenAlready = refuse(
-      "milked_that_session_already",
-      "This Pen's milking then is written already"
+  assertMayWriteThen(context, dueAt, doneAt);
+  await requirePen(tx, context.farm.id, penId);
+  const held = await milkingHeld(tx, context.farm.id, penId, day, session);
+  if (held === "milking_work_open") {
+    throw refuse(held, "The Playbook's milking is open then: write it there");
+  }
+  const writtenAlready = refuse(
+    "milked_that_session_already",
+    "This Pen's milking then is written already"
+  );
+  if (held) {
+    throw writtenAlready;
+  }
+  const owed = await cowsThen(tx, context.farm.id, penId, dueAt);
+  if (owed.length === 0) {
+    throw refuse(
+      "no_cow_in_milk_then",
+      "No cow in milk stood in this Pen then"
     );
-    if (held) {
-      throw writtenAlready;
-    }
-    const owed = await cowsThen(tx, context.farm.id, penId, dueAt);
-    if (owed.length === 0) {
-      throw refuse(
-        "no_cow_in_milk_then",
-        "No cow in milk stood in this Pen then"
-      );
-    }
-    await raiseAndWrite(
-      tx,
-      context,
-      "milking",
-      {
-        penId,
-        dueAt,
-        cause: `direct:${penId}:${day}:${session}`,
-        writtenAlready,
-      },
-      [...cowAnswers(owed, cows), { stepId: "tank", evidence: [tankLiters] }],
-      now
-    );
-  });
+  }
+  return await raiseAndWrite(
+    tx,
+    context,
+    "milking",
+    {
+      penId,
+      dueAt,
+      cause: `direct:${penId}:${day}:${session}`,
+      writtenAlready,
+    },
+    [...cowAnswers(owed, cows), { stepId: "tank", evidence: [tankLiters] }],
+    now
+  );
 };

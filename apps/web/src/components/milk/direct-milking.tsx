@@ -12,6 +12,7 @@ import { Loaded, Notice } from "@/components/page";
 import { FormField, FormSheet, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { useDirectPens } from "@/lib/direct-pens";
+import { queueDirect, sendOrKeep } from "@/lib/record-offline";
 import { useRefused } from "@/lib/refused";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
@@ -249,20 +250,26 @@ const DirectMilkingSheet = ({
       return;
     }
     setSending(true);
-    let written = false;
+    const milked = {
+      ...asked,
+      cows: cowsOf(seen.data.cows, typed),
+      tankLiters: Number(tankOf(seen.data.cows, typed)),
+    };
+    let how: "sent" | "kept" | null = null;
     try {
-      await orpc.directEntry.writeMilking.call({
-        ...asked,
-        cows: cowsOf(seen.data.cows, typed),
-        tankLiters: Number(tankOf(seen.data.cows, typed)),
+      // No signal in the milking shed: kept on the phone under the id it is sent under, and taken by the farm once.
+      how = await sendOrKeep({
+        online: navigator.onLine,
+        send: (entryId) =>
+          orpc.directEntry.writeMilking.call({ ...milked, entryId }),
+        keep: (entryId) => queueDirect("direct_milking", milked, entryId),
       });
-      written = true;
     } catch (error) {
       refusedSay(error);
     }
     setSending(false);
-    if (written) {
-      toast.success(t("direct.milk.written"));
+    if (how) {
+      toast.success(t(how === "sent" ? "direct.milk.written" : "direct.kept"));
       setTyped(NOTHING_TYPED);
       await queryClient.invalidateQueries();
     }

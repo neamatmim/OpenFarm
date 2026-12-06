@@ -189,6 +189,21 @@ export const queueObservation = async (
   await held().add("observation", seen, entryId);
 };
 
+/** A Pen's day of feed or one of its milkings written directly, into the Outbox for a shed with no signal: written when
+ *  it was put down here, and with the farm when the phone is back in range (the Owner, 2026-12-07). */
+export const queueDirect = async <
+  K extends "direct_feeding" | "direct_milking",
+>(
+  kind: K,
+  body: EntryBody<K>,
+  entryId: string
+): Promise<void> => {
+  await held().add(kind, body, entryId);
+};
+
+/** A fresh id for something the phone may keep: the same id sent and kept is one fact to the farm. */
+export const keptEntryId = (): string => newId();
+
 /** An animal's photo into the Outbox, for the tagging walk through a shed with no signal: it is on the phone before the
  *  person walks on, and on her page when the phone is back in range. */
 export const queueAnimalPhoto = async (

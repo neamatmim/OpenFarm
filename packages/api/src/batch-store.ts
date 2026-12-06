@@ -12,6 +12,7 @@ import { correct } from "./corrections/correction";
 import { stepCorrection } from "./corrections/step-completion";
 import { animalPhotoEntry } from "./entries/animal-photo";
 import { claimEntry } from "./entries/claim";
+import { directFeedingEntry, directMilkingEntry } from "./entries/direct-entry";
 import type { EntryKind, EntryRefusal } from "./entries/entry";
 import { recordHeld, refusalOf, withPensHeldThen } from "./entries/entry";
 import { finishEntry } from "./entries/finish";
@@ -63,6 +64,8 @@ const ENTRIES = {
   animal_move: moveEntry,
   observation: observationEntry,
   animal_photo: animalPhotoEntry,
+  direct_feeding: directFeedingEntry,
+  direct_milking: directMilkingEntry,
 } as const satisfies Record<Exclude<SyncKind, "step_correction">, unknown>;
 
 /** The kinds a phone sends to their own procedure when it thinks it has signal, and what each is in the trail. */
