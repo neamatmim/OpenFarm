@@ -9,6 +9,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ChevronRight, Circle, CircleCheck } from "lucide-react";
 import { useState } from "react";
 
+import { FarmEarlierKeep } from "@/components/going-live/farm-earlier-keep";
 import { useIsOwner } from "@/components/money";
 import {
   Loaded,
@@ -393,6 +394,7 @@ const GoingLivePage = () => {
         </Loaded>
       </Section>
       {data ? <OpeningCount isOwner={isOwner} live={data} /> : null}
+      <FarmEarlierKeep isOwner={isOwner} />
       <PaperPutAway isOwner={isOwner} />
     </Page>
   );

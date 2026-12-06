@@ -194,9 +194,9 @@ export const EARLIER_FEED = "earlier:feed";
 export const EARLIER_MEDICINE = "earlier:medicine";
 
 /**
- * Every month of a Venture's keep from before the books, charged to its animals as feed and as medicine; and which doses
- * of those months that medicine already paid for: one written up from the paper with no Medicine Purchase behind it
- * costs nothing more, and holds no Reimbursement waiting for a price.
+ * Every month of a purse's keep from before the books — a Venture's, or the Farm's own (the Owner, 2026-12-06) — charged
+ * to its animals as feed and as medicine; and which doses of those months that medicine already paid for: one written up
+ * from the paper with no Medicine Purchase behind it costs nothing more, and holds no Reimbursement waiting for a price.
  */
 const earlierKeepCharges = async (
   db: Db,
@@ -207,7 +207,7 @@ const earlierKeepCharges = async (
   charges: Charge[];
   paidForBy: (animalId: string, at: Date) => boolean;
 }> => {
-  const months = await db.query.ventureEarlierKeep.findMany({
+  const theVentures = await db.query.ventureEarlierKeep.findMany({
     where: { farmId },
     columns: {
       ventureId: true,
@@ -216,6 +216,19 @@ const earlierKeepCharges = async (
       medicineMoney: true,
     },
   });
+  const theFarms = await db.query.farmEarlierKeep.findMany({
+    where: { farmId },
+    columns: { forMonth: true, feedMoney: true, medicineMoney: true },
+  });
+  const months: {
+    ventureId: string | null;
+    forMonth: string;
+    feedMoney: number;
+    medicineMoney: number;
+  }[] = [
+    ...theVentures,
+    ...theFarms.map((one) => ({ ...one, ventureId: null })),
+  ];
   if (months.length === 0) {
     return { charges: [], paidForBy: () => false };
   }
@@ -223,7 +236,7 @@ const earlierKeepCharges = async (
   const medicated = new Set(
     months
       .filter((one) => one.medicineMoney > 0)
-      .map((one) => `${one.ventureId}:${one.forMonth}`)
+      .map((one) => `${one.ventureId ?? ""}:${one.forMonth}`)
   );
   const charges = months.flatMap((one) =>
     (

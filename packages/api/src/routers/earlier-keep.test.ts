@@ -298,4 +298,37 @@ describe("a Venture's keep from before the app", () => {
       uncostedDoses: 1,
     });
   });
+
+  it("is not the Farm's own months', which fall on the Farm's bulls and none of a Venture's", async () => {
+    const manager = await as("manager");
+    const taken = await manager.client.animals.importRegister({
+      csv: [
+        "tag,sex,side,state,pen,source,birth_date,bought_on,price,buying_weight,seller",
+        `F-9301,male,fattening,fattening,${suffix}/কোয়ারেন্টিন ${suffix},bought,2051-06-01,2053-02-05,58000,195,`,
+      ].join("\n"),
+    });
+    expect(taken.failed).toEqual([]);
+    const { client } = await as("owner");
+    const theirs = async () => {
+      const month = await consumed(ventures.one, "2053-05");
+      return {
+        one: await client.costs.forAnimal({ tagNumber: tags.one }),
+        other: await client.costs.forAnimal({ tagNumber: tags.other }),
+        month: month.totalMoney,
+      };
+    };
+    const before = await theirs();
+    await client.goingLive.earlierKeep.save({
+      months: [{ month: "2053-05", feedMoney: 2000, medicineMoney: 300 }],
+    });
+    expect(await client.costs.forAnimal({ tagNumber: "F-9301" })).toMatchObject(
+      { feedMoney: 2000, medicineMoney: 300 }
+    );
+    // The Ventures' bulls stood in the same Pen that month, and carry none of it, nor owe the Farm any.
+    const after = await theirs();
+    expect(after.one.feedMoney).toBe(before.one.feedMoney);
+    expect(after.other.feedMoney).toBe(before.other.feedMoney);
+    expect(after.other.medicineMoney).toBe(before.other.medicineMoney);
+    expect(after.month).toBe(before.month);
+  });
 });
