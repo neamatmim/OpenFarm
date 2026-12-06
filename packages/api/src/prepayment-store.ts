@@ -79,6 +79,26 @@ export const splitOfPrepaid = (totalMoney: number, prepaidMoney: number) => {
 };
 
 /**
+ * What a Venture has left today to keep its animals with: its Running Budget as the account holds it, the cattle side
+ * set apart while it still buys. What a Prepayment or a Reimbursement may take out, and no more.
+ */
+export const keepMoneyLeftOf = async (
+  db: Pick<Tx, "query">,
+  farmId: string,
+  venture: VentureRow
+): Promise<number> => {
+  const [held, signed] = await Promise.all([
+    heldByEach(db, farmId, [venture.id]),
+    signedForEach(db, farmId, [venture.id]),
+  ]);
+  return budgetsOf(
+    venture,
+    held.get(venture.id) ?? NOTHING_HELD,
+    signed.get(venture.id)?.units ?? 0
+  ).runningBudgetHeldMoney;
+};
+
+/**
  * Refuses more out than the Venture has left to keep its animals with. The money that buys cattle is never the Farm's to
  * hold ahead, whatever the account holds between them.
  */
@@ -88,13 +108,7 @@ export const assertKeepMoneyHolds = async (
   venture: VentureRow,
   amountMoney: number
 ): Promise<void> => {
-  const held = await heldByEach(tx, farmId, [venture.id]);
-  const signed = await signedForEach(tx, farmId, [venture.id]);
-  const { runningBudgetHeldMoney } = budgetsOf(
-    venture,
-    held.get(venture.id) ?? NOTHING_HELD,
-    signed.get(venture.id)?.units ?? 0
-  );
+  const runningBudgetHeldMoney = await keepMoneyLeftOf(tx, farmId, venture);
   if (amountMoney > runningBudgetHeldMoney) {
     throw refuse(
       "prepayment_over_keep_money",

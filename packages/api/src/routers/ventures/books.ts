@@ -44,6 +44,7 @@ import { accountSaid, bookMoney, bookingOf } from "../../money-store";
 import {
   assertKeepMoneyHolds,
   assertTheFarmHolds,
+  keepMoneyLeftOf,
   prepaidOf,
   splitOfPrepaid,
   takenSaid,
@@ -110,9 +111,10 @@ const EARLIER_NAMES = {
  */
 const whatItsAnimalsConsumed = async (
   context: Context,
-  ventureId: string,
+  venture: VentureRow,
   month: string
 ) => {
+  const ventureId = venture.id;
   const [costs, ownedThenBy] = await Promise.all([
     farmCosts(context.db, context.farm.id),
     ownedThenByOf(context.db, context.farm.id),
@@ -138,12 +140,17 @@ const whatItsAnimalsConsumed = async (
       columns: { id: true, nameBn: true, nameEn: true },
     }),
   ]);
-  const prepaidMoney = await prepaidOf(context.db, context.farm.id, ventureId);
+  const [prepaidMoney, keepLeftMoney] = await Promise.all([
+    prepaidOf(context.db, context.farm.id, ventureId),
+    keepMoneyLeftOf(context.db, context.farm.id, venture),
+  ]);
   return {
     ...consumed,
     /** What the Farm holds of the Venture's money ahead; what of the month it takes; and what is left to send. */
     prepaidMoney,
     ...splitOfPrepaid(totalMoney, prepaidMoney),
+    /** What the Venture has left today to keep its animals with: more than this to send waits for an Advance. */
+    keepLeftMoney: roundMoney(keepLeftMoney),
     /** The month's own figure, before what it carries. */
     ownMoney: consumed.totalMoney,
     carried,
@@ -623,7 +630,7 @@ export const booksProcedures = {
     .input(z.object({ ventureId: z.string(), month: monthInput }))
     .handler(async ({ context, input }) => {
       const row = await ours(context, input.ventureId);
-      return await whatItsAnimalsConsumed(context, row.id, input.month);
+      return await whatItsAnimalsConsumed(context, row, input.month);
     }),
 
   /**
@@ -671,11 +678,7 @@ export const booksProcedures = {
           data: { refusal: "month_not_over" },
         });
       }
-      const consumed = await whatItsAnimalsConsumed(
-        context,
-        row.id,
-        input.month
-      );
+      const consumed = await whatItsAnimalsConsumed(context, row, input.month);
       // Asked before anything else: a month with feed nothing can price, or a dose nothing can cost, would repay the Farm
       // nothing for them — and the Settlement, which refuses an unpriced kilo, would then price it into a month paid.
       if (consumed.unpricedKg > 0 || consumed.uncostedDoses > 0) {
@@ -728,6 +731,7 @@ export const booksProcedures = {
           if (standing) {
             assertStillRunning(standing);
           }
+          const venture = standing ? { ...row, state: standing.state } : row;
           const already = await tx.query.ventureMovement.findFirst({
             where: {
               farmId: context.farm.id,
@@ -752,6 +756,22 @@ export const booksProcedures = {
             throw new ORPCError("BAD_REQUEST", {
               message: `The Farm holds ${usedMoney} of that already: ${sentMoney} is to be sent`,
               data: { refusal: "prepayment_comes_first", usedMoney, sentMoney },
+            });
+          }
+          // What is sent comes out of what the Venture has left to keep its animals with, read behind the lock: a
+          // transfer the account cannot make is not written as if it were (the Owner, 2026-12-06), and the money that
+          // buys cattle is not the Farm's to be repaid with. The Owner puts in an Advance first, or the month waits.
+          const keepLeftMoney = roundMoney(
+            await keepMoneyLeftOf(tx, context.farm.id, venture)
+          );
+          if (sentMoney > keepLeftMoney) {
+            throw new ORPCError("BAD_REQUEST", {
+              message: `The Venture has ${keepLeftMoney} left to keep its animals with: ${sentMoney} is to be sent`,
+              data: {
+                refusal: "reimbursement_over_keep_money",
+                leftMoney: Math.max(0, keepLeftMoney),
+                sentMoney,
+              },
             });
           }
           if (sentMoney > 0 && input.reference === "") {

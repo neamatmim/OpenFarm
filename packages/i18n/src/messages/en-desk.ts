@@ -1756,6 +1756,8 @@ export const enDesk = {
   "ventures.thatMonth": "That month",
   "ventures.carriedFromBefore": "Carried from months before",
   "ventures.toBeSent": "To be sent",
+  "ventures.keepTooLittle":
+    "This venture has {left} left to keep its animals with, and {sent} is to be sent. Put in an advance of your own first, or write down a payment that has come in. Until then the month stays owed.",
   "ventures.owedTheFarm": "Owed the farm",
   "ventures.toCarry":
     "{amount} more of months already repaid, to go with the next reimbursement",
