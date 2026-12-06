@@ -4,6 +4,7 @@ import { z } from "zod";
 import { stepCorrectionInput } from "./corrections/step-completion";
 import { animalPhotoInput } from "./entries/animal-photo";
 import { workInput } from "./entries/claim";
+import { directFeedingInput, directMilkingInput } from "./entries/direct-entry";
 import type { EntryRefusal } from "./entries/entry";
 import { moveInput } from "./entries/move";
 import { observationInput } from "./entries/observation";
@@ -68,6 +69,16 @@ export const entryInput = z.discriminatedUnion("kind", [
     ...entryBase,
     kind: z.literal("animal_photo"),
     ...animalPhotoInput.shape,
+  }),
+  z.object({
+    ...entryBase,
+    kind: z.literal("direct_feeding"),
+    ...directFeedingInput.shape,
+  }),
+  z.object({
+    ...entryBase,
+    kind: z.literal("direct_milking"),
+    ...directMilkingInput.shape,
   }),
 ]);
 

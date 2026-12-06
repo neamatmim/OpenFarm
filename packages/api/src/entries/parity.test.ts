@@ -52,6 +52,8 @@ const COVERED: readonly SyncKind[] = [
   "completion_photo",
   "instance_complete",
   "animal_photo",
+  "direct_feeding",
+  "direct_milking",
 ];
 
 /** Kinds a phone sends that are not Entries, held to their office twin elsewhere: a Correction made with no signal is
@@ -758,5 +760,181 @@ describe("a piece of work", () => {
     expect(await lastEventAbout("sop_instance", offline)).toEqual(
       await lastEventAbout("sop_instance", online)
     );
+  });
+});
+
+/** A trail entry's snapshot but which Pen: twins stand in two. */
+const unpenned = (value: unknown) =>
+  value && typeof value === "object"
+    ? Object.fromEntries(
+        Object.entries(value).filter(
+          ([key]) => key !== "penId" && key !== "cause"
+        )
+      )
+    : value;
+
+/** A Pen's day of feed as twins can be compared. */
+const fed = async (penId: string) => {
+  const row = await scratchDb().query.feeding.findFirst({
+    where: { penId },
+    columns: {
+      fedAt: true,
+      animals: true,
+      sessionsPerDay: true,
+      lines: true,
+    },
+  });
+  return row && { ...row, fedAt: row.fedAt.toISOString() };
+};
+
+describe("a Pen's feed and milking written directly", () => {
+  /** Two Pens alike, one written with signal and one from the phone: each Barn Staff's, on the Ration, with a cow in
+   *  milk calved before the day. */
+  const twins = {
+    pens: ["", ""] as string[],
+    feed: "",
+    cows: ["", ""] as string[],
+  };
+
+  beforeAll(async () => {
+    const { client: owner } = await createTestClient(appRouter, {
+      as: "owner",
+      clock: new FakeClock(SETUP),
+    });
+    const shed = await owner.sheds.create({ name: `parity-direct-${suffix}` });
+    const feed = await owner.feed.items.create({
+      name: { bn: `দানাদার ${suffix}` },
+    });
+    const ration = await owner.feed.rations.save({
+      name: { bn: `রেশন ${suffix}` },
+      items: [{ feedItemId: feed.id, kgPerAnimalPerDay: 3 }],
+    });
+    twins.feed = feed.id;
+    for (const [at, name] of [`ঘ ${suffix}`, `ঙ ${suffix}`].entries()) {
+      // oxlint-disable-next-line no-await-in-loop -- one Pen after another
+      const pen = await owner.sheds.pens.create({ shedId: shed.id, name });
+      twins.pens[at] = pen.id;
+      // oxlint-disable-next-line no-await-in-loop -- as above
+      await owner.feed.rations.assign({
+        penId: pen.id,
+        rationId: ration.rationId,
+      });
+      // oxlint-disable-next-line no-await-in-loop -- as above
+      const cow = await owner.animals.register({
+        sex: "female",
+        side: "dairy",
+        state: "pregnant_heifer",
+        penId: pen.id,
+        source: "bought",
+        aliases: [],
+        expectedCalvingOn: "2033-06-30",
+      });
+      // oxlint-disable-next-line no-await-in-loop -- as above
+      const calving = await owner.work.openCalvingRecord({
+        tagNumber: cow.tagNumber,
+      });
+      // oxlint-disable-next-line no-await-in-loop -- as above
+      await owner.work.claim({ id: calving.id });
+      // oxlint-disable-next-line no-await-in-loop -- as above
+      await owner.work.completeStep({
+        instanceId: calving.id,
+        stepId: "calved",
+        animalTag: cow.tagNumber,
+        evidence: [
+          new Date(SETUP).toISOString(),
+          "unassisted",
+          "male",
+          "alive",
+          "",
+          "",
+        ],
+      });
+      twins.cows[at] = cow.id;
+    }
+    await scratchDb()
+      .insert(penAssignment)
+      .values(
+        twins.pens.map((penId) => ({
+          id: `pa-${world.staff}-${penId}`,
+          farmId: theFarm().id,
+          userId: world.staff,
+          penId,
+        }))
+      )
+      .onConflictDoNothing();
+  });
+
+  /** The work a direct entry wrote, as twins in two Pens can be compared: what stands, and its last trail entry, but
+   *  which Pen. */
+  const workIn = async (penId: string, what: "feeding" | "milking") => {
+    const row =
+      what === "feeding"
+        ? await scratchDb().query.feeding.findFirst({
+            where: { penId },
+            columns: { instanceId: true },
+          })
+        : await scratchDb().query.milkingSession.findFirst({
+            where: { penId },
+            columns: { instanceId: true },
+          });
+    const id = row?.instanceId ?? "";
+    const event = await lastEventAbout("sop_instance", id);
+    return {
+      work: await instanceOf(id),
+      event: event && {
+        ...event,
+        before: unpenned(event.before),
+        after: unpenned(event.after),
+      },
+    };
+  };
+
+  it("writes the same day's feed and the same trail either way, dated when it was written", async () => {
+    const [online, offline] = twins.pens;
+    const lines = [{ feedItemId: twins.feed, givenKg: 3 }];
+    const now = await calling(world.staff, DONE);
+    await now.directEntry.writeFeeding({
+      penId: online ?? "",
+      days: [{ day: "2033-07-01", lines }],
+    });
+    const later = await sendLater(world.staff, {
+      kind: "direct_feeding",
+      penId: offline,
+      day: "2033-07-01",
+      lines,
+    });
+
+    expect(later?.outcome).toBe("applied");
+    expect(await fed(offline ?? "")).toEqual(await fed(online ?? ""));
+    const written = await workIn(online ?? "", "feeding");
+    expect(written.work?.state).toBe("completed");
+    expect(written.event?.action).toBeDefined();
+    expect(await workIn(offline ?? "", "feeding")).toEqual(written);
+  });
+
+  it("writes the same morning's milking and the same trail either way", async () => {
+    const [online, offline] = twins.pens;
+    const now = await calling(world.staff, DONE);
+    await now.directEntry.writeMilking({
+      penId: online ?? "",
+      day: "2033-07-01",
+      session: "morning",
+      cows: [{ animalId: twins.cows[0] ?? "", liters: 11 }],
+      tankLiters: 11,
+    });
+    const later = await sendLater(world.staff, {
+      kind: "direct_milking",
+      penId: offline,
+      day: "2033-07-01",
+      session: "morning",
+      cows: [{ animalId: twins.cows[1] ?? "", liters: 11 }],
+      tankLiters: 11,
+    });
+
+    expect(later?.outcome).toBe("applied");
+    const written = await workIn(online ?? "", "milking");
+    expect(written.work?.state).toBe("completed");
+    expect(written.event?.action).toBeDefined();
+    expect(await workIn(offline ?? "", "milking")).toEqual(written);
   });
 });

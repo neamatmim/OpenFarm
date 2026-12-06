@@ -22,9 +22,12 @@ import {
   Undo2,
   UserRound,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 import { AlertList } from "@/components/alert-list";
+import { DirectFeeding } from "@/components/feed/direct-feeding";
+import { DirectMilking } from "@/components/milk/direct-milking";
 import type { Tone } from "@/components/page";
 import {
   EmptyState,
@@ -719,6 +722,20 @@ const TodayPage = () => {
   const runsTheFarm = (me.data?.roles ?? []).some(
     (role) => role === "owner" || role === "manager"
   );
+  // Barn Staff on a farm that keeps feeding and milking off the Playbook write their own Pens' there, today and
+  // yesterday (the Owner, 2026-12-07); those who run the farm raise work by hand.
+  const writesDirectly = (me.data?.roles ?? []).includes("staff");
+  let headerActs: ReactNode;
+  if (runsTheFarm) {
+    headerActs = <RaiseWork key={pen} penId={pen} />;
+  } else if (writesDirectly) {
+    headerActs = (
+      <>
+        <DirectFeeding />
+        <DirectMilking />
+      </>
+    );
+  }
   const [justFinished, takenUp] = useJustFinished();
   const now = useNow();
 
@@ -743,7 +760,7 @@ const TodayPage = () => {
   return (
     <Page>
       <PageHeader
-        actions={runsTheFarm ? <RaiseWork key={pen} penId={pen} /> : undefined}
+        actions={headerActs}
         description={t("work.subtitle")}
         eyebrow={formatDate(new Date(), language, "date")}
         meta={<OwedBadges late={late} owed={day.now.length} />}

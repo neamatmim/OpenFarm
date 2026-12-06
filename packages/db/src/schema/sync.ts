@@ -24,6 +24,9 @@ export const SYNC_KINDS = [
   "step_correction",
   // An animal's own photo, taken on the tagging walk in a shed with no signal.
   "animal_photo",
+  // A Pen's day of feed and one of its milkings, written without the Playbook in a shed with no signal (2026-12-07).
+  "direct_feeding",
+  "direct_milking",
 ] as const;
 export type SyncKind = (typeof SYNC_KINDS)[number];
 

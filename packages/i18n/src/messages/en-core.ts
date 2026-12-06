@@ -5023,6 +5023,8 @@ export const enCore = {
   "review.held.observation": "A sighting",
   "review.held.step_correction": "A step put right",
   "review.held.animal_photo": "An animal's photo",
+  "review.held.direct_feeding": "A pen's day of feeding",
+  "review.held.direct_milking": "A pen's milking",
   "review.heldBy": "by {name}",
   "review.takeIn": "Take it in",
   "review.takeInHint":
@@ -6839,6 +6841,13 @@ export const enCore = {
   "dose.lotNumber": "Lot number (if there is one)",
   "dose.lotNumberHint":
     "The batch number on the vial or the box. The vaccination register shows it.",
+  "direct.beyondReach": "A day this old is beyond what you may write.",
+  "refusal.directBeyondStaffReach":
+    "Barn staff write today's and yesterday's; older is the manager's",
+  "direct.kept":
+    "Kept on this phone — it goes to the farm when there is signal",
+  "direct.feed.kept":
+    "Days of feeding kept on this phone: {count} — they go to the farm when there is signal",
   "refusal.breedingNotForHer": "This work is not for this animal",
   "animals.confirmReady": "Confirm ready for sale",
   "animals.sell": "Sell",

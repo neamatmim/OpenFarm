@@ -1,5 +1,11 @@
+import { penAssignment } from "@OpenFarm/db/schema/herd";
 import type { SopContent } from "@OpenFarm/domain";
-import { FakeClock, scratchDb, theFarm } from "@OpenFarm/test-harness";
+import {
+  FakeClock,
+  scratchDb,
+  theFarm,
+  thePerson,
+} from "@OpenFarm/test-harness";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { createTestClient } from "../test/client";
@@ -10,7 +16,7 @@ import { appRouter } from "./index";
 
 const suffix = `direct-${Date.now()}`;
 
-const at = (instant: string, role: "owner" | "manager" = "owner") =>
+const at = (instant: string, role: "owner" | "manager" | "staff" = "owner") =>
   createTestClient(appRouter, { as: role, clock: new FakeClock(instant) });
 
 /** A feeding of the Playbook's, raised only by hand, for the Pen that has one. */
@@ -561,5 +567,162 @@ describe("a prescribed dose on a farm whose Playbook raises none", () => {
     await owner.client.sops.create({ content: playbookDose() });
     const { work } = await course("2038-04-12T00:10:00.000Z", "ব্যথার ওষুধ");
     expect(work?.definition.directKind).toBeNull();
+  });
+});
+
+describe("Barn Staff writing directly", () => {
+  beforeAll(async () => {
+    await at("2038-04-12T00:00:00.000Z", "staff");
+    for (const penId of [world.penId, dairy.milkPenId]) {
+      // oxlint-disable-next-line no-await-in-loop -- one Pen after another
+      await scratchDb()
+        .insert(penAssignment)
+        .values({
+          id: `pa-direct-${penId}`,
+          farmId: theFarm().id,
+          userId: thePerson("staff").id,
+          penId,
+        })
+        .onConflictDoNothing();
+    }
+  });
+
+  it("write their own Pen's feed today, which waits for the Manager's check", async () => {
+    const { client } = await at("2038-04-12T06:00:00.000Z", "staff");
+    const [day] = await client.directEntry.feedingDays({
+      penId: world.penId,
+      from: "2038-04-12",
+      to: "2038-04-12",
+    });
+    const result = await client.directEntry.writeFeeding({
+      penId: world.penId,
+      days: [
+        {
+          day: "2038-04-12",
+          lines: (day?.lines ?? []).map((line) => ({
+            feedItemId: line.feedItemId,
+            givenKg: line.targetKg,
+          })),
+        },
+      ],
+    });
+    expect(result).toEqual({ written: ["2038-04-12"], refused: [] });
+    const fed = await feedingsOf(world.penId);
+    const work = await scratchDb().query.sopInstance.findFirst({
+      where: { id: fed.at(-1)?.instanceId ?? "" },
+      columns: { state: true },
+    });
+    expect(work?.state).toBe("completed");
+  });
+
+  it("go back no further than yesterday, and only in their own Pens", async () => {
+    const { client } = await at("2038-04-12T06:00:00.000Z", "staff");
+    const old = await client.directEntry.writeFeeding({
+      penId: world.penId,
+      days: [{ day: "2038-04-10", lines: [] }],
+    });
+    expect(old.refused.map((one) => one.refusal)).toEqual([
+      "direct_beyond_staff_reach",
+    ]);
+    await expect(
+      client.directEntry.feedingDays({
+        penId: world.playbookPenId,
+        from: "2038-04-12",
+        to: "2038-04-12",
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      client.directEntry.writeFeeding({
+        penId: world.playbookPenId,
+        days: [{ day: "2038-04-12", lines: [] }],
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("write yesterday evening's milking in their own Pen", async () => {
+    const { client } = await at("2038-04-12T06:00:00.000Z", "staff");
+    await client.directEntry.writeMilking({
+      penId: dairy.milkPenId,
+      day: "2038-04-11",
+      session: "evening",
+      cows: [
+        { animalId: dairy.ids[0] ?? "", liters: 9 },
+        { animalId: dairy.ids[1] ?? "", liters: 7.5 },
+      ],
+      tankLiters: 16.5,
+    });
+    const session = await scratchDb().query.milkingSession.findFirst({
+      where: {
+        farmId: theFarm().id,
+        penId: dairy.milkPenId,
+        dueAt: { eq: new Date("2038-04-11T10:30:00.000Z") },
+      },
+      columns: { id: true },
+    });
+    expect(session).toBeDefined();
+    await expect(
+      client.directEntry.writeMilking({
+        penId: dairy.otherPenId,
+        day: "2038-04-11",
+        session: "evening",
+        cows: [],
+        tankLiters: 0,
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("send from the phone a day the shed had no signal, judged at when it was written there, and only once", async () => {
+    const owner = await at("2038-04-15T06:00:00.000Z");
+    const [owed] = await owner.client.directEntry.feedingDays({
+      penId: world.penId,
+      from: "2038-04-13",
+      to: "2038-04-13",
+    });
+    const lines = (owed?.lines ?? []).map((line) => ({
+      feedItemId: line.feedItemId,
+      givenKg: line.targetKg,
+    }));
+    const phone = await at("2038-04-15T06:00:00.000Z", "staff");
+    // Written on the 14th, of the 13th — yesterday then — and heard of on the 15th.
+    const held = {
+      id: `direct-held-${suffix}`,
+      seq: 1,
+      kind: "direct_feeding" as const,
+      penId: world.penId,
+      day: "2038-04-13",
+      lines,
+      recordedAt: new Date("2038-04-14T05:00:00.000Z"),
+    };
+    const sent = await phone.client.sync.batch({
+      key: `direct-batch-${suffix}-1`,
+      entries: [held],
+    });
+    expect(sent.results.map((one) => one.outcome)).toEqual(["applied"]);
+    const again = await phone.client.sync.batch({
+      key: `direct-batch-${suffix}-2`,
+      entries: [{ ...held, seq: 2 }],
+    });
+    expect(again.results.map((one) => one.outcome)).toEqual(["applied"]);
+    const fed = await feedingsOf(world.penId);
+    expect(
+      fed.filter(
+        (one) => one.fedAt.toISOString() === "2038-04-13T06:00:00.000Z"
+      )
+    ).toHaveLength(1);
+    // Written on the 15th of the 13th: the day before yesterday, the Manager's.
+    const late = await phone.client.sync.batch({
+      key: `direct-batch-${suffix}-3`,
+      entries: [
+        {
+          ...held,
+          id: `direct-held-late-${suffix}`,
+          seq: 3,
+          day: "2038-04-12",
+          recordedAt: new Date("2038-04-15T05:00:00.000Z"),
+        },
+      ],
+    });
+    expect(late.results[0]?.outcome).not.toBe("applied");
+    expect(late.results[0]?.refusal?.word).toBe("direct_beyond_staff_reach");
   });
 });
