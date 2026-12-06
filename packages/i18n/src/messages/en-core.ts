@@ -6839,6 +6839,9 @@ export const enCore = {
   "dose.lotNumber": "Lot number (if there is one)",
   "dose.lotNumberHint":
     "The batch number on the vial or the box. The vaccination register shows it.",
+  "direct.beyondReach": "A day this old is beyond what you may write.",
+  "refusal.directBeyondStaffReach":
+    "Barn Staff write today's and yesterday's; older is the Manager's",
   "refusal.breedingNotForHer": "This work is not for this animal",
   "animals.confirmReady": "Confirm ready for sale",
   "animals.sell": "Sell",

@@ -13,6 +13,7 @@ import { Loaded, Notice } from "@/components/page";
 import { FormField, FormSheet, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { figuresOf, refusalKeyOf } from "@/lib/correction-refusal";
+import { useDirectPens } from "@/lib/direct-pens";
 import { useRefused } from "@/lib/refused";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
@@ -65,11 +66,8 @@ const WhichDays = ({
   onAsk: (asked: Asked) => void;
 }) => {
   const { t } = useLanguage();
-  const sheds = useQuery(orpc.sheds.list.queryOptions());
   const [typed, setTyped] = useState(asked);
-  const pens = (sheds.data ?? []).flatMap((shed) =>
-    shed.pens.map((one) => ({ id: one.id, name: `${shed.name} / ${one.name}` }))
-  );
+  const pens = useDirectPens();
   return (
     <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
       <FormField id="direct-pen" label={t("late.pen")}>
@@ -127,7 +125,7 @@ const whyNotWords = (
     return t(HELD_WORDS[day.held] ?? "direct.feed.fedAlready");
   }
   if (day.beyondReach) {
-    return t("late.beyondReach");
+    return t("direct.beyondReach");
   }
   return day.onRation ? null : t("direct.feed.noRation");
 };

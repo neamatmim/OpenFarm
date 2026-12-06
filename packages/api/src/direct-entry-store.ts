@@ -6,6 +6,7 @@ import { sopDefinition, sopVersion } from "@OpenFarm/db/schema/sop";
 import type { DirectKind, SopContent } from "@OpenFarm/domain";
 import {
   OPEN_INSTANCE_STATES,
+  addDays,
   directContent,
   farmDayOf,
   startOfFarmDay,
@@ -137,8 +138,31 @@ export const directProcedureOf = async (
 };
 
 /**
- * Refuses work written directly for a moment not come yet, or older than the Manager may reach — their Correction
- * Window; the Owner's any day.
+ * The earliest one may write directly: any day for the Owner; the Manager as far back as their Correction Window; Barn
+ * Staff today and yesterday — what they fed or milked in their own Pens, the paper still in their pocket (the Owner,
+ * 2026-12-07).
+ */
+export const directReachOf = (
+  context: {
+    roles: readonly string[];
+    farm: { managerCorrectionDays: number };
+  },
+  now: Date
+): Date | null => {
+  if (context.roles.includes("owner")) {
+    return null;
+  }
+  if (context.roles.includes("manager")) {
+    return new Date(
+      now.getTime() - context.farm.managerCorrectionDays * DAY_MS
+    );
+  }
+  return startOfFarmDay(addDays(farmDayOf(now), -1));
+};
+
+/**
+ * Refuses work written directly for a moment not come yet, or older than the writer may reach — the Manager's
+ * Correction Window, Barn Staff's yesterday; the Owner's any day.
  */
 export const assertMayWriteThen = (
   context: DirectWriter,
@@ -148,17 +172,21 @@ export const assertMayWriteThen = (
   if (dueAt > now) {
     throw refuse("direct_day_not_come", "That day has not come yet");
   }
-  if (
-    !context.roles.includes("owner") &&
-    dueAt.getTime() <
-      now.getTime() - context.farm.managerCorrectionDays * DAY_MS
-  ) {
+  const reach = directReachOf(context, now);
+  if (reach === null || dueAt >= reach) {
+    return;
+  }
+  if (context.roles.includes("manager")) {
     throw refuse(
       "late_beyond_reach",
       "Work this old is the Owner's to write up",
       { days: context.farm.managerCorrectionDays }
     );
   }
+  throw refuse(
+    "direct_beyond_staff_reach",
+    "Barn Staff write today's and yesterday's; older is the Manager's"
+  );
 };
 
 /**

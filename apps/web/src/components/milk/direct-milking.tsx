@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Loaded, Notice } from "@/components/page";
 import { FormField, FormSheet, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
+import { useDirectPens } from "@/lib/direct-pens";
 import { useRefused } from "@/lib/refused";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
@@ -48,7 +49,7 @@ const whyNot = (seen: Seen): MessageKey | null => {
     return "direct.milk.notCome";
   }
   if (seen.beyondReach) {
-    return "late.beyondReach";
+    return "direct.beyondReach";
   }
   return seen.cows.length === 0 ? "direct.milk.none" : null;
 };
@@ -62,11 +63,8 @@ const WhichSession = ({
   onAsk: (asked: Asked) => void;
 }) => {
   const { t } = useLanguage();
-  const sheds = useQuery(orpc.sheds.list.queryOptions());
   const [typed, setTyped] = useState(asked);
-  const pens = (sheds.data ?? []).flatMap((shed) =>
-    shed.pens.map((one) => ({ id: one.id, name: `${shed.name} / ${one.name}` }))
-  );
+  const pens = useDirectPens();
   return (
     <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
       <FormField id="milk-direct-pen" label={t("late.pen")}>
