@@ -1368,6 +1368,8 @@ export const enCore = {
   "refusal.prepaymentComesFirst":
     "The farm already holds some of this ahead, so there is less to send: look at the figures again",
   "refusal.transferNeedsReference": "Give the bank transfer's reference",
+  "refusal.reimbursementOverKeepMoney":
+    "The venture has not that much left to keep its animals with: put in an advance of your own first, or write down a payment that has come in",
   "refusal.noSuchPrepayment": "The farm holds nothing of this venture's ahead",
   "refusal.madeByTheReimbursement":
     "A month's reimbursement took that: put the reimbursement right instead",

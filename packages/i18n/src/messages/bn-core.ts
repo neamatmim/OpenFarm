@@ -1239,6 +1239,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.prepaymentComesFirst":
     "এর কিছু অগ্রিম আগেই খামারের হাতে আছে, তাই পাঠাতে হবে কম: হিসাবটা আবার দেখুন",
   "refusal.transferNeedsReference": "ব্যাংক ট্রান্সফারের রেফারেন্স দিন",
+  "refusal.reimbursementOverKeepMoney":
+    "ভেঞ্চারের খাওয়ানোর {currencySum} এত নেই: আগে মালিকের অগ্রিম দিন, অথবা কিস্তি এসে থাকলে আগে সেটি লিখুন",
   "refusal.noSuchPrepayment": "এই ভেঞ্চারের কোনো অগ্রিম খামারের হাতে নেই",
   "refusal.madeByTheReimbursement":
     "মাসের খরচ ফেরত থেকে এটি লেখা হয়েছে: সেই ফেরতটি ঠিক করুন",

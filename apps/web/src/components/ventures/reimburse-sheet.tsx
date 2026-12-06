@@ -282,11 +282,14 @@ const monthSaid = (
         /** Missing from an answer cached before they were said. */
         unpricedKg?: number;
         uncostedDoses?: number;
+        /** What the Venture has left to keep its animals with. Missing from an answer cached before it was said. */
+        keepLeftMoney?: number;
       }
     | undefined
 ) => {
   const totalMoney = month?.totalMoney ?? 0;
   const sentMoney = totalMoney - (month?.usedMoney ?? 0);
+  const keepLeftMoney = month?.keepLeftMoney;
   // Named, not written inline: the check for untranslated words reads a greater-than as a tag's end.
   const comesToSomething = totalMoney > 0;
   return {
@@ -297,7 +300,29 @@ const monthSaid = (
     // Feed nothing can price or a dose nothing can cost holds the month: repaid now, they would be repaid at nothing.
     unpricedKg: month?.unpricedKg ?? 0,
     uncostedDoses: month?.uncostedDoses ?? 0,
+    // More to send than the Venture has left to keep its animals with: a transfer the account cannot make (the Owner,
+    // 2026-12-06). The farm refuses it too; said here first, with what there is and what is needed.
+    keepTooLittle:
+      keepLeftMoney === undefined || sentMoney <= keepLeftMoney
+        ? null
+        : { left: Math.max(0, keepLeftMoney), sent: sentMoney },
   };
+};
+
+/** What the Venture has to keep its animals with against what is to be sent, and the two ways on: an Advance, or a
+ *  payment that came in written down first. The month stays owed meanwhile. */
+const KeepTooLittle = ({ left, sent }: { left: number; sent: number }) => {
+  const { t } = useLanguage();
+  const asMoney = useMoney();
+  return (
+    <Notice
+      title={t("ventures.keepTooLittle", {
+        left: asMoney(left),
+        sent: asMoney(sent),
+      })}
+      tone="warning"
+    />
+  );
 };
 
 /**
@@ -342,13 +367,20 @@ export const ReimburseSheet = ({
       },
     })
   );
-  const { totalMoney, sentMoney, nothingToSend, unpricedKg, uncostedDoses } =
-    monthSaid(consumed.data);
+  const {
+    totalMoney,
+    sentMoney,
+    nothingToSend,
+    unpricedKg,
+    uncostedDoses,
+    keepTooLittle,
+  } = monthSaid(consumed.data);
   const ready =
     venture !== null &&
     totalMoney > 0 &&
     unpricedKg === 0 &&
     uncostedDoses === 0 &&
+    keepTooLittle === null &&
     (nothingToSend || (typed.movedOn !== "" && typed.reference.trim() !== ""));
   return (
     <FormSheet
@@ -383,9 +415,12 @@ export const ReimburseSheet = ({
       </FormField>
       <WhatItIsMadeOf consumed={consumed.data} language={language} />
       <PriceMissing uncostedDoses={uncostedDoses} unpricedKg={unpricedKg} />
+      {/* No transfer to write while the account cannot make it: the notice says what comes first. */}
+      {keepTooLittle ? <KeepTooLittle {...keepTooLittle} /> : null}
       {nothingToSend ? (
         <p className="text-sm">{t("ventures.prepay.nothingToSend")}</p>
-      ) : (
+      ) : null}
+      {nothingToSend || keepTooLittle ? null : (
         <TheTransfer onTyped={setTyped} typed={typed} />
       )}
     </FormSheet>

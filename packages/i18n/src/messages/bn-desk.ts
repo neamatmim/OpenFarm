@@ -1642,6 +1642,8 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "ventures.thatMonth": "ওই মাসে",
   "ventures.carriedFromBefore": "আগের মাস থেকে",
   "ventures.toBeSent": "মোট পাঠানো হবে",
+  "ventures.keepTooLittle":
+    "এই ভেঞ্চারের খাওয়ানোর {currencySum} আছে {left}, পাঠাতে হবে {sent}। আগে মালিকের অগ্রিম দিন, অথবা কিস্তি এসে থাকলে আগে সেটি লিখুন। ততদিন মাসটি বাকি থাকবে।",
   "ventures.owedTheFarm": "খামারের পাওনা",
   "ventures.toCarry": "আগের মাসগুলোর আরও {amount} পরের ফেরতে যাবে",
   "ventures.toCarryBack": "আগের মাসগুলোর {amount} পরের ফেরত থেকে কমবে",
