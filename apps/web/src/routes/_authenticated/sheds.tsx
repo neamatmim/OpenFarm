@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { FileUp, Plus, Warehouse } from "lucide-react";
 import { useState } from "react";
 
+import { DirectCount } from "@/components/counts/direct-count";
 import { TagLink } from "@/components/fattening/fattening-words";
 import { CapacityDialog } from "@/components/herd/capacity-dialog";
 import { ImportRegisterSheet } from "@/components/herd/import-register-sheet";
@@ -207,6 +208,7 @@ const HerdPage = () => {
           <Plus aria-hidden data-icon="inline-start" />
           {t("herd.addShed")}
         </Button>
+        <DirectCount kind="headCount" />
         <Button
           onClick={() => setImporting(true)}
           type="button"

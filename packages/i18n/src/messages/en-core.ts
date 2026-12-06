@@ -4871,6 +4871,36 @@ export const enCore = {
   "refusal.directDayNotCome": "That day has not come yet",
   "refusal.directEntry":
     "Something on the farm changed meanwhile; show the days again",
+  "direct.count.stockCount": "Write a stock count",
+  "direct.count.medicineCount": "Write a medicine count",
+  "direct.count.headCount": "Write a head count",
+  "direct.count.cashCount": "Write a cash count",
+  "direct.count.stockCountHint":
+    "Weigh what is really in the store of each feed. Give a reason where it differs from the book.",
+  "direct.count.medicineCountHint":
+    "Count how many doses of each medicine are really there. Give a reason where it differs from the book.",
+  "direct.count.headCountHint":
+    "Write how many animals stand in each pen that was counted. A pen left empty is not written.",
+  "direct.count.cashCountHint":
+    "Count the farm's cash in your own hand. The count is taken as right.",
+  "direct.count.day": "Day",
+  "direct.count.time": "Time",
+  "direct.count.dose": "doses",
+  "direct.count.head": "head",
+  "direct.count.cash": "Cash in hand",
+  "direct.count.note": "Why, if it is over or short",
+  "direct.count.notCome": "That time has not come yet.",
+  "direct.count.playbookOpen":
+    "The Playbook's count is open that day — write it there.",
+  "direct.count.penOpen": "Open in the Playbook — write it there",
+  "direct.count.nothing": "Nothing to count",
+  "direct.count.written": "Count written",
+  "direct.count.pensWritten": "Pens counted: {count}",
+  "direct.count.pensRefused": "Not written: {pens}",
+  "refusal.countTimeNotCome": "That time has not come yet",
+  "refusal.countWorkOpen":
+    "The Playbook's count is open that day; write it there",
+  "refusal.countedThenAlready": "The count at that time is written already",
   "signOff.subtitle":
     "Work waiting for your check, entries that need a decision, and work that has gone late.",
   "signOff.col.work": "Work",
