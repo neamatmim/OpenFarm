@@ -340,6 +340,8 @@ export const workRouter = {
           id: input.definitionId,
           farmId: context.farm.id,
           retiredAt: { isNull: true },
+          // A Direct Procedure's work is raised by its form as it is written, never left open by hand.
+          directKind: { isNull: true },
         },
         with: { currentVersion: true },
       });

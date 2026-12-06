@@ -379,7 +379,12 @@ const sessionsPerDayForPen = async (
   penId: string
 ): Promise<number | null> => {
   const definitions = await db.query.sopDefinition.findMany({
-    where: { farmId, retiredAt: { isNull: true } },
+    // The Playbook's own: a Pen fed by Direct Entry is fed a day at a time, and says so on each Feeding it writes.
+    where: {
+      farmId,
+      retiredAt: { isNull: true },
+      directKind: { isNull: true },
+    },
     orderBy: { createdAt: "asc" },
     with: {
       currentVersion: { columns: { content: true } },

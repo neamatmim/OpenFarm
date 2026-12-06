@@ -36,6 +36,9 @@ export const sopDefinition = pgTable(
     /** The standard procedure it was adopted from, where it was: what it is, whatever it has been renamed since — so
      *  the standard is not offered again, nor adopted twice to raise the same work twice. */
     standardKey: text("standard_key"),
+    /** Where it is one of the farm's Direct Procedures, which of them: kept by the app, not the Owner, behind a form
+     *  that writes a record without the Playbook — never shown in the Playbook, and raising no work of its own. */
+    directKind: text("direct_kind"),
     createdBy: text("created_by").references(() => user.id),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
@@ -49,6 +52,10 @@ export const sopDefinition = pgTable(
       .where(
         sql`${table.standardKey} is not null and ${table.retiredAt} is null`
       ),
+    // One Direct Procedure of each kind on a farm: two forms at once make it once.
+    uniqueIndex("sop_definition_direct_uidx")
+      .on(table.farmId, table.directKind)
+      .where(sql`${table.directKind} is not null`),
   ]
 );
 

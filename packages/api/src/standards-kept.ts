@@ -48,6 +48,7 @@ export const keepStandardKeys = async (context: Turning): Promise<number> => {
       farmId,
       retiredAt: { isNull: true },
       standardKey: { isNull: true },
+      directKind: { isNull: true },
     },
     columns: { id: true },
     with: {

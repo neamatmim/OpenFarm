@@ -308,7 +308,12 @@ const assertNameFree = async (
   name: SopContent["name"]
 ) => {
   const inForce = await tx.query.sopDefinition.findMany({
-    where: { farmId, retiredAt: { isNull: true } },
+    // A Direct Procedure is the app's, called apart from any the Owner would write, and never shown to clash with.
+    where: {
+      farmId,
+      retiredAt: { isNull: true },
+      directKind: { isNull: true },
+    },
     columns: { id: true },
     with: { currentVersion: { columns: { content: true } } },
   });
@@ -481,7 +486,8 @@ export const sopsRouter = {
     .use(requireRole("owner", "manager", "staff", "vet"))
     .handler(({ context }) =>
       context.db.query.sopDefinition.findMany({
-        where: { farmId: context.farm.id },
+        // Not the farm's Direct Procedures: the app's, behind the forms that write without the Playbook.
+        where: { farmId: context.farm.id, directKind: { isNull: true } },
         with: { currentVersion: true },
         orderBy: { createdAt: "asc" },
       })
