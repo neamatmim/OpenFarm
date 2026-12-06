@@ -18,6 +18,8 @@ import {
   diagnosisCorrection,
   diagnosisCorrectionInput,
 } from "../corrections/diagnosis";
+import type { DirectWriter } from "../direct-entry-store";
+import { directProcedureOf } from "../direct-entry-store";
 import {
   MAX_SEEN_ROWS,
   diagnosisNoteInput,
@@ -112,6 +114,7 @@ const reportIfNotifiable = async (
     named,
     animal,
     now,
+    writer,
   }: {
     farmId: string;
     diagnosisId: string;
@@ -119,6 +122,8 @@ const reportIfNotifiable = async (
     named: { bn: string; en?: string };
     animal: { id: string; penId: string; tagNumber: string };
     now: Date;
+    /** The Vet: the farm's own report procedure, where the Playbook has none, is made in their name. */
+    writer: DirectWriter;
   }
 ): Promise<{
   notifiable: boolean;
@@ -136,6 +141,7 @@ const reportIfNotifiable = async (
     animalId: animal.id,
     penId: animal.penId,
     now,
+    procedureIfNone: () => directProcedureOf(tx, writer, "dlsReport", now),
   });
   const alerts = await raiseNotifiableAlerts(
     tx,
@@ -225,6 +231,7 @@ export const diagnosesRouter = {
             named: input.disease,
             animal: her,
             now,
+            writer: context,
           });
           ({ notifiable, instanceId: reporting, alerts } = owed);
         }
