@@ -4784,6 +4784,43 @@ export const enCore = {
   "signOff.missedManyHint":
     "They are closed undone, and the same reason is kept with each.",
   "signOff.missedWhy": "Why was it not done?",
+  "late.offer":
+    "When work was not written in the app on time, write several days of it from the paper at once — feed, milk, doses.",
+  "late.writeUp": "Write up late",
+  "late.title": "Writing up late",
+  "late.hint":
+    "Write several days of work from the paper at once. Each piece is written on the day it fell due, so its cost falls on the animals in the pen then, and in the right month.",
+  "late.pen": "Pen",
+  "late.everyPen": "Every pen",
+  "late.from": "First day",
+  "late.to": "Last day",
+  "late.show": "Show open work",
+  "late.closedAlready":
+    "In these days, already written: {finished}; closed as missed or called off: {missed}.",
+  "late.none": "No open work in these days.",
+  "late.pieces": "open: {count}",
+  "late.forAll": "Once for every day",
+  "late.emptyAnimal": "{step}: why an animal left empty is passed",
+  "late.spread": "Share out a total",
+  "late.spreadHint":
+    "Write how much of a feed went out over the whole time and share it: each session gets its part by that day's ration and the animals standing. Any box can be changed after.",
+  "late.total": "Total {name}",
+  "late.spreadApply": "Share it out",
+  "late.beyondReach": "Work this old is the owner's to write up.",
+  "late.written": "Pieces of work written: {count}",
+  "late.send": "Send what is written ({count})",
+  "refusal.lateNeedsAPhoto":
+    "This work needs a photo, so it cannot be written from the paper",
+  "refusal.lateNotForThisWork":
+    "This work cannot be written up with others; open it and write it on its own",
+  "refusal.lateNotDueYet": "This work has not fallen due yet",
+  "refusal.lateBeyondReach": "Work this old is the owner's to write up",
+  "refusal.lateWorkIncomplete": "Not every box is filled",
+  "refusal.lateDaysBackwards": "The last day comes before the first",
+  "refusal.lateTooManyDays": "No more than two months at once",
+  "refusal.lateEntry":
+    "Something on the farm changed meanwhile; open the work and look",
+  "refusal.notFound": "The work was not found",
   "signOff.subtitle":
     "Work waiting for your check, entries that need a decision, and work that has gone late.",
   "signOff.col.work": "Work",

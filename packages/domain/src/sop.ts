@@ -263,6 +263,17 @@ export const WRITTEN_BY_MISTAKE: SkipReason = {
 };
 
 /**
+ * The farm's own word for an animal whose part of work written up late the paper does not say (the Owner, 2026-12-06): a
+ * cow's liters nobody wrote down, a dose the book does not tick. Offered only on work written up late, on a per-animal
+ * Step or a dose, whatever the Version's own reasons. It means nothing the farm acts on beyond the Step's own skip: what
+ * the paper does not say was done is not counted as done.
+ */
+export const NOT_IN_THE_PAPER: SkipReason = {
+  bn: "খাতায় লেখা নেই",
+  en: "Not in the paper",
+};
+
+/**
  * The farm's own word for an animal on a Campaign's walk whose last dose still covers her: passed, not dosed again, and
  * owed nothing later — unlike a dose put off, which is raised again for her alone. Offered on any Campaign's dose,
  * whatever the Version's own reasons, and refused by the farm for an animal whose dose has come.

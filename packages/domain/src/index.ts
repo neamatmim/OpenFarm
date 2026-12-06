@@ -509,6 +509,7 @@ export {
   meaningOfSkip,
   choiceSaid,
   NOT_DUE_YET,
+  NOT_IN_THE_PAPER,
   HELD_FOR_SALE,
   WRITTEN_BY_MISTAKE,
   nothingToNoteOf,

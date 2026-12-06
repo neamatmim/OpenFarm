@@ -2,6 +2,7 @@ import type { SopContent, Step } from "@OpenFarm/domain";
 import {
   HELD_FOR_SALE,
   NOT_DUE_YET,
+  NOT_IN_THE_PAPER,
   WRITTEN_BY_MISTAKE,
   mayHoldForSale,
   mayPassAsNotDue,
@@ -36,6 +37,33 @@ export const stepOf = (content: SopContent, stepId: string): Step => {
   return step;
 };
 
+/**
+ * Whether an animal stood in a Pen at a moment past: her last Move by then took her there, and she had not left the farm
+ * by then. What work written up late asks of her, wherever she has gone since.
+ */
+export const stoodInPenAt = async (
+  db: Pick<Tx, "query">,
+  farmId: string,
+  animalId: string,
+  penId: string,
+  at: Date
+): Promise<boolean> => {
+  const [last] = await db.query.animalMove.findMany({
+    where: { farmId, animalId, movedAt: { lte: at } },
+    columns: { toPenId: true },
+    orderBy: { movedAt: "desc", id: "desc" },
+    limit: 1,
+  });
+  if (last?.toPenId !== penId) {
+    return false;
+  }
+  const her = await db.query.animal.findFirst({
+    where: { farmId, id: animalId },
+    columns: { state: true, stateChangedAt: true },
+  });
+  return her !== undefined && (isOnTheFarm(her) || her.stateChangedAt > at);
+};
+
 /** The animal a per-animal Step is being recorded against — refusing one from another Pen,
  *  one that has left the farm, an animal at all for a Step that runs once, and any but her for work about one animal:
  *  a dose Step recorded against the cow beside her would write the Treatment and its withdrawal on the wrong cow. */
@@ -49,7 +77,9 @@ export const resolveStepAnimal = async (
     /** The animal the work is about, where it is about one. */
     animalId: string | null;
   },
-  animalTag: string | undefined
+  animalTag: string | undefined,
+  /** For work written up late: the moment it fell due. She is then the Pen's if she stood in it at that moment. */
+  standingAt?: Date
 ): Promise<string | null> => {
   const instancePenId = work.penId;
   if (!step.repeatPerAnimal) {
@@ -87,6 +117,14 @@ export const resolveStepAnimal = async (
   // these are the world moving under an entry that was true when it was written.
   // Work about her takes her whatever she has done since — gone, she is what her death's work is about.
   const aboutHer = work.animalId !== null && beast.id === work.animalId;
+  if (
+    standingAt &&
+    !aboutHer &&
+    instancePenId !== null &&
+    (await stoodInPenAt(tx, farmId, beast.id, instancePenId, standingAt))
+  ) {
+    return beast.id;
+  }
   if (
     !aboutHer &&
     ((instancePenId !== null && beast.penId !== instancePenId) ||
@@ -155,9 +193,12 @@ export const assertEvidenceComplete = (
   {
     correcting = false,
     content,
+    late = false,
   }: {
     /** A Correction, which may also say the answer was written by mistake. */
     correcting?: boolean;
+    /** Work written up late from the paper, which may also say the paper does not have her. */
+    late?: boolean;
     /** The Version the Step is in: what raises it says whether a dose may be held for her sale. */
     content: Pick<SopContent, "triggers">;
   }
@@ -173,6 +214,7 @@ export const assertEvidenceComplete = (
     // and for one held on a dose for her sale — the effect checks that she is Ready for Sale.
     const offered =
       (correcting && skipReason === WRITTEN_BY_MISTAKE.bn) ||
+      (late && skipReason === NOT_IN_THE_PAPER.bn) ||
       (skipReason === NOT_DUE_YET.bn && mayPassAsNotDue(step)) ||
       (skipReason === HELD_FOR_SALE.bn && mayHoldForSale(content, step)) ||
       step.skipReasons.length === 0 ||

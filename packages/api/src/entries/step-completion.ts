@@ -293,7 +293,15 @@ export const stepCompletionEntry: EntryKind<StepCompletionInput, StepRecorded> =
       tx,
       context,
       input,
-      { id, doneAt, doneAtByTheFarm, receivedAt, eventId, takenIn }
+      {
+        id,
+        doneAt,
+        doneAtByTheFarm,
+        receivedAt,
+        eventId,
+        takenIn,
+        writtenUpLate,
+      }
     ) => {
       // Held while the Step is written: whether the work is still owed is then what it is, not what it was a moment ago
       // — a Step cannot land on work called off under it, and two Steps begun together both start it without either
@@ -322,7 +330,9 @@ export const stepCompletionEntry: EntryKind<StepCompletionInput, StepRecorded> =
         context.farm.id,
         step,
         { penId: work.penId, animalId: work.animalId },
-        input.animalTag
+        input.animalTag,
+        // Written up late, she is the Pen's if she stood in it when the work fell due, wherever she is now.
+        writtenUpLate ? doneAt : undefined
       );
       const skipping = Boolean(input.skipReason);
       // The photos follow as Step photos of their own; the Step says which slots they answer.
@@ -332,7 +342,7 @@ export const stepCompletionEntry: EntryKind<StepCompletionInput, StepRecorded> =
         input.evidence,
         input.skipReason,
         (slot) => promised.has(slot),
-        { content }
+        { content, late: writtenUpLate }
       );
 
       const already = await tx.query.stepCompletion.findFirst({

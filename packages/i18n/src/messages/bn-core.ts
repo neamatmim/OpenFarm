@@ -4457,6 +4457,41 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "signOff.missedManyHint":
     "কাজগুলো না করা অবস্থায় বন্ধ হবে। একই কারণ প্রতিটির রেকর্ডে থাকবে।",
   "signOff.missedWhy": "কেন করা হয়নি?",
+  "late.offer":
+    "কাজ সময়মতো অ্যাপে লেখা না হলে খাতা থেকে কয়েক দিনের কাজ একসাথে তুলুন — খাবার, দুধ, টিকা।",
+  "late.writeUp": "দেরিতে একসাথে লিখুন",
+  "late.title": "দেরিতে লেখা",
+  "late.hint":
+    "খাতা থেকে কয়েক দিনের কাজ একসাথে লিখুন। প্রতিটি কাজ লেখা হবে যেদিন সেটা করার কথা ছিল সেই দিনে, তাই খরচ পড়বে তখন পেনে যারা ছিল তাদের ওপর, আর ঠিক মাসে যাবে।",
+  "late.pen": "পেন",
+  "late.everyPen": "সব পেন",
+  "late.from": "প্রথম দিন",
+  "late.to": "শেষ দিন",
+  "late.show": "খোলা কাজ দেখান",
+  "late.closedAlready":
+    "এই দিনগুলোতে {finished}টি কাজ আগেই লেখা, {missed}টি মিস বা বাতিল হিসেবে বন্ধ।",
+  "late.none": "এই দিনগুলোতে খোলা কোনো কাজ নেই।",
+  "late.pieces": "{count}টি খোলা",
+  "late.forAll": "সব দিনের জন্য একবার",
+  "late.emptyAnimal": "{step}: যে পশুর ঘর খালি, তার কারণ",
+  "late.spread": "মোট দিয়ে ভাগ",
+  "late.spreadHint":
+    "পুরো সময়ে কোন খাবার মোট কত দেওয়া হয়েছে লিখে ভাগ করুন: প্রতি বেলায় বসবে সেদিনের রেশন আর পশুর সংখ্যা অনুপাতে। পরে যেকোনো ঘর বদলানো যায়।",
+  "late.total": "মোট {name}",
+  "late.spreadApply": "ভাগ করে বসান",
+  "late.beyondReach": "এত পুরনো কাজ শুধু মালিক লিখতে পারেন।",
+  "late.written": "{count}টি কাজ লেখা হয়েছে",
+  "late.send": "লেখা পাঠান ({count}টি)",
+  "refusal.lateNeedsAPhoto": "এই কাজে ছবি লাগে, খাতা থেকে লেখা যায় না",
+  "refusal.lateNotForThisWork":
+    "এই কাজ খাতা থেকে একসাথে লেখা যায় না; কাজটি খুলে আলাদা করে লিখুন",
+  "refusal.lateNotDueYet": "এই কাজের সময় এখনো আসেনি",
+  "refusal.lateBeyondReach": "এত পুরনো কাজ শুধু মালিক লিখতে পারেন",
+  "refusal.lateWorkIncomplete": "সব ঘর পূরণ হয়নি",
+  "refusal.lateDaysBackwards": "শেষ দিন প্রথম দিনের আগে",
+  "refusal.lateTooManyDays": "একবারে দুই মাসের বেশি দেখা যায় না",
+  "refusal.lateEntry": "এর মধ্যে খামারে কিছু বদলেছে; কাজটি খুলে দেখুন",
+  "refusal.notFound": "কাজটি পাওয়া যায়নি",
   "signOff.subtitle":
     "যাচাইয়ের অপেক্ষায় থাকা কাজ, সিদ্ধান্ত দরকার এমন লেখা, আর দেরি হয়ে যাওয়া কাজ।",
   "signOff.col.work": "কাজ",
