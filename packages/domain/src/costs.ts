@@ -271,18 +271,20 @@ export const herdShares = ({
   return { shares, unallocated };
 };
 
-/** What one Venture's animals were kept on in a month before the farm's books here, as its own money paid for it. */
+/** What one purse's animals were kept on in a month before the farm's books here: a Venture's, or the Farm's own. */
 export interface EarlierKeep {
-  ventureId: string;
+  /** The Venture whose animals they were; null for the Farm's own (the Owner, 2026-12-06). */
+  ventureId: string | null;
   /** "YYYY-MM". */
   month: string;
   amount: number;
 }
 
 /**
- * A month of a Venture's keep from before the books, charged to that Venture's animals alone by the days each stood here
- * as its own that month (the Owner, 2026-12-04): never a Side's, as a Herd Cost is, so two Ventures running the same month
- * carry none of each other's. Dated inside each animal's days. A month none of them stood charges nobody.
+ * A month of a purse's keep from before the books, charged to that purse's fattening animals alone by the days each stood
+ * here as its own that month (the Owner, 2026-12-04; the Farm's own, 2026-12-06): never a Side's, as a Herd Cost is, so
+ * two purses keeping animals the same month carry none of each other's. Dated inside each animal's days. A month none of
+ * them stood charges nobody.
  */
 export const earlierKeepShares = ({
   keep,

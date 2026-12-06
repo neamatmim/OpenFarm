@@ -6242,6 +6242,26 @@ export const enCore = {
   "goingLive.paper.save": "Write down the day",
   "goingLive.paper.saved": "The day is written down",
   "goingLive.paper.ownerOnly": "The owner writes down the day.",
+  "goingLive.earlier.title": "Feed and medicine before the app",
+  "goingLive.earlier.hint":
+    "What went on feed and medicine for the farm's own fattening animals in each month before they were in the app, from the paper. It falls on the farm's own fattening animals alone, by the days each was here, and on no venture's. Nothing is added to the money.",
+  "goingLive.earlier.act": "Write the months",
+  "goingLive.earlier.written": "Months written: {months}, {total} in all",
+  "goingLive.earlier.noneYet": "Nothing written yet.",
+  "goingLive.earlier.onlyPaper":
+    "Leave out feed and medicine already recorded in the app, or it is counted twice. Take every animal in first, with the day it was bought.",
+  "goingLive.earlier.feed": "Feed",
+  "goingLive.earlier.medicine": "Medicine and treatment",
+  "goingLive.earlier.fedHere":
+    "Feed is recorded in the app this month: write only the days before the app.",
+  "goingLive.earlier.noneStood":
+    "None of the farm's own fattening animals were here in {months}. If any are still to be taken in, do that first.",
+  "goingLive.earlier.save": "Save",
+  "goingLive.earlier.saved": "The months before the app are written",
+  "goingLive.earlier.ownerOnly": "The owner writes these.",
+  "refusal.farmNoneStoodThatMonth":
+    "None of the farm's own fattening animals were here that month, so the cost would fall on nobody. Take the animals in first",
+  "refusal.monthNotComeYet": "That month has not come yet",
   "refusal.countedInTheFuture":
     "A count can't be on a day that hasn't come yet",
   "refusal.putAwayInTheFuture":

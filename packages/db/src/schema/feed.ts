@@ -517,3 +517,44 @@ export const stockCount = pgTable(
     ),
   ]
 );
+
+/**
+ * What the Farm's own fattening animals were kept on in a month before the farm's books here, as the Owner's paper says
+ * it: the month's feed and its medicine, a sum each «অ্যাপের আগের খরচ» (the Owner, 2026-12-06). Charged to the Farm's own
+ * fattening animals by the days each stood here that month, as a Venture's **Earlier Keep** is to its own; never money,
+ * since these books neither bought that feed nor paid for it. One row a month, put right in place, each change in the
+ * trail.
+ */
+export const farmEarlierKeep = pgTable(
+  "farm_earlier_keep",
+  {
+    id: text("id").primaryKey(),
+    farmId: text("farm_id")
+      .notNull()
+      .references(() => farm.id, { onDelete: "cascade" }),
+    /** "YYYY-MM". */
+    forMonth: text("for_month").notNull(),
+    feedMoney: numericMoney("feed_money").notNull(),
+    medicineMoney: numericMoney("medicine_money").notNull(),
+    recordedBy: text("recorded_by").references(() => user.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check(
+      "farm_earlier_keep_month",
+      sql`${table.forMonth} ~ '^[0-9]{4}-[0-9]{2}$'`
+    ),
+    check(
+      "farm_earlier_keep_feed_money_not_negative",
+      sql`${table.feedMoney} >= 0`
+    ),
+    check(
+      "farm_earlier_keep_medicine_money_not_negative",
+      sql`${table.medicineMoney} >= 0`
+    ),
+    uniqueIndex("farm_earlier_keep_month_uidx").on(
+      table.farmId,
+      table.forMonth
+    ),
+  ]
+);

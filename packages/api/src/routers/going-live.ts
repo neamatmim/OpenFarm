@@ -6,7 +6,12 @@ import { z } from "zod";
 
 import { audited } from "../audit";
 import type { Tx } from "../audit";
-import { farmDay } from "../farm-clock";
+import { farmDay, farmMonth } from "../farm-clock";
+import {
+  farmEarlierKeepOf,
+  writeFarmEarlierKeep,
+} from "../farm-earlier-keep-store";
+import { lockTheFarm } from "../farm-lock";
 import { goingLiveOf } from "../going-live-store";
 import { protectedProcedure } from "../index";
 import {
@@ -28,6 +33,28 @@ const readWord = async (tx: Tx, farmId: string) => {
     },
   });
   return row ? { ...row } : null;
+};
+
+/** Enough months for any farm's paper written up at once. */
+const MONTHS_AT_ONCE = 36;
+
+/** A month's sum from the paper: taka and paisa, never less than nothing. */
+const paperMoney = z.number().min(0).max(1_000_000_000).multipleOf(0.01);
+
+/** The Farm's own months before the app as the trail keeps them: only those that came to something. */
+const readEarlierKeep = async (tx: Tx, farmId: string) => {
+  const months = await tx.query.farmEarlierKeep.findMany({
+    where: { farmId },
+    columns: { forMonth: true, feedMoney: true, medicineMoney: true },
+    orderBy: { forMonth: "asc" },
+  });
+  return {
+    earlierKeep: months.map((one) => ({
+      month: one.forMonth,
+      feedMoney: one.feedMoney,
+      medicineMoney: one.medicineMoney,
+    })),
+  };
 };
 
 /** A day said for going live that has not come yet: what the Owner says happened, happened. */
@@ -124,4 +151,68 @@ export const goingLiveRouter = {
       );
       return { on: input.day };
     }),
+
+  /**
+   * The Farm's own **Earlier Keep** (the Owner, 2026-12-06): what its own fattening animals were kept on in each month
+   * before the app, as the paper says it. Every month from the first its fattening side had anybody in it, with whether
+   * any of its own stood here then and whether the app already fed them. The Owner's, as an animal's money is.
+   */
+  earlierKeep: {
+    get: protectedProcedure
+      .use(requireOnly("owner", OWNER_ONLY))
+      .use(requirePersonalSession())
+      .handler(({ context }) =>
+        farmEarlierKeepOf(
+          context.db,
+          context.farm.id,
+          farmDayOf(context.clock.now())
+        )
+      ),
+
+    /** Writes the months given, all of them in one write or none. Never money: these books did not pay for it. */
+    save: protectedProcedure
+      .use(requireOnly("owner", OWNER_ONLY))
+      .use(requirePersonalSession())
+      .input(
+        z.object({
+          months: z
+            .array(
+              z.object({
+                month: farmMonth,
+                feedMoney: paperMoney,
+                medicineMoney: paperMoney,
+              })
+            )
+            .min(1)
+            .max(MONTHS_AT_ONCE)
+            .refine(
+              (all) => new Set(all.map((one) => one.month)).size === all.length,
+              { message: "Each month once" }
+            ),
+        })
+      )
+      .handler(async ({ context, input }) => {
+        const now = context.clock.now();
+        const farmId = context.farm.id;
+        await audited(context).write(
+          {
+            entity: "farm",
+            entityId: farmId,
+            action: "update",
+            before: (tx) => readEarlierKeep(tx, farmId),
+            after: (tx) => readEarlierKeep(tx, farmId),
+          },
+          async (tx) => {
+            await lockTheFarm(tx, farmId);
+            await writeFarmEarlierKeep(tx, {
+              farmId,
+              months: input.months,
+              recordedBy: context.actor.id,
+              now,
+            });
+          }
+        );
+        return { months: input.months.length };
+      }),
+  },
 };

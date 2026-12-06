@@ -5817,6 +5817,26 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "goingLive.paper.save": "দিনটি লিখে রাখুন",
   "goingLive.paper.saved": "দিনটি লেখা হয়েছে",
   "goingLive.paper.ownerOnly": "দিনটি মালিক লিখে রাখেন।",
+  "goingLive.earlier.title": "অ্যাপের আগের খাবার ও ওষুধ",
+  "goingLive.earlier.hint":
+    "খামারের নিজের মোটাতাজা গরু অ্যাপে তোলার আগে কোন মাসে খাবার আর ওষুধে কত গেছে, খাতা থেকে। খরচ পড়বে শুধু খামারের নিজের মোটাতাজা গরুর ওপর, যে যত দিন ছিল সেই হিসাবে; ভেঞ্চারের গরুর ওপর পড়বে না। টাকার হিসাবে কিছু যোগ হয় না।",
+  "goingLive.earlier.act": "মাসের খরচ লিখুন",
+  "goingLive.earlier.written": "{months} মাসের খরচ লেখা আছে, মোট {total}",
+  "goingLive.earlier.noneYet": "এখনো কিছু লেখা হয়নি।",
+  "goingLive.earlier.onlyPaper":
+    "যে খাবার আর ওষুধ অ্যাপে তোলা আছে তা এখানে লিখবেন না, তাহলে দুবার ধরা হবে। আগে সব গরু তুলে নিন, কেনার দিনসহ।",
+  "goingLive.earlier.feed": "খাবার",
+  "goingLive.earlier.medicine": "ওষুধ ও চিকিৎসা",
+  "goingLive.earlier.fedHere":
+    "এই মাসে অ্যাপে খাওয়ানো লেখা আছে: শুধু অ্যাপে তোলার আগের দিনগুলোর খরচ লিখুন।",
+  "goingLive.earlier.noneStood":
+    "এই মাসগুলোতে খামারের নিজের কোনো মোটাতাজা গরু ছিল না: {months}। গরু তোলা বাকি থাকলে আগে তুলুন।",
+  "goingLive.earlier.save": "সংরক্ষণ",
+  "goingLive.earlier.saved": "আগের মাসের খরচ লেখা হয়েছে",
+  "goingLive.earlier.ownerOnly": "আগের খরচ মালিক লেখেন।",
+  "refusal.farmNoneStoodThatMonth":
+    "ওই মাসে খামারের নিজের কোনো মোটাতাজা গরু ছিল না, তাই খরচ কারও গায়ে পড়ে না। গরুগুলো আগে তুলুন",
+  "refusal.monthNotComeYet": "ওই মাস এখনো আসেনি",
   "refusal.countedInTheFuture": "গণনা এমন দিনে হতে পারে না যা এখনো আসেনি",
   "refusal.putAwayInTheFuture": "কাগজ এমন দিনে তুলে রাখা যায় না যা এখনো আসেনি",
   "training.marked": "{count} জনকে প্রশিক্ষিত হিসেবে চিহ্নিত করা হয়েছে",
