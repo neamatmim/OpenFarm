@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { DirectCount } from "@/components/counts/direct-count";
 import { DirectFeeding } from "@/components/feed/direct-feeding";
 import { ProductsTab } from "@/components/feed/farm-products";
 import { ArrivalsTab, CountsTab } from "@/components/feed/feed-history";
@@ -265,6 +266,7 @@ const FeedPage = () => {
           mayRecord ? (
             <>
               <DirectFeeding />
+              <DirectCount kind="stockCount" />
               <Button onClick={() => receiving.handleReceive({})} type="button">
                 <PackagePlus aria-hidden data-icon="inline-start" />
                 {t("stock.recordArrival")}

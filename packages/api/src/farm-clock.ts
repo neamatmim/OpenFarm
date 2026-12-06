@@ -5,6 +5,11 @@ import { z } from "zod";
  *  clock itself lives in the domain, where the browser can reach it too. */
 export const farmDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u, "YYYY-MM-DD");
 
+/** A time of day on the farm's clock, "HH:MM", as a time field holds it. */
+export const timeOfDay = z
+  .string()
+  .regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u, "HH:MM");
+
 /** A month as the farm keeps one, "YYYY-MM": a year and a month of it, January to December. */
 export const farmMonth = z
   .string()

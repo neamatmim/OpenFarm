@@ -174,7 +174,13 @@ export const raiseAndWrite = async (
     dueAt,
     cause,
     writtenAlready,
-  }: { penId: string; dueAt: Date; cause: string; writtenAlready: Error },
+  }: {
+    /** Nothing for work about the whole farm: a count of the store, the medicine, or a hand's cash. */
+    penId: string | null;
+    dueAt: Date;
+    cause: string;
+    writtenAlready: Error;
+  },
   answers: LateAnswer[],
   now: Date
 ): Promise<void> => {

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { DirectCount } from "@/components/counts/direct-count";
 import { BuyMedicineSheet } from "@/components/drugs/buy-medicine-sheet";
 import { CampaignsDueTab, owedNow } from "@/components/drugs/campaigns-due";
 import { ProductsTab } from "@/components/drugs/drug-products";
@@ -135,17 +136,20 @@ const DrugsPage = () => {
       <PageHeader
         actions={
           buys && live.length > 0 ? (
-            <Button
-              onClick={() =>
-                setBuying({
-                  productId: tab === "bought" ? historyFor : undefined,
-                })
-              }
-              type="button"
-            >
-              <PackagePlus aria-hidden data-icon="inline-start" />
-              {t("drugs.recordPurchase")}
-            </Button>
+            <>
+              <DirectCount kind="medicineCount" />
+              <Button
+                onClick={() =>
+                  setBuying({
+                    productId: tab === "bought" ? historyFor : undefined,
+                  })
+                }
+                type="button"
+              >
+                <PackagePlus aria-hidden data-icon="inline-start" />
+                {t("drugs.recordPurchase")}
+              </Button>
+            </>
           ) : null
         }
         description={

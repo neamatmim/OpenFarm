@@ -10,6 +10,7 @@ import { Banknote, HandCoins, Landmark, Wallet } from "lucide-react";
 import { useState } from "react";
 
 import { TakeItBack } from "@/components/animal/take-it-back";
+import { DirectCount } from "@/components/counts/direct-count";
 import {
   ActionsHeader,
   DataTable,
@@ -980,11 +981,20 @@ export const CashTab = ({
       {isOwner ? <FarmsOwnNow /> : null}
       <Loaded query={hands} skeleton={<TableSkeleton rows={3} />}>
         {held.length === 0 ? (
-          <EmptyState icon={Banknote} title={t("cash.nobody")} />
+          <EmptyState
+            action={<DirectCount kind="cashCount" />}
+            icon={Banknote}
+            title={t("cash.nobody")}
+          />
         ) : (
           <div className="flex flex-col gap-6">
             <Section
-              action={isOwner && myId ? <DrawCash myId={myId} /> : null}
+              action={
+                <div className="flex flex-wrap gap-2">
+                  <DirectCount kind="cashCount" />
+                  {isOwner && myId ? <DrawCash myId={myId} /> : null}
+                </div>
+              }
               description={t("cash.hint")}
               title={t("cash.hands")}
             >
