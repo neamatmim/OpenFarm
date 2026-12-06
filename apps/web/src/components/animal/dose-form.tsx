@@ -56,6 +56,7 @@ export const useDoseForm = (open: boolean) => {
   const [productId, setProductId] = useState("");
   const [givenAt, setGivenAt] = useState("");
   const [advice, setAdvice] = useState("");
+  const [lotNumber, setLotNumber] = useState("");
   const [beforeHerRecord, setBeforeHerRecord] = useState(false);
   const products = (drugs.data ?? []).filter((one) => one.retiredAt === null);
   const chosen = products.find((one) => one.id === productId);
@@ -72,8 +73,10 @@ export const useDoseForm = (open: boolean) => {
     productId,
     givenAt,
     advice,
+    lotNumber,
     beforeHerRecord,
     setBeforeHerRecord,
+    setLotNumber,
     setProductId,
     setGivenAt,
     setAdvice,
@@ -84,6 +87,7 @@ export const useDoseForm = (open: boolean) => {
     sent: () => ({
       productId,
       advice: advice.trim(),
+      ...(lotNumber.trim() ? { lotNumber: lotNumber.trim() } : {}),
       ...(beforeHerRecord ? { beforeHerRecord } : {}),
       ...(givenAt ? { givenAt: new Date(momentOfField(givenAt)) } : {}),
     }),
@@ -91,6 +95,7 @@ export const useDoseForm = (open: boolean) => {
       setProductId("");
       setGivenAt("");
       setAdvice("");
+      setLotNumber("");
       setBeforeHerRecord(false);
     },
   };
@@ -98,7 +103,7 @@ export const useDoseForm = (open: boolean) => {
 
 export type DoseForm = ReturnType<typeof useDoseForm>;
 
-/** The dose form's fields: the medicine and the days it holds her, when it was given, and who advised it. */
+/** The dose form's fields: the medicine and the days it holds her, when it was given, who advised it, and its lot. */
 export const DoseFields = ({ form, id }: { form: DoseForm; id: string }) => {
   const { t, language } = useLanguage();
   return (
@@ -154,6 +159,20 @@ export const DoseFields = ({ form, id }: { form: DoseForm; id: string }) => {
           onChange={(event) => form.setAdvice(event.target.value)}
           required
           value={form.advice}
+        />
+      </FormField>
+      {/* The vial's batch, for a vaccine above all: what the vaccination register shows an inspector, and how the doses
+          of a bad batch are found. */}
+      <FormField
+        hint={t("dose.lotNumberHint")}
+        id={`${id}-lot`}
+        label={t("dose.lotNumber")}
+      >
+        <Input
+          id={`${id}-lot`}
+          maxLength={60}
+          onChange={(event) => form.setLotNumber(event.target.value)}
+          value={form.lotNumber}
         />
       </FormField>
     </>

@@ -13,6 +13,7 @@ import { z } from "zod";
 import { clearNoticesAbout } from "../alerts-store";
 import type { Trail, Tx } from "../audit";
 import { audited } from "../audit";
+import { directProcedureOf } from "../direct-entry-store";
 import {
   diagnosisNoteInput,
   diseaseInput,
@@ -241,6 +242,7 @@ export const diagnosisCorrection: CorrectionKind<
       penId: her.penId,
       now,
       trail: audited(context).recordEvent,
+      procedureIfNone: () => directProcedureOf(tx, context, "dlsReport", now),
     });
     let takenBack: RaisedAlert[] = [];
     if (!owed.notifiable) {

@@ -20,6 +20,7 @@ export const DIRECT_KINDS = [
   "dryOff",
   "calving",
   "weaning",
+  "dlsReport",
 ] as const;
 export type DirectKind = (typeof DIRECT_KINDS)[number];
 
@@ -39,7 +40,8 @@ const TAKEN_FROM: Record<
       | "pregnancyCheck"
       | "dryOff"
       | "calvingRecord"
-      | "weaning";
+      | "weaning"
+      | "dlsReport";
     steps: string[];
   }
 > = {
@@ -60,6 +62,9 @@ const TAKEN_FROM: Record<
   calving: { from: "calvingRecord", steps: ["calved"] },
   // What she weighed, then where she goes: the starter's three days are not a record the farm keeps.
   weaning: { from: "weaning", steps: ["weigh", "wean"] },
+  // The letter a notifiable Diagnosis owes the office, on a farm whose Playbook has no procedure for it: raised by the
+  // Diagnosis, as a dose is by its Prescription.
+  dlsReport: { from: "dlsReport", steps: ["deliver"] },
 };
 
 /** What a Direct Procedure is called: apart from every standard, so it is never taken for one, nor clashes with one. */
@@ -85,6 +90,10 @@ const NAMES: Record<DirectKind, SopContent["name"]> = {
   dryOff: { bn: "দুধ বন্ধ — সরাসরি লেখা", en: "Dry-off — written directly" },
   calving: { bn: "প্রসব — সরাসরি লেখা", en: "Calving — written directly" },
   weaning: { bn: "দুধ ছাড়ানো — সরাসরি লেখা", en: "Weaning — written directly" },
+  dlsReport: {
+    bn: "রোগের খবর প্রাণিসম্পদ অফিসে",
+    en: "A notifiable disease, to the Livestock Office",
+  },
 };
 
 /** Her breeding, opened about one animal from her page: each a Direct Procedure of its own. */

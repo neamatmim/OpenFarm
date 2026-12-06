@@ -173,6 +173,39 @@ describe("a dose not prescribed", () => {
     });
   });
 
+  it("puts a vaccine given to several at once on the vaccination register under the lot it came from", async () => {
+    const vet = await as("vet");
+    const vaccine = await vet.client.drugs.create({
+      name: { bn: `ক্ষুরা রোগের টিকা ${suffix}` },
+      milkWithdrawalDays: 0,
+      meatWithdrawalDays: 0,
+    });
+    await vet.client.drugs.markVaccine({ id: vaccine.id, vaccine: true });
+    const tags = [await aCow(`টিকা ১ ${suffix}`), await aCow(`টিকা ২ ${suffix}`)];
+    const manager = await as("manager");
+    const given = await manager.client.treatments.giveNotPrescribedMany({
+      animals: tags.map((tagNumber) => ({
+        tagNumber,
+        id: crypto.randomUUID(),
+      })),
+      productId: vaccine.id,
+      givenAt: new Date(NOW),
+      advice: `উপজেলা টিকা ক্যাম্প ${suffix}`,
+      lotNumber: " FMD-2074-07 ",
+    });
+    expect(given.refused).toEqual([]);
+    const rows = await manager.client.inspectorView.rows({
+      register: "vaccination_register",
+      from: "2074-03-01",
+      to: "2074-03-31",
+    });
+    expect(
+      rowsOfRegister(rows, "vaccination_register")
+        .filter((row) => tags.includes(row.tagNumber))
+        .map((row) => row.lotNumber)
+    ).toEqual(["FMD-2074-07", "FMD-2074-07"]);
+  });
+
   it("is told to the Vet once, by the sweep", async () => {
     const tag = await aCow(`বলা ${suffix}`);
     const manager = await as("manager");

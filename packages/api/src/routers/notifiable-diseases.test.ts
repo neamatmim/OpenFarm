@@ -426,8 +426,9 @@ describe("the letter that goes without delay", () => {
     ).rejects.toThrow(/must be reported/u);
   });
 
-  it("has a letter to take even when the farm published no procedure", async () => {
-    // A farm whose Playbook has no report procedure still owes the office a letter.
+  it("has a letter to take even when the farm published no procedure, and its delivery to record", async () => {
+    // A farm whose Playbook has no report procedure still owes the office a letter, and the farm's own procedure for it
+    // raises the work to deliver it (the Owner, 2026-12-07).
     const clock = new FakeClock("2027-01-12T04:00:00.000Z");
     const cow = await aCow(clock);
     const manager = await createTestClient(appRouter, { as: "manager", clock });
@@ -451,9 +452,24 @@ describe("the letter that goes without delay", () => {
       animalTag: cow.tagNumber,
       disease: { bn: disease },
     });
-    // No work to do it under, but the duty is the Act's and not the Playbook's.
+    // The duty is the Act's and not the Playbook's: the work to deliver it is the farm's own.
     expect(made.notifiable).toBe(true);
-    expect(made.reportInstanceId).toBeNull();
+    const work = await scratchDb().query.sopInstance.findFirst({
+      where: { id: made.reportInstanceId ?? "" },
+      with: { definition: { columns: { directKind: true } } },
+    });
+    expect(work?.definition?.directKind).toBe("dlsReport");
+    await manager.client.work.claim({ id: made.reportInstanceId ?? "" });
+    await manager.client.work.completeStep({
+      instanceId: made.reportInstanceId ?? "",
+      stepId: "deliver",
+      evidence: ["ULO/2027/০১২"],
+    });
+    const report = await scratchDb().query.dlsReport.findFirst({
+      where: { diagnosisId: made.id },
+      columns: { deliveredAt: true },
+    });
+    expect(report?.deliveredAt).not.toBeNull();
     expect(await owner.client.alerts.mine({ entityId: made.id })).toHaveLength(
       1
     );

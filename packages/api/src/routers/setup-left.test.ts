@@ -124,4 +124,15 @@ describe("what is left to set the farm up", () => {
     });
     expect(await left()).not.toContain("vetDays");
   });
+
+  it("takes the farm as running once it writes its records without the Playbook", async () => {
+    expect(await left()).toContain("playbook");
+    const owner = await createTestClient(appRouter, { as: "owner", clock });
+    await owner.client.directEntry.writeCashCount({
+      day: "2026-11-15",
+      time: "11:00",
+      counted: 0,
+    });
+    expect(await left()).not.toContain("playbook");
+  });
 });

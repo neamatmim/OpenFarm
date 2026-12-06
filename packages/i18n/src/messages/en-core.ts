@@ -6279,7 +6279,8 @@ export const enCore = {
   "setupLeft.step.people": "Give a barn worker their pens and PIN",
   "setupLeft.step.shedPhone": "Set up a shed phone with its code",
   "setupLeft.step.register": "Put the herd in and confirm the count",
-  "setupLeft.step.playbook": "Publish the procedures the farm follows",
+  "setupLeft.step.playbook":
+    "Publish the procedures the farm follows, or start writing feeding and milking directly",
   "setupLeft.step.manager": "Invite the farm's manager",
   "setupLeft.step.vet": "Invite the farm's vet",
   "setupLeft.step.vetDays": "The vet writes each medicine's withdrawal days",
@@ -6835,6 +6836,9 @@ export const enCore = {
   "direct.breeding.pregnancyCheck": "Write a pregnancy check",
   "direct.breeding.dryOff": "Write a dry-off",
   "direct.breeding.weaning": "Write a weaning",
+  "dose.lotNumber": "Lot number (if there is one)",
+  "dose.lotNumberHint":
+    "The batch number on the vial or the box. The vaccination register shows it.",
   "refusal.breedingNotForHer": "This work is not for this animal",
   "animals.confirmReady": "Confirm ready for sale",
   "animals.sell": "Sell",

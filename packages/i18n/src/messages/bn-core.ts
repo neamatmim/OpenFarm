@@ -5848,7 +5848,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "setupLeft.step.people": "একজন খামারকর্মীকে তার পেন আর পিন দিন",
   "setupLeft.step.shedPhone": "কোড দিয়ে একটি শেড ফোন চালু করুন",
   "setupLeft.step.register": "পশুগুলো যোগ করে গণনা মিলিয়ে নিন",
-  "setupLeft.step.playbook": "খামারের কার্যপ্রণালী প্রকাশ করুন",
+  "setupLeft.step.playbook":
+    "খামারের কার্যপ্রণালী প্রকাশ করুন, অথবা খাওয়ানো-দোহন সরাসরি লেখা শুরু করুন",
   "setupLeft.step.manager": "খামারের ম্যানেজারকে আমন্ত্রণ জানান",
   "setupLeft.step.vet": "খামারের পশুচিকিৎসককে আমন্ত্রণ জানান",
   "setupLeft.step.vetDays": "পশুচিকিৎসক প্রতিটি ওষুধের প্রত্যাহারের দিন লিখবেন",
@@ -6375,6 +6376,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "direct.breeding.pregnancyCheck": "গর্ভ পরীক্ষা লিখুন",
   "direct.breeding.dryOff": "দুধ বন্ধ করা লিখুন",
   "direct.breeding.weaning": "দুধ ছাড়ানো লিখুন",
+  "dose.lotNumber": "লট নম্বর (যদি থাকে)",
+  "dose.lotNumberHint":
+    "শিশি বা বাক্সের গায়ে লেখা ব্যাচ নম্বর। টিকার রেজিস্টারে এটাই দেখায়।",
   "refusal.breedingNotForHer": "এই কাজ এই পশুর জন্য নয়",
   "animals.confirmReady": "বিক্রির জন্য প্রস্তুত নিশ্চিত করুন",
   "animals.sell": "বিক্রি করুন",

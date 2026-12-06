@@ -98,6 +98,8 @@ export const recordDoseNotPrescribed = async (
     givenBy: string;
     /** Given before she was written down here: written up from the paper. */
     beforeHerRecord: boolean;
+    /** The vial's Lot Number, where one was written. */
+    lotNumber?: string;
   },
   now: Date
 ): Promise<{ id: string; animalId: string }> => {
@@ -127,6 +129,7 @@ export const recordDoseNotPrescribed = async (
     givenAt: input.givenAt,
     advice: input.advice,
     beforeHerRecord: input.beforeHerRecord,
+    lotNumber: input.lotNumber?.trim() || null,
     ...holds,
     learnedAt: now,
     createdAt: now,

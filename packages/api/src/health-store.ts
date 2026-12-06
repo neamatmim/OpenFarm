@@ -19,6 +19,7 @@ import type {
   DoseHold,
   DoseRoute,
   MilkHold,
+  SopContent,
 } from "@OpenFarm/domain";
 import {
   EXIT_STATES,
@@ -652,14 +653,29 @@ export const anyUntold = async (
   return ids.some((id) => !said.has(id));
 };
 
+/** The procedure a report is raised of: which, its Version, and what it says. */
+export interface ReportSop {
+  definitionId: string;
+  versionId: string;
+  content: SopContent;
+}
+
 /**
  * The procedure the farm reports with: the one whose Version says a notifiable Diagnosis raises
  * it. An SOP declares what raises it, so there is no second place recording which procedure this
  * is — and the Owner can reword the letter's Step without it becoming a different procedure.
  */
-export const theReportSop = async (tx: Tx, farmId: string) => {
+export const theReportSop = async (
+  tx: Tx,
+  farmId: string
+): Promise<ReportSop | null> => {
   const definitions = await tx.query.sopDefinition.findMany({
-    where: { farmId, retiredAt: { isNull: true } },
+    // The Playbook's: the farm's own is what the report is raised of while the Playbook has none.
+    where: {
+      farmId,
+      retiredAt: { isNull: true },
+      directKind: { isNull: true },
+    },
     orderBy: { createdAt: "asc" },
     with: { currentVersion: true },
   });
@@ -704,8 +720,8 @@ export const isNotifiable = async (
  * goes without delay and a farm that waits for somebody to open an app has waited.
  *
  * Once per Diagnosis: the cause names it, so nothing can raise a second report for the same
- * conclusion however often anything runs. Returns nothing when the farm has published no report
- * procedure — the Diagnosis still stands, and the farm is told what it is missing elsewhere.
+ * conclusion however often anything runs. Raised of the farm's own procedure for it while the Playbook has none (the
+ * Owner, 2026-12-07): the letter's delivery is recorded on its work, and a farm without the Playbook owes it all the same.
  */
 export const raiseTheReport = async (
   tx: Tx,
@@ -716,6 +732,7 @@ export const raiseTheReport = async (
     animalId,
     penId,
     now,
+    procedureIfNone,
   }: {
     farmId: string;
     diagnosisId: string;
@@ -724,9 +741,12 @@ export const raiseTheReport = async (
     animalId: string;
     penId: string;
     now: Date;
+    /** The farm's own procedure for the letter, while the Playbook has none — made by the caller, in the name of whoever's
+     *  act owed it; asked of here it would tie the effects to the forms that write through them. */
+    procedureIfNone: () => Promise<ReportSop>;
   }
 ): Promise<{ reportId: string; instanceId: string | null }> => {
-  const sop = await theReportSop(tx, farmId);
+  const sop = (await theReportSop(tx, farmId)) ?? (await procedureIfNone());
   const [raised] = sop
     ? await raiseDueInstances(
         tx,
@@ -786,6 +806,7 @@ export const reconsiderTheReport = async (
     penId,
     now,
     trail,
+    procedureIfNone,
   }: {
     farmId: string;
     diagnosisId: string;
@@ -795,6 +816,8 @@ export const reconsiderTheReport = async (
     now: Date;
     /** The trail of the Vet's Correction: the delivery work a withdrawn report calls off is written there. */
     trail: Trail;
+    /** The farm's own procedure for the letter, while the Playbook has none. */
+    procedureIfNone: () => Promise<ReportSop>;
   }
 ): Promise<{ notifiable: boolean; instanceId: string | null }> => {
   const listed = await isNotifiable(tx, farmId, disease);
@@ -813,6 +836,7 @@ export const reconsiderTheReport = async (
       animalId,
       penId,
       now,
+      procedureIfNone,
     });
     return { notifiable: true, instanceId: raised.instanceId };
   }

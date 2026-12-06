@@ -39,6 +39,9 @@ const EXCUSED_BY_THE_VET = {
  *  news, it comes out of no store, and its cost is not these books'. Her milk and meat are held by it as by any dose. */
 const beforeHerRecordInput = z.boolean().default(false);
 
+/** The vial's Lot Number, where whoever gave it wrote one: what the vaccination register shows an inspector. */
+const lotNumberInput = z.string().trim().max(60).optional();
+
 /** One dose not prescribed, written for one animal and held as any dose holds her: the one way in, alone or with her
  *  Pen. */
 const giveOneNotPrescribed = async (
@@ -51,6 +54,7 @@ const giveOneNotPrescribed = async (
     givenAt?: Date;
     advice: string;
     beforeHerRecord: boolean;
+    lotNumber?: string;
   }
 ) => {
   const now = context.clock.now();
@@ -75,6 +79,7 @@ const giveOneNotPrescribed = async (
           advice: input.advice,
           givenBy: context.actor.id,
           beforeHerRecord: input.beforeHerRecord,
+          lotNumber: input.lotNumber,
         },
         now
       );
@@ -110,6 +115,7 @@ export const treatmentsRouter = {
         /** Who advised it and why: "জ্বর, ফার্মেসির পরামর্শে". */
         advice: z.string().trim().min(1).max(300),
         beforeHerRecord: beforeHerRecordInput,
+        lotNumber: lotNumberInput,
       })
     )
     .handler(({ context, input }) =>
@@ -140,6 +146,7 @@ export const treatmentsRouter = {
         givenAt: z.coerce.date().optional(),
         advice: z.string().trim().min(1).max(300),
         beforeHerRecord: beforeHerRecordInput,
+        lotNumber: lotNumberInput,
       })
     )
     .handler(async ({ context, input }) => {
