@@ -653,11 +653,6 @@ export const anyUntold = async (
   return ids.some((id) => !said.has(id));
 };
 
-/**
- * The procedure the farm reports with: the one whose Version says a notifiable Diagnosis raises
- * it. An SOP declares what raises it, so there is no second place recording which procedure this
- * is — and the Owner can reword the letter's Step without it becoming a different procedure.
- */
 /** The procedure a report is raised of: which, its Version, and what it says. */
 export interface ReportSop {
   definitionId: string;
@@ -665,6 +660,11 @@ export interface ReportSop {
   content: SopContent;
 }
 
+/**
+ * The procedure the farm reports with: the one whose Version says a notifiable Diagnosis raises
+ * it. An SOP declares what raises it, so there is no second place recording which procedure this
+ * is — and the Owner can reword the letter's Step without it becoming a different procedure.
+ */
 export const theReportSop = async (
   tx: Tx,
   farmId: string
