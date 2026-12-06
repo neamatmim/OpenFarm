@@ -6279,7 +6279,8 @@ export const enCore = {
   "setupLeft.step.people": "Give a barn worker their pens and PIN",
   "setupLeft.step.shedPhone": "Set up a shed phone with its code",
   "setupLeft.step.register": "Put the herd in and confirm the count",
-  "setupLeft.step.playbook": "Publish the procedures the farm follows",
+  "setupLeft.step.playbook":
+    "Publish the procedures the farm follows, or start writing feeding and milking directly",
   "setupLeft.step.manager": "Invite the farm's manager",
   "setupLeft.step.vet": "Invite the farm's vet",
   "setupLeft.step.vetDays": "The vet writes each medicine's withdrawal days",

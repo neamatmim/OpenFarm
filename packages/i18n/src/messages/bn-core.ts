@@ -5848,7 +5848,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "setupLeft.step.people": "একজন খামারকর্মীকে তার পেন আর পিন দিন",
   "setupLeft.step.shedPhone": "কোড দিয়ে একটি শেড ফোন চালু করুন",
   "setupLeft.step.register": "পশুগুলো যোগ করে গণনা মিলিয়ে নিন",
-  "setupLeft.step.playbook": "খামারের কার্যপ্রণালী প্রকাশ করুন",
+  "setupLeft.step.playbook":
+    "খামারের কার্যপ্রণালী প্রকাশ করুন, অথবা খাওয়ানো-দোহন সরাসরি লেখা শুরু করুন",
   "setupLeft.step.manager": "খামারের ম্যানেজারকে আমন্ত্রণ জানান",
   "setupLeft.step.vet": "খামারের পশুচিকিৎসককে আমন্ত্রণ জানান",
   "setupLeft.step.vetDays": "পশুচিকিৎসক প্রতিটি ওষুধের প্রত্যাহারের দিন লিখবেন",

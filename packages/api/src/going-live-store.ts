@@ -56,7 +56,11 @@ interface Standing {
   phones: { setUp: number };
   copiedLately: boolean;
   openingCount: { counted: number; onRegister: number } | null;
-  procedures: { published: number };
+  procedures: {
+    published: number;
+    /** The Direct Procedures the farm's forms have made: a farm that writes without the Playbook. */
+    writtenDirectly: number;
+  };
 }
 
 /**
@@ -78,7 +82,10 @@ export const setupLeftOf = (standing: Standing): SetupStep[] => {
     register:
       standing.openingCount !== null &&
       standing.openingCount.counted === standing.openingCount.onRegister,
-    playbook: standing.procedures.published > 0,
+    // A Playbook published, or the farm writing its records without one (the Owner, 2026-12-07): either way it runs.
+    playbook:
+      standing.procedures.published > 0 ||
+      standing.procedures.writtenDirectly > 0,
   };
   return SETUP_STEPS.filter((step) => !done[step]);
 };
@@ -109,6 +116,7 @@ export const goingLiveOf = async (
     training,
     monthlyCosts,
     certificate,
+    direct,
   ] = await Promise.all([
     db.query.farm.findFirst({
       where: { id: farmId },
@@ -197,6 +205,10 @@ export const goingLiveOf = async (
       where: { farmId },
       columns: { id: true },
     }),
+    db.query.sopDefinition.findMany({
+      where: { farmId, directKind: { isNotNull: true } },
+      columns: { id: true },
+    }),
   ]);
 
   const working = roles.filter((one) => !one.user?.disabledAt);
@@ -269,6 +281,7 @@ export const goingLiveOf = async (
     openingCount,
     procedures: {
       published: procedures.length,
+      writtenDirectly: direct.length,
       standardAdopted: STANDARD.filter((one) => adopted.has(one.key)).length,
       standardTotal: STANDARD.length,
       doseAdopted: STANDARD.filter((one) => one.dose && adopted.has(one.key))
