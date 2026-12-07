@@ -30,7 +30,11 @@ import { accountSaid, bookMoney, bookingOf } from "../../money-store";
 import { missedByEach } from "../../monthly-sums-store";
 import { closePayInNotes, waitingNotesByVenture } from "../../pay-in-notes";
 import { LOW_ABOVE_HIGH, perKg, priceBands } from "../../price-by-weight-input";
-import { projectionBasisOf, projectionOf } from "../../projection-store";
+import {
+  projectedOnCapital,
+  projectionBasisOf,
+  projectionOf,
+} from "../../projection-store";
 import {
   owedTheFarmByEach,
   owingTheFarmByEach,
@@ -931,14 +935,24 @@ export const lifecycleProcedures = {
     .input(z.object({ ventureId: z.string() }))
     .handler(async ({ context, input }) => {
       const row = await ours(context, input.ventureId);
+      const now = context.clock.now();
+      const projection = await projectionOf(
+        context.db,
+        context.farm.id,
+        row,
+        context.farm.ventureInvestorsPercent,
+        now
+      );
       return {
         basis: await projectionBasisOf(context.db, context.farm.id, row.id),
-        projection: await projectionOf(
+        projection,
+        // The Owner's own reading of it, over the Investors' capital: never sent to an Investor (ADR 0012).
+        onCapital: await projectedOnCapital(
           context.db,
-          context.farm.id,
+          context.farm,
           row,
-          context.farm.ventureInvestorsPercent,
-          context.clock.now()
+          projection,
+          now
         ),
       };
     }),

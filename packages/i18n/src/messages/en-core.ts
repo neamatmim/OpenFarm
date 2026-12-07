@@ -596,6 +596,13 @@ export const enCore = {
   "projection.fromPlan": "Worked from plan version {version}, saved on {day}",
   "projection.lossAtLow":
     "At the low price this is a loss, and a loss comes off the Investors' capital.",
+  "projection.onCapital.title": "Projected return on capital",
+  "projection.onCapital.low": "At the low price",
+  "projection.onCapital.high": "At the high price",
+  "projection.onCapital.days":
+    "Over all the capital, from the day the venture stops gathering it to the end of the sale window — about {days, plural, one {# day} other {# days}}",
+  "projection.onCapital.ownersOnly":
+    "An estimate, not a promise. Only you see this — investors read a projection in taka only.",
   "projection.switch.title": "Projections for Investors",
   "payInNote.switch.title": "Pay-in notes from investors",
   "payInNote.switch.show": "Turn on",

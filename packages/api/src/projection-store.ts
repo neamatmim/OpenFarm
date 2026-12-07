@@ -8,7 +8,9 @@ import {
   lineFor,
   payoutOf,
   planAverages,
+  projectedOnCapitalOf,
   projectedSettlement,
+  rateInForceOn,
   startOfFarmDay,
   stillToBuyOf,
   whatUnitsTake,
@@ -348,3 +350,55 @@ export const offeredProjection = (projection: Projection) => ({
     perUnitMoney: projection.high.perUnitMoney,
   },
 });
+
+/**
+ * A Projection read over the Investors' capital, for the Owner (the Owner, 2026-12-07): each end per hundred taka of the
+ * capital its Units come to, over the days from the day the Venture stops gathering capital to the last of its sale
+ * window in force, put a year past the Owner's floor, with the Bank Rate in force today beside a rate a year. Never an
+ * Investor's: what they read of a Projection stays in taka (ADR 0012). Nothing with no Projection, or no capital.
+ */
+export const projectedOnCapital = async (
+  db: Pick<Tx, "query">,
+  farm: { id: string; returnYearFloorDays: number },
+  run: Pick<
+    Run,
+    | "id"
+    | "decideBy"
+    | "targetWindowStart"
+    | "targetWindowEnd"
+    | "unitPriceMoney"
+  >,
+  projection: Projection | null,
+  now: Date
+) => {
+  if (!projection) {
+    return null;
+  }
+  const today = farmDayOf(now);
+  const window = await windowInForceOn(db, farm.id, run, today);
+  const read = projectedOnCapitalOf({
+    projected: projection,
+    capitalMoney: projection.units * run.unitPriceMoney,
+    from: startOfFarmDay(run.decideBy),
+    until: startOfFarmDay(window.targetWindowEnd),
+    floorDays: farm.returnYearFloorDays,
+  });
+  if (!read) {
+    return null;
+  }
+  const rates = await db.query.bankRate.findMany({
+    where: { farmId: farm.id },
+    orderBy: { fromDay: "desc", recordedAt: "desc", id: "desc" },
+  });
+  const bank = rateInForceOn(
+    rates.map((one) => ({ ...one, perYear: Number(one.perYear) })),
+    today
+  );
+  const putAYear = read.low.perYear !== null && read.high.perYear !== null;
+  return {
+    ...read,
+    floorDays: farm.returnYearFloorDays,
+    bankRate:
+      bank && putAYear ? { perYear: bank.perYear, note: bank.note } : null,
+  };
+};
