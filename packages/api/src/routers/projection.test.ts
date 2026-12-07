@@ -180,7 +180,7 @@ describe("what a Venture is projected from", () => {
   it("is nothing until it has a plan", async () => {
     const owner = await asOwner();
     const read = await owner.ventures.projection({ ventureId: hisVenture });
-    expect(read).toEqual({ basis: null, projection: null });
+    expect(read).toEqual({ basis: null, projection: null, onCapital: null });
   });
 });
 
@@ -211,6 +211,33 @@ describe("a Venture still gathering capital", () => {
         profitMoney: 291_520,
         perUnitMoney: 8745,
       },
+    });
+  });
+
+  it("reads, for the Owner, as each end per hundred taka of its capital over the planned days", async () => {
+    const owner = await asOwner();
+    const { onCapital } = await owner.ventures.projection({
+      ventureId: hisVenture,
+    });
+    // Twenty Units of ৳50,000 is ৳10,00,000 of capital: ৳68,496 on it is ৳6.8 a hundred, ৳1,74,912 is ৳17.5 — over the
+    // 59 days from 20 January to the last of the window, 19 March, fewer than the floor's 60, so never put a year.
+    expect(onCapital).toEqual({
+      low: {
+        capitalMoney: 1_000_000,
+        shareMoney: 68_496,
+        per100: 6.8,
+        averageDays: 59,
+        perYear: null,
+      },
+      high: {
+        capitalMoney: 1_000_000,
+        shareMoney: 174_912,
+        per100: 17.5,
+        averageDays: 59,
+        perYear: null,
+      },
+      floorDays: 60,
+      bankRate: null,
     });
   });
 });
@@ -516,6 +543,31 @@ describe("a Venture offered in the portal", () => {
       // 2,138.4 kg at ৳600 makes ৳3,33,040, ৳9,991 a Unit; at ৳700, ৳5,46,880 and ৳16,406 a Unit.
       low: { profitMoney: 333_040, perUnitMoney: 9991 },
       high: { profitMoney: 546_880, perUnitMoney: 16_406 },
+    });
+    // What the Investor reads of it stays in taka: no share of capital, no rate a year (ADR 0012).
+    expect(JSON.stringify(on)).not.toMatch(/per100|perYear|onCapital/u);
+  });
+
+  it("is put a year for the Owner past the floor, with the Bank Rate in force beside it", async () => {
+    const owner = await asOwner();
+    await owner.returns.setBankRate({
+      perYear: 9,
+      note: `মুদারাবা ${suffix}`,
+      fromDay: "2052-01-01",
+    });
+    const { onCapital } = await owner.ventures.projection({
+      ventureId: offered,
+    });
+    // Sixty per cent of ৳3,33,040 and of ৳5,46,880 over ৳10,00,000, for the 142 days from 20 January to 10 June.
+    expect(onCapital).toMatchObject({
+      low: { shareMoney: 199_824, per100: 20, averageDays: 142, perYear: 51.4 },
+      high: {
+        shareMoney: 328_128,
+        per100: 32.8,
+        averageDays: 142,
+        perYear: 84.3,
+      },
+      bankRate: { perYear: 9, note: `মুদারাবা ${suffix}` },
     });
   });
 });

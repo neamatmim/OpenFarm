@@ -552,6 +552,13 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "projection.fromPlan": "পরিকল্পনার সংস্করণ {version} থেকে, সংরক্ষণ {day}",
   "projection.lossAtLow":
     "কম দামে এটি লোকসান, আর লোকসান বিনিয়োগকারীদের মূলধন থেকে কাটা যায়।",
+  "projection.onCapital.title": "মূলধনের ওপর আনুমানিক লাভ",
+  "projection.onCapital.low": "কম দামে",
+  "projection.onCapital.high": "বেশি দামে",
+  "projection.onCapital.days":
+    "পুরো মূলধন ধরে, টাকা তোলা শেষের দিন থেকে বিক্রির সময় শেষ পর্যন্ত — প্রায় {days} দিন",
+  "projection.onCapital.ownersOnly":
+    "অনুমান, প্রতিশ্রুতি নয়। এটা শুধু আপনি দেখেন — বিনিয়োগকারীরা আনুমানিক হিসাব দেখেন শুধু টাকার অঙ্কে।",
   "projection.switch.title": "বিনিয়োগকারীদের জন্য আনুমানিক হিসাব",
   "payInNote.switch.title": "বিনিয়োগকারীর জমার খবর",
   "payInNote.switch.show": "চালু করুন",

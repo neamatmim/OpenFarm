@@ -32,3 +32,5 @@ So a Projection is built to stay inside that opening:
 - The written opinions of 2026-09-26 covered the portal without projections. **The switch stays off until the lawyer and the Shariah scholar have seen the Projection's wording.**
 
 **Revisit** if either adviser objects. If one does, the switch goes off, which takes the Projection out of every Investor's portal at once. The Owner's own figures stay on the Owner's page.
+
+**2026-12-07, the Owner's own reading:** asked whether a Projection should carry a return on investment, the Owner chose it for their own page only. The Owner's Venture page reads each end over the Investors' capital — per hundred taka, the planned days from the day the Venture stops gathering capital to the end of its sale window, and that put a year past the Owner's floor with the Bank Rate in force beside it — as a settled Return on Capital reads. Nothing changes for an Investor: what they read of a Projection stays in taka (ADR 0012), and nothing went to the advisers because nothing they approved has moved.

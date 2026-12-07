@@ -842,7 +842,7 @@ export {
   rangeAtWeight,
 } from "./price-by-weight";
 export type { PriceBand, PriceByWeight, ToSell } from "./price-by-weight";
-export { projectedSettlement } from "./projection";
+export { projectedOnCapitalOf, projectedSettlement } from "./projection";
 export type { Projected, ProjectedEnd, ToProject } from "./projection";
 export type {
   PayInCloseReason,

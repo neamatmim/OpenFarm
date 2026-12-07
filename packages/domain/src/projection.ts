@@ -1,6 +1,7 @@
 import { roundMoney } from "./money";
 import type { PriceByWeight, ToSell } from "./price-by-weight";
 import { fetchedBy, kgOf } from "./price-by-weight";
+import { returnOnCapitalOf } from "./returns";
 import type { Split } from "./venture";
 import { splitOfProfit } from "./venture";
 
@@ -87,4 +88,35 @@ export const projectedSettlement = ({
     low: at(sale.lowMoneyPerKg, fetched.lowMoney, deathsPercent),
     high: at(sale.highMoneyPerKg, fetched.highMoney, 0),
   };
+};
+
+/**
+ * What a Projection's two ends come to for the Investors' capital, as the Owner reads a settled Venture's **Return on
+ * Capital** (the Owner, 2026-12-07): every hundred taka of all of it — every Unit taken — over the days it is planned to
+ * work, from the day the Venture stops gathering capital to the last day of its sale window, and that put a year where
+ * those days reach the Owner's floor. The Owner's alone, to judge a plan by: never an Investor's, who reads a Projection
+ * in taka only (ADR 0012). Nothing where there is no capital to put it over.
+ */
+export const projectedOnCapitalOf = ({
+  projected,
+  capitalMoney,
+  from,
+  until,
+  floorDays,
+}: {
+  projected: Pick<Projected, "low" | "high">;
+  capitalMoney: number;
+  from: Date;
+  until: Date;
+  floorDays: number;
+}) => {
+  const at = (shareMoney: number) =>
+    returnOnCapitalOf({
+      capital: [{ amount: capitalMoney, arrived: from, paidBack: until }],
+      shareMoney,
+      floorDays,
+    });
+  const low = at(projected.low.investorsMoney);
+  const high = at(projected.high.investorsMoney);
+  return low && high ? { low, high } : null;
 };

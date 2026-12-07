@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Loaded, Section } from "@/components/page";
 import { FigureTerm } from "@/components/page-kit";
+import { SAID, wordFor } from "@/components/returns/return-figure";
+import { ShareSaid } from "@/components/returns/return-words";
 import { useLanguage } from "@/i18n/language-provider";
 import { useKg } from "@/lib/kg";
 import { useMoney } from "@/lib/money";
@@ -12,6 +14,62 @@ import { orpc } from "@/utils/orpc";
 import type { client } from "@/utils/orpc";
 
 type Read = Awaited<ReturnType<typeof client.ventures.projection>>;
+
+/**
+ * The projection over the Investors' capital, for the Owner alone (the Owner, 2026-12-07): each end per hundred taka of
+ * it, the days it is planned to work, and that put a year past the Owner's floor with the Bank Rate beside it — as a
+ * settled Venture's Return on Capital reads. Never an Investor's, who reads a projection in taka (ADR 0012). Nothing
+ * from an answer kept from before it was worked out.
+ */
+const OnCapital = ({ onCapital }: { onCapital: Read["onCapital"] }) => {
+  const { t } = useLanguage();
+  if (!onCapital) {
+    return null;
+  }
+  const { low, high, floorDays, bankRate } = onCapital;
+  return (
+    <div className="flex flex-col gap-2 border-t pt-3">
+      <p className="text-sm font-medium">{t("projection.onCapital.title")}</p>
+      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        {(
+          [
+            ["low", low],
+            ["high", high],
+          ] as const
+        ).map(([end, read]) => (
+          <FigureTerm
+            key={end}
+            label={t(`projection.onCapital.${end}`)}
+            size="sm"
+          >
+            <ShareSaid on="onCapital" per100={read.per100} />
+            <span className="text-muted-foreground block text-sm font-normal tabular-nums">
+              {read.perYear === null
+                ? t("returns.underFloor", { floor: floorDays })
+                : t(wordFor(SAID.perYear, read.perYear), {
+                    rate: Math.abs(read.perYear),
+                  })}
+            </span>
+          </FigureTerm>
+        ))}
+      </dl>
+      <p className="text-muted-foreground text-xs tabular-nums">
+        {t("projection.onCapital.days", { days: low.averageDays })}
+      </p>
+      {bankRate ? (
+        <p className="text-muted-foreground text-xs tabular-nums">
+          {t("returns.bankLine", {
+            rate: bankRate.perYear,
+            note: bankRate.note,
+          })}
+        </p>
+      ) : null}
+      <p className="text-muted-foreground text-xs">
+        {t("projection.onCapital.ownersOnly")}
+      </p>
+    </div>
+  );
+};
 
 /** What the projection comes to, at both ends, with what it is worked from. */
 const Figures = ({ read }: { read: Read }) => {
@@ -71,6 +129,7 @@ const Figures = ({ read }: { read: Read }) => {
           </FigureTerm>
         ) : null}
       </dl>
+      <OnCapital onCapital={read.onCapital ?? null} />
       {projection.low.profitMoney < 0 ? (
         <p className="text-warning text-sm">{t("projection.lossAtLow")}</p>
       ) : null}

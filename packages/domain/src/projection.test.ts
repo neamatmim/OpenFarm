@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { projectedSettlement } from "./projection";
+import { projectedOnCapitalOf, projectedSettlement } from "./projection";
 import { splitOfProfit } from "./venture";
 
 describe("a Projection", () => {
@@ -149,5 +149,59 @@ describe("a Projection priced by weight", () => {
       kgAtSale: 800,
       proceedsMoney: 520_000,
     });
+  });
+});
+
+/** A Projection's two ends, as far as the Investors' share of each. */
+const ends = (low: number, high: number) => ({
+  low: { investorsMoney: low } as never,
+  high: { investorsMoney: high } as never,
+});
+
+describe("a Projection read over the Investors' capital, for the Owner", () => {
+  it("says each end per hundred taka of capital over the planned days, and puts it a year past the floor", () => {
+    const read = projectedOnCapitalOf({
+      projected: ends(-20_000, 120_000),
+      capitalMoney: 1_000_000,
+      from: new Date("2027-03-01T00:00:00.000Z"),
+      until: new Date("2027-06-29T00:00:00.000Z"),
+      floorDays: 60,
+    });
+    expect(read).toEqual({
+      low: {
+        capitalMoney: 1_000_000,
+        shareMoney: -20_000,
+        per100: -2,
+        averageDays: 120,
+        perYear: -6.1,
+      },
+      high: {
+        capitalMoney: 1_000_000,
+        shareMoney: 120_000,
+        per100: 12,
+        averageDays: 120,
+        perYear: 36.5,
+      },
+    });
+  });
+
+  it("is not put a year for a run shorter than the floor, and is nothing with no capital", () => {
+    const short = projectedOnCapitalOf({
+      projected: ends(10_000, 30_000),
+      capitalMoney: 500_000,
+      from: new Date("2027-03-01T00:00:00.000Z"),
+      until: new Date("2027-04-15T00:00:00.000Z"),
+      floorDays: 60,
+    });
+    expect([short?.low.perYear, short?.high.perYear]).toEqual([null, null]);
+    expect(
+      projectedOnCapitalOf({
+        projected: ends(10_000, 30_000),
+        capitalMoney: 0,
+        from: new Date("2027-03-01T00:00:00.000Z"),
+        until: new Date("2027-06-29T00:00:00.000Z"),
+        floorDays: 60,
+      })
+    ).toBeNull();
   });
 });
