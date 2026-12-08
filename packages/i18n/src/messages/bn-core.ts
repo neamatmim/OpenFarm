@@ -3332,9 +3332,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "money.waitingBefore": "আগের সময়ের {currencySum} এখনো আপনার অনুমোদনের অপেক্ষায়",
   "money.thisFinancialYear": "এই অর্থবছর",
   "money.lastFinancialYear": "গত অর্থবছর",
-  "money.totalIn": "নগদ এসেছে",
-  "money.totalOut": "নগদ গেছে",
-  "money.net": "নগদ আসা-যাওয়ার ফারাক",
+  "money.totalIn": "টাকা এসেছে",
+  "money.totalOut": "টাকা গেছে",
+  "money.net": "আসা-যাওয়ার ফারাক",
   "money.awaitingCount": "অনুমোদনের অপেক্ষায়",
   "money.group.book": "খাতা",
   "money.group.owed": "পাওনা ও দেনা",
@@ -3352,7 +3352,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "money.handoversOnCash":
     "এই হিসাবে যে টাকা হাতবদল হয়ে ঢুকেছে বা বেরিয়েছে, তা এখানে নয়, «হাতে নগদ» ট্যাবে আছে: স্টেটমেন্টের সাথে মেলানোর আগে সেটাও ধরুন।",
   "money.clearFilters": "ফিল্টার মুছুন",
-  "money.ofPeriod": "এই সময়ের সব হিসাব",
+  "money.ofPeriod": "এই সময়ে — হাতে, ব্যাংকে আর বিকাশে সব",
   "money.ofNarrowed": "শুধু বাছাই করা হিসাব",
   "money.search": "নাম, ট্যাগ, পরিমাণ বা মন্তব্য খুঁজুন",
   "byHand.hint":
@@ -3831,7 +3831,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "owner.noRecord": "কিছু লেখা হয়নি",
   "owner.weekTitle": "গত ৭ দিনে ট্যাংকে দুধ",
   "owner.milkHint": "গতকাল {yesterday} লিটার · গড় {average} লিটার",
-  "owner.monthNet": "এ মাসে নগদ আসা-যাওয়ার ফারাক {net}",
+  "owner.monthNet": "এ মাসে আসা-যাওয়ার ফারাক {net}",
   "owner.farmsOwnNow": "খামারের নিজের টাকা",
   "owner.accountsNotRead": "এখনো মেলানো হয়নি, তাই শূন্য ধরা: {names}",
   "owner.farmsOwnHint": "হাতে আর খামারের হিসাবে, ভেঞ্চারের নগদ বাদে",
@@ -5272,7 +5272,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "nav.months": "মাসিক প্রতিবেদন",
   "months.subtitle":
     "গত ১২ মাসে, বা যে অর্থবছর আপনি বেছে নেন তাতে, খামার প্রতি মাসে কেমন চলেছে: {currencySum}, দুগ্ধ গাভীর খরচের পাশে দুধ বিক্রি, মোটাতাজা পশু বিক্রি, আর প্রতিটি ভেঞ্চার তার পরিকল্পনার পাশে।",
-  "months.net": "বছরে নগদ আসা-যাওয়ার ফারাক",
+  "months.net": "বছরে আসা-যাওয়ার ফারাক",
   "months.yearAfterOverheads": "বছরে পরিচালন খরচের পরে খামার",
   "months.whichYear": "কোন মাসগুলো",
   "months.lastTwelve": "গত ১২ মাস",
@@ -5288,11 +5288,11 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "months.margins": "বিক্রি হওয়া মোটাতাজা পশুর মার্জিন",
   "months.marginsHint": "{count}টি পশু বিক্রি",
   "months.nothingYet": "এখনো কিছু নেই",
-  "months.chartTitle": "প্রতি মাসে নগদ আসা-যাওয়ার ফারাক",
+  "months.chartTitle": "প্রতি মাসে আসা-যাওয়ার ফারাক",
   "months.chartHint":
-    "খামারের নিজের নগদ যা এসেছে, তা থেকে যা গেছে বাদে; ভেঞ্চারের {currencySum} তার নিজের।",
+    "খামারের নিজের টাকা যা এসেছে — হাতে, ব্যাংকে বা বিকাশে — তা থেকে যা গেছে বাদে; ভেঞ্চারের {currencySum} তার নিজের।",
   "months.chartHintSoFar":
-    "খামারের নিজের নগদ যা এসেছে, তা থেকে যা গেছে বাদে; ভেঞ্চারের {currencySum} তার নিজের। এই মাস এখন পর্যন্ত।",
+    "খামারের নিজের টাকা যা এসেছে — হাতে, ব্যাংকে বা বিকাশে — তা থেকে যা গেছে বাদে; ভেঞ্চারের {currencySum} তার নিজের। এই মাস এখন পর্যন্ত।",
   "months.chartSaid": "{month}: নগদ আসা-যাওয়ার ফারাক {net}",
   "months.tableTitle": "প্রতি মাস",
   "months.tableHint":
@@ -5309,7 +5309,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "months.col.fatteningCost": "মোটাতাজাকরণের খরচ",
   "months.col.overheads": "পরিচালন খরচ · প্রতি পশু প্রতিদিন",
   "months.cardOverheads": "পরিচালন খরচ {amount}, প্রতি পশু প্রতিদিন {perHead}",
-  "months.cardCash": "নগদ আসা-যাওয়ার ফারাক {net}: এসেছে {in} · গেছে {out}",
+  "months.cardCash": "আসা-যাওয়ার ফারাক {net}: এসেছে {in} · গেছে {out}",
   "months.yearOverheads":
     "বছরে পরিচালন খরচ: {amount}, ভেঞ্চারের পশুসহ খামারের সব পশুর হিসাবে প্রতি পশু প্রতিদিন {perHead}। মজুরি, ভাড়া আর বিদ্যুৎ: ওপরের কোনো দিক, মৌসুম বা ভেঞ্চারের হিসাবে এটা ধরা নেই।",
   "months.soFar": "এখন পর্যন্ত",

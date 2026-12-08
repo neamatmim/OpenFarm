@@ -420,18 +420,19 @@ const MONEY: Part = {
   heading: { bn: "খামারের টাকা", en: "The farm's money" },
   lines: [
     {
-      label: { bn: "নগদ এসেছে", en: "Money in" },
+      label: { bn: "টাকা এসেছে", en: "Money in" },
       kind: "sum",
       of: (one) => one.money.inMoney,
     },
     {
-      label: { bn: "নগদ গেছে", en: "Money out" },
+      label: { bn: "টাকা গেছে", en: "Money out" },
       kind: "sum",
       of: (one) => one.money.outMoney,
     },
     {
-      // The purse's in less out, said as cash so it never reads as what the Farm came to, which is after overheads.
-      label: { bn: "নগদ আসা-যাওয়ার ফারাক", en: "Cash in less out" },
+      // The purse's in less out — every way money moves, in hand, at the bank and on bKash — said as in less out so it never
+      // reads as what the Farm came to, which is after overheads.
+      label: { bn: "আসা-যাওয়ার ফারাক", en: "In less out" },
       kind: "sum",
       of: (one) => one.money.netMoney,
     },
@@ -602,12 +603,12 @@ const CASH_FLOW: Part = {
       of: (one) => one.cashFlow.openingMoney,
     },
     {
-      label: { bn: "নগদ এসেছে", en: "Money in" },
+      label: { bn: "টাকা এসেছে", en: "Money in" },
       kind: "sum",
       of: (one) => one.cashFlow.inMoney,
     },
     {
-      label: { bn: "নগদ গেছে", en: "Money out" },
+      label: { bn: "টাকা গেছে", en: "Money out" },
       kind: "sum",
       of: (one) => one.cashFlow.outMoney,
     },
@@ -898,8 +899,8 @@ const moneyByPart = (
         heading,
         columns: [
           { label: first },
-          { label: { bn: "নগদ এসেছে", en: "Money in" }, figures: true },
-          { label: { bn: "নগদ গেছে", en: "Money out" }, figures: true },
+          { label: { bn: "টাকা এসেছে", en: "Money in" }, figures: true },
+          { label: { bn: "টাকা গেছে", en: "Money out" }, figures: true },
         ],
         rows: rows.map((row) => [
           row.name,
