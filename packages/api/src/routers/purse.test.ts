@@ -143,6 +143,30 @@ describe("whose money was it", () => {
     expect(theFarms.events.every((one) => one.purse === null)).toBe(true);
   });
 
+  it("reads every purse at once for the Owner, each entry saying whose, the Farm's totals kept apart from each Venture's", async () => {
+    const owner = await as("owner", "2046-10-13T04:00:00.000Z");
+    const theFarms = await owner.client.money.list(PERIOD);
+    const every = await owner.client.money.list({ ...PERIOD, allPurses: true });
+    expect(every.events.some((one) => one.purse?.id === ventureId)).toBe(true);
+    expect(every.events.some((one) => one.purse === null)).toBe(true);
+    // The Farm's own totals, as the Farm's own list tells them: the Venture's money never added in.
+    expect(every.totals).toEqual(theFarms.totals);
+    const itsOwn = await owner.client.money.list({ ...PERIOD, ventureId });
+    expect(every.venturesApart).toEqual([
+      {
+        ventureId,
+        name: `পার্স ${suffix}`,
+        inMoney: itsOwn.totals.inMoney,
+        outMoney: itsOwn.totals.outMoney,
+      },
+    ]);
+    expect(itsOwn.totals.outMoney).toBeGreaterThan(0);
+    const manager = await as("manager", "2046-10-13T05:00:00.000Z");
+    await expect(
+      manager.client.money.list({ ...PERIOD, allPurses: true })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
   it("still puts a Venture's money in front of the Owner to approve, and says whose", async () => {
     const owner = await as("owner", "2046-10-14T04:00:00.000Z");
     const waiting = await theVenturesOwnSpend(120_000, "awaiting");

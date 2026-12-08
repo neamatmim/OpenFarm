@@ -179,6 +179,17 @@ describe("a Prepayment", () => {
       direction: "in",
       category: { key: "venture_prepaid" },
     });
+    // The Farm's register names the Venture it came from, where it names nobody else.
+    const book = await owner.client.money.list({
+      from: "2049-03-01",
+      to: "2049-03-31",
+    });
+    expect(
+      book.events.find((one) => one.sourceId === first.id)?.withVenture?.id
+    ).toBe(ventureId);
+    // Counted in the Farm's own money, as a loan is (ADR 0040), and said beside it as the Venture's until it is used.
+    const own = await owner.client.cash.farmsOwnNow();
+    expect(own.venturesAheadMoney).toBe(20_000);
     // In its accounts and never its income or its cost, whichever way it goes.
     expect(
       (

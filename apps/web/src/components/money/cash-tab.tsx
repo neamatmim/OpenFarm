@@ -909,7 +909,7 @@ const HandsTable = ({ rows }: { rows: HandRow[] }) => {
 
 /** The Farm's own money now, for the Owner: the notes in the hands less the Ventures', and each Farm Account as its
  *  statements say — the same figure the month's report ends on, and an account never read named, counting nothing. */
-const FarmsOwnNow = () => {
+export const FarmsOwnNow = () => {
   const { t } = useLanguage();
   const asMoney = useMoney();
   const own = useQuery(orpc.cash.farmsOwnNow.queryOptions());
@@ -929,7 +929,13 @@ const FarmsOwnNow = () => {
         {
           label: t("owner.farmsOwnNow"),
           value: asMoney(farmsOwnMoney),
-          hint: t("owner.farmsOwnHint"),
+          // An answer kept from before the Ventures' Advances were said has none.
+          hint:
+            Math.round(own.data.venturesAheadMoney ?? 0) > 0
+              ? t("owner.farmsOwnAhead", {
+                  amount: asMoney(own.data.venturesAheadMoney ?? 0),
+                })
+              : t("owner.farmsOwnHint"),
           icon: Wallet,
           lead: true,
         },

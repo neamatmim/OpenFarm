@@ -5,6 +5,7 @@ import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { cn } from "@OpenFarm/ui/lib/utils";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Hourglass, Search, SlidersHorizontal, Wallet } from "lucide-react";
 import { useState } from "react";
 
@@ -42,6 +43,8 @@ import {
   isNarrowed,
   paidThroughOf,
   paidThroughValue,
+  whoseOf,
+  whoseValue,
 } from "@/lib/register-filters";
 import { orpc } from "@/utils/orpc";
 
@@ -150,6 +153,8 @@ const Detail = ({ event }: { event: MoneyEvent }) => {
     event.wageMonth
       ? t("byHand.wageFor", { month: saidMonth(event.wageMonth, language) })
       : "",
+    // Taken off the Advance the Farm held: no money moved at the bank, and the row says so beside the month it met.
+    event.source === "venture_prepaid_used" ? t("money.prepaidUsedNoMove") : "",
     // Whose money, where it was not the Farm's. Said on the entry itself, because a register that
     // mixed two purses without saying so would add up to a figure that is nobody's.
     event.purse ? t("money.purseWas", { venture: event.purse.name }) : "",
@@ -231,6 +236,9 @@ const MoneyCard = ({ row }: { row: MoneyRow }) => {
       <span className="text-muted-foreground text-xs">
         {formatDate(event.occurredAt, language)}
         {event.counterpartyName ? ` · ${event.counterpartyName}` : ""}
+        {!event.counterpartyName && event.withVenture
+          ? ` · ${event.withVenture.name}`
+          : ""}
       </span>
       <span className="text-muted-foreground text-xs">
         <Detail event={event} />
@@ -271,8 +279,29 @@ const WhatCell = ({ row }: { row: { original: MoneyRow } }) => (
   </div>
 );
 
-const WithCell = ({ row }: { row: { original: MoneyRow } }) =>
-  row.original.event.counterpartyName ?? <Nothing />;
+/** With whom: the person, or the Venture money moved with — leading to its page — or nobody. */
+const WithWhom = ({ event }: { event: MoneyEvent }) => {
+  if (event.counterpartyName) {
+    return event.counterpartyName;
+  }
+  // Missing from an answer kept from before the register named the Venture.
+  const venture = event.withVenture ?? null;
+  return venture ? (
+    <Link
+      className="text-primary underline-offset-4 hover:underline"
+      params={{ ventureId: venture.id }}
+      to="/ventures/$ventureId/money"
+    >
+      {venture.name}
+    </Link>
+  ) : (
+    <Nothing />
+  );
+};
+
+const WithCell = ({ row }: { row: { original: MoneyRow } }) => (
+  <WithWhom event={row.original.event} />
+);
 
 /** Its Approval, and the button that gives it: drawn a little higher, so the words sit on the row's line of text. */
 const StatusCell = ({ row }: { row: { original: MoneyRow } }) => (
@@ -302,12 +331,16 @@ const moneyColumns = column.columns([
     cell: WhatCell,
     meta: { className: "min-w-56" },
   }),
-  column.accessor((row) => row.event.counterpartyName ?? undefined, {
-    id: "with",
-    header: listHeader("money.col.with"),
-    cell: WithCell,
-    meta: { className: "min-w-40" },
-  }),
+  column.accessor(
+    (row) =>
+      row.event.counterpartyName ?? row.event.withVenture?.name ?? undefined,
+    {
+      id: "with",
+      header: listHeader("money.col.with"),
+      cell: WithCell,
+      meta: { className: "min-w-40" },
+    }
+  ),
   column.accessor((row) => row.event.approval ?? undefined, {
     id: "status",
     header: listHeader("money.col.status"),
@@ -340,9 +373,12 @@ const RegisterFilters = ({
   filters,
   categories,
   accounts,
+  ventures,
   onChange,
 }: {
   filters: Filters;
+  /** The Ventures whose money the Owner may read here; none for the Manager, who keeps the Farm's register alone. */
+  ventures: { id: string; name: string }[];
   /** The Categories the period's money was booked under, whatever it is narrowed to now. */
   categories: { id: string; name: string }[];
   /** The Farm Accounts the period's money went through, so the book can be read against one statement. */
@@ -397,6 +433,26 @@ const RegisterFilters = ({
         className={cn("grid-cols-2 gap-3 sm:flex", open ? "grid" : "hidden")}
         id={FILTERS_ID}
       >
+        {/* Whose money: the Farm's own, every purse at once, or one Venture's (the Owner, 2026-12-08). */}
+        {ventures.length > 0 ? (
+          <NativeSelect
+            aria-label={t("money.whose")}
+            className="sm:w-52"
+            onChange={(event) => set("whose", whoseOf(event.target.value))}
+            value={whoseValue(filters.whose)}
+          >
+            <option value="">{t("money.whose.farm")}</option>
+            <option value="all">{t("money.whose.all")}</option>
+            {ventures.map((one) => (
+              <option
+                key={one.id}
+                value={whoseValue({ kind: "venture", ventureId: one.id })}
+              >
+                {one.name}
+              </option>
+            ))}
+          </NativeSelect>
+        ) : null}
         <NativeSelect
           aria-label={t("byHand.category")}
           className="sm:w-48"
@@ -579,6 +635,14 @@ export const RegisterTab = ({
   // The farm's own accounts, read from its list rather than from the period's money: one chosen stays to choose when
   // the period moves to a month nothing went through it.
   const farmAccounts = useQuery(orpc.farmAccounts.list.queryOptions());
+  // A Venture's money is the Owner's alone to read; one called off before it held any is no purse to choose.
+  const ventureList = useQuery({
+    ...orpc.ventures.list.queryOptions(),
+    enabled: isOwner,
+  });
+  const ventures = (ventureList.data ?? [])
+    .filter((one) => one.state !== "canceled")
+    .map((one) => ({ id: one.id, name: one.name }));
   const accounts = farmAccounts.data ?? [];
   const oneAccount = filters.paidThrough.kind === "account";
   const nothing = events.length === 0;
@@ -590,6 +654,7 @@ export const RegisterTab = ({
         categories={categories}
         filters={filters}
         onChange={onFilters}
+        ventures={ventures}
       />
       {oneAccount ? (
         <Notice title={t("money.handoversOnCash")} tone="info" />

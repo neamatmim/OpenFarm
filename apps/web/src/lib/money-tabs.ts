@@ -1,6 +1,7 @@
 /** The money page's tabs, in the order they stand. */
 export const MONEY_TABS = [
   "register",
+  "glance",
   "cash",
   "draws",
   "receivable",

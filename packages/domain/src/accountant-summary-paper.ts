@@ -42,9 +42,9 @@ const FIGURE: Said = { bn: "হিসাব", en: "Figure" };
 /** The heading of a column of money. */
 const MONEY: Said = { bn: "টাকা", en: "Money" };
 /** The heading of the column of money that came in. */
-const MONEY_IN: Said = { bn: "নগদ এসেছে", en: "Money in" };
+const MONEY_IN: Said = { bn: "টাকা এসেছে", en: "Money in" };
 /** The heading of the column of money that went out. */
-const MONEY_OUT: Said = { bn: "নগদ গেছে", en: "Money out" };
+const MONEY_OUT: Said = { bn: "টাকা গেছে", en: "Money out" };
 
 /**
  * Where the money still awaiting approval is counted: everywhere, where all of it was income or expense; where each

@@ -684,7 +684,7 @@ describe("one month of the farm as a CSV", () => {
     );
 
     expect(lines).toContain(
-      "খামারের টাকা,The farm's money,নগদ এসেছে,Money in,,89300,0,,"
+      "খামারের টাকা,The farm's money,টাকা এসেছে,Money in,,89300,0,,"
     );
     expect(lines).toContain("দুগ্ধ,Dairy,লিটারে পাওয়া,Fetched a liter,,62,,,");
   });

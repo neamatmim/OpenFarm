@@ -4,6 +4,7 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   like,
   lt,
@@ -661,6 +662,63 @@ export const moneyTotalsOf = async (
     outMoney: totalOf("out"),
     awaiting: rows.reduce((sum, row) => sum + Number(row.awaiting), 0),
   };
+};
+
+/**
+ * Each Venture's money in a period, told apart (the Owner, 2026-12-08): what came into and went out of each Venture's
+ * own purse, for a register that reads every purse at once beside the Farm's own totals — never added to them, because
+ * a sum of the Farm's money and the Investors' would be nobody's. Only Ventures with money in the period.
+ */
+export const venturesTotalsOf = async (
+  db: Pick<Tx, "select" | "query">,
+  farmId: string,
+  { from, until, narrowed }: { from: Date; until: Date; narrowed?: SQL }
+): Promise<
+  { ventureId: string; name: string; inMoney: number; outMoney: number }[]
+> => {
+  const rows = await db
+    .select({
+      ventureId: moneyEvent.purseVentureId,
+      direction: moneyEvent.direction,
+      totalMoney: sql<string>`coalesce(sum(${moneyEvent.amountMoney}), 0)`,
+    })
+    .from(moneyEvent)
+    .where(
+      and(
+        eq(moneyEvent.farmId, farmId),
+        isNotNull(moneyEvent.purseVentureId),
+        gte(moneyEvent.occurredAt, from),
+        lt(moneyEvent.occurredAt, until),
+        narrowed
+      )
+    )
+    .groupBy(moneyEvent.purseVentureId, moneyEvent.direction);
+  const ids = [
+    ...new Set(rows.flatMap((row) => (row.ventureId ? [row.ventureId] : []))),
+  ];
+  if (ids.length === 0) {
+    return [];
+  }
+  const named = await db.query.venture.findMany({
+    where: { farmId, id: { in: ids } },
+    columns: { id: true, name: true },
+  });
+  const sumOf = (ventureId: string, direction: "in" | "out") =>
+    roundMoney(
+      Number(
+        rows.find(
+          (row) => row.ventureId === ventureId && row.direction === direction
+        )?.totalMoney ?? 0
+      )
+    );
+  return named
+    .map((one) => ({
+      ventureId: one.id,
+      name: one.name,
+      inMoney: sumOf(one.id, "in"),
+      outMoney: sumOf(one.id, "out"),
+    }))
+    .toSorted((a, b) => a.name.localeCompare(b.name));
 };
 
 /** The money a farm record carries, as that record says it. */

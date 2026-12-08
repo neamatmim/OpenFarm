@@ -4,7 +4,12 @@ import { Button } from "@OpenFarm/ui/components/button";
 import { Skeleton } from "@OpenFarm/ui/components/skeleton";
 import { cn } from "@OpenFarm/ui/lib/utils";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import {
+  Link,
+  createFileRoute,
+  redirect,
+  useNavigate,
+} from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowDownLeft,
@@ -14,6 +19,7 @@ import {
   Calculator,
   CalendarDays,
   Coins,
+  Eye,
   HandCoins,
   Hourglass,
   PieChart,
@@ -26,6 +32,7 @@ import { useState } from "react";
 import { AccountantExport } from "@/components/accountant-export";
 import { CostsBySide } from "@/components/costs";
 import { EnterMoneySheet } from "@/components/money-entry";
+import { AtAGlance } from "@/components/money/at-a-glance";
 import { CashTab } from "@/components/money/cash-tab";
 import { PeriodBar } from "@/components/money/period-bar";
 import { ReceivableTab } from "@/components/money/receivable-tab";
@@ -48,13 +55,15 @@ import { readsThePeriod } from "@/lib/money-tabs";
 import type { MoneyTab as Tab } from "@/lib/money-tabs";
 import { moneyTotals, totalsPartial } from "@/lib/money-totals";
 import { TAB_SWITCH, useTabOfPath } from "@/lib/path-tabs";
-import { NO_FILTERS, filtersAsked } from "@/lib/register-filters";
+import type { Whose } from "@/lib/register-filters";
+import { NO_FILTERS, filtersAsked, isNarrowed } from "@/lib/register-filters";
 import { useSettled } from "@/lib/settled";
 import { orpc } from "@/utils/orpc";
 
 /** Each tab at its own address, the first at the page's own. */
 const TAB_PATHS = {
   register: "/money",
+  glance: "/money/at-a-glance",
   cash: "/money/cash",
   draws: "/money/wage-draws",
   receivable: "/money/receivables",
@@ -70,7 +79,7 @@ const GROUPS = [
     value: "book",
     label: "money.group.book",
     icon: BookOpen,
-    tabs: ["register", "cash", "draws"],
+    tabs: ["register", "glance", "cash", "draws"],
   },
   {
     value: "owed",
@@ -115,7 +124,9 @@ const moneyGroups = (
  *  for the Owner — the farm's own totals, from every entry in the period however many the register shows. */
 const useMoneyFigures = (
   list: MoneyList | undefined,
-  narrowed: boolean
+  narrowed: boolean,
+  /** Whose money the figures are, where not the Farm's own alone: one Venture's, or the Farm's among every purse. */
+  whoseSaid: string | null
 ): Figure[] => {
   const { t, language } = useLanguage();
   const asMoney = useMoney();
@@ -126,7 +137,9 @@ const useMoneyFigures = (
   } = moneyTotals(list ?? { events: [] });
   const net = moneyIn - moneyOut;
   // Always said, so the tiles are as tall either way and the list under them stays where it is.
-  const ofWhat = narrowed ? t("money.ofNarrowed") : t("money.ofPeriod");
+  const ofWhat = narrowed
+    ? t("money.ofNarrowed")
+    : (whoseSaid ?? t("money.ofPeriod"));
   const partial = list && totalsPartial(list) ? t("money.shownOnly") : ofWhat;
   // As tall as the figure it stands for.
   const loading = <Skeleton className="h-7 w-28 md:h-9" />;
@@ -186,6 +199,7 @@ const PeriodAndFigures = ({
   onPeriod,
   money,
   narrowed = false,
+  whoseSaid = null,
 }: {
   period: Period;
   onPeriod: (period: Partial<Period>) => void;
@@ -197,9 +211,11 @@ const PeriodAndFigures = ({
   };
   /** Whether the money is narrowed to some of the period's. */
   narrowed?: boolean;
+  /** Whose money the figures are, where not the Farm's own alone. */
+  whoseSaid?: string | null;
 }) => {
   const { t } = useLanguage();
-  const figures = useMoneyFigures(money.data, narrowed);
+  const figures = useMoneyFigures(money.data, narrowed, whoseSaid);
   return (
     <div className="flex flex-col gap-4">
       <PeriodBar onPeriod={onPeriod} period={period} />
@@ -225,9 +241,89 @@ const PeriodAndFigures = ({
       >
         <SummaryFigures figures={figures} />
       </div>
+      <VenturesApart ventures={money.data?.venturesApart ?? []} />
     </div>
   );
 };
+
+/** What the figures are of, said where they are not the Farm's own alone: one Venture's, or the Farm's among them all. */
+const useWhoseSaid = (whose: Whose | undefined, isOwner: boolean) => {
+  const { t } = useLanguage();
+  const ventures = useQuery({
+    ...orpc.ventures.list.queryOptions(),
+    enabled: isOwner && whose?.kind === "venture",
+  });
+  if (whose?.kind === "all") {
+    return t("money.ofFarmAmongAll");
+  }
+  if (whose?.kind === "venture") {
+    const named = ventures.data?.find((one) => one.id === whose.ventureId);
+    return named ? t("money.ofVenture", { venture: named.name }) : null;
+  }
+  return null;
+};
+
+/**
+ * Each Venture's money in the period, where every purse is read at once: beside the Farm's own figures and never added to
+ * them — a Venture's money is its Investors', and a sum of the two would be nobody's. Each leads to its Venture's page.
+ */
+const VenturesApart = ({
+  ventures,
+}: {
+  ventures: NonNullable<MoneyList["venturesApart"]>;
+}) => {
+  const { t } = useLanguage();
+  const asMoney = useMoney();
+  if (ventures.length === 0) {
+    return null;
+  }
+  return (
+    <div className="surface flex flex-col gap-2 p-4">
+      <p className="text-sm font-medium">{t("money.venturesApart")}</p>
+      <ul className="flex flex-col gap-1 text-sm">
+        {ventures.map((one) => (
+          <li
+            className="flex flex-wrap items-baseline justify-between gap-x-4"
+            key={one.ventureId}
+          >
+            <Link
+              className="text-primary underline-offset-4 hover:underline"
+              params={{ ventureId: one.ventureId }}
+              to="/ventures/$ventureId/money"
+            >
+              {one.name}
+            </Link>
+            <span className="text-muted-foreground tabular-nums">
+              {t("money.ventureInOut", {
+                in: asMoney(one.inMoney),
+                out: asMoney(one.outMoney),
+              })}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-muted-foreground text-xs">
+        {t("money.venturesApartHint")}
+      </p>
+    </div>
+  );
+};
+
+/** Every purse now, side by side and never added: the Owner's alone, as a Venture's money is. */
+const glanceTab = (
+  t: (key: MessageKey) => string,
+  isOwner: boolean
+): MoneyPageTab[] =>
+  isOwner
+    ? [
+        {
+          value: "glance",
+          label: t("glance.tab"),
+          icon: Eye,
+          content: <AtAGlance />,
+        },
+      ]
+    : [];
 
 /** Money that has waited for the Owner since before the period shown, and the way to it. */
 const WaitingBefore = ({
@@ -297,12 +393,17 @@ const MoneyPage = () => {
     count: moneyTotals(money.data ?? { events: [] }).awaiting,
     since: null,
   };
+  const whoseSaid = useWhoseSaid(
+    tab === "register" ? filters.whose : undefined,
+    isOwner
+  );
   const figures = (
     <PeriodAndFigures
       money={money}
-      narrowed={Object.keys(narrowing).length > 0}
+      narrowed={tab === "register" && isNarrowed({ ...filters, search })}
       onPeriod={handlePeriod}
       period={period}
+      whoseSaid={whoseSaid}
     />
   );
 
@@ -362,6 +463,7 @@ const MoneyPage = () => {
               </div>
             ),
           },
+          ...glanceTab(t, isOwner),
           {
             value: "cash",
             label: t("cash.tab"),

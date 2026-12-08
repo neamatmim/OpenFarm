@@ -3614,7 +3614,7 @@ export const enCore = {
   "money.lastFinancialYear": "Last financial year",
   "money.totalIn": "Money in",
   "money.totalOut": "Money out",
-  "money.net": "Cash in less out",
+  "money.net": "In less out",
   "money.awaitingCount": "Awaiting approval",
   "money.group.book": "Book",
   "money.group.owed": "Owed",
@@ -3632,7 +3632,34 @@ export const enCore = {
   "money.handoversOnCash":
     "Money handed into or out of this account is on the Cash in hand tab, not here: count it too before reading this against the statement.",
   "money.clearFilters": "Clear filters",
-  "money.ofPeriod": "Everything in this period",
+  "money.whose": "Whose money",
+  "money.whose.farm": "The farm's own money",
+  "money.whose.all": "All together — farm and ventures",
+  "money.ofVenture": "{venture}'s money, this period",
+  "money.ofFarmAmongAll": "The farm's own only — the ventures' apart below",
+  "money.venturesApart": "Ventures' money, this period",
+  "money.ventureInOut": "in {in} · out {out}",
+  "money.venturesApartHint":
+    "A venture's money is its investors' — it is never added to the farm's own. In the list, a venture's rows carry its name.",
+  "glance.tab": "At a glance",
+  "glance.farms": "The farm's own money, now",
+  "glance.farmsHint":
+    "In hand and in the farm's bank and bKash accounts — the ventures' money left out.",
+  "glance.ventures": "The ventures' money, now",
+  "glance.venturesHint":
+    "What each running venture's account should hold, and what it owes the farm. Its name opens its money book.",
+  "glance.noVentures": "No venture is running now",
+  "glance.farmGivesBack": "The farm gives back",
+  "glance.advanceHeld":
+    "The farm holds {amount} of its advance — taken off what it owes",
+  "glance.inItsAccount": "Should hold",
+  "glance.owesTheFarm": "Owes the farm",
+  "glance.takeBack": "Take back {amount} for {month}",
+  "glance.neverAdded":
+    "The farm's money and a venture's are never added together — a venture's money is its investors'.",
+  "money.prepaidUsedNoMove":
+    "No money moved — this month's repayment was met from the advance the farm held",
+  "money.ofPeriod": "This period — in hand, at the bank and on bKash",
   "money.ofNarrowed": "Only what is filtered",
   "money.search": "Search a name, tag, amount or note",
   "byHand.hint": "For money no other record makes: wages, dung sold, repairs.",
@@ -4134,9 +4161,11 @@ export const enCore = {
   "owner.noRecord": "nothing recorded",
   "owner.weekTitle": "Milk to the tank, last 7 days",
   "owner.milkHint": "Yesterday {yesterday} L · average {average} L",
-  "owner.monthNet": "Cash in less out this month {net}",
+  "owner.monthNet": "In less out this month {net}",
   "owner.farmsOwnNow": "The farm's own money",
   "owner.accountsNotRead": "Not yet read, so counting nothing: {names}",
+  "owner.farmsOwnAhead":
+    "Of which {amount} is ventures' advance — to be given back if not used",
   "owner.farmsOwnHint":
     "In the hands and the farm's accounts, the ventures' cash left out",
   "owner.inAndOut": "In {in} · out {out}",
@@ -5684,7 +5713,7 @@ export const enCore = {
   "nav.months": "Monthly report",
   "months.subtitle":
     "How the farm has done each month, over the last 12 months or a financial year you pick: its money, the milk against what the dairy cows cost, the fattening animals sold, and each venture against its plan.",
-  "months.net": "Cash in less out over the year",
+  "months.net": "In less out over the year",
   "months.yearAfterOverheads": "The farm after overheads, over the year",
   "months.whichYear": "Which months",
   "months.lastTwelve": "Last 12 months",
@@ -5701,7 +5730,7 @@ export const enCore = {
   "months.marginsHint":
     "{count, plural, one {# animal sold} other {# animals sold}}",
   "months.nothingYet": "Nothing yet",
-  "months.chartTitle": "Cash in less out each month",
+  "months.chartTitle": "In less out each month",
   "months.chartHint":
     "The farm's own money in less money out; a venture's money is its own.",
   "months.chartHintSoFar":
@@ -5722,7 +5751,7 @@ export const enCore = {
   "months.col.fatteningCost": "Fattening cost",
   "months.col.overheads": "Overheads · a head a day",
   "months.cardOverheads": "Overheads {amount}, {perHead} a head a day",
-  "months.cardCash": "Cash in less out {net}: in {in} · out {out}",
+  "months.cardCash": "In less out {net}: in {in} · out {out}",
   "months.yearOverheads":
     "Overheads over the year: {amount}, {perHead} a head a day over every animal here, the ventures' among them. Wages, rent and electricity: no side, season or venture above carries it.",
   "months.soFar": "so far",

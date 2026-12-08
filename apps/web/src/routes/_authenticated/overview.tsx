@@ -136,6 +136,7 @@ const useFarmFigures = (
       hint:
         money.data || notRead.length > 0 ? (
           <OwnMoneyHint
+            aheadMoney={own.data?.venturesAheadMoney}
             monthNet={money.data ? asMoney(net) : undefined}
             notRead={notRead}
           />
@@ -192,16 +193,26 @@ const useFarmFigures = (
 /** Under the Farm's own money: what this month's cash in less out came to — a cash figure, never a result — and any
  *  Farm Account not yet read, which counts nothing until it is. */
 const OwnMoneyHint = ({
+  aheadMoney = 0,
   monthNet,
   notRead,
 }: {
+  /** What the Farm holds ahead of the Ventures' money: counted above, and theirs until used. None from an answer kept
+   *  from before it was said. */
+  aheadMoney?: number;
   monthNet: string | undefined;
   notRead: readonly string[];
 }) => {
   const { t } = useLanguage();
+  const asMoney = useMoney();
   return (
     <>
       {monthNet ? t("owner.monthNet", { net: monthNet }) : null}
+      {Math.round(aheadMoney) > 0 ? (
+        <span className="block">
+          {t("owner.farmsOwnAhead", { amount: asMoney(aheadMoney) })}
+        </span>
+      ) : null}
       {notRead.length > 0 ? (
         <span className="text-warning block">
           {t("owner.accountsNotRead", { names: notRead.join(", ") })}
