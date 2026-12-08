@@ -4868,6 +4868,8 @@ export const enCore = {
     "Write a pen's morning or evening milking without the Playbook: each cow's liters, and the tank's total. The cows in milk that stood in the pen that day are shown; for a cow left empty, choose why she was passed.",
   "direct.milk.day": "Day",
   "direct.milk.session": "Milking",
+  "direct.milk.chooseSession": "Choose the milking",
+  "direct.milk.chooseWhy": "Choose a reason",
   "direct.milk.morning": "Morning",
   "direct.milk.evening": "Evening",
   "direct.milk.show": "Show the cows",
@@ -6877,6 +6879,9 @@ export const enCore = {
   "dose.lotNumber": "Lot number (if there is one)",
   "dose.lotNumberHint":
     "The batch number on the vial or the box. The vaccination register shows it.",
+  "direct.beyondReach.manager": "A day this old is the owner's to write.",
+  "direct.beyondReach.staff":
+    "Days before yesterday are the manager's to write.",
   "direct.beyondReach": "A day this old is beyond what you may write.",
   "refusal.directBeyondStaffReach":
     "Barn staff write today's and yesterday's; older is the manager's",

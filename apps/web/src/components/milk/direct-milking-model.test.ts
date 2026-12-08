@@ -37,4 +37,12 @@ describe("a session of milking, written directly", () => {
       isWhole(cows, { ...NOTHING_TYPED, liters: { c1: "12" }, tank: "" })
     ).toBe(false);
   });
+
+  it("waits, for Barn Staff writing what they milked, for a reason chosen for each cow left empty", () => {
+    const typed = { ...NOTHING_TYPED, liters: { c1: "12" } };
+    expect(isWhole(cows, typed, "chosen")).toBe(false);
+    expect(
+      isWhole(cows, { ...typed, why: { c2: "অসুস্থ", c3: "শুকনো" } }, "chosen")
+    ).toBe(true);
+  });
 });

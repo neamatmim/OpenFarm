@@ -4537,6 +4537,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "প্লেবুক ছাড়াই একটি পেনের সকাল বা বিকেলের দোহন লিখুন: প্রতিটি গাভীর লিটার, আর ট্যাংকের মোট। সেদিন সেই পেনে দুধে থাকা গাভীগুলো দেখানো হয়; যে গাভীর ঘর ফাঁকা রাখবেন, তাকে বাদ দেওয়ার কারণ বেছে নিন।",
   "direct.milk.day": "দিন",
   "direct.milk.session": "বেলা",
+  "direct.milk.chooseSession": "বেলা বেছে নিন",
+  "direct.milk.chooseWhy": "কারণ বেছে নিন",
   "direct.milk.morning": "সকাল",
   "direct.milk.evening": "বিকেল",
   "direct.milk.show": "গাভীগুলো দেখান",
@@ -6415,6 +6417,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "dose.lotNumber": "লট নম্বর (যদি থাকে)",
   "dose.lotNumberHint":
     "শিশি বা বাক্সের গায়ে লেখা ব্যাচ নম্বর। টিকার রেজিস্টারে এটাই দেখায়।",
+  "direct.beyondReach.manager": "এত পুরনো দিন মালিক লেখেন।",
+  "direct.beyondReach.staff": "গতকালের আগের দিন ম্যানেজার লেখেন।",
   "direct.beyondReach": "এত পুরনো দিন আপনার লেখার সীমার বাইরে।",
   "refusal.directBeyondStaffReach":
     "খামারকর্মীরা আজ আর গতকালের লেখা লেখেন; তার আগের দিন ম্যানেজার লেখেন",
