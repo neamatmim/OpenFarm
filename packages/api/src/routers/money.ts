@@ -176,6 +176,26 @@ export const moneyRouter = {
               columns: { id: true, name: true },
             });
       const accountName = new Map(accounts.map((one) => [one.id, one.name]));
+      // The Venture an entry moved money with, where it came from one of that Venture's movements and names nobody else —
+      // an Advance it sent, the month it paid back, what was taken of the Advance (the Owner, 2026-12-08): the register
+      // says whose, rather than nobody.
+      const withNobody = listed.flatMap((row) =>
+        row.counterpartyId === null ? [row.sourceId] : []
+      );
+      const movements =
+        withNobody.length === 0
+          ? []
+          : await context.db.query.ventureMovement.findMany({
+              where: { farmId: context.farm.id, id: { in: withNobody } },
+              columns: { id: true, ventureId: true },
+              with: { venture: { columns: { name: true } } },
+            });
+      const ventureOf = new Map(
+        movements.map((one) => [
+          one.id,
+          { id: one.ventureId, name: one.venture.name },
+        ])
+      );
       const events = listed.map((row) => ({
         id: row.id,
         occurredAt: row.occurredAt,
@@ -198,6 +218,8 @@ export const moneyRouter = {
         note: row.note,
         wageMonth: row.wageMonth,
         side: row.side,
+        /** The Venture it moved money with, where it came from one of that Venture's movements and names nobody else. */
+        withVenture: ventureOf.get(row.sourceId) ?? null,
         /** Whose money it was, where it was not the Farm's. */
         purse: row.purse
           ? { id: row.purseVentureId, name: row.purse.name }

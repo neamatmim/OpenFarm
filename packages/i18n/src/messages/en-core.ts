@@ -3654,6 +3654,8 @@ export const enCore = {
   "glance.takeBack": "Take back {amount} for {month}",
   "glance.neverAdded":
     "The farm's money and a venture's are never added together — a venture's money is its investors'.",
+  "money.prepaidUsedNoMove":
+    "No money moved — this month's repayment was met from the advance the farm held",
   "money.ofPeriod": "This period — in hand, at the bank and on bKash",
   "money.ofNarrowed": "Only what is filtered",
   "money.search": "Search a name, tag, amount or note",

@@ -3373,6 +3373,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "glance.takeBack": "{month}-এর {amount} ফেরত নিন",
   "glance.neverAdded":
     "খামারের টাকা আর ভেঞ্চারের টাকা কখনো যোগ করা হয় না — ভেঞ্চারের টাকা তার বিনিয়োগকারীদের।",
+  "money.prepaidUsedNoMove":
+    "টাকা নড়েনি — খামারের হাতের অগ্রিম থেকে এই মাসের খরচ ফেরত মেটানো হয়েছে",
   "money.ofPeriod": "এই সময়ে — হাতে, ব্যাংকে আর বিকাশে সব",
   "money.ofNarrowed": "শুধু বাছাই করা হিসাব",
   "money.search": "নাম, ট্যাগ, পরিমাণ বা মন্তব্য খুঁজুন",

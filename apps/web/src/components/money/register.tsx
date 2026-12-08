@@ -5,6 +5,7 @@ import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
 import { cn } from "@OpenFarm/ui/lib/utils";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Hourglass, Search, SlidersHorizontal, Wallet } from "lucide-react";
 import { useState } from "react";
 
@@ -152,6 +153,8 @@ const Detail = ({ event }: { event: MoneyEvent }) => {
     event.wageMonth
       ? t("byHand.wageFor", { month: saidMonth(event.wageMonth, language) })
       : "",
+    // Taken off the Advance the Farm held: no money moved at the bank, and the row says so beside the month it met.
+    event.source === "venture_prepaid_used" ? t("money.prepaidUsedNoMove") : "",
     // Whose money, where it was not the Farm's. Said on the entry itself, because a register that
     // mixed two purses without saying so would add up to a figure that is nobody's.
     event.purse ? t("money.purseWas", { venture: event.purse.name }) : "",
@@ -233,6 +236,9 @@ const MoneyCard = ({ row }: { row: MoneyRow }) => {
       <span className="text-muted-foreground text-xs">
         {formatDate(event.occurredAt, language)}
         {event.counterpartyName ? ` · ${event.counterpartyName}` : ""}
+        {!event.counterpartyName && event.withVenture
+          ? ` · ${event.withVenture.name}`
+          : ""}
       </span>
       <span className="text-muted-foreground text-xs">
         <Detail event={event} />
@@ -273,8 +279,29 @@ const WhatCell = ({ row }: { row: { original: MoneyRow } }) => (
   </div>
 );
 
-const WithCell = ({ row }: { row: { original: MoneyRow } }) =>
-  row.original.event.counterpartyName ?? <Nothing />;
+/** With whom: the person, or the Venture money moved with — leading to its page — or nobody. */
+const WithWhom = ({ event }: { event: MoneyEvent }) => {
+  if (event.counterpartyName) {
+    return event.counterpartyName;
+  }
+  // Missing from an answer kept from before the register named the Venture.
+  const venture = event.withVenture ?? null;
+  return venture ? (
+    <Link
+      className="text-primary underline-offset-4 hover:underline"
+      params={{ ventureId: venture.id }}
+      to="/ventures/$ventureId/money"
+    >
+      {venture.name}
+    </Link>
+  ) : (
+    <Nothing />
+  );
+};
+
+const WithCell = ({ row }: { row: { original: MoneyRow } }) => (
+  <WithWhom event={row.original.event} />
+);
 
 /** Its Approval, and the button that gives it: drawn a little higher, so the words sit on the row's line of text. */
 const StatusCell = ({ row }: { row: { original: MoneyRow } }) => (
@@ -304,12 +331,16 @@ const moneyColumns = column.columns([
     cell: WhatCell,
     meta: { className: "min-w-56" },
   }),
-  column.accessor((row) => row.event.counterpartyName ?? undefined, {
-    id: "with",
-    header: listHeader("money.col.with"),
-    cell: WithCell,
-    meta: { className: "min-w-40" },
-  }),
+  column.accessor(
+    (row) =>
+      row.event.counterpartyName ?? row.event.withVenture?.name ?? undefined,
+    {
+      id: "with",
+      header: listHeader("money.col.with"),
+      cell: WithCell,
+      meta: { className: "min-w-40" },
+    }
+  ),
   column.accessor((row) => row.event.approval ?? undefined, {
     id: "status",
     header: listHeader("money.col.status"),
