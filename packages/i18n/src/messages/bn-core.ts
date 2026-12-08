@@ -6278,8 +6278,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "refusal.holdsNoCash": "খামারের নগদ শুধু মালিক বা ম্যানেজারের হাতে থাকে",
   "refusal.handoverGoesNowhere": "নগদ এক হাত থেকে আরেক হাতে, বা ব্যাংকে জমা বা তোলা হয়",
   "cash.tab": "হাতে নগদ",
-  "cash.ownInHands": "হাতে খামারের নিজের",
-  "cash.ownInAccounts": "খামারের হিসাবে",
+  "cash.ownInHands": "এর মধ্যে হাতে নগদ",
+  "cash.ownInAccounts": "এর মধ্যে ব্যাংক ও বিকাশে",
   "cash.venturesInHands": "হাতের {amount} ভেঞ্চারের",
   "cash.hint":
     "খামারের নগদ কার হাতে কত: যে নগদ {currencyIn} তার নাম লেখা, তা থেকে যা খরচ ও হাতবদল করেছেন বাদে। বিকাশ আর ব্যাংকে কারও নাম থাকে না। কী কী এসেছে-গেছে দেখতে হাতটি খুলুন।",

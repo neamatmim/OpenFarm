@@ -6734,8 +6734,8 @@ export const enCore = {
   "refusal.handoverGoesNowhere":
     "Cash is handed from one hand to another, or to or from the bank",
   "cash.tab": "Cash in hand",
-  "cash.ownInHands": "The farm's own in the hands",
-  "cash.ownInAccounts": "In the farm's accounts",
+  "cash.ownInHands": "Of which, cash in hand",
+  "cash.ownInAccounts": "Of which, at the bank and on bKash",
   "cash.venturesInHands": "{amount} in the hands is the ventures'",
   "cash.hint":
     "What each person holds of the farm's cash: the cash money that named their hand, less what they paid out and handed over. Mobile money and the bank name nobody. Open a hand to see what moved.",
