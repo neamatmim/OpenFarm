@@ -42,6 +42,8 @@ import {
   isNarrowed,
   paidThroughOf,
   paidThroughValue,
+  whoseOf,
+  whoseValue,
 } from "@/lib/register-filters";
 import { orpc } from "@/utils/orpc";
 
@@ -340,9 +342,12 @@ const RegisterFilters = ({
   filters,
   categories,
   accounts,
+  ventures,
   onChange,
 }: {
   filters: Filters;
+  /** The Ventures whose money the Owner may read here; none for the Manager, who keeps the Farm's register alone. */
+  ventures: { id: string; name: string }[];
   /** The Categories the period's money was booked under, whatever it is narrowed to now. */
   categories: { id: string; name: string }[];
   /** The Farm Accounts the period's money went through, so the book can be read against one statement. */
@@ -397,6 +402,26 @@ const RegisterFilters = ({
         className={cn("grid-cols-2 gap-3 sm:flex", open ? "grid" : "hidden")}
         id={FILTERS_ID}
       >
+        {/* Whose money: the Farm's own, every purse at once, or one Venture's (the Owner, 2026-12-08). */}
+        {ventures.length > 0 ? (
+          <NativeSelect
+            aria-label={t("money.whose")}
+            className="sm:w-52"
+            onChange={(event) => set("whose", whoseOf(event.target.value))}
+            value={whoseValue(filters.whose)}
+          >
+            <option value="">{t("money.whose.farm")}</option>
+            <option value="all">{t("money.whose.all")}</option>
+            {ventures.map((one) => (
+              <option
+                key={one.id}
+                value={whoseValue({ kind: "venture", ventureId: one.id })}
+              >
+                {one.name}
+              </option>
+            ))}
+          </NativeSelect>
+        ) : null}
         <NativeSelect
           aria-label={t("byHand.category")}
           className="sm:w-48"
@@ -579,6 +604,14 @@ export const RegisterTab = ({
   // The farm's own accounts, read from its list rather than from the period's money: one chosen stays to choose when
   // the period moves to a month nothing went through it.
   const farmAccounts = useQuery(orpc.farmAccounts.list.queryOptions());
+  // A Venture's money is the Owner's alone to read; one called off before it held any is no purse to choose.
+  const ventureList = useQuery({
+    ...orpc.ventures.list.queryOptions(),
+    enabled: isOwner,
+  });
+  const ventures = (ventureList.data ?? [])
+    .filter((one) => one.state !== "canceled")
+    .map((one) => ({ id: one.id, name: one.name }));
   const accounts = farmAccounts.data ?? [];
   const oneAccount = filters.paidThrough.kind === "account";
   const nothing = events.length === 0;
@@ -590,6 +623,7 @@ export const RegisterTab = ({
         categories={categories}
         filters={filters}
         onChange={onFilters}
+        ventures={ventures}
       />
       {oneAccount ? (
         <Notice title={t("money.handoversOnCash")} tone="info" />

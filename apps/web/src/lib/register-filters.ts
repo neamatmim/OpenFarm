@@ -13,7 +13,16 @@ export type PaidThrough =
   | { kind: "method"; method: PaymentMethod }
   | { kind: "account"; accountId: string };
 
+/** Whose money the register reads (the Owner, 2026-12-08): the Farm's own, one Venture's, or every purse at once —
+ *  each entry saying whose, and each Venture's totals apart from the Farm's. Only the Owner is offered a Venture's. */
+export type Whose =
+  | { kind: "farm" }
+  | { kind: "all" }
+  | { kind: "venture"; ventureId: string };
+
 export interface Filters {
+  /** Whose money; the Farm's own when not said — what a phone kept from before the choice was offered. */
+  whose?: Whose;
   direction: DirectionFilter;
   /** The Category's id; "" for all of them. */
   category: string;
@@ -23,6 +32,7 @@ export interface Filters {
 }
 
 export const NO_FILTERS: Filters = {
+  whose: { kind: "farm" },
   direction: "",
   category: "",
   status: "",
@@ -59,8 +69,10 @@ export const paidThroughOf = (value: string): PaidThrough => {
  *  for as it always was, and read from what the phone kept of it. */
 export const filtersAsked = (filters: Filters) => {
   const search = filters.search.trim();
-  const { paidThrough } = filters;
+  const { paidThrough, whose } = filters;
   return {
+    ...(whose?.kind === "venture" ? { ventureId: whose.ventureId } : {}),
+    ...(whose?.kind === "all" ? { allPurses: true } : {}),
     ...(filters.direction ? { direction: filters.direction } : {}),
     ...(filters.category ? { categoryId: filters.category } : {}),
     ...(filters.status ? { approval: filters.status } : {}),
@@ -74,6 +86,22 @@ export const filtersAsked = (filters: Filters) => {
   };
 };
 
-/** Whether the register is narrowed to anything at all. */
+/** Whether the register is narrowed to some of its purse's money: whose money it reads is not a narrowing. */
 export const isNarrowed = (filters: Filters): boolean =>
-  Object.keys(filtersAsked(filters)).length > 0;
+  Object.keys(filtersAsked({ ...filters, whose: { kind: "farm" } })).length > 0;
+
+/** What a choice of whose money is written as in the list a person picks from. */
+export const whoseValue = (whose: Whose | undefined): string => {
+  if (whose?.kind === "venture") {
+    return `venture:${whose.ventureId}`;
+  }
+  return whose?.kind === "all" ? "all" : "";
+};
+
+/** The choice a value from that list stands for; anything it does not know is the Farm's own. */
+export const whoseOf = (value: string): Whose => {
+  if (value.startsWith("venture:")) {
+    return { kind: "venture", ventureId: value.slice("venture:".length) };
+  }
+  return value === "all" ? { kind: "all" } : { kind: "farm" };
+};

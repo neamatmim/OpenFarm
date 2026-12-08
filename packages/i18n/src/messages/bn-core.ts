@@ -3352,6 +3352,15 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "money.handoversOnCash":
     "এই হিসাবে যে টাকা হাতবদল হয়ে ঢুকেছে বা বেরিয়েছে, তা এখানে নয়, «হাতে নগদ» ট্যাবে আছে: স্টেটমেন্টের সাথে মেলানোর আগে সেটাও ধরুন।",
   "money.clearFilters": "ফিল্টার মুছুন",
+  "money.whose": "কার টাকা",
+  "money.whose.farm": "খামারের নিজের টাকা",
+  "money.whose.all": "সব একসাথে — খামার ও ভেঞ্চার",
+  "money.ofVenture": "{venture}-এর টাকা, এই সময়ে",
+  "money.ofFarmAmongAll": "শুধু খামারের নিজের — ভেঞ্চারেরগুলো নিচে আলাদা",
+  "money.venturesApart": "ভেঞ্চারের টাকা, এই সময়ে",
+  "money.ventureInOut": "এসেছে {in} · গেছে {out}",
+  "money.venturesApartHint":
+    "ভেঞ্চারের টাকা তার বিনিয়োগকারীদের — খামারের নিজের টাকার সাথে যোগ হয় না। তালিকায় ভেঞ্চারের সারিতে তার নাম লেখা থাকে।",
   "money.ofPeriod": "এই সময়ে — হাতে, ব্যাংকে আর বিকাশে সব",
   "money.ofNarrowed": "শুধু বাছাই করা হিসাব",
   "money.search": "নাম, ট্যাগ, পরিমাণ বা মন্তব্য খুঁজুন",

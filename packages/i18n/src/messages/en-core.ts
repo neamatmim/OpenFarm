@@ -3632,6 +3632,15 @@ export const enCore = {
   "money.handoversOnCash":
     "Money handed into or out of this account is on the Cash in hand tab, not here: count it too before reading this against the statement.",
   "money.clearFilters": "Clear filters",
+  "money.whose": "Whose money",
+  "money.whose.farm": "The farm's own money",
+  "money.whose.all": "All together — farm and ventures",
+  "money.ofVenture": "{venture}'s money, this period",
+  "money.ofFarmAmongAll": "The farm's own only — the ventures' apart below",
+  "money.venturesApart": "Ventures' money, this period",
+  "money.ventureInOut": "in {in} · out {out}",
+  "money.venturesApartHint":
+    "A venture's money is its investors' — it is never added to the farm's own. In the list, a venture's rows carry its name.",
   "money.ofPeriod": "This period — in hand, at the bank and on bKash",
   "money.ofNarrowed": "Only what is filtered",
   "money.search": "Search a name, tag, amount or note",

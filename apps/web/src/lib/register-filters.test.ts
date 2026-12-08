@@ -5,6 +5,8 @@ import {
   NO_FILTERS,
   filtersAsked,
   isNarrowed,
+  whoseOf,
+  whoseValue,
   paidThroughOf,
   paidThroughValue,
 } from "./register-filters";
@@ -52,5 +54,19 @@ describe("the money book read against one statement", () => {
     expect(paidThroughOf(paidThroughValue(method))).toEqual(method);
     expect(paidThroughOf("")).toEqual({ kind: "any" });
     expect(paidThroughOf("method:cheque")).toEqual({ kind: "any" });
+  });
+
+  it("asks for one Venture's money or every purse, and is not narrowed by whose money it reads", () => {
+    const venture = { ...NO_FILTERS, whose: whoseOf("venture:v-1") };
+    expect(filtersAsked(venture)).toEqual({ ventureId: "v-1" });
+    expect(filtersAsked({ ...NO_FILTERS, whose: whoseOf("all") })).toEqual({
+      allPurses: true,
+    });
+    expect(filtersAsked(NO_FILTERS)).toEqual({});
+    expect(isNarrowed(venture)).toBe(false);
+    expect(
+      ["", "all", "venture:v-1"].map((one) => whoseValue(whoseOf(one)))
+    ).toEqual(["", "all", "venture:v-1"]);
+    expect(whoseOf("anything else")).toEqual({ kind: "farm" });
   });
 });

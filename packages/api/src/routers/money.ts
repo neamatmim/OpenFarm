@@ -30,6 +30,7 @@ import {
 } from "../money-register";
 import {
   THE_FARMS_PURSE,
+  venturesTotalsOf,
   accountSaid,
   approveMoney,
   bookMoney,
@@ -106,6 +107,9 @@ export const moneyRouter = {
         ...periodInput,
         /** Whose money to read. Left out, the Farm's own. */
         ventureId: z.string().optional(),
+        /** Every purse at once, each entry saying whose (the Owner, 2026-12-08): the Farm's own totals, and each
+         *  Venture's told apart beside them, never added. */
+        allPurses: z.boolean().optional(),
         ...registerFilterInput,
         /** The last entry read: the part older than it. */
         before: olderThanInput,
@@ -115,7 +119,7 @@ export const moneyRouter = {
       const { from, until } = periodOf(input);
       const narrow = narrowedTo(input);
       if (
-        input.ventureId !== undefined &&
+        (input.ventureId !== undefined || input.allPurses === true) &&
         !context.roles.some((role) => role === "owner")
       ) {
         throw forbidden(OWNER_ONLY);
@@ -123,10 +127,16 @@ export const moneyRouter = {
       const rows = await context.db.query.moneyEvent.findMany({
         where: {
           farmId: context.farm.id,
-          // Whose money: the Farm's own unless a Venture is asked for by name. The two never appear in
-          // one list, because a list that mixed them would add up to a figure that is nobody's.
-          purseVentureId:
-            input.ventureId === undefined ? THE_FARMS_PURSE : input.ventureId,
+          // Whose money: the Farm's own unless a Venture is asked for by name, or every purse at once — each entry then
+          // saying whose, and the totals kept apart below, because a figure that mixed them would be nobody's.
+          ...(input.allPurses
+            ? {}
+            : {
+                purseVentureId:
+                  input.ventureId === undefined
+                    ? THE_FARMS_PURSE
+                    : input.ventureId,
+              }),
           occurredAt: { gte: from, lt: until },
           ...olderThan("occurredAt", input.before),
           RAW: narrow,
@@ -204,19 +214,33 @@ export const moneyRouter = {
         reference: row.reference,
       }));
       // Told from every entry the list is narrowed to, not from the rows above: what the screens' totals read.
-      const whose = { ventureId: input.ventureId, from, until };
-      const [totals, categories, waiting] = await Promise.all([
+      // Every purse at once still totals the Farm's own: each Venture's comes apart beside it.
+      const whose = {
+        ventureId: input.allPurses ? undefined : input.ventureId,
+        from,
+        until,
+      };
+      const [totals, categories, waiting, ventures] = await Promise.all([
         moneyTotalsOf(context.db, context.farm.id, {
           ...whose,
           narrowed: narrow(moneyEvent),
         }),
         categoriesIn(context.db, context.farm.id, whose),
-        waitingForTheOwner(context.db, context.farm.id, input.ventureId),
+        waitingForTheOwner(context.db, context.farm.id, whose.ventureId),
+        input.allPurses
+          ? venturesTotalsOf(context.db, context.farm.id, {
+              from,
+              until,
+              narrowed: narrow(moneyEvent),
+            })
+          : [],
       ]);
       return {
         events,
         more: rows.length > LISTED,
         totals,
+        /** Each Venture's money in the period, told apart, where every purse was asked for. */
+        venturesApart: ventures,
         categories,
         waiting,
       };
