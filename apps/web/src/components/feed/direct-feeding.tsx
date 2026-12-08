@@ -13,7 +13,7 @@ import { Loaded, Notice } from "@/components/page";
 import { FormField, FormSheet, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { figuresOf, refusalKeyOf } from "@/lib/correction-refusal";
-import { useDirectPens } from "@/lib/direct-pens";
+import { useDirectPens, useDirectReach } from "@/lib/direct-pens";
 import { answeredOrGoOn, SAVING_PATIENCE_MS } from "@/lib/patience";
 import { pinAnswerOf } from "@/lib/pin-answer";
 import { keptEntryId, queueDirect } from "@/lib/record-offline";
@@ -68,6 +68,7 @@ const WhichDays = ({
   asked: Asked;
   onAsk: (asked: Asked) => void;
 }) => {
+  const { minDay } = useDirectReach();
   const { t } = useLanguage();
   const [typed, setTyped] = useState(asked);
   const pens = useDirectPens();
@@ -93,6 +94,7 @@ const WhichDays = ({
         <Input
           id="direct-from"
           max={typed.to}
+          min={minDay}
           onChange={(event) => setTyped({ ...typed, from: event.target.value })}
           type="date"
           value={typed.from}
@@ -102,6 +104,7 @@ const WhichDays = ({
         <Input
           id="direct-to"
           max={farmDayOf(new Date())}
+          min={minDay}
           onChange={(event) => setTyped({ ...typed, to: event.target.value })}
           type="date"
           value={typed.to}
@@ -122,13 +125,14 @@ const WhichDays = ({
 /** Why a day cannot be written here, in words, or nothing where it can. */
 const whyNotWords = (
   day: Day,
-  t: (key: MessageKey) => string
+  t: (key: MessageKey) => string,
+  beyond: MessageKey
 ): string | null => {
   if (day.held) {
     return t(HELD_WORDS[day.held] ?? "direct.feed.fedAlready");
   }
   if (day.beyondReach) {
-    return t("direct.beyondReach");
+    return t(beyond);
   }
   return day.onRation ? null : t("direct.feed.noRation");
 };
@@ -147,7 +151,8 @@ const DayLine = ({
 }) => {
   const { t, language } = useLanguage();
   const id = `direct-on-${day.day}`;
-  const whyNot = whyNotWords(day, t);
+  const { beyond } = useDirectReach();
+  const whyNot = whyNotWords(day, t, beyond);
   return (
     <li
       className={cn(

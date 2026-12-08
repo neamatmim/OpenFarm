@@ -9,7 +9,7 @@ import {
 
 import type { Tx } from "./audit";
 import type { DirectWhen, DirectWriter } from "./direct-entry-store";
-import { assertMayWriteThen, raiseAndWrite } from "./direct-entry-store";
+import { assertMayWriteAtBoth, raiseAndWrite } from "./direct-entry-store";
 import { requirePen } from "./herd-store";
 import { refuse } from "./refuse";
 import { contentOf } from "./sop-content";
@@ -156,10 +156,10 @@ export const writeMilkingDirectOn = async (
   context: DirectWriter,
   penId: string,
   { day, session, cows, tankLiters }: DirectMilkingSession,
-  { now, doneAt = now }: DirectWhen
+  { now, doneAt = now, doneAtByTheFarm }: DirectWhen
 ): Promise<string> => {
   const dueAt = milkingDueAt(day, session);
-  assertMayWriteThen(context, dueAt, doneAt);
+  assertMayWriteAtBoth(context, dueAt, { doneAt, doneAtByTheFarm });
   await requirePen(tx, context.farm.id, penId);
   const held = await milkingHeld(tx, context.farm.id, penId, day, session);
   if (held === "milking_work_open") {

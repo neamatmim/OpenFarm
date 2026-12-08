@@ -2069,6 +2069,11 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "audit.who": "কে",
   "audit.entity": "রেকর্ড",
   "audit.action": "কাজ",
+  "audit.reason.writtenUpLate": "দেরিতে লেখা",
+  "audit.reason.writtenDirectly": "সরাসরি লেখা",
+  "audit.reason.directEntry": "সরাসরি লেখার জন্য তৈরি",
+  "audit.reason.feedingWrittenDirectly": "খাওয়ানো সরাসরি লেখা",
+  "audit.reason.milkingWrittenDirectly": "দোহন সরাসরি লেখা",
   "audit.reason": "কারণ",
   "audit.calledOffBy.animal_left": "বাতিল: পশুটি খামার ছেড়ে গেছে",
   "audit.calledOffBy.observation_withdrawn":

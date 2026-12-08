@@ -1,3 +1,4 @@
+import type { MessageKey } from "@OpenFarm/i18n";
 import { formatDate } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import {
@@ -148,9 +149,32 @@ const ActionBadge = ({ event }: { event: AuditEvent }) => {
   );
 };
 
+/**
+ * The reasons the farm itself writes into the trail, in English as it keeps them, by the words a reader reads (the survey
+ * of 2026-12-08): translated on read, so every entry already written reads in the reader's language too. A reason
+ * somebody typed is theirs, and shown as they typed it.
+ */
+const SYSTEM_REASON_WORD: Readonly<Record<string, MessageKey>> = {
+  "written up late": "audit.reason.writtenUpLate",
+  "written directly": "audit.reason.writtenDirectly",
+  "direct entry": "audit.reason.directEntry",
+  "feeding written directly": "audit.reason.feedingWrittenDirectly",
+  "milking written directly": "audit.reason.milkingWrittenDirectly",
+};
+
+/** A reason in the reader's words where the farm wrote it, or as somebody typed it. */
+const useReasonSaid = () => {
+  const t = useT();
+  return (reason: string) => {
+    const key = SYSTEM_REASON_WORD[reason];
+    return key ? t(key) : reason;
+  };
+};
+
 /** Why it happened: the reason somebody gave, what closed or reopened the work, and why the farm raised work. */
 const Why = ({ event }: { event: AuditEvent }) => {
   const t = useT();
+  const reasonSaid = useReasonSaid();
   const because = becauseOf(event.after);
   const raised = whyRaised(event);
   if (!(event.reason || because || raised.length > 0)) {
@@ -158,7 +182,7 @@ const Why = ({ event }: { event: AuditEvent }) => {
   }
   return (
     <div className="flex flex-col gap-0.5">
-      {event.reason ? <p>{event.reason}</p> : null}
+      {event.reason ? <p>{reasonSaid(event.reason)}</p> : null}
       {because ? <p className="text-muted-foreground">{t(because)}</p> : null}
       {raised.map((line) => (
         <p className="text-muted-foreground" key={line.key}>
@@ -287,6 +311,7 @@ const trailColumns = column.columns([
 
 /** One event on a phone: what was done to which record, who did it and when, why — and the way into it. */
 const TrailCard = ({ row }: { row: TrailRow }) => {
+  const reasonSaid = useReasonSaid();
   const { t, language } = useLanguage();
   return (
     <button
@@ -308,7 +333,9 @@ const TrailCard = ({ row }: { row: TrailRow }) => {
           {row.roleUsed ? ` · ${t(`role.${row.roleUsed}`)}` : ""} ·{" "}
           {formatDate(new Date(row.receivedAt), language, "dateTime")}
         </span>
-        {row.reason ? <span className="line-clamp-2">{row.reason}</span> : null}
+        {row.reason ? (
+          <span className="line-clamp-2">{reasonSaid(row.reason)}</span>
+        ) : null}
       </div>
       <ChevronRight
         aria-hidden

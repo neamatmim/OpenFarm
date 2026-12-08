@@ -289,7 +289,7 @@ const CounterpartiesPage = () => {
       </Section>
       {/* Keyed by whom, so a sheet starts from his own record and never another's. */}
       <EditPersonSheet
-        key={act?.kind === "edit" ? act.person.id : "none"}
+        key={act?.kind === "edit" ? `edit-${act.person.id}` : "edit-none"}
         onClose={() => setAct(null)}
         onNameTaken={(otherId) => {
           if (act?.kind === "edit" && owner) {
@@ -302,7 +302,9 @@ const CounterpartiesPage = () => {
         firstChoice={act?.kind === "merge" ? act.firstChoice : null}
         from={act?.kind === "merge" ? act.person : null}
         key={
-          act?.kind === "merge" ? `${act.person.id}-${act.firstChoice}` : "none"
+          act?.kind === "merge"
+            ? `merge-${act.person.id}-${act.firstChoice}`
+            : "merge-none"
         }
         onClose={() => setAct(null)}
         people={all}

@@ -3659,7 +3659,9 @@ export const enCore = {
     "The farm's money and a venture's are never added together — a venture's money is its investors'.",
   "money.prepaidUsedNoMove":
     "No money moved — this month's repayment was met from the advance the farm held",
-  "money.ofPeriod": "This period — in hand, at the bank and on bKash",
+  "money.ofPeriod":
+    "The farm's own, this period — in hand, at the bank and on bKash",
+  "money.ofAVenture": "A venture's money, this period",
   "money.ofNarrowed": "Only what is filtered",
   "money.search": "Search a name, tag, amount or note",
   "byHand.hint": "For money no other record makes: wages, dung sold, repairs.",
@@ -4868,6 +4870,8 @@ export const enCore = {
     "Write a pen's morning or evening milking without the Playbook: each cow's liters, and the tank's total. The cows in milk that stood in the pen that day are shown; for a cow left empty, choose why she was passed.",
   "direct.milk.day": "Day",
   "direct.milk.session": "Milking",
+  "direct.milk.chooseSession": "Choose the milking",
+  "direct.milk.chooseWhy": "Choose a reason",
   "direct.milk.morning": "Morning",
   "direct.milk.evening": "Evening",
   "direct.milk.show": "Show the cows",
@@ -6870,6 +6874,9 @@ export const enCore = {
     "The evening count in {pen} found {counted, plural, one {# animal} other {# animals}}; the register has {expected}",
   "animals.markNotFound": "Mark not found",
   "animals.calved": "She has calved",
+  "direct.breeding.confirm":
+    "The work for {tag} will be opened and put on today's list. You write it there once opened.",
+  "direct.breeding.open": "Open the work",
   "direct.breeding.service": "Write a service",
   "direct.breeding.pregnancyCheck": "Write a pregnancy check",
   "direct.breeding.dryOff": "Write a dry-off",
@@ -6877,6 +6884,9 @@ export const enCore = {
   "dose.lotNumber": "Lot number (if there is one)",
   "dose.lotNumberHint":
     "The batch number on the vial or the box. The vaccination register shows it.",
+  "direct.beyondReach.manager": "A day this old is the owner's to write.",
+  "direct.beyondReach.staff":
+    "Days before yesterday are the manager's to write.",
   "direct.beyondReach": "A day this old is beyond what you may write.",
   "refusal.directBeyondStaffReach":
     "Barn staff write today's and yesterday's; older is the manager's",

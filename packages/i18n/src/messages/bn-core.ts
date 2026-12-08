@@ -3377,7 +3377,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "খামারের টাকা আর ভেঞ্চারের টাকা কখনো যোগ করা হয় না — ভেঞ্চারের টাকা তার বিনিয়োগকারীদের।",
   "money.prepaidUsedNoMove":
     "টাকা নড়েনি — খামারের হাতের অগ্রিম থেকে এই মাসের খরচ ফেরত মেটানো হয়েছে",
-  "money.ofPeriod": "এই সময়ে — হাতে, ব্যাংকে আর বিকাশে সব",
+  "money.ofPeriod": "খামারের নিজের, এই সময়ে — হাতে, ব্যাংকে আর বিকাশে",
+  "money.ofAVenture": "ভেঞ্চারের টাকা, এই সময়ে",
   "money.ofNarrowed": "শুধু বাছাই করা হিসাব",
   "money.search": "নাম, ট্যাগ, পরিমাণ বা মন্তব্য খুঁজুন",
   "byHand.hint":
@@ -4537,6 +4538,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "প্লেবুক ছাড়াই একটি পেনের সকাল বা বিকেলের দোহন লিখুন: প্রতিটি গাভীর লিটার, আর ট্যাংকের মোট। সেদিন সেই পেনে দুধে থাকা গাভীগুলো দেখানো হয়; যে গাভীর ঘর ফাঁকা রাখবেন, তাকে বাদ দেওয়ার কারণ বেছে নিন।",
   "direct.milk.day": "দিন",
   "direct.milk.session": "বেলা",
+  "direct.milk.chooseSession": "বেলা বেছে নিন",
+  "direct.milk.chooseWhy": "কারণ বেছে নিন",
   "direct.milk.morning": "সকাল",
   "direct.milk.evening": "বিকেল",
   "direct.milk.show": "গাভীগুলো দেখান",
@@ -6408,6 +6411,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "সন্ধ্যার গণনায় {pen}-এ {counted}টি পশু পাওয়া গেছে, খাতায় আছে {expected}টি",
   "animals.markNotFound": "পাওয়া যাচ্ছে না বলে জানান",
   "animals.calved": "বাচ্চা দিয়েছে",
+  "direct.breeding.confirm":
+    "{tag}-এর জন্য কাজটা খোলা হবে, আর আজকের কাজের তালিকায় উঠবে। খুলে সেখানেই লিখবেন।",
+  "direct.breeding.open": "কাজ খুলুন",
   "direct.breeding.service": "পাল দেওয়া লিখুন",
   "direct.breeding.pregnancyCheck": "গর্ভ পরীক্ষা লিখুন",
   "direct.breeding.dryOff": "দুধ বন্ধ করা লিখুন",
@@ -6415,6 +6421,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "dose.lotNumber": "লট নম্বর (যদি থাকে)",
   "dose.lotNumberHint":
     "শিশি বা বাক্সের গায়ে লেখা ব্যাচ নম্বর। টিকার রেজিস্টারে এটাই দেখায়।",
+  "direct.beyondReach.manager": "এত পুরনো দিন মালিক লেখেন।",
+  "direct.beyondReach.staff": "গতকালের আগের দিন ম্যানেজার লেখেন।",
   "direct.beyondReach": "এত পুরনো দিন আপনার লেখার সীমার বাইরে।",
   "refusal.directBeyondStaffReach":
     "খামারকর্মীরা আজ আর গতকালের লেখা লেখেন; তার আগের দিন ম্যানেজার লেখেন",

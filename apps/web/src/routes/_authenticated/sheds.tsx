@@ -261,7 +261,9 @@ const HerdPage = () => {
         }
         handleSubmit={save}
         key={
-          naming ? `${naming.kind}-${"id" in naming ? naming.id : ""}` : "none"
+          naming
+            ? `name-${naming.kind}-${"id" in naming ? naming.id : ""}`
+            : "name-none"
         }
         label={words.label}
         onOpenChange={(open) => {
@@ -275,7 +277,7 @@ const HerdPage = () => {
         title={words.title}
       />
       <CapacityDialog
-        key={sizing?.id ?? "none"}
+        key={`size-${sizing?.id ?? "none"}`}
         onOpenChange={(open) => {
           if (!open) {
             setSizing(null);

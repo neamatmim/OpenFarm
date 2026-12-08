@@ -1,5 +1,5 @@
 import type { DirectMilking as Session } from "@OpenFarm/domain";
-import { farmDayOf } from "@OpenFarm/domain";
+import { NOT_IN_THE_PAPER, farmDayOf } from "@OpenFarm/domain";
 import type { Language, MessageKey } from "@OpenFarm/i18n";
 import { formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
@@ -11,13 +11,13 @@ import { useState } from "react";
 import { Loaded, Notice } from "@/components/page";
 import { FormField, FormSheet, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
-import { useDirectPens } from "@/lib/direct-pens";
+import { useDirectPens, useDirectReach, usePassedAs } from "@/lib/direct-pens";
 import { queueDirect, sendOrKeep } from "@/lib/record-offline";
 import { useRefused } from "@/lib/refused";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
-import type { MilkingTyped } from "./direct-milking-model";
+import type { MilkingTyped, PassedAs } from "./direct-milking-model";
 import {
   NOTHING_TYPED,
   cowsAddUpTo,
@@ -39,7 +39,7 @@ const said = (words: { bn: string; en?: string | null }, language: Language) =>
   language === "en" ? (words.en ?? words.bn) : words.bn;
 
 /** Why a session may not be written here, in words, or nothing where it may. */
-const whyNot = (seen: Seen): MessageKey | null => {
+const whyNot = (seen: Seen, beyond: MessageKey): MessageKey | null => {
   if (seen.held === "milking_work_open") {
     return "direct.milk.playbookOpen";
   }
@@ -50,19 +50,23 @@ const whyNot = (seen: Seen): MessageKey | null => {
     return "direct.milk.notCome";
   }
   if (seen.beyondReach) {
-    return "direct.beyondReach";
+    return beyond;
   }
   return seen.cows.length === 0 ? "direct.milk.none" : null;
 };
 
-/** Which Pen, day and milking to write. */
+/** Which Pen, day and milking, as they are being chosen: no milking until one is chosen. */
+type Choosing = Omit<Asked, "session"> & { session: Session | "" };
+
+/** Which Pen, day and milking to write: the milking chosen each time, never taken as the morning's unasked. */
 const WhichSession = ({
   asked,
   onAsk,
 }: {
-  asked: Asked;
+  asked: Choosing;
   onAsk: (asked: Asked) => void;
 }) => {
+  const { minDay } = useDirectReach();
   const { t } = useLanguage();
   const [typed, setTyped] = useState(asked);
   const pens = useDirectPens();
@@ -88,6 +92,7 @@ const WhichSession = ({
         <Input
           id="milk-direct-day"
           max={farmDayOf(new Date())}
+          min={minDay}
           onChange={(event) => setTyped({ ...typed, day: event.target.value })}
           type="date"
           value={typed.day}
@@ -97,17 +102,28 @@ const WhichSession = ({
         <NativeSelect
           id="milk-direct-session"
           onChange={(event) =>
-            setTyped({ ...typed, session: event.target.value as Session })
+            setTyped({
+              ...typed,
+              session: event.target.value as Session | "",
+            })
           }
           value={typed.session}
         >
+          <option value="">{t("direct.milk.chooseSession")}</option>
           <option value="morning">{t("direct.milk.morning")}</option>
           <option value="evening">{t("direct.milk.evening")}</option>
         </NativeSelect>
       </FormField>
       <Button
-        disabled={typed.penId === "" || typed.day === ""}
-        onClick={() => onAsk(typed)}
+        disabled={
+          typed.penId === "" || typed.day === "" || typed.session === ""
+        }
+        onClick={() => {
+          const { session } = typed;
+          if (session !== "") {
+            onAsk({ ...typed, session });
+          }
+        }}
         type="button"
         variant="outline"
       >
@@ -117,17 +133,24 @@ const WhichSession = ({
   );
 };
 
-/** Each cow that stood there in milk: her liters, or why she was passed. */
+/** Each cow that stood there in milk: her liters, or why she was passed — Barn Staff writing what they milked choose
+ *  the reason, and are not offered "not in the paper", which is for the paper written up. */
 const Cows = ({
   seen,
   typed,
+  passedAs,
   onTyped,
 }: {
   seen: Seen;
   typed: MilkingTyped;
+  passedAs: PassedAs;
   onTyped: (typed: MilkingTyped) => void;
 }) => {
   const { t, language } = useLanguage();
+  const reasons =
+    passedAs === "chosen"
+      ? seen.skipReasons.filter((one) => one.bn !== NOT_IN_THE_PAPER.bn)
+      : seen.skipReasons;
   return (
     <ul className="flex flex-col">
       {seen.cows.map((cow) => {
@@ -168,9 +191,15 @@ const Cows = ({
                       why: { ...typed.why, [cow.id]: event.target.value },
                     })
                   }
-                  value={typed.why[cow.id] ?? seen.skipReasons[0]?.bn ?? ""}
+                  value={
+                    typed.why[cow.id] ??
+                    (passedAs === "chosen" ? "" : (reasons[0]?.bn ?? ""))
+                  }
                 >
-                  {seen.skipReasons.map((reason) => (
+                  {passedAs === "chosen" ? (
+                    <option value="">{t("direct.milk.chooseWhy")}</option>
+                  ) : null}
+                  {reasons.map((reason) => (
                     <option key={reason.bn} value={reason.bn}>
                       {said(reason, language)}
                     </option>
@@ -228,6 +257,10 @@ const DirectMilkingSheet = ({
 }) => {
   const { t } = useLanguage();
   const refusedSay = useRefused();
+  // Barn Staff write what they milked, in the shed: a cow they passed is passed for the reason they choose. Those who
+  // run the farm may be writing it up from the paper, where a cow it says nothing of is "not in the paper".
+  const passedAs: PassedAs = usePassedAs();
+  const reach = useDirectReach();
   const queryClient = useQueryClient();
   const [asked, setAsked] = useState<Asked | null>(null);
   const [typed, setTyped] = useState<MilkingTyped>(NOTHING_TYPED);
@@ -242,9 +275,11 @@ const DirectMilkingSheet = ({
     }),
     enabled: open && asked !== null,
   });
-  const why = seen.data ? whyNot(seen.data) : null;
+  const why = seen.data ? whyNot(seen.data, reach.beyond) : null;
   const ready =
-    seen.data !== undefined && why === null && isWhole(seen.data.cows, typed);
+    seen.data !== undefined &&
+    why === null &&
+    isWhole(seen.data.cows, typed, passedAs);
   const send = async () => {
     if (!(asked && seen.data)) {
       return;
@@ -287,9 +322,7 @@ const DirectMilkingSheet = ({
       wide
     >
       <WhichSession
-        asked={
-          asked ?? { penId: "", day: farmDayOf(new Date()), session: "morning" }
-        }
+        asked={asked ?? { penId: "", day: farmDayOf(new Date()), session: "" }}
         onAsk={(next) => {
           setAsked(next);
           setTyped(NOTHING_TYPED);
@@ -300,7 +333,12 @@ const DirectMilkingSheet = ({
           {seen.data && why ? <Notice title={t(why)} tone="info" /> : null}
           {seen.data && why === null ? (
             <>
-              <Cows onTyped={setTyped} seen={seen.data} typed={typed} />
+              <Cows
+                onTyped={setTyped}
+                passedAs={passedAs}
+                seen={seen.data}
+                typed={typed}
+              />
               <Tank onTyped={setTyped} seen={seen.data} typed={typed} />
             </>
           ) : null}

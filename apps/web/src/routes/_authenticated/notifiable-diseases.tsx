@@ -533,7 +533,7 @@ const NotifiablePage = () => {
           <AddDiseaseDialog onOpenChange={setAdding} open={adding} />
           <RenameDiseaseDialog
             disease={renaming}
-            key={renaming?.id ?? "none"}
+            key={`rename-${renaming?.id ?? "none"}`}
             onOpenChange={(open) => {
               if (!open) {
                 setRenaming(null);
@@ -542,7 +542,7 @@ const NotifiablePage = () => {
           />
           <OtherNamesDialog
             disease={naming}
-            key={naming?.id ?? "none"}
+            key={`name-${naming?.id ?? "none"}`}
             onOpenChange={(open) => {
               if (!open) {
                 setNaming(null);
@@ -552,7 +552,7 @@ const NotifiablePage = () => {
           <ChangeDialog
             back={changing?.back ?? false}
             disease={changing?.disease ?? null}
-            key={changing?.disease.id ?? "none"}
+            key={`change-${changing?.disease.id ?? "none"}`}
             onOpenChange={(open) => {
               if (!open) {
                 setChanging(null);

@@ -393,6 +393,14 @@ const DirectCountSheet = ({
 }) => {
   const { t } = useLanguage();
   const [when, setWhen] = useState<When>(now);
+  // A sheet opened again is a count made now, not when the page was first opened: the morning's page, the evening's count.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setWhen(now());
+    }
+  }
   const sheds = useQuery({
     ...orpc.sheds.list.queryOptions(),
     enabled: open && kind === "headCount",

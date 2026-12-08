@@ -33,16 +33,28 @@ export const tankOf = (
   typed: MilkingTyped
 ): string => typed.tank ?? String(cowsAddUpTo(cows, typed));
 
-/** Whether the session is ready to send: every cow's box a figure or empty, a cow given, and the tank a figure. */
+/** How a cow left empty is passed: as not in the paper, for one written up from it, or — for Barn Staff writing what
+ *  they milked — only for the reason they choose. */
+export type PassedAs = "paper" | "chosen";
+
+/** Whether the session is ready to send: every cow's box a figure or empty, a cow given, the tank a figure, and — where
+ *  a reason must be chosen — one chosen for each cow left empty. */
 export const isWhole = (
   cows: readonly { id: string }[],
-  typed: MilkingTyped
+  typed: MilkingTyped,
+  passedAs: PassedAs = "paper"
 ): boolean => {
   const said = cows.map((cow) => typed.liters[cow.id] ?? "");
   return (
     said.every((one) => one.trim() === "" || isFigure(one)) &&
     said.some((one) => one.trim() !== "") &&
-    isFigure(tankOf(cows, typed))
+    isFigure(tankOf(cows, typed)) &&
+    (passedAs === "paper" ||
+      cows.every(
+        (cow) =>
+          (typed.liters[cow.id] ?? "").trim() !== "" ||
+          (typed.why[cow.id] ?? "") !== ""
+      ))
   );
 };
 
@@ -54,7 +66,7 @@ export const cowsOf = (cows: readonly { id: string }[], typed: MilkingTyped) =>
       ? {
           animalId: cow.id,
           liters: null,
-          skipReason: typed.why[cow.id] ?? NOT_IN_THE_PAPER.bn,
+          skipReason: typed.why[cow.id] || NOT_IN_THE_PAPER.bn,
         }
       : { animalId: cow.id, liters: Number(said) };
   });

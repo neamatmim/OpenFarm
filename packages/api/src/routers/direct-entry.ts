@@ -33,6 +33,7 @@ import { protectedProcedure } from "../index";
 import type { RefusalReason, RoleName } from "../roles";
 import { forbidden, requireRole } from "../roles";
 import { requireAnimalInScope, requirePenInScope } from "../scope";
+import { sopsInForce } from "../sops-in-force";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -109,6 +110,22 @@ const assertDays = (from: string, to: string) => {
  * Manager's — the Manager's as far back as they may put an entry right.
  */
 export const directEntryRouter = {
+  /**
+   * Which of a Pen's routine this farm writes directly (the Owner, 2026-12-08): its feeding while no procedure of the
+   * Playbook in force feeds a Pen, its milking while none records a cow's milk. Where the Playbook keeps it, its work is
+   * where it is written, and the forms are not offered.
+   */
+  writesDirectly: protectedProcedure
+    .use(requireRole("owner", "manager", "staff"))
+    .handler(async ({ context }) => {
+      const inForce = await sopsInForce(context.db, context.farm.id);
+      const kept = (kind: string) =>
+        inForce.some((one) =>
+          one.content.steps.some((step) => step.effect?.kind === kind)
+        );
+      return { feeding: !kept("feeding"), milking: !kept("milk_record") };
+    }),
+
   /** A Pen's days: what its Ration owed it each day, and whether each may be written. */
   feedingDays: protectedProcedure
     .use(requireRole("owner", "manager", "staff"))

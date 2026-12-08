@@ -258,7 +258,10 @@ const useWhoseSaid = (whose: Whose | undefined, isOwner: boolean) => {
   }
   if (whose?.kind === "venture") {
     const named = ventures.data?.find((one) => one.id === whose.ventureId);
-    return named ? t("money.ofVenture", { venture: named.name }) : null;
+    // Said as a Venture's while its name is on its way, never as the Farm's own.
+    return named
+      ? t("money.ofVenture", { venture: named.name })
+      : t("money.ofAVenture");
   }
   return null;
 };
