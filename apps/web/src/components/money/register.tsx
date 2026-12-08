@@ -390,11 +390,33 @@ const RegisterFilters = ({
     onChange({ ...filters, [key]: value });
   const [open, setOpen] = useState(false);
   // The words searched for stand in their own box; how many of the folded choices are made is said on the button.
+  // Whose money is a row of its own and no narrowing, so it is not among them.
   const narrowing = Object.keys(
-    filtersAsked({ ...filters, search: "" })
+    filtersAsked({ ...filters, search: "", whose: { kind: "farm" } })
   ).length;
   return (
     <FilterBar className="border-b pb-4">
+      {/* Whose money: the Farm's own, every purse at once, or one Venture's (the Owner, 2026-12-08) — first, never folded
+        away on a phone, and wide enough there to read a Venture's name. */}
+      {ventures.length > 0 ? (
+        <NativeSelect
+          aria-label={t("money.whose")}
+          className="w-full sm:w-80"
+          onChange={(event) => set("whose", whoseOf(event.target.value))}
+          value={whoseValue(filters.whose)}
+        >
+          <option value="">{t("money.whose.farm")}</option>
+          <option value="all">{t("money.whose.all")}</option>
+          {ventures.map((one) => (
+            <option
+              key={one.id}
+              value={whoseValue({ kind: "venture", ventureId: one.id })}
+            >
+              {one.name}
+            </option>
+          ))}
+        </NativeSelect>
+      ) : null}
       <div className="flex gap-2">
         <div className="relative flex-1 sm:w-72">
           <Search
@@ -433,26 +455,6 @@ const RegisterFilters = ({
         className={cn("grid-cols-2 gap-3 sm:flex", open ? "grid" : "hidden")}
         id={FILTERS_ID}
       >
-        {/* Whose money: the Farm's own, every purse at once, or one Venture's (the Owner, 2026-12-08). */}
-        {ventures.length > 0 ? (
-          <NativeSelect
-            aria-label={t("money.whose")}
-            className="sm:w-52"
-            onChange={(event) => set("whose", whoseOf(event.target.value))}
-            value={whoseValue(filters.whose)}
-          >
-            <option value="">{t("money.whose.farm")}</option>
-            <option value="all">{t("money.whose.all")}</option>
-            {ventures.map((one) => (
-              <option
-                key={one.id}
-                value={whoseValue({ kind: "venture", ventureId: one.id })}
-              >
-                {one.name}
-              </option>
-            ))}
-          </NativeSelect>
-        ) : null}
         <NativeSelect
           aria-label={t("byHand.category")}
           className="sm:w-48"

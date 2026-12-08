@@ -28,6 +28,10 @@ const OwedEitherWay = ({
   const { t } = useLanguage();
   const asMoney = useMoney();
   const owesBack = owedMoney < 0;
+  // Nothing either way, and no Advance: nothing said, rather than a row of noughts.
+  if (Math.round(owedMoney) === 0 && Math.round(prepaidMoney) <= 0) {
+    return <span />;
+  }
   return (
     <span className="flex flex-col text-sm tabular-nums">
       <span>

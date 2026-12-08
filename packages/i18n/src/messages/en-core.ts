@@ -3659,7 +3659,9 @@ export const enCore = {
     "The farm's money and a venture's are never added together — a venture's money is its investors'.",
   "money.prepaidUsedNoMove":
     "No money moved — this month's repayment was met from the advance the farm held",
-  "money.ofPeriod": "This period — in hand, at the bank and on bKash",
+  "money.ofPeriod":
+    "The farm's own, this period — in hand, at the bank and on bKash",
+  "money.ofAVenture": "A venture's money, this period",
   "money.ofNarrowed": "Only what is filtered",
   "money.search": "Search a name, tag, amount or note",
   "byHand.hint": "For money no other record makes: wages, dung sold, repairs.",
