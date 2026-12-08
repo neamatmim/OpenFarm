@@ -72,11 +72,17 @@ export const directFeedingEntry: EntryKind<
     after: async (tx, { instanceId }) =>
       (await workAsWritten(tx, instanceId)) ?? null,
   }),
-  apply: async (tx, context, { penId, ...day }, { doneAt, receivedAt }) => {
+  apply: async (
+    tx,
+    context,
+    { penId, ...day },
+    { doneAt, doneAtByTheFarm, receivedAt }
+  ) => {
     requirePenInScope(context.scope, penId);
     const instanceId = await writeFeedingDirectOn(tx, context, penId, day, {
       now: receivedAt,
       doneAt,
+      doneAtByTheFarm,
     });
     return { instanceId };
   },
@@ -97,11 +103,17 @@ export const directMilkingEntry: EntryKind<
     after: async (tx, { instanceId }) =>
       (await workAsWritten(tx, instanceId)) ?? null,
   }),
-  apply: async (tx, context, { penId, ...session }, { doneAt, receivedAt }) => {
+  apply: async (
+    tx,
+    context,
+    { penId, ...session },
+    { doneAt, doneAtByTheFarm, receivedAt }
+  ) => {
     requirePenInScope(context.scope, penId);
     const instanceId = await writeMilkingDirectOn(tx, context, penId, session, {
       now: receivedAt,
       doneAt,
+      doneAtByTheFarm,
     });
     return { instanceId };
   },

@@ -72,6 +72,9 @@ const ENTRIES = {
 const SENT_AT_ONCE: Partial<Record<SyncKind, AuditEntity>> = {
   animal_move: "animal",
   observation: "observation",
+  // A Pen's day of feed or one of its milkings written directly: sent at once and kept too, under the one id.
+  direct_feeding: "sop_instance",
+  direct_milking: "sop_instance",
 };
 
 /**

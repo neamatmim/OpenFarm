@@ -351,7 +351,23 @@ export interface DirectWhen {
   now: Date;
   /** When it was written: what how far back it may go is asked of. Now, but for a phone's held entry. */
   doneAt?: Date;
+  /** When it was written by the farm's clock, where the phone that held it was found behind: how far back it may go
+   *  is asked at both, as every held gate is (`EntryTimes.doneAtByTheFarm`). */
+  doneAtByTheFarm?: Date;
 }
+
+/** How far back work written directly may go, asked at when it was written and, for a phone found behind, at the farm's
+ *  time for it too: a phone's clock is no way past the writer's reach. */
+export const assertMayWriteAtBoth = (
+  context: DirectWriter,
+  dueAt: Date,
+  { doneAt, doneAtByTheFarm }: { doneAt: Date; doneAtByTheFarm?: Date }
+): void => {
+  assertMayWriteThen(context, dueAt, doneAt);
+  if (doneAtByTheFarm) {
+    assertMayWriteThen(context, dueAt, doneAtByTheFarm);
+  }
+};
 
 /**
  * Writes what a Pen was fed on one day, all of it or none, without the Playbook, on the transaction it is given: one
@@ -364,14 +380,14 @@ export const writeFeedingDirectOn = async (
   context: DirectWriter,
   penId: string,
   { day, lines }: DirectFeedingDay,
-  { now, doneAt = now }: DirectWhen
+  { now, doneAt = now, doneAtByTheFarm }: DirectWhen
 ): Promise<string> => {
   // Asked of the day, not its noon: a day still to come is said as now.
   if (day > farmDayOf(doneAt)) {
     throw refuse("direct_day_not_come", "That day has not come yet");
   }
   const dueAt = directDueAt(day, doneAt);
-  assertMayWriteThen(context, dueAt, doneAt);
+  assertMayWriteAtBoth(context, dueAt, { doneAt, doneAtByTheFarm });
   await requirePen(tx, context.farm.id, penId);
   const held = await feedingDayHeld(tx, context.farm.id, penId, day);
   if (held === "fed_that_day_already") {
