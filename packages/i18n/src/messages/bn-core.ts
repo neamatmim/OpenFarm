@@ -3859,6 +3859,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "owner.monthNet": "এ মাসে আসা-যাওয়ার ফারাক {net}",
   "owner.farmsOwnNow": "খামারের নিজের টাকা",
   "owner.accountsNotRead": "এখনো মেলানো হয়নি, তাই শূন্য ধরা: {names}",
+  "owner.farmsOwnAhead":
+    "এর মধ্যে ভেঞ্চারের অগ্রিম {amount} — খরচ না হলে ফেরত দিতে হবে",
   "owner.farmsOwnHint": "হাতে আর খামারের হিসাবে, ভেঞ্চারের নগদ বাদে",
   "owner.inAndOut": "এসেছে {in} · গেছে {out}",
   "owner.herd": "খামারে পশু",

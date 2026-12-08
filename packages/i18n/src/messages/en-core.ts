@@ -4164,6 +4164,8 @@ export const enCore = {
   "owner.monthNet": "In less out this month {net}",
   "owner.farmsOwnNow": "The farm's own money",
   "owner.accountsNotRead": "Not yet read, so counting nothing: {names}",
+  "owner.farmsOwnAhead":
+    "Of which {amount} is ventures' advance — to be given back if not used",
   "owner.farmsOwnHint":
     "In the hands and the farm's accounts, the ventures' cash left out",
   "owner.inAndOut": "In {in} · out {out}",

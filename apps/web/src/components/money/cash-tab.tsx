@@ -929,7 +929,13 @@ export const FarmsOwnNow = () => {
         {
           label: t("owner.farmsOwnNow"),
           value: asMoney(farmsOwnMoney),
-          hint: t("owner.farmsOwnHint"),
+          // An answer kept from before the Ventures' Advances were said has none.
+          hint:
+            Math.round(own.data.venturesAheadMoney ?? 0) > 0
+              ? t("owner.farmsOwnAhead", {
+                  amount: asMoney(own.data.venturesAheadMoney ?? 0),
+                })
+              : t("owner.farmsOwnHint"),
           icon: Wallet,
           lead: true,
         },

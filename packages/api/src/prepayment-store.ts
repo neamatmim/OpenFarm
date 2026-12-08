@@ -62,6 +62,21 @@ export const prepaidByEach = async (
   return held;
 };
 
+/**
+ * What the Farm holds ahead of every Venture's money today, together (the Owner, 2026-12-08): in the Farm's accounts and
+ * counted in its own money, as a loan is (ADR 0040), but the Ventures' until it is used — so said beside that figure.
+ */
+export const heldAheadByTheFarm = async (
+  db: Pick<Tx, "query">,
+  farmId: string
+): Promise<number> => {
+  const rows = await db.query.ventureMovement.findMany({
+    where: { farmId, kind: { in: [...PREPAID_KINDS] } },
+    columns: { kind: true, amountMoney: true },
+  });
+  return roundMoney(rows.reduce((sum, one) => sum + prepaidBy(one), 0));
+};
+
 /** What the Farm holds ahead of one Venture's money today. */
 export const prepaidOf = async (
   db: Pick<Tx, "query">,

@@ -24,6 +24,7 @@ import { protectedProcedure } from "../index";
 import { amountInput } from "../money-inputs";
 import { bookingOf } from "../money-store";
 import { farmsOwnMoneyAt } from "../month-store";
+import { heldAheadByTheFarm } from "../prepayment-store";
 import {
   OWNER_ONLY,
   forbidden,
@@ -70,12 +71,17 @@ export const cashRouter = {
     .use(requireOnly("owner", OWNER_ONLY))
     .use(requirePersonalSession())
     .handler(async ({ context }) => {
-      const { position, notReadNames } = await farmsOwnMoneyAt(
-        context.db,
-        context.farm.id,
-        context.clock.now()
-      );
-      return { ...position, accountsNotReadNames: notReadNames };
+      const [{ position, notReadNames }, venturesAheadMoney] =
+        await Promise.all([
+          farmsOwnMoneyAt(context.db, context.farm.id, context.clock.now()),
+          heldAheadByTheFarm(context.db, context.farm.id),
+        ]);
+      return {
+        ...position,
+        accountsNotReadNames: notReadNames,
+        /** Of that, what the Farm holds ahead of the Ventures' money: counted, as a loan is, and said beside it. */
+        venturesAheadMoney,
+      };
     }),
 
   /** Every hand holding the farm's cash for the Owner; a Manager's own for a Manager. */
