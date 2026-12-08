@@ -13,6 +13,7 @@ describe("the money page's period", () => {
 
   it("is not over what is held now — the hands, the draws, what buyers owe — nor the bills to pay", () => {
     expect(MONEY_TABS.filter((tab) => !readsThePeriod(tab))).toEqual([
+      "glance",
       "cash",
       "draws",
       "receivable",

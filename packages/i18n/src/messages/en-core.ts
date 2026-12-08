@@ -3641,6 +3641,19 @@ export const enCore = {
   "money.ventureInOut": "in {in} · out {out}",
   "money.venturesApartHint":
     "A venture's money is its investors' — it is never added to the farm's own. In the list, a venture's rows carry its name.",
+  "glance.tab": "At a glance",
+  "glance.farms": "The farm's own money, now",
+  "glance.farmsHint":
+    "In hand and in the farm's bank and bKash accounts — the ventures' money left out.",
+  "glance.ventures": "The ventures' money, now",
+  "glance.venturesHint":
+    "What each running venture's account should hold, and what it owes the farm. Its name opens its money book.",
+  "glance.noVentures": "No venture is running now",
+  "glance.inItsAccount": "Should hold",
+  "glance.owesTheFarm": "Owes the farm",
+  "glance.takeBack": "Take back {amount} for {month}",
+  "glance.neverAdded":
+    "The farm's money and a venture's are never added together — a venture's money is its investors'.",
   "money.ofPeriod": "This period — in hand, at the bank and on bKash",
   "money.ofNarrowed": "Only what is filtered",
   "money.search": "Search a name, tag, amount or note",

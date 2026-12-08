@@ -3361,6 +3361,18 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "money.ventureInOut": "এসেছে {in} · গেছে {out}",
   "money.venturesApartHint":
     "ভেঞ্চারের টাকা তার বিনিয়োগকারীদের — খামারের নিজের টাকার সাথে যোগ হয় না। তালিকায় ভেঞ্চারের সারিতে তার নাম লেখা থাকে।",
+  "glance.tab": "এক নজরে",
+  "glance.farms": "খামারের নিজের টাকা, এখন",
+  "glance.farmsHint": "হাতে আর খামারের ব্যাংক ও বিকাশ হিসাবে যা আছে — ভেঞ্চারের টাকা বাদে।",
+  "glance.ventures": "ভেঞ্চারগুলোর টাকা, এখন",
+  "glance.venturesHint":
+    "প্রতিটি চলমান ভেঞ্চারের ব্যাংক হিসাবে যা থাকার কথা, আর খামার তার কাছে কত পায়। নামে চাপলে ভেঞ্চারের টাকার খাতা খোলে।",
+  "glance.noVentures": "এখন কোনো চলমান ভেঞ্চার নেই",
+  "glance.inItsAccount": "হিসাবে থাকার কথা",
+  "glance.owesTheFarm": "খামারের পাওনা",
+  "glance.takeBack": "{month}-এর {amount} ফেরত নিন",
+  "glance.neverAdded":
+    "খামারের টাকা আর ভেঞ্চারের টাকা কখনো যোগ করা হয় না — ভেঞ্চারের টাকা তার বিনিয়োগকারীদের।",
   "money.ofPeriod": "এই সময়ে — হাতে, ব্যাংকে আর বিকাশে সব",
   "money.ofNarrowed": "শুধু বাছাই করা হিসাব",
   "money.search": "নাম, ট্যাগ, পরিমাণ বা মন্তব্য খুঁজুন",

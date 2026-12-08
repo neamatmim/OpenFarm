@@ -19,6 +19,7 @@ import {
   Calculator,
   CalendarDays,
   Coins,
+  Eye,
   HandCoins,
   Hourglass,
   PieChart,
@@ -31,6 +32,7 @@ import { useState } from "react";
 import { AccountantExport } from "@/components/accountant-export";
 import { CostsBySide } from "@/components/costs";
 import { EnterMoneySheet } from "@/components/money-entry";
+import { AtAGlance } from "@/components/money/at-a-glance";
 import { CashTab } from "@/components/money/cash-tab";
 import { PeriodBar } from "@/components/money/period-bar";
 import { ReceivableTab } from "@/components/money/receivable-tab";
@@ -61,6 +63,7 @@ import { orpc } from "@/utils/orpc";
 /** Each tab at its own address, the first at the page's own. */
 const TAB_PATHS = {
   register: "/money",
+  glance: "/money/at-a-glance",
   cash: "/money/cash",
   draws: "/money/wage-draws",
   receivable: "/money/receivables",
@@ -76,7 +79,7 @@ const GROUPS = [
     value: "book",
     label: "money.group.book",
     icon: BookOpen,
-    tabs: ["register", "cash", "draws"],
+    tabs: ["register", "glance", "cash", "draws"],
   },
   {
     value: "owed",
@@ -306,6 +309,22 @@ const VenturesApart = ({
   );
 };
 
+/** Every purse now, side by side and never added: the Owner's alone, as a Venture's money is. */
+const glanceTab = (
+  t: (key: MessageKey) => string,
+  isOwner: boolean
+): MoneyPageTab[] =>
+  isOwner
+    ? [
+        {
+          value: "glance",
+          label: t("glance.tab"),
+          icon: Eye,
+          content: <AtAGlance />,
+        },
+      ]
+    : [];
+
 /** Money that has waited for the Owner since before the period shown, and the way to it. */
 const WaitingBefore = ({
   since,
@@ -444,6 +463,7 @@ const MoneyPage = () => {
               </div>
             ),
           },
+          ...glanceTab(t, isOwner),
           {
             value: "cash",
             label: t("cash.tab"),
