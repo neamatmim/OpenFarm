@@ -14,6 +14,38 @@ const isRunning = (state: string) =>
   state !== "settled" && state !== "canceled";
 
 /**
+ * What a Venture and the Farm owe each other now: what it owes the Farm less the Advance the Farm holds of its money —
+ * said as what the Farm is owed, or as what the Farm will give back where it holds more than it is owed, never below
+ * nothing — and that Advance beside it, where it holds one.
+ */
+const OwedEitherWay = ({
+  owedMoney,
+  prepaidMoney,
+}: {
+  owedMoney: number;
+  prepaidMoney: number;
+}) => {
+  const { t } = useLanguage();
+  const asMoney = useMoney();
+  const owesBack = owedMoney < 0;
+  return (
+    <span className="flex flex-col text-sm tabular-nums">
+      <span>
+        <span className="text-muted-foreground">
+          {t(owesBack ? "glance.farmGivesBack" : "glance.owesTheFarm")}{" "}
+        </span>
+        {asMoney(Math.abs(owedMoney))}
+      </span>
+      {Math.round(prepaidMoney) > 0 ? (
+        <span className="text-muted-foreground text-xs">
+          {t("glance.advanceHeld", { amount: asMoney(prepaidMoney) })}
+        </span>
+      ) : null}
+    </span>
+  );
+};
+
+/**
  * Each running Venture's money now, apart from the Farm's: what its account should hold, what it owes the Farm, and —
  * where a month just over is still to be reimbursed — the way to take it back. Each leads to its Venture's page.
  */
@@ -50,12 +82,10 @@ const VenturesNow = () => {
                   </span>
                   {asMoney(one.balanceMoney)}
                 </span>
-                <span className="text-sm tabular-nums">
-                  <span className="text-muted-foreground">
-                    {t("glance.owesTheFarm")}{" "}
-                  </span>
-                  {asMoney(one.owedTheFarmMoney)}
-                </span>
+                <OwedEitherWay
+                  owedMoney={one.owedTheFarmMoney}
+                  prepaidMoney={one.prepaidMoney ?? 0}
+                />
                 {/* A month just over still to be reimbursed: the way to it, on the Venture's page with that month open. */}
                 {one.reimbursementDue ? (
                   <Link

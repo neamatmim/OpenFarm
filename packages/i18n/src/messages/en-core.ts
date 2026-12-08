@@ -3649,6 +3649,9 @@ export const enCore = {
   "glance.venturesHint":
     "What each running venture's account should hold, and what it owes the farm. Its name opens its money book.",
   "glance.noVentures": "No venture is running now",
+  "glance.farmGivesBack": "The farm gives back",
+  "glance.advanceHeld":
+    "The farm holds {amount} of its advance — taken off what it owes",
   "glance.inItsAccount": "Should hold",
   "glance.owesTheFarm": "Owes the farm",
   "glance.takeBack": "Take back {amount} for {month}",

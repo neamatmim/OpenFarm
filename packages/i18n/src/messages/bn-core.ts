@@ -3368,6 +3368,8 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "glance.venturesHint":
     "প্রতিটি চলমান ভেঞ্চারের ব্যাংক হিসাবে যা থাকার কথা, আর খামার তার কাছে কত পায়। নামে চাপলে ভেঞ্চারের টাকার খাতা খোলে।",
   "glance.noVentures": "এখন কোনো চলমান ভেঞ্চার নেই",
+  "glance.farmGivesBack": "খামার ফেরত দেবে",
+  "glance.advanceHeld": "খামারের হাতে এর অগ্রিম {amount} — পাওনা থেকে বাদ দিয়ে",
   "glance.inItsAccount": "হিসাবে থাকার কথা",
   "glance.owesTheFarm": "খামারের পাওনা",
   "glance.takeBack": "{month}-এর {amount} ফেরত নিন",
