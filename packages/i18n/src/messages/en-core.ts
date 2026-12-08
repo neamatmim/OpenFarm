@@ -6872,6 +6872,9 @@ export const enCore = {
     "The evening count in {pen} found {counted, plural, one {# animal} other {# animals}}; the register has {expected}",
   "animals.markNotFound": "Mark not found",
   "animals.calved": "She has calved",
+  "direct.breeding.confirm":
+    "The work for {tag} will be opened and put on today's list. You write it there once opened.",
+  "direct.breeding.open": "Open the work",
   "direct.breeding.service": "Write a service",
   "direct.breeding.pregnancyCheck": "Write a pregnancy check",
   "direct.breeding.dryOff": "Write a dry-off",

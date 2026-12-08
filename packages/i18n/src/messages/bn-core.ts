@@ -6410,6 +6410,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "সন্ধ্যার গণনায় {pen}-এ {counted}টি পশু পাওয়া গেছে, খাতায় আছে {expected}টি",
   "animals.markNotFound": "পাওয়া যাচ্ছে না বলে জানান",
   "animals.calved": "বাচ্চা দিয়েছে",
+  "direct.breeding.confirm":
+    "{tag}-এর জন্য কাজটা খোলা হবে, আর আজকের কাজের তালিকায় উঠবে। খুলে সেখানেই লিখবেন।",
+  "direct.breeding.open": "কাজ খুলুন",
   "direct.breeding.service": "পাল দেওয়া লিখুন",
   "direct.breeding.pregnancyCheck": "গর্ভ পরীক্ষা লিখুন",
   "direct.breeding.dryOff": "দুধ বন্ধ করা লিখুন",

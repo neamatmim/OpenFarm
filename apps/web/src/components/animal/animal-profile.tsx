@@ -22,11 +22,12 @@ import {
   Tag,
   Venus,
 } from "lucide-react";
+import { useState } from "react";
 
 import { AnimalPhoto } from "@/components/animal-photo";
 import { useConfirmReady } from "@/components/fattening/confirm-ready";
 import { PageHeader } from "@/components/page";
-import { HeaderMenu } from "@/components/page-kit";
+import { ConfirmDialog, HeaderMenu } from "@/components/page-kit";
 import type { RowAction } from "@/components/page-kit";
 import { ReportSighting } from "@/components/report-sighting";
 import { useLanguage } from "@/i18n/language-provider";
@@ -139,7 +140,9 @@ const BREEDING_OPENED: { kind: OpenedByHand; icon: LucideIcon }[] = [
  */
 const useSellAndCalveActs = (
   detail: AnimalDetail,
-  powers: AnimalPowers
+  powers: AnimalPowers,
+  /** Her breeding asked for: opened only once the person says so, since opening it puts work on the day's list. */
+  onAskBreeding: (kind: OpenedByHand) => void
 ): RowAction[] => {
   const { t } = useLanguage();
   const refused = useRefused();
@@ -152,22 +155,13 @@ const useSellAndCalveActs = (
       onError: refused,
     })
   );
-  const openBreeding = useMutation(
-    orpc.directEntry.openBreeding.mutationOptions({
-      onSuccess: ({ id }) =>
-        navigate({ to: "/work/$instanceId", params: { instanceId: id } }),
-      onError: refused,
-    })
-  );
   const way = powers.runsTheFarm ? wayToSell(detail) : null;
   return [
     ...BREEDING_OPENED.filter(({ kind }) => powers.mayOpen[kind]).map(
       ({ kind, icon }) => ({
         label: t(`direct.breeding.${kind}`),
         icon,
-        handleSelect: () =>
-          openBreeding.mutate({ kind, tagNumber: detail.tagNumber }),
-        disabled: openBreeding.isPending,
+        handleSelect: () => onAskBreeding(kind),
       })
     ),
     ...(powers.mayOpenCalvingRecord
@@ -282,7 +276,21 @@ export const AnimalProfile = ({
   const { t } = useLanguage();
   const refused = useRefused();
   const menuActs = useMenuActs(detail, powers);
-  const nextActs = useSellAndCalveActs(detail, powers);
+  const navigate = useNavigate();
+  // Her breeding, asked for from the menu: opened once the person says so — one press put work on the day's list, and
+  // backing out of its page left it there, soon late (the survey of 2026-12-08).
+  const [askingBreeding, setAskingBreeding] = useState<OpenedByHand | null>(
+    null
+  );
+  const openBreeding = useMutation(
+    orpc.directEntry.openBreeding.mutationOptions({
+      onSuccess: ({ id }) =>
+        navigate({ to: "/work/$instanceId", params: { instanceId: id } }),
+      onError: refused,
+      onSettled: () => setAskingBreeding(null),
+    })
+  );
+  const nextActs = useSellAndCalveActs(detail, powers, setAskingBreeding);
   // Sent now when the farm answers, kept on the phone when it does not: the tagging walk goes through sheds with no
   // signal, and a photo taken there is not lost for it.
   const setPhoto = useMutation({
@@ -353,6 +361,29 @@ export const AnimalProfile = ({
               actions={actions}
               label={t("animals.moreFor", { tag: detail.tagNumber })}
             />
+            {askingBreeding ? (
+              <ConfirmDialog
+                confirmLabel={t("direct.breeding.open")}
+                description={t("direct.breeding.confirm", {
+                  tag: detail.tagNumber,
+                })}
+                onConfirm={() =>
+                  openBreeding.mutate({
+                    kind: askingBreeding,
+                    tagNumber: detail.tagNumber,
+                  })
+                }
+                onOpenChange={(open) => {
+                  if (!open) {
+                    setAskingBreeding(null);
+                  }
+                }}
+                open
+                pending={openBreeding.isPending}
+                takesAway={false}
+                title={t(`direct.breeding.${askingBreeding}`)}
+              />
+            ) : null}
           </div>
         ) : null
       }
