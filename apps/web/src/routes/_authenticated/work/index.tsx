@@ -42,6 +42,7 @@ import { AboutHerLines, SopName } from "@/components/work/work-board";
 import { WorkDeliveryNotice } from "@/components/work/work-delivery-notice";
 import { useLanguage } from "@/i18n/language-provider";
 import { useFinishedHere } from "@/lib/finished-here";
+import { useWritesDirectly } from "@/lib/keep-the-direct-forms";
 import { refreshTheScreen } from "@/lib/refresh";
 import { useNow } from "@/lib/use-now";
 import {
@@ -722,17 +723,19 @@ const TodayPage = () => {
   const runsTheFarm = (me.data?.roles ?? []).some(
     (role) => role === "owner" || role === "manager"
   );
-  // Barn Staff on a farm that keeps feeding and milking off the Playbook write their own Pens' there, today and
-  // yesterday (the Owner, 2026-12-07); those who run the farm raise work by hand.
-  const writesDirectly = (me.data?.roles ?? []).includes("staff");
+  // Barn Staff write their own Pens' feeding and milking here, today and yesterday, where the farm keeps them off the
+  // Playbook (the Owner, 2026-12-07) — and only that: where the Playbook keeps them, its work is where they are written.
+  // Those who run the farm raise work by hand.
+  const isStaff = (me.data?.roles ?? []).includes("staff");
+  const writes = useWritesDirectly(isStaff && !runsTheFarm);
   let headerActs: ReactNode;
   if (runsTheFarm) {
     headerActs = <RaiseWork key={pen} penId={pen} />;
-  } else if (writesDirectly) {
+  } else if (writes.feeding || writes.milking) {
     headerActs = (
       <>
-        <DirectFeeding />
-        <DirectMilking />
+        {writes.feeding ? <DirectFeeding /> : null}
+        {writes.milking ? <DirectMilking /> : null}
       </>
     );
   }

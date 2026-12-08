@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useOutboxSender } from "@/components/sync-banner";
 import { useLanguage } from "@/i18n/language-provider";
 import { useFinishedHere } from "@/lib/finished-here";
+import { useKeepTheDirectForms } from "@/lib/keep-the-direct-forms";
 import { useKeepTheWork } from "@/lib/keep-the-work";
 import { useShedPhoneKeeper } from "@/lib/shed-phone";
 import { useNow } from "@/lib/use-now";
@@ -143,6 +144,11 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
     me: me.data?.id,
     enabled: roles.some((role) => role !== "owner"),
   });
+  // Barn Staff's direct feeding and milking, so either opens in a shed with no signal.
+  useKeepTheDirectForms(
+    roles.includes("staff") &&
+      !roles.some((role) => role === "owner" || role === "manager")
+  );
 
   return (
     <SidebarProvider onOpenChange={setSidebarOpen} open={sidebarOpen}>

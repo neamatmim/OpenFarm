@@ -133,6 +133,16 @@ const storeCounted = async (
   );
 };
 
+describe("a farm whose Playbook feeds and milks nothing", () => {
+  it("writes its feeding and its milking directly", async () => {
+    const { client } = await at("2091-03-05T06:00:00.000Z", "manager");
+    expect(await client.directEntry.writesDirectly()).toEqual({
+      feeding: true,
+      milking: true,
+    });
+  });
+});
+
 describe("the store counted directly", () => {
   it("is set beside the book at the moment it was counted, signed off by the Owner, and in no Playbook list", async () => {
     const { client } = await at("2091-03-05T06:00:00.000Z");

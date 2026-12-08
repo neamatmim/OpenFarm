@@ -587,6 +587,14 @@ describe("Barn Staff writing directly", () => {
     }
   });
 
+  it("are offered neither form where the Playbook keeps a feeding and a milking, as here", async () => {
+    const { client } = await at("2038-04-12T06:00:00.000Z", "staff");
+    expect(await client.directEntry.writesDirectly()).toEqual({
+      feeding: false,
+      milking: false,
+    });
+  });
+
   it("write their own Pen's feed today, which waits for the Manager's check", async () => {
     const { client } = await at("2038-04-12T06:00:00.000Z", "staff");
     const [day] = await client.directEntry.feedingDays({
