@@ -981,7 +981,7 @@ export const ProductsTab = ({
       ) : null}
       {mayBuy ? (
         <LevelDialog
-          key={levelFor?.id ?? "none"}
+          key={`level-${levelFor?.id ?? "none"}`}
           onOpenChange={(open) => {
             if (!open) {
               setLevelFor(null);
@@ -993,14 +993,14 @@ export const ProductsTab = ({
       {standard.dialog}
       {isVet ? (
         <RenameProductDialog
-          key={renaming?.id ?? "none"}
+          key={`rename-${renaming?.id ?? "none"}`}
           onClose={() => setRenaming(null)}
           product={renaming}
         />
       ) : null}
       {isVet ? (
         <DaysDialog
-          key={daysFor?.id ?? "none"}
+          key={`days-${daysFor?.id ?? "none"}`}
           onOpenChange={(open) => {
             if (!open) {
               setDaysFor(null);

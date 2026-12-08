@@ -502,13 +502,13 @@ export const ItemsTab = ({ items }: { items: FeedItemRow[] }) => {
       {/* Keyed by the feed, so the boxes start from its names and never another's. */}
       <RenameItemDialog
         item={renaming}
-        key={renaming?.id ?? "none"}
+        key={`rename-${renaming?.id ?? "none"}`}
         onClose={() => setRenaming(null)}
       />
       {confirm.dialog}
       <BagSizeDialog
         item={bagFor}
-        key={bagFor?.id ?? "none"}
+        key={`bag-${bagFor?.id ?? "none"}`}
         onOpenChange={(open) => {
           if (!open) {
             setBagFor(null);

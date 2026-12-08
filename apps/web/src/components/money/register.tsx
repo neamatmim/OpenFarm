@@ -1,5 +1,5 @@
 import { MONEY_SOURCE_WORD, PAYMENT_METHODS } from "@OpenFarm/domain";
-import type { MessageKey } from "@OpenFarm/i18n";
+import type { Language, MessageKey } from "@OpenFarm/i18n";
 import { currencySign, formatDate, formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
 import { Input } from "@OpenFarm/ui/components/input";
@@ -143,6 +143,15 @@ const Approval = ({ event }: { event: MoneyEvent }) => {
   return null;
 };
 
+/** How many a note the farm wrote ends with — the straws of a semen bought, "জেএক্স-৯০২৪ × 20" — in the reader's own
+ *  numerals (the survey of 2026-12-08). The rest of a note is as it was written. */
+const TIMES_A_COUNT = / × (?<count>\d+)$/u;
+const countSaid = (note: string, language: Language): string =>
+  note.replace(
+    TIMES_A_COUNT,
+    (_match, count: string) => ` × ${formatNumber(Number(count), language)}`
+  );
+
 /** Where the entry came from and how it was paid, with the wage month and any note. */
 const Detail = ({ event }: { event: MoneyEvent }) => {
   const { t, language } = useLanguage();
@@ -165,7 +174,7 @@ const Detail = ({ event }: { event: MoneyEvent }) => {
     event.reference
       ? t("money.referenceWas", { reference: event.reference })
       : "",
-    event.note ?? "",
+    event.note ? countSaid(event.note, language) : "",
   ].filter(Boolean);
   return <>{parts.join(" · ")}</>;
 };

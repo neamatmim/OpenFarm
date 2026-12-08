@@ -2213,6 +2213,11 @@ export const enDesk = {
   "audit.who": "Who",
   "audit.entity": "Record",
   "audit.action": "Action",
+  "audit.reason.writtenUpLate": "Written up late",
+  "audit.reason.writtenDirectly": "Written directly",
+  "audit.reason.directEntry": "Made for direct entry",
+  "audit.reason.feedingWrittenDirectly": "Feeding written directly",
+  "audit.reason.milkingWrittenDirectly": "Milking written directly",
   "audit.reason": "Reason",
   "audit.calledOffBy.animal_left": "Called off: the animal left the farm",
   "audit.calledOffBy.observation_withdrawn":
