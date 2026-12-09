@@ -60,14 +60,19 @@ Checked against the app on 2026-12-04, and rehearsed on an empty database: 296 m
 
 - [ ] **Owed to the farm, and by it** ([runbook](../../docs/runbooks/opening-register.md), "What was owed before the app"). — _Owner_
 - [ ] **Reservations already taken**, with their earnest money: **Sales → Reservations** (বিক্রয় → বুকিং). — _Owner, Manager_
-- [ ] **The store, the medicine and the cash**: publish the weekly store count, the monthly medicine count and the weekly cash count, and raise each by hand that day (এখন কাজ তুলুন) rather than waiting for Friday. The first count is what everything after it is reckoned from. — _Owner, Manager_
+- [ ] **The store, the medicine and the cash**: count each that day and write it straight in — **গুদাম গণনা লিখুন** on Feed, **ওষুধ গণনা লিখুন** on Medicines, **নগদ গণনা লিখুন** on Money → Cash in hand (Direct Entry, 2026-12-07); or, where the farm runs those counts from the Playbook, publish them and raise each by hand that day (এখন কাজ তুলুন) rather than waiting for Friday. The first count is what everything after it is reckoned from. — _Owner, Manager_
 - [ ] **Semen**, where the farm keeps it: **Breeding → Semen** (প্রজনন → সিমেন). — _Manager_
 - [ ] **Each bank account's balance at the end of last month**, on **Check the statement** (স্টেটমেন্ট মেলান): the first reading is what it held. — _Owner_
 - [ ] **A Venture already running** is written up from the app's Venture guide, "আগে থেকে চলা ভেঞ্চার তোলা"; its animals are never in the opening register. — _Owner_
 
-## 5. The Playbook
+## 5. The Playbook, or writing directly
 
-The app offers 49 standard procedures under **Playbook → Standard procedures** (প্লেবুক → প্রচলিত কার্যপ্রণালী). Each is read and published on its own. Publish what the farm does now; one the farm does not do is simply left. — _Owner_
+Two ways to start, and a farm may mix them, one kind of work at a time (Direct Entry, merged 2026-12-07):
+
+- **Writing directly, the easier start.** With nothing published, the day's work is written in forms, and the store, the animals' costs, the yields and the breeding follow as from the Playbook: **খাওয়ানো সরাসরি লিখুন** (Feed, and the work page) and **দোহন সরাসরি লিখুন** (Milk, and the work page) — Barn Staff their own Pens, today and yesterday, with no signal too; doses from the Vet's prescription; the four counts (above); and breeding from the animal's page, its **more** menu (পাল দেওয়া / গর্ভ পরীক্ষা / দুধ বন্ধ / দুধ ছাড়ানো লিখুন), the calving record likewise. A notifiable disease's report to the Upazila office is raised either way. Nothing reminds anybody on time: the Manager sees the day is written.
+- **The Playbook.** The app offers 49 standard procedures under **Playbook → Standard procedures** (প্লেবুক → প্রচলিত কার্যপ্রণালী). Each is read and published on its own, and raises the work on time, with reminders. Publish what the farm does now; one the farm does not do is simply left. Where the Playbook keeps feeding or milking, Barn Staff are not offered the direct form for it. — _Owner_
+
+The vaccination campaigns stay on the Playbook either way (the Owner, 2026-12-07). Tick a box below once each kind of work in it is either published or written directly.
 
 - [ ] **Every day, both sides:** morning and evening milking, feeding, the health and heat round, seeing to an unwell animal (and its urgent kind), treatment doses (raised by the Vet's prescriptions), carcass disposal, reporting to the Upazila office, and the evening head count.
 - [ ] **Counts:** the weekly store count, the monthly medicine count, the weekly cash count, marking the day's attendance, the biosecurity check and shed disinfection.
@@ -78,14 +83,14 @@ The app offers 49 standard procedures under **Playbook → Standard procedures**
   - the calf's deworming, FMD and booster, anthrax, HS and BQ
   - a new bull's deworming, FMD and lumpy skin
   - HS, BQ and anthrax vaccinations, tick and fly spray, the FMD booster and the second deworming
-- [ ] Each worker is trained on each procedure they do, and the training is recorded on the procedure's card (**Playbook** → the procedure's name → **Who has been trained**, several people at once) and read back on their page (**Farm settings → People and access** → the person → **Training**). — _Manager_
+- [ ] Each worker is trained on each procedure they do, and on each direct form they write (shown once; the app keeps no record of that), and the training is recorded on the procedure's card (**Playbook** → the procedure's name → **Who has been trained**, several people at once) and read back on their page (**Farm settings → People and access** → the person → **Training**). — _Manager_
 
 ## 6. Running on it
 
 - [ ] **A real phone, the first day**: each person opens their work on the Shed Phone once where there is signal, every day; then a milking and a sighting are written where the signal is weakest, the app closed and opened once between, and both are seen under the right names once it is back (ADR 0003, addendum). — _Manager_
 
 - [ ] **30 days in a row with no paper register.** The Owner writes the first day on **Farm settings → Going live → Without paper**, which counts the days from it. Anything the staff go back to paper for is written down: it is Release 2's list. — _Manager_
-- [ ] **Every procedure published is running**: each has raised and finished work in those 30 days. — _Manager_
+- [ ] **Every procedure published is running**: each has raised and finished work in those 30 days, and every kind written directly has been written each day it was done. — _Manager_
 
 ## 7. Declared
 
