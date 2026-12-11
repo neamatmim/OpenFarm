@@ -743,7 +743,14 @@ export { monthlyCostsNotEntered } from "./monthly-costs";
 export type { FromAttendance, WageRunRow } from "./wage-run";
 export { wageRunOf } from "./wage-run";
 export type { OverheadMoney } from "./overheads";
-export { headDaysBySide, headDaysIn, overheadsOver } from "./overheads";
+export {
+  headDaysBySide,
+  headDaysIn,
+  headDaysOfVenture,
+  overheadsOver,
+} from "./overheads";
+export type { KeepAverage, KeepMonth } from "./keep-by-month";
+export { keepAverages } from "./keep-by-month";
 export type { ObservationWord } from "./observation-words";
 export {
   GIVING_LESS,

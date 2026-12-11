@@ -60,6 +60,7 @@ import {
 import { saveKeyInput, saveOnce } from "../../saved-once";
 import { actOnVenture, assertNotSettledUp, ours } from "../../venture-act";
 import { theirProgress } from "../../venture-herd-store";
+import { keepByMonth } from "../../venture-keep-store";
 import { ventureMonth, ventureMonthFacts } from "../../venture-month-store";
 import type { VentureRow } from "../../venture-store";
 import {
@@ -631,6 +632,24 @@ export const booksProcedures = {
     .handler(async ({ context, input }) => {
       const row = await ours(context, input.ventureId);
       return await whatItsAnimalsConsumed(context, row, input.month);
+    }),
+
+  /**
+   * A Venture's keep month by month (`keepByMonth`): each month's feed, medicine and the rest, over how many head, how it
+   * was paid for, and what a month comes to lately and over the run — to judge a Prepayment by. The Owner's alone.
+   */
+  keepByMonth: protectedProcedure
+    .use(requireOnly("owner", OWNER_ONLY))
+    .use(requirePersonalSession())
+    .input(z.object({ ventureId: z.string() }))
+    .handler(async ({ context, input }) => {
+      const row = await ours(context, input.ventureId);
+      return await keepByMonth(
+        context.db,
+        context.farm.id,
+        row.id,
+        context.clock.now()
+      );
     }),
 
   /**

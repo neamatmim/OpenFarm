@@ -1,9 +1,11 @@
+import { formatNumber } from "@OpenFarm/i18n";
 import { Input } from "@OpenFarm/ui/components/input";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { FormField, FormSheet, InsetPanel } from "@/components/page-kit";
 import { FarmAccountField } from "@/components/payment-method";
+import { useKeepByMonth } from "@/components/ventures/keep-by-month";
 import type { SaidFirst } from "@/components/ventures/said-first";
 import { SaidFirstList } from "@/components/ventures/said-first";
 import { moneyOf } from "@/components/ventures/venture-card";
@@ -130,7 +132,7 @@ const isOver = (typed: Typed, mostMoney: number) =>
  * and that it stays the Venture's until it is used.
  */
 export const PrepaymentSheet = ({ venture, open, onOpenChange }: SheetOf) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const asMoney = useMoney();
   const once = useSaveKey();
   const [typed, setTyped] = useState(NOTHING_TYPED);
@@ -141,6 +143,7 @@ export const PrepaymentSheet = ({ venture, open, onOpenChange }: SheetOf) => {
     }),
     enabled: open && venture !== null,
   });
+  const kept = useKeepByMonth(venture?.id, open);
   const money = venture ? moneyOf(venture) : null;
   const mostMoney = Math.max(0, Math.floor(money?.runningBudgetHeldMoney ?? 0));
   const taking = useMutation(
@@ -166,6 +169,18 @@ export const PrepaymentSheet = ({ venture, open, onOpenChange }: SheetOf) => {
             key: "lately",
             label: t("ventures.prepay.lastMonth"),
             value: asMoney(lately.data.ownMoney),
+          },
+        ]
+      : []),
+    // What a month has come to lately, beside the month just over: one month bought or sold in says little alone.
+    ...(kept.data?.lately
+      ? [
+          {
+            key: "average",
+            label: t("ventures.prepay.lately", {
+              count: formatNumber(kept.data.lately.months, language),
+            }),
+            value: asMoney(kept.data.lately.monthlyMoney),
           },
         ]
       : []),
