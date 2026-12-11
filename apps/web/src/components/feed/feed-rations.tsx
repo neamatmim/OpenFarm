@@ -54,6 +54,8 @@ import { OtherName } from "./feed-name";
 import type { FeedItemRow, RationRow } from "./feed-types";
 import { amountOf, rationNamed } from "./feed-types";
 import { PutOnRation, RationHistory } from "./ration-history";
+import type { ChartFill } from "./standard-ration-chart";
+import { StandardRationChart } from "./standard-ration-chart";
 
 /** A Pen as the page holds it. */
 interface PenRow {
@@ -338,6 +340,31 @@ const RationDialog = ({
       : [];
   });
   const idFor = (part: string) => `ration-${ration?.id ?? "new"}-${part}`;
+  // A standard Ration put in the form: its amounts in place of what was typed, its band and gain, its name where none
+  // was written yet — all of it there to be changed before Save.
+  const putChartIn = (fill: ChartFill) => {
+    setKg(
+      Object.fromEntries(
+        fill.lines.map((line) => [line.feedItemId, String(amountOf(line))])
+      )
+    );
+    setBasis(
+      Object.fromEntries(
+        fill.lines.map((line) => [
+          line.feedItemId,
+          isByWeight(line) ? "weight" : "head",
+        ])
+      )
+    );
+    setFromKg(typedOf(fill.band?.fromKg));
+    setToKg(typedOf(fill.band?.toKg));
+    setGainLow(typedOf(fill.gain?.lowKg));
+    setGainHigh(typedOf(fill.gain?.highKg));
+    if (name.trim() === "") {
+      setName(fill.name.bn);
+      setEnglish(english.trim() === "" ? fill.name.en : english);
+    }
+  };
   // Said beside the line, before Save is tried: the server refuses more than any animal is given in a day.
   const overTheMost = (feedItemId: string) =>
     Number(kg[feedItemId] ?? "") > mostOf(basis[feedItemId] ?? "head");
@@ -377,6 +404,12 @@ const RationDialog = ({
         <p className="text-muted-foreground text-sm">{t("feed.noItems")}</p>
       ) : (
         <>
+          <StandardRationChart
+            items={offered}
+            onUse={putChartIn}
+            open={ration === null}
+            typedAlready={lines.length > 0}
+          />
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor={idFor("name")}>{t("feed.rationName")}</Label>

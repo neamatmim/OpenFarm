@@ -983,6 +983,14 @@ export {
   VETERINARY_FORMULARY,
   formularyEntriesFor,
 } from "./veterinary-formulary";
+export type { ChartGap, ChartLine } from "./standard-ration-chart";
+export {
+  chartWeightOf,
+  farmFeedFor,
+  STANDARD_RATION_CHART,
+  standardKgADay,
+  standardRationOnTheFarm,
+} from "./standard-ration-chart";
 export type { ReferenceGroup, StandardReference } from "./standard-references";
 export {
   REFERENCES_CHECKED_ON,
