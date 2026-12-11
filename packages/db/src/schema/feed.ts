@@ -7,6 +7,7 @@ import {
   jsonb,
   numeric,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -471,6 +472,67 @@ export const feedIn = pgTable(
     check(
       "feed_in_payment_check",
       sql`(${table.supplierInvoiceId} IS NULL AND ${table.paidAtDeliveryMoney} IS NULL) OR (${table.supplierInvoiceId} IS NOT NULL AND ${table.kind} = 'purchase' AND ${table.priceMoney} IS NOT NULL AND ${table.paidAtDeliveryMoney} IS NOT NULL AND ${table.paidAtDeliveryMoney} >= 0 AND ${table.paidAtDeliveryMoney} <= ${table.priceMoney})`
+    ),
+  ]
+);
+
+/**
+ * A **Feed Carriage**: what it cost to bring Feed Purchases to the farm, paid to somebody other than their seller — the
+ * lorry, the van, the men who loaded and unloaded it (the Owner, 2026-12-11). Its money is its own, paid there and then
+ * to whoever was paid; its cost is the lots', shared over them by how much of each came, so the feed's price in the store
+ * is what it cost the farm to have it here.
+ */
+export const feedCarriage = pgTable(
+  "feed_carriage",
+  {
+    id: text("id").primaryKey(),
+    farmId: text("farm_id")
+      .notNull()
+      .references(() => farm.id, { onDelete: "cascade" }),
+    amountMoney: numericMoney("amount_money").notNull(),
+    /** Who was paid: the lorry's driver, the men who unloaded it. */
+    counterpartyId: text("counterparty_id")
+      .notNull()
+      .references(() => counterparty.id),
+    /** The farm's day it was paid. */
+    paidOn: timestamp("paid_on", { withTimezone: true }).notNull(),
+    /** What it was for, in the farm's words: "lorry fare", "unloading". */
+    note: text("note"),
+    recordedBy: text("recorded_by").references(() => user.id),
+    recordedByRole: text("recorded_by_role", { enum: ROLES }).notNull(),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("feed_carriage_farm_idx").on(table.farmId, table.paidOn),
+    check(
+      "feed_carriage_recorded_by_role_known",
+      sql`${table.recordedByRole} IN ('owner', 'manager', 'staff', 'vet')`
+    ),
+    check(
+      "feed_carriage_amount_money_not_negative",
+      sql`${table.amountMoney} >= 0`
+    ),
+  ]
+);
+
+/** One lot a Feed Carriage brought, and its share of what the carriage cost: by how much of each came. */
+export const feedCarriageLot = pgTable(
+  "feed_carriage_lot",
+  {
+    carriageId: text("carriage_id")
+      .notNull()
+      .references(() => feedCarriage.id),
+    feedInId: text("feed_in_id")
+      .notNull()
+      .references(() => feedIn.id),
+    shareMoney: numericMoney("share_money").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.carriageId, table.feedInId] }),
+    index("feed_carriage_lot_feed_in_idx").on(table.feedInId),
+    check(
+      "feed_carriage_lot_share_money_not_negative",
+      sql`${table.shareMoney} >= 0`
     ),
   ]
 );

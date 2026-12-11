@@ -2383,6 +2383,7 @@ export const bnDesk: Record<keyof typeof enDesk, string> = {
   "audit.entity.restore_drill": "রিস্টোর মহড়া",
   "audit.entity.notifiable_disease": "জানানোর রোগ",
   "audit.entity.feed_in": "খাদ্য আগমন",
+  "audit.entity.feed_carriage": "খাদ্য আনার খরচ",
   "audit.entity.feed_making": "খামারে বানানো খাদ্য",
   "audit.entity.dls_report": "DLS প্রতিবেদন",
   "audit.entity.abortion": "গর্ভপাত",

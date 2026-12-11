@@ -17,7 +17,12 @@ import {
   feedArrivalCorrection,
   feedArrivalCorrectionInput,
 } from "../corrections/feed-arrival";
+import {
+  feedCarriageCorrection,
+  feedCarriageCorrectionInput,
+} from "../corrections/feed-carriage";
 import { farmDay } from "../farm-clock";
+import { carriageInput, recordCarriage } from "../feed-carriage-store";
 import { monthlyFeedEstimate } from "../feed-estimate-store";
 import { recordFeedIn } from "../feed-in-store";
 import { protectedProcedure } from "../index";
@@ -31,6 +36,7 @@ import {
   referenceInput,
 } from "../money-inputs";
 import { olderThan, olderThanInput } from "../older-rows";
+import { refuse } from "../refuse";
 import { requireRole } from "../roles";
 import {
   assertShapeOf,
@@ -204,6 +210,23 @@ export const stockRouter = {
             columns: { id: true },
             with: { inputs: MAKING_WITH.inputs },
           },
+          carried: {
+            columns: { shareMoney: true },
+            with: {
+              carriage: {
+                columns: {
+                  id: true,
+                  amountMoney: true,
+                  paidOn: true,
+                  note: true,
+                },
+                with: {
+                  paidTo: { columns: { name: true } },
+                  lots: { columns: { feedInId: true } },
+                },
+              },
+            },
+          },
         },
         orderBy: { receivedOn: "desc", id: "desc" },
         limit: FEED_IN_SHOWN,
@@ -225,7 +248,7 @@ export const stockRouter = {
           line.lots.map((one) => [one.arrivalId, one] as const)
         )
       );
-      return rows.map(({ feedItem, seller, making, ...row }) => {
+      return rows.map(({ feedItem, seller, making, carried, ...row }) => {
         const quantity = Number(row.quantity);
         return {
           id: row.id,
@@ -252,6 +275,17 @@ export const stockRouter = {
           /** The Feed Making that made it, and what went into it; nothing for feed bought or cut. */
           making: madeFrom(making),
           sellerName: seller?.name ?? null,
+          /** What bringing it here cost, by each Feed Carriage that brought it: its own share, and the whole fare where
+           *  the lorry brought other lots too. */
+          carriages: carried.map(({ shareMoney, carriage }) => ({
+            id: carriage.id,
+            amountMoney: carriage.amountMoney,
+            shareMoney,
+            paidOn: carriage.paidOn,
+            note: carriage.note,
+            paidTo: carriage.paidTo.name,
+            lots: carriage.lots.length,
+          })),
           receivedOn: row.receivedOn,
           lotNumber: row.lotNumber,
           expiresOn: row.expiresOn,
@@ -351,6 +385,8 @@ export const stockRouter = {
         reference: referenceInput,
         /** The Crop it was cut from, for a Harvest. */
         cropId: z.string().optional(),
+        /** What bringing it here cost, paid to whoever brought it: the lorry, the men who unloaded it. */
+        carriage: carriageInput.optional(),
         ...lotFields,
       })
     )
@@ -370,6 +406,12 @@ export const stockRouter = {
         input.kind !== "purchase"
       ) {
         supplierRefused("supplier_invoice_purchase");
+      }
+      if (input.carriage && input.kind !== "purchase") {
+        throw refuse(
+          "carriage_only_for_purchases",
+          "Only feed bought carries what bringing it cost"
+        );
       }
       if (input.paidAtDeliveryMoney !== undefined && !input.invoice) {
         supplierRefused("supplier_invoice_required");
@@ -427,6 +469,49 @@ export const stockRouter = {
         now,
       });
       return { id };
+    }),
+
+  /**
+   * What bringing feed here cost (a Feed Carriage, the Owner, 2026-12-11): the lorry's fare, the men who unloaded it —
+   * paid there and then to whoever was paid, and shared over the lots it brought by how much of each came, so their
+   * price in the store is what having them here cost. One lorry may bring several feeds; the lot's own form names a
+   * carriage for that lot alone. The Manager's, or the Owner's, as feed coming in is. Carries the id the screen made, so
+   * a second tap is the same carriage.
+   */
+  carry: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .input(
+      carriageInput.extend({
+        id: z.string().uuid().optional(),
+        lotIds: z.array(z.string().min(1)).min(1).max(20),
+        paidOn: farmDay,
+      })
+    )
+    .handler(async ({ context, input }) => {
+      const now = context.clock.now();
+      const role = context.roleUsed;
+      if (!role) {
+        throw new ORPCError("FORBIDDEN");
+      }
+      const id = input.id ?? newId(now);
+      await recordCarriage(context, {
+        id,
+        lotIds: input.lotIds,
+        paidOn: input.paidOn,
+        said: input,
+        role,
+        now,
+      });
+      return { id };
+    }),
+
+  /** A Feed Carriage put right, or taken away (`feedCarriageCorrection`). */
+  correctCarriage: protectedProcedure
+    .use(requireRole(...feedCarriageCorrection.roles))
+    .input(feedCarriageCorrectionInput)
+    .handler(async ({ context, input }) => {
+      await correct(context, feedCarriageCorrection, input);
+      return { id: input.id };
     }),
 
   /**

@@ -1,6 +1,8 @@
+import { uuidv7 as newId } from "@OpenFarm/db/ids";
 import { feedIn } from "@OpenFarm/db/schema/feed";
 import type { PaymentMethod } from "@OpenFarm/db/schema/money";
 import type { FeedPack } from "@OpenFarm/domain";
+import { farmDayOf } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
 import { audited } from "./audit";
@@ -8,6 +10,8 @@ import { changeByOf } from "./closed-month-store";
 import type { Context } from "./context";
 import { sayWhoseCrop } from "./crop-store";
 import { lockTheFarm } from "./farm-lock";
+import type { CarriageSaid } from "./feed-carriage-store";
+import { writeCarriage } from "./feed-carriage-store";
 import {
   lockFeedOrder,
   validateOrderedDelivery,
@@ -55,6 +59,8 @@ export interface FeedInSaid {
     expiresOn?: string;
     /** The Crop it was cut from, for a Harvest. */
     cropId?: string;
+    /** What bringing it here cost, paid to somebody other than its seller (a Feed Carriage). */
+    carriage?: CarriageSaid;
   };
   item: {
     id: string;
@@ -173,6 +179,17 @@ export const recordFeedIn = async (
         id,
         null
       );
+      if (input.carriage) {
+        // Paid the day it came, to whoever brought it: the lot's own form names it with the lot.
+        await writeCarriage(tx, context, {
+          id: newId(now),
+          lotIds: [id],
+          paidOn: farmDayOf(receivedOn),
+          said: input.carriage,
+          role: recordedByRole,
+          now,
+        });
+      }
       await tellIfTheFeedCameDearer(tx, context.farm, id, now);
       await audited(context).recordEvent(tx, {
         entity: "feed_in",

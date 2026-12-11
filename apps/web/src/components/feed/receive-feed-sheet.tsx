@@ -44,6 +44,13 @@ import type { SupplierInvoiceDraft } from "@/lib/supplier-invoice";
 import { toast } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
+import type { CarriageDraft } from "./carriage";
+import {
+  CarriageOnTheLot,
+  NO_CARRIAGE,
+  carriageReady,
+  carriageSent,
+} from "./carriage";
 import type { FeedPurchase } from "./feed-purchase-actions";
 import { REFUSALS as PURCHASING_WORDS } from "./feed-purchase-request";
 import type { FeedItemRow } from "./feed-types";
@@ -81,6 +88,9 @@ interface Draft extends SupplierInvoiceDraft {
   weighed: string;
   /** The Crop it was cut from, for a Harvest; empty for none named. */
   cropId: string;
+  /** Whether bringing it cost anything paid to somebody other than its seller, and what (a Feed Carriage). */
+  carried: boolean;
+  carriage: CarriageDraft;
 }
 
 const freshDraft = (feedItemId: string): Draft => ({
@@ -100,6 +110,8 @@ const freshDraft = (feedItemId: string): Draft => ({
   expiresOn: "",
   weighed: "",
   cropId: "",
+  carried: false,
+  carriage: NO_CARRIAGE,
 });
 
 /** What the scale showed, where a Purchase of feed bought by the kilo was weighed; nothing where it was not. */
@@ -424,7 +436,10 @@ const receiptReady = (
   chosen !== null &&
   amount !== null &&
   !expired &&
-  saysWhatAPurchaseNeeds(draft);
+  saysWhatAPurchaseNeeds(draft) &&
+  (draft.kind !== "purchase" ||
+    !draft.carried ||
+    carriageReady(draft.carriage));
 
 const receivingItem = (
   items: FeedItemRow[],
@@ -467,6 +482,7 @@ const receiveInputOf = (
         lotNumber: draft.lotNumber.trim() || undefined,
         expiresOn: draft.expiresOn || undefined,
         weighed: weighedOf(draft, item) ?? undefined,
+        ...(draft.carried ? { carriage: carriageSent(draft.carriage) } : {}),
       }
     : { cropId: draft.cropId || undefined }),
 });
@@ -755,6 +771,12 @@ export const ReceiveFeedSheet = ({
                     />
                   ) : null}
                 </div>
+                <CarriageOnTheLot
+                  draft={draft.carriage}
+                  on={draft.carried}
+                  onChange={(carriage) => set("carriage", carriage)}
+                  onToggle={(on) => set("carried", on)}
+                />
                 <div className="grid gap-4 sm:grid-cols-3">
                   <FormField id="receive-lot" label={t("lots.lotNumber")}>
                     <Input

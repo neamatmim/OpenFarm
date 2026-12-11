@@ -226,6 +226,8 @@ const THE_REST: MoneySource[] = [
   "vet_fee",
   "feed_sale",
   "product_sale",
+  // A lorry's fare for the feed it brought, at the pace the farm pays it.
+  "feed_carriage",
 ];
 
 /** Everything else that comes and goes by hand — a repair, transport, manure sold — at its pace: not a wage, not what is paid

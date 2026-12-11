@@ -148,6 +148,11 @@ const CATEGORIES: Record<
     direction: "out",
   },
   // What the farm grows and makes, sold out of its stores (ADR 0043).
+  feed_carriage: {
+    nameBn: "খাদ্য আনার খরচ",
+    nameEn: "Feed carriage",
+    direction: "out",
+  },
   feed_sale: {
     nameBn: "ঘাস ও খাবার বিক্রি",
     nameEn: "Fodder and feed sold",
