@@ -77,6 +77,8 @@ export const RECORD_SOURCES = [
   // Feed or a Farm Product sold out of the store (ADR 0043): what was paid for it there and then.
   "feed_sale",
   "product_sale",
+  // What bringing feed to the farm cost, paid to whoever brought it (a Feed Carriage).
+  "feed_carriage",
   // Earnest Money on a Reservation (ADR 0046): a buyer's money held, met by the price of an Animal as she went, or given
   // back. Never the farm's income or cost.
   "earnest_taken",

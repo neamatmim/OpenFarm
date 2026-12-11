@@ -223,6 +223,8 @@ const UNWORDED_THROWS: string[] = [
   "routers/people.ts: Only a shed phone may read the roster",
   "routers/sops.ts: This cannot be published yet — …",
   "routers/stock.ts: FORBIDDEN",
+  // A carriage, as feed coming in is, by a session with no Role in use.
+  "routers/stock.ts: FORBIDDEN",
   "routers/sync.ts: Recorded under nobody",
   "routers/sync.ts: Recorded under somebody who does not work on thi",
   "routers/sync.ts: Recorded under somebody who no longer works on t",

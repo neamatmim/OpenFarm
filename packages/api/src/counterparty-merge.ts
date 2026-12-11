@@ -2,7 +2,11 @@ import type { Database } from "@OpenFarm/db";
 import { and, eq, sql } from "@OpenFarm/db/operators";
 import { wageEarner } from "@OpenFarm/db/schema/attendance";
 import { counterparty, intake, sale } from "@OpenFarm/db/schema/fattening";
-import { feedIn, feedPurchaseOrder } from "@OpenFarm/db/schema/feed";
+import {
+  feedCarriage,
+  feedIn,
+  feedPurchaseOrder,
+} from "@OpenFarm/db/schema/feed";
 import { medicinePurchase } from "@OpenFarm/db/schema/medicine-purchase";
 import { buyerStatement, dispatch } from "@OpenFarm/db/schema/milk";
 import {
@@ -469,6 +473,7 @@ const MOVED_PLAIN = [
   intake,
   sale,
   feedIn,
+  feedCarriage,
   feedPurchaseOrder,
   medicinePurchase,
   wageDraw,

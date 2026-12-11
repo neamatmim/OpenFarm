@@ -10,7 +10,7 @@ import { currencySign, formatDate, formatNumber } from "@OpenFarm/i18n";
 import { cn } from "@OpenFarm/ui/lib/utils";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { ClipboardList, Truck } from "lucide-react";
-import { useState } from "react";
+import { createContext, use, useCallback, useState } from "react";
 
 import {
   CorrectionAnswer,
@@ -48,6 +48,7 @@ import type { Before } from "@/lib/older";
 import { NOT_YET, afterAFull, olderParts, useOlderAsked } from "@/lib/older";
 import { orpc } from "@/utils/orpc";
 
+import { AddCarriage, CarriageLines, CarriageSheet } from "./carriage";
 import { inputsSaid } from "./feed-makings";
 import { OtherName, TwoNames } from "./feed-name";
 import type { Adjustment, Arrival, FeedItemRow } from "./feed-types";
@@ -268,6 +269,10 @@ const PriceCell = ({ row }: { row: { original: ArrivalRow } }) => {
         {formatNumber(row.original.priceMoney, language)}
       </span>
       <UnitPriceLine arrival={row.original} />
+      <CarriageLines
+        arrival={row.original}
+        mayCorrect={row.original.mayCorrect}
+      />
     </div>
   );
 };
@@ -294,10 +299,31 @@ const LotCell = ({ row }: { row: { original: ArrivalRow } }) => (
   />
 );
 
-const CorrectCell = ({ row }: { row: { original: ArrivalRow } }) =>
-  row.original.mayCorrect && !isMadeFeed(row.original) ? (
-    <ArrivalCorrection arrival={row.original} />
-  ) : null;
+/** Opens the sheet for what bringing a lot here cost, from its row: the list's, which holds the lots it may share with. */
+const OpenCarriage = createContext<(arrival: Arrival) => void>(
+  // Outside a list there is no sheet to open, and nothing to do.
+  () => null
+);
+
+/** Its row's acts: what bringing it cost, for feed bought, and putting it right. */
+const RowActs = ({ arrival }: { arrival: ArrivalRow }) => {
+  const openCarriage = use(OpenCarriage);
+  if (!arrival.mayCorrect || isMadeFeed(arrival)) {
+    return null;
+  }
+  return (
+    <span className="inline-flex items-center gap-1">
+      {arrival.kind === "purchase" && arrival.priceMoney !== null ? (
+        <AddCarriage onPress={() => openCarriage(arrival)} />
+      ) : null}
+      <ArrivalCorrection arrival={arrival} />
+    </span>
+  );
+};
+
+const CorrectCell = ({ row }: { row: { original: ArrivalRow } }) => (
+  <RowActs arrival={row.original} />
+);
 
 const arrivalColumn = createListColumns<ArrivalRow>();
 const arrivalColumns = arrivalColumn.columns([
@@ -380,15 +406,14 @@ const ArrivalCard = ({ row }: { row: ArrivalRow }) => {
         </span>
         <SlipLine arrival={row} />
         <UnitPriceLine arrival={row} />
+        <CarriageLines arrival={row} mayCorrect={row.mayCorrect} />
         <LotAndExpiry
           expiresOn={row.expiresOn}
           lotNumber={row.lotNumber}
           standing={row.standing}
         />
       </div>
-      {row.mayCorrect && !isMadeFeed(row) ? (
-        <ArrivalCorrection arrival={row} />
-      ) : null}
+      <RowActs arrival={row} />
     </div>
   );
 };
@@ -440,6 +465,13 @@ export const ArrivalsTab = ({
   const { t } = useLanguage();
   const [itemId, setItemId] = useState("");
   const [kind, setKind] = useState<KindFilter>("");
+  // The lot whose carriage is being written, and the sheet's open state: kept apart so it closes without losing it.
+  const [carrying, setCarrying] = useState<Arrival | null>(null);
+  const [carriageOpen, setCarriageOpen] = useState(false);
+  const openCarriage = useCallback((arrival: Arrival) => {
+    setCarrying(arrival);
+    setCarriageOpen(true);
+  }, []);
   // One feed's arrivals asked of the farm, not picked out of the newest across every feed: daily cuts of napier
   // pushed a month-old concentrate lorry out of those.
   const ofOneFeed = useQuery({
@@ -496,33 +528,44 @@ export const ArrivalsTab = ({
       />
     );
   return (
-    <div className="flex flex-col gap-6">
-      <ScaleBySeller />
-      <div className="surface flex flex-col gap-4 p-4 md:p-5">
-        <FilterBar className="border-b pb-4 sm:justify-between">
-          <ItemFilter items={items} onChange={setItemId} value={itemId} />
-          <SegmentedControl
-            label={t("stock.kind")}
-            name="arrival-kind"
-            onChange={setKind}
-            options={[
-              { value: "", label: t("audit.all") },
-              { value: "purchase", label: t("stock.purchase") },
-              { value: "harvest", label: t("stock.harvest") },
-              { value: "made", label: t("stock.made") },
-            ]}
-            value={kind}
+    <OpenCarriage value={openCarriage}>
+      <div className="flex flex-col gap-6">
+        <ScaleBySeller />
+        <div className="surface flex flex-col gap-4 p-4 md:p-5">
+          <FilterBar className="border-b pb-4 sm:justify-between">
+            <ItemFilter items={items} onChange={setItemId} value={itemId} />
+            <SegmentedControl
+              label={t("stock.kind")}
+              name="arrival-kind"
+              onChange={setKind}
+              options={[
+                { value: "", label: t("audit.all") },
+                { value: "purchase", label: t("stock.purchase") },
+                { value: "harvest", label: t("stock.harvest") },
+                { value: "made", label: t("stock.made") },
+              ]}
+              value={kind}
+            />
+          </FilterBar>
+          {itemId === "" ? (
+            list
+          ) : (
+            <Loaded query={ofOneFeed} skeleton={<TableSkeleton />}>
+              {list}
+            </Loaded>
+          )}
+        </div>
+        {carrying ? (
+          <CarriageSheet
+            bought={read}
+            key={carrying.id}
+            lot={carrying}
+            onOpenChange={setCarriageOpen}
+            open={carriageOpen}
           />
-        </FilterBar>
-        {itemId === "" ? (
-          list
-        ) : (
-          <Loaded query={ofOneFeed} skeleton={<TableSkeleton />}>
-            {list}
-          </Loaded>
-        )}
+        ) : null}
       </div>
-    </div>
+    </OpenCarriage>
   );
 };
 

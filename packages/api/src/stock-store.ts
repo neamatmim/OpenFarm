@@ -20,6 +20,7 @@ import {
   farmDayOf,
   daysLeftOf,
   fedPerDayOf,
+  landedPriceOf,
   priceJumped,
   purchasePricesOf,
   sellersOnTheScale,
@@ -107,6 +108,26 @@ const MS_PER_SECOND = 1000;
 /** One delivery of feed as its Lot: what came, its bag's number and day. */
 type FeedLot = LotIn & { lotNumber: string | null };
 
+/** What every Feed Carriage put on each lot it brought, by the lot: the shares of every carriage that brought it. */
+export const carriedByLot = async (
+  db: Pick<Database, "query">,
+  farmId: string
+): Promise<Map<string, number>> => {
+  const carriages = await db.query.feedCarriage.findMany({
+    where: { farmId },
+    columns: { id: true },
+    with: { lots: { columns: { feedInId: true, shareMoney: true } } },
+  });
+  const carried = new Map<string, number>();
+  for (const line of carriages.flatMap((one) => one.lots)) {
+    carried.set(
+      line.feedInId,
+      roundMoney((carried.get(line.feedInId) ?? 0) + line.shareMoney)
+    );
+  }
+  return carried;
+};
+
 /** The farm's store: every movement by Feed Item, and what each Feed Making was worth. */
 export interface FeedStore {
   movements: Map<string, StockMovement[]>;
@@ -139,6 +160,7 @@ const everyMovement = async (
       expiresOn: true,
     },
   });
+  const carried = await carriedByLot(db, farmId);
   // A Feeding's lines are in each Feed Item's own unit; `givenKg` is the name the line was given
   // when every Ration was in kilos. The moment it was fed comes back as seconds since 1970: a moment kept without its
   // zone read back as text would be taken for the server's local time, six hours early on a server in Dhaka.
@@ -174,7 +196,8 @@ const everyMovement = async (
       // Written down on its own day, it came in by then — after a count that morning, not before it (`cameInAt`).
       at: cameInAt(one.receivedOn, one.recordedAt),
       quantity: Number(one.quantity),
-      priceMoney: one.priceMoney === null ? null : one.priceMoney,
+      // What it cost the farm to have it here: its price, and what bringing it cost (a Feed Carriage).
+      priceMoney: landedPriceOf(one.priceMoney, carried.get(one.id) ?? 0),
       lot: { id: one.id, lotNumber: one.lotNumber, expiresOn: one.expiresOn },
     });
   }

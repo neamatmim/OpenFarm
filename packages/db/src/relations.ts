@@ -547,6 +547,35 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.feedIn.feedMakingId,
       to: r.feedMaking.id,
     }),
+    /** Its shares of what bringing it here cost: one for each Feed Carriage that brought it. */
+    carried: r.many.feedCarriageLot({
+      from: r.feedIn.id,
+      to: r.feedCarriageLot.feedInId,
+    }),
+  },
+  feedCarriage: {
+    /** Who was paid for bringing it. */
+    paidTo: r.one.counterparty({
+      from: r.feedCarriage.counterpartyId,
+      to: r.counterparty.id,
+      optional: false,
+    }),
+    lots: r.many.feedCarriageLot({
+      from: r.feedCarriage.id,
+      to: r.feedCarriageLot.carriageId,
+    }),
+  },
+  feedCarriageLot: {
+    carriage: r.one.feedCarriage({
+      from: r.feedCarriageLot.carriageId,
+      to: r.feedCarriage.id,
+      optional: false,
+    }),
+    lot: r.one.feedIn({
+      from: r.feedCarriageLot.feedInId,
+      to: r.feedIn.id,
+      optional: false,
+    }),
   },
   feedMaking: {
     output: r.one.feedItem({

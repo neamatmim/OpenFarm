@@ -17,6 +17,7 @@ import type { Tx } from "../audit";
 import { changeByOf } from "../closed-month-store";
 import { counterpartyNamed } from "../counterparty-store";
 import { farmDay } from "../farm-clock";
+import { carriagesFollowTheLot } from "../feed-carriage-store";
 import { venturesFedThrough } from "../feed-making-store";
 import {
   lockFeedOrder,
@@ -213,6 +214,7 @@ export const feedArrivalCorrection: CorrectionKind<
         });
       }
       await forgetTheMoneyOf(tx, by, "feed_in", row.id);
+      await carriagesFollowTheLot(tx, by, row.id, { gone: true });
       await tx.delete(feedIn).where(eq(feedIn.id, row.id));
       await assertStillThereToSell(tx, row, soldSince);
       await answerForLoadOwed(tx, by, "feed_in", row.id, owedBefore);
@@ -281,6 +283,10 @@ export const feedArrivalCorrection: CorrectionKind<
     // for, and an update with no values to set is a database error rather than a no-op.
     if (somethingChanged(putRight)) {
       await tx.update(feedIn).set(putRight).where(eq(feedIn.id, row.id));
+    }
+    // What bringing it cost is shared by what came: put right, it is shared again.
+    if (to.quantity !== undefined) {
+      await carriagesFollowTheLot(tx, by, row.id, { gone: false });
     }
     await bookPurchaseMoney(
       tx,

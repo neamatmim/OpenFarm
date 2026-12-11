@@ -751,6 +751,8 @@ export {
 } from "./overheads";
 export type { KeepAverage, KeepMonth } from "./keep-by-month";
 export { keepAverages } from "./keep-by-month";
+export type { CarriedLot } from "./feed-carriage";
+export { carriageShares, landedPriceOf } from "./feed-carriage";
 export type { ObservationWord } from "./observation-words";
 export {
   GIVING_LESS,

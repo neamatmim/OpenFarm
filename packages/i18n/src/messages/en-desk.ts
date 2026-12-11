@@ -2534,6 +2534,7 @@ export const enDesk = {
   "audit.entity.restore_drill": "Restore drill",
   "audit.entity.notifiable_disease": "Notifiable disease",
   "audit.entity.feed_in": "Feed arrival",
+  "audit.entity.feed_carriage": "Feed carriage",
   "audit.entity.feed_making": "Feed made on the farm",
   "audit.entity.dls_report": "DLS report",
   "audit.entity.abortion": "Abortion",

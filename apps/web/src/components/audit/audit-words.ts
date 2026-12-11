@@ -47,6 +47,7 @@ export const ENTITIES = [
   "restore_drill",
   "notifiable_disease",
   "feed_in",
+  "feed_carriage",
   "feed_making",
   "feed_purchase_order",
   "supplier",

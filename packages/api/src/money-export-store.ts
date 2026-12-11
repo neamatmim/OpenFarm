@@ -252,6 +252,7 @@ const recordFactsOf = async (
     medicines,
     fees,
     supplierPayments,
+    carriages,
   ] = await Promise.all([
     db.query.dispatch.findMany({
       where: { farmId, id: { in: idsOf(events, "dispatch") } },
@@ -303,6 +304,17 @@ const recordFactsOf = async (
       where: { farmId, id: { in: idsOf(events, "supplier_payment") } },
       columns: { id: true },
       with: { invoice: { columns: { number: true } } },
+    }),
+    db.query.feedCarriage.findMany({
+      where: { farmId, id: { in: idsOf(events, "feed_carriage") } },
+      columns: { id: true },
+      with: {
+        lots: {
+          with: {
+            lot: { with: { feedItem: { columns: { nameBn: true } } } },
+          },
+        },
+      },
     }),
   ]);
   const animalIds = [
@@ -380,6 +392,21 @@ const recordFactsOf = async (
         [
           factKey("feed_in", one.id),
           { reference: one.feedItem.nameBn, sides: WHOLE_FARM },
+        ] as const
+    ),
+    // What a lorry brought, by the feeds it brought: the store's, as the feed is.
+    ...carriages.map(
+      (one) =>
+        [
+          factKey("feed_carriage", one.id),
+          {
+            reference: [
+              ...new Set(one.lots.map((line) => line.lot.feedItem.nameBn)),
+            ]
+              .toSorted()
+              .join(", "),
+            sides: WHOLE_FARM,
+          },
         ] as const
     ),
     ...medicines.map(
