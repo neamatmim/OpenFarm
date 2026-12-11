@@ -2,11 +2,12 @@
  * What a Feed Item is counted in: kilos, liters, or bundles — a closed list, because the farm's arithmetic depends on
  * which it is. A kilo is weighed to ten grams under a kilo and a hundred above; a bundle of napier is counted whole; a
  * line "for every hundred kilos of body weight" means something in kilos or liters and nothing in bundles; and a maund
- * is thirty-seven kilos, not thirty-seven of anything else.
+ * is forty kilos, not forty of anything else.
  */
 
-/** A maund — the mon a Bangladeshi feed trader weighs in — in kilograms. */
-export const MAUND_KG = 37.324;
+/** A maund — the mon a Bangladeshi feed trader weighs in — in kilograms: forty, as the farm's traders weigh it (the
+ *  Owner, 2026-12-11), not the old forty-seer maund of 37.324 kg. */
+export const MAUND_KG = 40;
 
 export const FEED_UNITS = ["kg", "liter", "bundle"] as const;
 export type FeedUnit = (typeof FEED_UNITS)[number];

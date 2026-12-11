@@ -303,7 +303,7 @@ describe("feed stock", () => {
       nameBn: `দানাদার ${suffix}`,
       nameEn: `Concentrate ${suffix}`,
       quantity: 500,
-      maunds: 13.4,
+      maunds: 12.5,
       priceMoney: 25_000,
       sellerName: `রহমান ফিডস ${suffix}`,
     });
