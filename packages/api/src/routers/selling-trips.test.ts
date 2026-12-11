@@ -275,6 +275,7 @@ describe("a Selling Trip", () => {
     expect(listed.find((each) => each.id === trip.id)?.parts).toEqual({
       transportMoney: 5000,
       keepMoney: 0,
+      laborMoney: 0,
     });
     const money = await manager.client.money.list({
       from: "2041-03-01",

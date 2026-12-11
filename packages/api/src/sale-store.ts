@@ -20,6 +20,7 @@ export const readSale = async (tx: Tx, id: string) => {
       priceMoney: true,
       receivableMoney: true,
       brokerMoney: true,
+      laborMoney: true,
       promisedBy: true,
       weightKg: true,
       destination: true,
@@ -42,6 +43,7 @@ export const readSale = async (tx: Tx, id: string) => {
     ...sold,
     money: await moneySnapshotOf(tx, farmId, "sale", id),
     brokerMoneyEvent: await moneySnapshotOf(tx, farmId, "sale_broker", id),
+    laborMoneyEvent: await moneySnapshotOf(tx, farmId, "sale_labor", id),
   };
 };
 
@@ -77,6 +79,30 @@ const bookBrokerMoney = async (
       source: "sale_broker",
       sourceId: row.id,
       amountMoney: row.brokerMoney,
+      occurredAt: row.soldAt,
+      counterpartyId: null,
+    });
+  }
+};
+
+/**
+ * Books what the hands hired to catch and load her for this Sale were paid, as the Sale now says it: the Farm's own
+ * money, as the broker's is, and repaid by a Venture where she was its animal. Nothing where none were hired — unless
+ * some were booked before, which a Correction then puts right.
+ */
+const bookLaborMoney = async (
+  tx: Tx,
+  booking: Booking,
+  row: { id: string; farmId: string; laborMoney: number; soldAt: Date }
+) => {
+  if (
+    row.laborMoney > 0 ||
+    (await moneySnapshotOf(tx, row.farmId, "sale_labor", row.id))
+  ) {
+    await bookMoney(tx, booking, {
+      source: "sale_labor",
+      sourceId: row.id,
+      amountMoney: row.laborMoney,
       occurredAt: row.soldAt,
       counterpartyId: null,
     });
@@ -153,6 +179,7 @@ export const bookSaleMoney = async (
     passed
   );
   await bookBrokerMoney(tx, booking, row);
+  await bookLaborMoney(tx, booking, row);
   const her = await tx.query.animal.findFirst({
     where: { id: row.animalId, farmId: row.farmId },
     columns: { tagNumber: true },

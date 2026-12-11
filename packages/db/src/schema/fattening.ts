@@ -295,6 +295,9 @@ export const sale = pgTable(
     /** What the broker at the livestock market took for this one sale, paid by the Farm: her own selling cost, beside the Selling
      *  Trip's share she carries. Nought where no broker was used. */
     brokerMoney: numericMoney("broker_money").notNull().default(0),
+    /** The hands hired to catch and load her for this one sale, paid by the Farm (the Owner, 2026-12-11): her own
+     *  selling cost, as the broker's is. Nought where none were hired. */
+    laborMoney: numericMoney("labor_money").notNull().default(0),
     /** The farm day ("YYYY-MM-DD") the buyer promised to pay what he still owed by. Always set when he owed
      *  something, never when he did not. */
     promisedBy: text("promised_by"),
@@ -328,6 +331,7 @@ export const sale = pgTable(
       "sale_recorded_by_role_known",
       sql`${table.recordedByRole} IN ('owner', 'manager', 'staff', 'vet')`
     ),
+    check("sale_labor_money_not_negative", sql`${table.laborMoney} >= 0`),
     uniqueIndex("sale_animal_uidx").on(table.animalId),
     index("sale_day_idx").on(table.farmId, table.soldAt),
   ]

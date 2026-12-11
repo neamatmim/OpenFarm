@@ -106,6 +106,7 @@ const chargesFrom = (
     marketToll: readonly CostShare[];
     trips: readonly CostShare[];
     brokers: readonly CostShare[];
+    hands: readonly CostShare[];
     herd: readonly CostShare[];
   },
   sellingTrips: ReadonlyMap<string, string>
@@ -148,6 +149,7 @@ const chargesFrom = (
     )
   ),
   ...shares.brokers.map((one) => byTheHead("sale_broker", one)),
+  ...shares.hands.map((one) => byTheHead("sale_labor", one)),
   ...shares.herd.map((one) => byTheHead("herd", one)),
 ];
 
@@ -311,6 +313,7 @@ const workOutFarmCosts = async (db: Db, farmId: string) => {
           soldAt: true,
           weightKg: true,
           brokerMoney: true,
+          laborMoney: true,
         },
       },
       // Her latest reading the farm did not doubt: a misweighing is no gain anybody paid for.
@@ -392,6 +395,7 @@ const workOutFarmCosts = async (db: Db, farmId: string) => {
       brokerMoney: true,
       transportMoney: true,
       keepMoney: true,
+      laborMoney: true,
       wentOn: true,
     },
   });
@@ -401,6 +405,7 @@ const workOutFarmCosts = async (db: Db, farmId: string) => {
       id: true,
       transportMoney: true,
       keepMoney: true,
+      laborMoney: true,
       wentOn: true,
       // Where it went, so a month's charges can name the outing rather than only total it.
       wentTo: true,
@@ -549,6 +554,20 @@ const workOutFarmCosts = async (db: Db, farmId: string) => {
         ]
       : []
   );
+  // The hands hired to catch and load her for one Sale, charged to her alone on the day she was sold, as the broker is.
+  const hands: CostShare[] = animals.flatMap((one) =>
+    one.sale && one.sale.laborMoney > 0
+      ? [
+          {
+            animalId: one.id,
+            side: sideOf(one, one.sale.soldAt),
+            at: one.sale.soldAt,
+            fromId: one.sale.id,
+            amount: one.sale.laborMoney,
+          },
+        ]
+      : []
+  );
   // Who stood on which lorry, by outing.
   const takenOn = groupedBy(
     takenOnSellingTrips.filter((one) => byId.has(one.animalId)),
@@ -641,6 +660,7 @@ const workOutFarmCosts = async (db: Db, farmId: string) => {
         marketToll,
         trips: outings.shares,
         brokers,
+        hands,
         herd,
       },
       sellingTripNames
@@ -1195,6 +1215,7 @@ export const consumedBy = (
       trips: groupedLines([
         ...ofKind("selling_trip"),
         ...ofKind("sale_broker"),
+        ...ofKind("sale_labor"),
       ]),
     },
   };

@@ -141,6 +141,7 @@ describe("a Buying Trip", () => {
     expect(listed.find((one) => one.id === trip.id)?.parts).toEqual({
       brokerMoney: 0,
       transportMoney: 5000,
+      laborMoney: 0,
       keepMoney: 0,
     });
 

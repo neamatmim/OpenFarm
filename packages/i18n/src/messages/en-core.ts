@@ -3765,6 +3765,7 @@ export const enCore = {
   "money.from.buyingTrip": "Buying trip",
   "money.from.sellingTrip": "Selling trip",
   "money.from.saleBroker": "Broker at a sale",
+  "money.from.saleLabor": "Hands at a sale",
   "money.from.wageDraw": "Wage draw",
   "selling.trip": "Write up a selling trip",
   "selling.tripHint":
@@ -3772,6 +3773,7 @@ export const enCore = {
   "selling.wentTo": "Where it went",
   "selling.transport": "Lorry, both ways",
   "selling.keep": "Stall, food and lodging",
+  "trips.labor": "Hired hands (catching, loading)",
   "selling.wentOn": "The day it went",
   "selling.soldThatDay": "Sold that day",
   "selling.noPen": "In no pen",
@@ -6137,6 +6139,10 @@ export const enCore = {
   "sale.broker": "Broker's fee ({currencySign})",
   "sale.brokerHint":
     "What the broker at the livestock market took for this sale, if one was used. The farm pays it; it is this animal's cost.",
+  "sale.laborPaid": "Hired hands",
+  "sale.labor": "Hired hands ({currencySign})",
+  "sale.laborHint":
+    "What the hands hired to catch and load her were paid, if any were. The farm pays it; it is this animal's cost.",
   "sale.price": "Sale price",
   "sale.weight": "Weight on the day",
   "sale.destination": "Where she is going",

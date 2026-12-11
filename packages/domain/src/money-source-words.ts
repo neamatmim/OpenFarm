@@ -15,6 +15,7 @@ export const MONEY_SOURCE_WORD = {
   medicine_purchase: "money.from.medicinePurchase",
   vet_fee: "money.from.vetFee",
   sale_broker: "money.from.saleBroker",
+  sale_labor: "money.from.saleLabor",
   wage_draw: "money.from.wageDraw",
   internal_sale_in: "money.from.internalSaleIn",
   internal_sale_out: "money.from.internalSaleOut",

@@ -3478,6 +3478,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "money.from.buyingTrip": "হাটে যাওয়ার খরচ",
   "money.from.sellingTrip": "হাটে বিক্রির খরচ",
   "money.from.saleBroker": "বিক্রির দালালি",
+  "money.from.saleLabor": "বিক্রির শ্রমিক",
   "money.from.wageDraw": "বেতনের অগ্রিম",
   "selling.trip": "বিক্রির যাত্রা লিখুন",
   "selling.tripHint":
@@ -3485,6 +3486,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "selling.wentTo": "কোথায় গিয়েছিল",
   "selling.transport": "গাড়ি ভাড়া (যাওয়া-আসা)",
   "selling.keep": "জায়গা, খাওয়া ও থাকা",
+  "trips.labor": "শ্রমিক (ধরা, তোলা-নামানো)",
   "selling.wentOn": "যেদিন গিয়েছিল",
   "selling.soldThatDay": "সেদিন বিক্রি হয়েছে",
   "selling.noPen": "কোনো পেনে নেই",
@@ -5708,6 +5710,10 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "sale.broker": "দালালের খরচ ({currencySign})",
   "sale.brokerHint":
     "হাটে দালাল থাকলে এই বিক্রিতে সে কত নিয়েছে। খামার দেয়; এটি এই পশুর খরচ।",
+  "sale.laborPaid": "শ্রমিকের খরচ",
+  "sale.labor": "শ্রমিক ({currencySign})",
+  "sale.laborHint":
+    "পশু ধরা, গাড়িতে তোলার জন্য আলাদা শ্রমিক নিলে তাদের কত দিলেন। খামার দেয়; এটি এই পশুর খরচ।",
   "sale.price": "বিক্রয়মূল্য",
   "sale.weight": "বিক্রয়ের দিনের ওজন",
   "sale.destination": "কোথায় যাচ্ছে",

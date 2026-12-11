@@ -54,6 +54,13 @@ const brokerSent = (answers: SaleAnswers): { brokerMoney?: number } => {
   return typed > 0 ? { brokerMoney: Math.round(typed) } : {};
 };
 
+/** What the hands hired to catch and load her were paid, as the Sale takes it: whole taka, nothing where none was typed
+ *  — or on answers a phone kept from before it was asked. */
+const laborSent = (answers: SaleAnswers): { laborMoney?: number } => {
+  const typed = Number(answers.laborMoney ?? "");
+  return typed > 0 ? { laborMoney: Math.round(typed) } : {};
+};
+
 /** What is typed into the sheet, before it is a Sale. */
 export interface SaleAnswers {
   tagNumber: string;
@@ -77,6 +84,9 @@ export interface SaleAnswers {
   receivable: ReceivableTyped;
   /** What the broker at the livestock market took for this sale, where one was used; empty where none was. */
   brokerMoney: string;
+  /** What the hands hired to catch and load her were paid; empty where none were. Left out of answers kept from before
+   *  it was asked. */
+  laborMoney?: string;
   /** When she left, in a date-and-time box: a Sale written up the next morning keeps its own day. Empty for now. */
   soldAt: string;
 }
@@ -98,6 +108,7 @@ export const NOTHING_TYPED: SaleAnswers = {
   account: NO_ACCOUNT,
   receivable: NO_RECEIVABLE,
   brokerMoney: "",
+  laborMoney: "",
   soldAt: "",
 };
 
@@ -401,6 +412,7 @@ export const SaleSheet = ({
           priceMoney: "",
           receivable: NO_RECEIVABLE,
           brokerMoney: "",
+          laborMoney: "",
         });
         onOpenChange(false);
       },
@@ -441,6 +453,7 @@ export const SaleSheet = ({
             : {}),
           ...receivableSent(answers.receivable),
           ...brokerSent(answers),
+          ...laborSent(answers),
           // Read as the farm's day and time, not the phone's (lib/farm-moment); the Withdrawal gate is asked about it.
           ...(answers.soldAt
             ? { soldAt: new Date(momentOfField(answers.soldAt)) }
@@ -498,6 +511,15 @@ export const SaleSheet = ({
             onChange={(brokerMoney) => edit({ brokerMoney })}
             type="number"
             value={answers.brokerMoney ?? ""}
+          />
+          <TextField
+            hint={t("sale.laborHint")}
+            id="sale-labor"
+            inputMode="numeric"
+            label={t("sale.labor")}
+            onChange={(laborMoney) => edit({ laborMoney })}
+            type="number"
+            value={answers.laborMoney ?? ""}
           />
         </div>
         <PerKg answers={answers} />

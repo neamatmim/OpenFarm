@@ -270,6 +270,7 @@ const recordFactsOf = async (
           in: [
             ...idsOf(events, "sale"),
             ...idsOf(events, "sale_broker"),
+            ...idsOf(events, "sale_labor"),
             ...receivable.clearedSaleIds,
           ],
         },
@@ -378,6 +379,7 @@ const recordFactsOf = async (
       return [
         [factKey("sale", one.id), facts] as const,
         [factKey("sale_broker", one.id), facts] as const,
+        [factKey("sale_labor", one.id), facts] as const,
       ];
     }),
     ...supplierPayments.map(

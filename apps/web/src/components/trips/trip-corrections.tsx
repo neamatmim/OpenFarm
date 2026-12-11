@@ -19,7 +19,13 @@ export const BuyingTripCorrection = ({
     wentTo: string;
     /** When it went; left out of an answer cached before an outing's day could be put right. */
     wentOn?: Date | string;
-    parts: { brokerMoney: number; transportMoney: number; keepMoney: number };
+    parts: {
+      brokerMoney: number;
+      transportMoney: number;
+      keepMoney: number;
+      /** Left out of an answer cached before the hands hired were said. */
+      laborMoney?: number;
+    };
   };
 }) => {
   const { t } = useLanguage();
@@ -29,6 +35,7 @@ export const BuyingTripCorrection = ({
     brokerMoney: figure(trip.parts.brokerMoney),
     transportMoney: figure(trip.parts.transportMoney),
     keepMoney: figure(trip.parts.keepMoney),
+    laborMoney: figure(trip.parts.laborMoney ?? 0),
   });
   const correct = useMutation(orpc.buyingTrips.correct.mutationOptions({}));
   return (
@@ -57,7 +64,7 @@ export const BuyingTripCorrection = ({
           value={correcting.typed.wentOn ?? ""}
         />
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <CorrectionAnswer
           inputMode="numeric"
           label={t("intake.tripBroker")}
@@ -79,6 +86,13 @@ export const BuyingTripCorrection = ({
           type="number"
           value={correcting.typed.keepMoney ?? ""}
         />
+        <CorrectionAnswer
+          inputMode="numeric"
+          label={t("trips.labor")}
+          onChange={(value) => correcting.set("laborMoney", value)}
+          type="number"
+          value={correcting.typed.laborMoney ?? ""}
+        />
       </div>
     </CorrectionDialog>
   );
@@ -92,7 +106,12 @@ export const SellingTripCorrection = ({
   trip: {
     id: string;
     wentTo: string;
-    parts: { transportMoney: number; keepMoney: number };
+    parts: {
+      transportMoney: number;
+      keepMoney: number;
+      /** Left out of an answer cached before the hands hired were said. */
+      laborMoney?: number;
+    };
   };
 }) => {
   const { t } = useLanguage();
@@ -100,6 +119,7 @@ export const SellingTripCorrection = ({
     wentTo: words(trip.wentTo),
     transportMoney: figure(trip.parts.transportMoney),
     keepMoney: figure(trip.parts.keepMoney),
+    laborMoney: figure(trip.parts.laborMoney ?? 0),
   });
   const correct = useMutation(orpc.sellingTrips.correct.mutationOptions({}));
   return (
@@ -134,6 +154,13 @@ export const SellingTripCorrection = ({
           onChange={(value) => correcting.set("keepMoney", value)}
           type="number"
           value={correcting.typed.keepMoney ?? ""}
+        />
+        <CorrectionAnswer
+          inputMode="numeric"
+          label={t("trips.labor")}
+          onChange={(value) => correcting.set("laborMoney", value)}
+          type="number"
+          value={correcting.typed.laborMoney ?? ""}
         />
       </div>
     </CorrectionDialog>

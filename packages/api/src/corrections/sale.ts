@@ -64,6 +64,7 @@ const loadSale = (tx: Tx, farmId: string, id: string) =>
       priceMoney: true,
       receivableMoney: true,
       brokerMoney: true,
+      laborMoney: true,
       promisedBy: true,
       weightKg: true,
       soldAt: true,
@@ -153,11 +154,15 @@ const voidTheSale = async (
       receivableMoney: 0,
       promisedBy: null,
       brokerMoney: 0,
+      laborMoney: 0,
     })
     .where(eq(sale.id, row.id));
   await bookSaleMoney(tx, bookingOf(context, context.roleUsed, now), row.id);
   const events = await tx.query.moneyEvent.findMany({
-    where: { sourceId: row.id, source: { in: ["sale", "sale_broker"] } },
+    where: {
+      sourceId: row.id,
+      source: { in: ["sale", "sale_broker", "sale_labor"] },
+    },
     columns: { id: true },
   });
   const ids = events.map((one) => one.id);
@@ -289,6 +294,7 @@ export const saleCorrectionInput = correctionInput({
   paidNowMoney: changeOf(paidNowInput, z.number()),
   promisedBy: changeOf(promisedByInput.nullable(), z.string().nullable()),
   brokerMoney: changeOf(brokerInput, z.number()),
+  laborMoney: changeOf(brokerInput, z.number()),
   weightKg: changeOf(z.number().positive().max(2000), z.number()),
   /** Whose hand took the cash, put right on the rule a Sale is written on (`assertTheHand`). */
   heldBy: changeOf(z.string(), z.string().nullable()),
@@ -392,6 +398,7 @@ export const saleCorrection: CorrectionKind<
     ),
     promisedBy: row.promisedBy,
     brokerMoney: row.brokerMoney,
+    laborMoney: row.laborMoney,
     weightKg: Number(row.weightKg),
     heldBy: await handOfTheRecord(tx, row.farmId, "sale", row.id),
     soldAt: row.soldAt,
@@ -428,6 +435,7 @@ export const saleCorrection: CorrectionKind<
     const putRight = {
       ...(to.priceMoney === undefined ? {} : { priceMoney: to.priceMoney }),
       ...(to.brokerMoney === undefined ? {} : { brokerMoney: to.brokerMoney }),
+      ...(to.laborMoney === undefined ? {} : { laborMoney: to.laborMoney }),
       ...(to.weightKg === undefined
         ? {}
         : { weightKg: to.weightKg.toFixed(2) }),
@@ -463,6 +471,7 @@ export const saleCorrection: CorrectionKind<
       to.soldAt !== undefined ||
       to.priceMoney !== undefined ||
       to.brokerMoney !== undefined ||
+      to.laborMoney !== undefined ||
       to.weightKg !== undefined;
     if (worthMoved) {
       await tellIfSoldUnderCost(tx, row.farmId, row.id, now);

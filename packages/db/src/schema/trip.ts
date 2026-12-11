@@ -1,4 +1,5 @@
-import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { check, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
 import { ROLES, farm } from "./farm";
@@ -29,6 +30,8 @@ export const buyingTrip = pgTable(
     transportMoney: numericMoney("transport_money").notNull().default(0),
     /** Keeping the men who went: their food, and a night's lodging when the livestock market runs late. */
     keepMoney: numericMoney("keep_money").notNull().default(0),
+    /** The hands hired for the day: catching, loading and unloading the animals (the Owner, 2026-12-11). */
+    laborMoney: numericMoney("labor_money").notNull().default(0),
     wentOn: timestamp("went_on", { withTimezone: true }).notNull(),
     recordedBy: text("recorded_by").references(() => user.id),
     recordedByRole: text("recorded_by_role", { enum: ROLES }).notNull(),
@@ -38,7 +41,13 @@ export const buyingTrip = pgTable(
     floatReconciledAt: timestamp("float_reconciled_at", { withTimezone: true }),
     floatReconciledBy: text("float_reconciled_by").references(() => user.id),
   },
-  (table) => [index("buying_trip_day_idx").on(table.farmId, table.wentOn)]
+  (table) => [
+    index("buying_trip_day_idx").on(table.farmId, table.wentOn),
+    check(
+      "buying_trip_labor_money_not_negative",
+      sql`${table.laborMoney} >= 0`
+    ),
+  ]
 );
 
 /**
@@ -61,10 +70,18 @@ export const sellingTrip = pgTable(
     transportMoney: numericMoney("transport_money").notNull().default(0),
     /** The stall or the space, and keeping the men who went. */
     keepMoney: numericMoney("keep_money").notNull().default(0),
+    /** The hands hired for the day: catching, loading and unloading the animals (the Owner, 2026-12-11). */
+    laborMoney: numericMoney("labor_money").notNull().default(0),
     wentOn: timestamp("went_on", { withTimezone: true }).notNull(),
     recordedBy: text("recorded_by").references(() => user.id),
     recordedByRole: text("recorded_by_role", { enum: ROLES }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },
-  (table) => [index("selling_trip_day_idx").on(table.farmId, table.wentOn)]
+  (table) => [
+    index("selling_trip_day_idx").on(table.farmId, table.wentOn),
+    check(
+      "selling_trip_labor_money_not_negative",
+      sql`${table.laborMoney} >= 0`
+    ),
+  ]
 );

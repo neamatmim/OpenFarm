@@ -158,6 +158,8 @@ export const salesRouter = {
         promisedBy: promisedByInput.optional(),
         /** What the broker at the livestock market took for this sale, where one was used: paid by the Farm, charged to her. */
         brokerMoney: brokerInput.optional(),
+        /** What the hands hired to catch and load her were paid, where any were: paid by the Farm, charged to her. */
+        laborMoney: brokerInput.optional(),
       })
     )
     .handler(async ({ context, input }) => {

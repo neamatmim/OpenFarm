@@ -249,6 +249,7 @@ const HER_RECORDS: Partial<
   intake: "intakeIds",
   sale: "saleIds",
   sale_broker: "saleIds",
+  sale_labor: "saleIds",
   internal_sale_in: "internalSaleIds",
   internal_sale_out: "internalSaleIds",
 };

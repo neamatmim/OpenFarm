@@ -38,6 +38,8 @@ export const RECORD_SOURCES = [
   "sale",
   // What a broker took for one Sale: money of its own, out, beside the Sale's money in.
   "sale_broker",
+  // The hands hired for one Sale: money of its own, out, as the broker's is.
+  "sale_labor",
   // A Wage Draw: a person's money ahead of payday, booked under Wages so the month's wage cost stays whole.
   "wage_draw",
   "feed_in",

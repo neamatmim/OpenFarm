@@ -103,6 +103,22 @@ const EARLIER_NAMES = {
   medicine: { bn: "অ্যাপের আগের ওষুধ", en: "Medicine from before the app" },
 } satisfies Record<string, { bn: string; en: string | null }>;
 
+/** What was paid at an animal's Sale, by what it was: the broker, the hands hired to catch and load her, or both. */
+const paidAtHerSale = (
+  sold: { brokerMoney: number; laborMoney: number },
+  tagNumber: string
+): { bn: string; en: string } => {
+  if (sold.laborMoney > 0 && sold.brokerMoney > 0) {
+    return {
+      bn: `দালালি ও শ্রমিক · ${tagNumber}`,
+      en: `Broker and hands · ${tagNumber}`,
+    };
+  }
+  return sold.laborMoney > 0
+    ? { bn: `শ্রমিক · ${tagNumber}`, en: `Hands · ${tagNumber}` }
+    : { bn: `দালালি · ${tagNumber}`, en: `Broker · ${tagNumber}` };
+};
+
 /**
  * What one Venture's Animals consumed of what the Farm bought, over one month.
  *
@@ -195,15 +211,7 @@ const whatItsAnimalsConsumed = async (
           ),
           ...costs.animals.flatMap((one) =>
             one.sale
-              ? [
-                  [
-                    one.sale.id,
-                    {
-                      bn: `দালালি · ${one.tagNumber}`,
-                      en: `Broker · ${one.tagNumber}`,
-                    },
-                  ] as const,
-                ]
+              ? [[one.sale.id, paidAtHerSale(one.sale, one.tagNumber)] as const]
               : []
           ),
         ])
