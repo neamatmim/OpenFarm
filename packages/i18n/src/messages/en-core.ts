@@ -3148,6 +3148,30 @@ export const enCore = {
   "gainOnRation.outsideBand": "Not judged: outside this ration's weights",
   "feed.basis.weight": "per 100 kg body weight",
   "feed.basisOf": "How {item} is counted",
+  "feed.chart.title": "Standard ration chart",
+  "feed.chart.hint":
+    "Rations worked out from published standards. Pick one to write from, or put it in the form and change it to suit the farm.",
+  "feed.chart.pick": "Ration to look at",
+  "feed.chart.bulls": "Fattening bulls, by weight",
+  "feed.chart.others": "Calves, cows and others",
+  "feed.chart.weight": "Worked out for an animal of",
+  "feed.chart.feed": "Feed",
+  "feed.chart.inRation": "In the ration",
+  "feed.chart.aDay": "A day, one animal",
+  "feed.chart.byHead": "{amount} {unit} a head",
+  "feed.chart.kg": "{amount} {unit}",
+  "feed.chart.total": "About {kg} kg a day in all for an animal of {weight} kg",
+  "feed.chart.notHad": "Not on the farm's feed list",
+  "feed.chart.notInKilos":
+    "The farm does not count this in kilos: write it in the form yourself",
+  "feed.chart.missing":
+    "{count, plural, one {# feed is} other {# feeds are}} not on the farm's feed list and will be left out of the form. Add them to the list to have them put in.",
+  "feed.chart.caution":
+    "A starting point: check it against your own feed, what the animals leave and the vet.",
+  "feed.chart.use": "Put it in the form",
+  "feed.chart.replaces": "Replaces the amounts already typed below.",
+  "feed.chart.used":
+    "Put in the form. Change it below to suit the farm, then save.",
   "feed.perHundred": "{amount} {unit} per 100 kg",
   "feed.workingByWeight":
     "{perHundred} {unit} per 100 kg × {weight} kg ÷ {sessions} a day",

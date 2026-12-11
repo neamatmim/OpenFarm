@@ -1,0 +1,329 @@
+import type {
+  ChartGap,
+  ExpectedGain,
+  RationLine,
+  StandardRationKey,
+  WeightBand,
+} from "@OpenFarm/domain";
+import {
+  chartWeightOf,
+  STANDARD_FEED_ITEMS,
+  STANDARD_RATION_CHART,
+  STANDARD_RATIONS,
+  standardKgADay,
+  standardRationOnTheFarm,
+} from "@OpenFarm/domain";
+import { formatNumber } from "@OpenFarm/i18n";
+import { Button } from "@OpenFarm/ui/components/button";
+import { Label } from "@OpenFarm/ui/components/label";
+import { Link } from "@tanstack/react-router";
+import { BookOpen, ChevronRight } from "lucide-react";
+import { useState } from "react";
+
+import { NativeSelect, UnitInput, WorkedOut } from "@/components/page-kit";
+import { useLanguage } from "@/i18n/language-provider";
+import { namesIn } from "@/lib/names-in";
+
+import { bandSaid, expectedGainSaid } from "./band-words";
+import type { FeedItemRow } from "./feed-types";
+
+/** What the chart puts in the Ration being written: its lines with the farm's feeds, its band, its gain and its name. */
+export interface ChartFill {
+  lines: RationLine[];
+  band: WeightBand | null;
+  gain: ExpectedGain | null;
+  name: { bn: string; en: string };
+}
+
+/** The bulls' Rations, by weight, and the rest — the two groups the chart's list is in. */
+const BULLS: readonly StandardRationKey[] = STANDARD_RATION_CHART.slice(0, 6);
+const OTHERS: readonly StandardRationKey[] = STANDARD_RATION_CHART.slice(6);
+
+/** A kilo figure as the chart says it: to the gram, no more. */
+const kgSaid = (kg: number, language: "bn" | "en") =>
+  formatNumber(Math.round(kg * 1000) / 1000, language);
+
+/** The day's kilos for one animal of the weight, every line together. */
+const totalADay = (key: StandardRationKey, weightKg: number) => {
+  let total = 0;
+  for (const line of STANDARD_RATIONS[key].items) {
+    total += standardKgADay(line, weightKg);
+  }
+  return total;
+};
+
+/** The chart's choice of Ration and the weight it is worked out at, a typed weight kept until another Ration is picked. */
+const useChartChoice = () => {
+  const [chosen, setChosen] = useState<{
+    key: StandardRationKey;
+    weight: string;
+  }>(() => ({
+    key: "bullFinisher",
+    weight: String(chartWeightOf("bullFinisher") ?? ""),
+  }));
+  const pick = (key: StandardRationKey) =>
+    setChosen({ key, weight: String(chartWeightOf(key) ?? "") });
+  const weigh = (weight: string) =>
+    setChosen((current) => ({ ...current, weight }));
+  return { ...chosen, pick, weigh };
+};
+
+/** Why a line will not go in the form, beside it. */
+const GAP_WORDS = {
+  not_had: "feed.chart.notHad",
+  not_in_kilos: "feed.chart.notInKilos",
+} as const satisfies Record<ChartGap, string>;
+
+/** One line of the chart: the feed, what the Ration says of it, and what that comes to a day for one animal. */
+const ChartRow = ({
+  feedName,
+  gap,
+  amount,
+  aDay,
+}: {
+  feedName: string;
+  gap: ChartGap | null;
+  amount: string;
+  aDay: string | null;
+}) => {
+  const { t } = useLanguage();
+  return (
+    <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2 text-sm">
+      <span className="flex min-w-0 flex-col">
+        <span>{feedName}</span>
+        {gap === null ? null : (
+          <span className="text-warning text-xs">{t(GAP_WORDS[gap])}</span>
+        )}
+      </span>
+      <span className="flex flex-col items-end tabular-nums">
+        <span>{amount}</span>
+        {aDay === null ? null : (
+          <span className="text-muted-foreground text-xs">{aDay}</span>
+        )}
+      </span>
+    </li>
+  );
+};
+
+/**
+ * The standard Rations as a chart above the Ration being written (the Owner, 2026-12-11): pick one, read what it gives
+ * a day — worked out for an animal of the weight typed — and put it in the form to change it to suit the farm. Only
+ * the feeds the farm has on its list go in; the rest are said.
+ */
+export const StandardRationChart = ({
+  items,
+  open,
+  typedAlready,
+  onUse,
+}: {
+  items: FeedItemRow[];
+  /** Opened at first for a new Ration; folded over one being changed. */
+  open: boolean;
+  /** Whether the form below already holds amounts the chart would replace. */
+  typedAlready: boolean;
+  onUse: (fill: ChartFill) => void;
+}) => {
+  const { t, language } = useLanguage();
+  const { key, weight, pick, weigh } = useChartChoice();
+  const [used, setUsed] = useState<StandardRationKey | null>(null);
+  const ration = STANDARD_RATIONS[key];
+  const { lines, fills } = standardRationOnTheFarm(key, items);
+  const byWeight = ration.items.some((line) => line[2] === "per100kg");
+  const weightKg = Number(weight);
+  const weighed = byWeight && weight.trim() !== "" && weightKg > 0;
+  const kg = t("units.kgShort");
+  const band = "band" in ration ? ration.band : null;
+  const gain = "gain" in ration ? ration.gain : null;
+  const missing = lines.filter((one) => one.gap === "not_had").length;
+  const farmName = (feedItemId: string | null) => {
+    const item = items.find((one) => one.id === feedItemId);
+    return item ? namesIn(item, language).shown : null;
+  };
+  // Said beside the button: put in already, or what pressing it would replace.
+  const statusOf = (putIn: boolean, typed: boolean) => {
+    if (putIn) {
+      return t("feed.chart.used");
+    }
+    return typed ? t("feed.chart.replaces") : "";
+  };
+  const nameOf = (one: StandardRationKey) => {
+    const its = STANDARD_RATIONS[one];
+    const said = "band" in its ? bandSaid(its.band, { t, language }) : null;
+    return said ? `${its.name[language]} · ${said}` : its.name[language];
+  };
+
+  return (
+    <details className="group rounded-lg border" open={open}>
+      <summary className="hover:bg-muted/30 focus-visible:ring-ring flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[inherit] px-3 py-2 outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden
+          className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-90"
+        />
+        <BookOpen
+          aria-hidden
+          className="text-muted-foreground size-4 shrink-0"
+        />
+        <span className="flex min-w-0 flex-col">
+          <span className="text-sm font-medium">{t("feed.chart.title")}</span>
+          <span className="text-muted-foreground text-xs">
+            {t("feed.chart.hint")}
+          </span>
+        </span>
+      </summary>
+      <div className="flex flex-col gap-3 px-3 pt-1 pb-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="ration-chart-pick">{t("feed.chart.pick")}</Label>
+            <NativeSelect
+              id="ration-chart-pick"
+              onChange={(event) => {
+                pick(event.target.value as StandardRationKey);
+                setUsed(null);
+              }}
+              value={key}
+            >
+              <optgroup label={t("feed.chart.bulls")}>
+                {BULLS.map((one) => (
+                  <option key={one} value={one}>
+                    {nameOf(one)}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={t("feed.chart.others")}>
+                {OTHERS.map((one) => (
+                  <option key={one} value={one}>
+                    {nameOf(one)}
+                  </option>
+                ))}
+              </optgroup>
+            </NativeSelect>
+          </div>
+          {byWeight ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="ration-chart-weight">
+                {t("feed.chart.weight")}
+              </Label>
+              <UnitInput
+                id="ration-chart-weight"
+                inputMode="decimal"
+                min={0}
+                onChange={(event) => weigh(event.target.value)}
+                step="any"
+                type="number"
+                unit={kg}
+                value={weight}
+              />
+            </div>
+          ) : null}
+        </div>
+        <div className="rounded-lg border">
+          <div className="text-muted-foreground flex justify-between gap-3 border-b px-3 py-1.5 text-xs">
+            <span>{t("feed.chart.feed")}</span>
+            <span>
+              {t("feed.chart.inRation")}
+              {weighed ? ` · ${t("feed.chart.aDay")}` : ""}
+            </span>
+          </div>
+          <ul className="divide-border divide-y">
+            {lines.map((one) => {
+              const [, amount, per] = one.line;
+              const byTheHundred = per === "per100kg";
+              return (
+                <ChartRow
+                  aDay={
+                    byTheHundred && weighed
+                      ? t("feed.chart.kg", {
+                          amount: kgSaid(
+                            standardKgADay(one.line, weightKg),
+                            language
+                          ),
+                          unit: kg,
+                        })
+                      : null
+                  }
+                  amount={
+                    byTheHundred
+                      ? t("feed.perHundred", {
+                          amount: kgSaid(amount, language),
+                          unit: kg,
+                        })
+                      : t("feed.chart.byHead", {
+                          amount: kgSaid(amount, language),
+                          unit: kg,
+                        })
+                  }
+                  feedName={
+                    farmName(one.feedItemId) ??
+                    STANDARD_FEED_ITEMS[one.feed][language]
+                  }
+                  gap={one.gap}
+                  key={one.feed}
+                />
+              );
+            })}
+          </ul>
+        </div>
+        {weighed ? (
+          <WorkedOut>
+            {t("feed.chart.total", {
+              weight: formatNumber(weightKg, language),
+              kg: kgSaid(totalADay(key, weightKg), language),
+            })}
+          </WorkedOut>
+        ) : null}
+        {band || gain ? (
+          <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+            {band ? (
+              <div className="flex flex-col">
+                <dt className="text-muted-foreground text-xs">
+                  {t("feed.band")}
+                </dt>
+                <dd>{bandSaid(band, { t, language })}</dd>
+              </div>
+            ) : null}
+            {gain ? (
+              <div className="flex flex-col">
+                <dt className="text-muted-foreground text-xs">
+                  {t("feed.expectedGain")}
+                </dt>
+                <dd className="tabular-nums">
+                  {expectedGainSaid(gain, { t, language })}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
+        <p className="text-muted-foreground text-xs">
+          {t("feed.chart.caution")}{" "}
+          <Link className="text-foreground underline" to="/standards">
+            {t("standards.link")}
+          </Link>
+        </p>
+        {missing > 0 ? (
+          <p className="text-warning text-xs font-medium">
+            {t("feed.chart.missing", {
+              count: missing,
+            })}
+          </p>
+        ) : null}
+        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+          <output className="text-muted-foreground text-xs">
+            {statusOf(used === key, typedAlready)}
+          </output>
+          <Button
+            disabled={fills.length === 0}
+            onClick={() => {
+              onUse({ lines: fills, band, gain, name: ration.name });
+              setUsed(key);
+            }}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            {t("feed.chart.use")}
+          </Button>
+        </div>
+      </div>
+    </details>
+  );
+};

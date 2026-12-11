@@ -2897,6 +2897,29 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "gainOnRation.outsideBand": "বিচার হয়নি: এই রেশনের ওজনসীমার বাইরে",
   "feed.basis.weight": "প্রতি ১০০ কেজি ওজনে",
   "feed.basisOf": "{item} কীভাবে হিসাব হবে",
+  "feed.chart.title": "স্ট্যান্ডার্ড রেশন চার্ট",
+  "feed.chart.hint":
+    "প্রকাশিত মানদণ্ড থেকে হিসাব করা রেশন। একটা বেছে নিয়ে দেখে লিখুন, অথবা ফর্মে বসিয়ে খামারের মতো বদলে নিন।",
+  "feed.chart.pick": "কোন রেশন দেখবেন",
+  "feed.chart.bulls": "ষাঁড় মোটাতাজাকরণ — ওজন অনুযায়ী",
+  "feed.chart.others": "বাছুর, গাভী ও অন্যান্য",
+  "feed.chart.weight": "কত কেজির পশুর হিসাব দেখবেন",
+  "feed.chart.feed": "খাবার",
+  "feed.chart.inRation": "রেশনে",
+  "feed.chart.aDay": "দিনে এক পশুকে",
+  "feed.chart.byHead": "প্রতি পশু {amount} {unit}",
+  "feed.chart.kg": "{amount} {unit}",
+  "feed.chart.total": "{weight} কেজির পশুকে দিনে মোট প্রায় {kg} কেজি",
+  "feed.chart.notHad": "খামারের খাবারের তালিকায় নেই",
+  "feed.chart.notInKilos": "খামারে এটা কেজিতে গোনা হয় না, ফর্মে নিজে লিখুন",
+  "feed.chart.missing":
+    "{count, plural, one {#টা খাবার খামারের তালিকায় নেই, ওটা ফর্মে বসবে না। খাবারের তালিকায় যোগ করলে বসবে।} other {#টা খাবার খামারের তালিকায় নেই, ওগুলো ফর্মে বসবে না। খাবারের তালিকায় যোগ করলে বসবে।}}",
+  "feed.chart.caution":
+    "শুরু করার একটা হিসাব: নিজের খাবার, পশু কতটা ফেলে রাখে আর ভেটের পরামর্শ মিলিয়ে নিন।",
+  "feed.chart.use": "ফর্মে বসান",
+  "feed.chart.replaces": "নিচে লেখা পরিমাণগুলোর বদলে এগুলো বসবে।",
+  "feed.chart.used":
+    "ফর্মে বসানো হয়েছে। নিচে দেখে খামারের মতো বদলে নিন, তারপর সংরক্ষণ করুন।",
   "feed.perHundred": "প্রতি ১০০ কেজিতে {amount} {unit}",
   "feed.workingByWeight":
     "প্রতি ১০০ কেজিতে {perHundred} {unit} × {weight} কেজি ÷ দিনে {sessions} বার",
