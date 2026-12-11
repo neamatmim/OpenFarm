@@ -34,8 +34,9 @@ type Recording = Context & {
   actor: NonNullable<Context["actor"]>;
 };
 
-/** The most lots one lorry is taken to have brought. */
-const MOST_LOTS = 20;
+/** The most lots one lorry, or one bill, is taken to have brought: more than any lorry carries, so the form never
+ *  stops the farm short (the Owner, 2026-12-11: as many as they like). */
+export const MOST_LOTS = 200;
 
 /** What bringing feed here cost, as the form says it: how much, what for, who was paid and how. */
 export const carriageInput = z.object({
@@ -138,7 +139,10 @@ export const writeCarriage = async (
   }
 ) => {
   if (lotIds.length === 0 || lotIds.length > MOST_LOTS) {
-    throw refuse("carriage_lots", "Name the lots it brought, at most twenty");
+    throw refuse(
+      "carriage_lots",
+      "Name the lots it brought, at most two hundred"
+    );
   }
   const paidAt = startOfFarmDay(paidOn);
   if (paidAt > now) {
