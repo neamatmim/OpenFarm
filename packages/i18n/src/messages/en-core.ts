@@ -3210,6 +3210,22 @@ export const enCore = {
   "stock.directArrival": "Direct purchase / own harvest",
   "stock.directArrivalHint":
     "This records feed in without reducing any purchase order's remaining quantity. If an order already exists, receive against that order instead.",
+  "bill.choose": "Several feeds on one bill",
+  "bill.chooseHint":
+    "When several feeds come from one supplier at once, write the supplier, the bill and the payment once, then add the feeds one after another.",
+  "bill.title": "Several feeds on one bill",
+  "bill.description":
+    "Write the supplier, the day, the bill and how it was paid once. Add as many feeds below as came. One save writes them all.",
+  "bill.lines": "What came on this bill",
+  "bill.lineNumber": "Feed {number}",
+  "bill.removeLine": "Take this feed off",
+  "bill.addLine": "Add another feed",
+  "bill.more": "Lot number, last day, farm scale",
+  "bill.total":
+    "Bill total {amount} · {count, plural, one {# feed} other {# feeds}}",
+  "bill.save": "Record all the feed",
+  "bill.recorded":
+    "{count, plural, one {# feed recorded} other {# feeds recorded}}",
   "stock.chooseOrder": "Choose the purchase order",
   "stock.chooseOrderHint":
     "Only placed orders with feed still to arrive are offered. Check the supplier, reference and remaining quantity.",
@@ -3373,7 +3389,7 @@ export const enCore = {
   "carriage.correct": "Put the carriage right",
   "refusal.carriageOnlyForPurchases":
     "Only feed bought carries a carriage cost",
-  "refusal.carriageLots": "Pick what the lorry brought, twenty at most",
+  "refusal.carriageLots": "Pick what the lorry brought, two hundred at most",
   "refusal.paidInTheFuture": "Money cannot be paid on a day that has not come",
   "stock.seller": "Bought from",
   "stock.receivedOn": "The day it came in",

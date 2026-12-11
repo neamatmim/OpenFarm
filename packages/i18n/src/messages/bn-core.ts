@@ -2957,6 +2957,20 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "stock.directArrival": "সরাসরি কেনা / নিজস্ব ফসল",
   "stock.directArrivalHint":
     "এতে গুদামে খাদ্য উঠবে, তবে কোনো অর্ডারের বাকি পরিমাণ কমবে না। আগে অর্ডার করা থাকলে সেই অর্ডারের বিপরীতে সরবরাহ নিন।",
+  "bill.choose": "এক বিলে কয়েকটি খাবার",
+  "bill.chooseHint":
+    "একই সরবরাহকারীর কাছ থেকে একসঙ্গে কয়েকটি খাবার এলে সরবরাহকারী, বিল আর টাকা একবার লিখুন, তারপর খাবারগুলো একটার পর একটা যোগ করুন।",
+  "bill.title": "এক বিলে কয়েকটি খাবার",
+  "bill.description":
+    "সরবরাহকারী, তারিখ, বিল আর টাকা দেওয়ার ধরন একবার লিখুন। নিচে যত খুশি খাবার যোগ করুন। একবার সেভ করলেই সব লেখা হবে।",
+  "bill.lines": "বিলে যা যা এসেছে",
+  "bill.lineNumber": "খাবার {number}",
+  "bill.removeLine": "এই খাবারটি বাদ দিন",
+  "bill.addLine": "আরেকটা খাবার যোগ করুন",
+  "bill.more": "লট নম্বর, মেয়াদ, পাল্লার ওজন",
+  "bill.total": "বিলের মোট {amount} · {count}টি খাবার",
+  "bill.save": "সব খাবার লিখুন",
+  "bill.recorded": "{count}টি খাবার লেখা হয়েছে",
   "stock.chooseOrder": "ক্রয় অর্ডার বাছুন",
   "stock.chooseOrderHint":
     "অর্ডার করা হয়েছে ও সরবরাহ বাকি আছে এমন অর্ডারগুলো দেখানো হচ্ছে। সরবরাহকারী, রেফারেন্স ও বাকি পরিমাণ মিলিয়ে নিন।",
@@ -3115,7 +3129,7 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "carriage.landed": "আনার খরচসহ প্রতি {unit} {currencySign}{amount}",
   "carriage.correct": "আনার খরচ ঠিক করুন",
   "refusal.carriageOnlyForPurchases": "কেবল কেনা খাবারেই আনার খরচ ধরা যায়",
-  "refusal.carriageLots": "গাড়িতে কী এসেছিল বেছে নিন, সর্বোচ্চ ২০টি",
+  "refusal.carriageLots": "গাড়িতে কী এসেছিল বেছে নিন, সর্বোচ্চ ২০০টি",
   "refusal.paidInTheFuture": "যে দিন আসেনি সেদিন টাকা দেওয়া যায় না",
   "stock.seller": "যার কাছ থেকে কেনা",
   "stock.receivedOn": "যেদিন এসেছে",

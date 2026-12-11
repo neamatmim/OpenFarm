@@ -162,7 +162,9 @@ export const CarriageOnTheLot = ({
   onToggle,
   draft,
   onChange,
+  idPrefix = "receive-carriage",
 }: {
+  idPrefix?: string;
   on: boolean;
   onToggle: (on: boolean) => void;
   draft: CarriageDraft;
@@ -173,12 +175,12 @@ export const CarriageOnTheLot = ({
     <div className="flex flex-col gap-3 rounded-md border p-3">
       <label
         className="flex items-start gap-2 text-sm font-medium"
-        htmlFor="receive-carriage-on"
+        htmlFor={`${idPrefix}-on`}
       >
         <Checkbox
           checked={on}
           className="mt-0.5"
-          id="receive-carriage-on"
+          id={`${idPrefix}-on`}
           onCheckedChange={(checked) => onToggle(checked === true)}
         />
         <span className="flex flex-col gap-0.5">
@@ -189,11 +191,7 @@ export const CarriageOnTheLot = ({
         </span>
       </label>
       {on ? (
-        <CarriageFields
-          draft={draft}
-          idPrefix="receive-carriage"
-          onChange={onChange}
-        />
+        <CarriageFields draft={draft} idPrefix={idPrefix} onChange={onChange} />
       ) : null}
     </div>
   );

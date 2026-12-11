@@ -3,6 +3,7 @@ import { FEED_PACKS, RECEIVED_FEED_IN_KINDS } from "@OpenFarm/db/schema/feed";
 import type { FeedPack, FeedUnit } from "@OpenFarm/domain";
 import {
   FEED_IN_SHOWN,
+  carriageShares,
   madeUnitPriceOf,
   maundsOf,
   quantityOfPacks,
@@ -12,6 +13,7 @@ import { expiryStanding, expiryWindow } from "@OpenFarm/domain/lots";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import type { Context } from "../context";
 import { correct } from "../corrections/correction";
 import {
   feedArrivalCorrection,
@@ -22,9 +24,13 @@ import {
   feedCarriageCorrectionInput,
 } from "../corrections/feed-carriage";
 import { farmDay } from "../farm-clock";
-import { carriageInput, recordCarriage } from "../feed-carriage-store";
+import {
+  MOST_LOTS,
+  carriageInput,
+  recordCarriage,
+} from "../feed-carriage-store";
 import { monthlyFeedEstimate } from "../feed-estimate-store";
-import { recordFeedIn } from "../feed-in-store";
+import { recordFeedBill, recordFeedIn } from "../feed-in-store";
 import { protectedProcedure } from "../index";
 import { assertNotExpiredWhenBought, lotFields } from "../lot-input";
 import type { LoadedMaking } from "../making-shape";
@@ -106,6 +112,39 @@ const weighedOnArrival = (
     });
   }
   return input.weighed;
+};
+
+/** The Feed Items feed is coming in as, in the order asked: refused where one is not this farm's, or is retired — kept for
+ *  what it was fed, not for buying more of. */
+const feedToBuy = async (
+  context: { db: Context["db"]; farm: { id: string } },
+  feedItemIds: readonly string[]
+) => {
+  const items = await context.db.query.feedItem.findMany({
+    where: { id: { in: [...new Set(feedItemIds)] }, farmId: context.farm.id },
+    columns: {
+      id: true,
+      nameBn: true,
+      retiredAt: true,
+      fodderPriceMoney: true,
+      unit: true,
+      bagSizeKg: true,
+    },
+  });
+  const byId = new Map(items.map((one) => [one.id, one]));
+  return feedItemIds.map((id) => {
+    const item = byId.get(id);
+    if (!item) {
+      throw new ORPCError("NOT_FOUND", { message: "No such feed" });
+    }
+    if (item.retiredAt) {
+      throw new ORPCError("BAD_REQUEST", {
+        message: "That feed is retired; restore it before buying more",
+        data: { refusal: "feed_retired", feed: item.nameBn },
+      });
+    }
+    return item;
+  });
 };
 
 /** The Feed Making a made Feed In came from, as the history lists it. */
@@ -434,25 +473,9 @@ export const stockRouter = {
         }
         return { id };
       }
-      const item = await context.db.query.feedItem.findFirst({
-        where: { id: input.feedItemId, farmId: context.farm.id },
-        columns: {
-          id: true,
-          nameBn: true,
-          retiredAt: true,
-          fodderPriceMoney: true,
-          unit: true,
-          bagSizeKg: true,
-        },
-      });
+      const [item] = await feedToBuy(context, [input.feedItemId]);
       if (!item) {
         throw new ORPCError("NOT_FOUND", { message: "No such feed" });
-      }
-      if (item.retiredAt) {
-        throw new ORPCError("BAD_REQUEST", {
-          message: "That feed is retired; restore it before buying more",
-          data: { refusal: "feed_retired", feed: item.nameBn },
-        });
       }
       const slip = quantityReceived(input, item);
       const weighed = weighedOnArrival(input, item);
@@ -472,6 +495,149 @@ export const stockRouter = {
     }),
 
   /**
+   * Feed bought on one bill (the Owner, 2026-12-11): one seller, one day, one way of paying and — bought on credit — one
+   * invoice, said once, over as many feeds as came; each written as its own Feed Purchase, all of them or none. What was
+   * paid at the door is shared over them by their prices, the bill keeping the whole; a transaction ID names one payment,
+   * so it is kept on the first. What bringing the lorry cost, where it is said, is shared over them all. Carries the ids
+   * the screen made, so a second tap is the same bill.
+   */
+  receiveBill: protectedProcedure
+    .use(requireRole("owner", "manager"))
+    .input(
+      z.object({
+        seller: sellerInput,
+        supplierId: z.string().optional(),
+        invoice: z
+          .object({
+            number: z.string().trim().min(1).max(120),
+            invoicedOn: farmDay,
+            dueOn: farmDay,
+          })
+          .optional(),
+        /** What was paid at the door, of the whole bill, where it was bought on credit. */
+        paidAtDeliveryMoney: z
+          .number()
+          .min(0)
+          .max(100_000_000)
+          .multipleOf(0.01)
+          .optional(),
+        receivedOn: farmDay,
+        paymentMethod: paymentMethodInput,
+        farmAccountId: farmAccountIdInput,
+        reference: referenceInput,
+        lines: z
+          .array(
+            z.object({
+              id: z.string().uuid(),
+              feedItemId: z.string(),
+              quantity: quantityInput.optional(),
+              pack: z
+                .object({
+                  kind: z.enum(FEED_PACKS),
+                  count: z.number().positive().max(100_000),
+                })
+                .optional(),
+              priceMoney: feedPriceInput,
+              /** What the farm's scale showed, in kilos, where this lot was weighed as it came. */
+              weighed: quantityInput.optional(),
+              ...lotFields,
+            })
+          )
+          .min(1)
+          .max(MOST_LOTS),
+        carriage: carriageInput.optional(),
+        carriageId: z.string().uuid().optional(),
+      })
+    )
+    .handler(async ({ context, input }) => {
+      const now = context.clock.now();
+      const recordedByRole = context.roleUsed;
+      if (!recordedByRole) {
+        throw new ORPCError("FORBIDDEN");
+      }
+      if (input.paidAtDeliveryMoney !== undefined && !input.invoice) {
+        supplierRefused("supplier_invoice_required");
+      }
+      const total = input.lines.reduce((sum, one) => sum + one.priceMoney, 0);
+      if ((input.paidAtDeliveryMoney ?? 0) > total) {
+        supplierRefused("supplier_payment_limit");
+      }
+      const receivedOn = receivedDay(input.receivedOn, now);
+      for (const line of input.lines) {
+        assertNotExpiredWhenBought(line.expiresOn, input.receivedOn);
+      }
+      const ids = input.lines.map((one) => one.id);
+      const items = await feedToBuy(
+        context,
+        input.lines.map((one) => one.feedItemId)
+      );
+      // Paid at the door, of the whole: each lot its part by its price, so the bill's own sum stays what was paid.
+      const paidAtDoor =
+        input.paidAtDeliveryMoney === undefined
+          ? null
+          : new Map(
+              carriageShares(
+                input.paidAtDeliveryMoney,
+                input.lines.map((one) => ({
+                  id: one.id,
+                  quantity: one.priceMoney,
+                }))
+              ).map((one) => [one.id, one.shareMoney])
+            );
+      const lots = input.lines.map((line, index) => {
+        const item = items[index];
+        if (!item) {
+          throw new ORPCError("NOT_FOUND", { message: "No such feed" });
+        }
+        const said = {
+          kind: "purchase" as const,
+          feedItemId: line.feedItemId,
+          seller: input.seller,
+          supplierId: input.supplierId,
+          invoice: input.invoice,
+          priceMoney: line.priceMoney,
+          paidAtDeliveryMoney: paidAtDoor?.get(line.id),
+          pack: line.pack,
+          receivedOn: input.receivedOn,
+          paymentMethod: input.paymentMethod,
+          farmAccountId: input.farmAccountId,
+          reference: index === 0 ? input.reference : undefined,
+          lotNumber: line.lotNumber,
+          expiresOn: line.expiresOn,
+        };
+        const slip = quantityReceived(line, item);
+        const weighed = weighedOnArrival(
+          { kind: "purchase", weighed: line.weighed },
+          item
+        );
+        return {
+          id: line.id,
+          input: said,
+          item,
+          quantity: weighed ?? slip,
+          slip,
+          weighed,
+          receivedOn,
+          recordedByRole,
+          now,
+        };
+      });
+      await recordFeedBill(context, {
+        lots,
+        ...(input.carriage
+          ? {
+              carriage: {
+                id: input.carriageId ?? newId(now),
+                paidOn: input.receivedOn,
+                said: input.carriage,
+              },
+            }
+          : {}),
+      });
+      return { ids };
+    }),
+
+  /**
    * What bringing feed here cost (a Feed Carriage, the Owner, 2026-12-11): the lorry's fare, the men who unloaded it —
    * paid there and then to whoever was paid, and shared over the lots it brought by how much of each came, so their
    * price in the store is what having them here cost. One lorry may bring several feeds; the lot's own form names a
@@ -483,7 +649,7 @@ export const stockRouter = {
     .input(
       carriageInput.extend({
         id: z.string().uuid().optional(),
-        lotIds: z.array(z.string().min(1)).min(1).max(20),
+        lotIds: z.array(z.string().min(1)).min(1).max(MOST_LOTS),
         paidOn: farmDay,
       })
     )

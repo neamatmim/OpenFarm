@@ -10,7 +10,7 @@ import {
 } from "@OpenFarm/ui/components/dialog";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { PackagePlus, ShoppingCart } from "lucide-react";
+import { FileStack, PackagePlus, ShoppingCart } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Loaded } from "@/components/page";
@@ -22,6 +22,7 @@ import { orpc } from "@/utils/orpc";
 
 import type { FeedPurchase } from "./feed-purchase-actions";
 import type { FeedItemRow } from "./feed-types";
+import { ReceiveBillSheet } from "./receive-bill-sheet";
 import { ReceiveFeedSheet } from "./receive-feed-sheet";
 
 interface ArrivalProps {
@@ -115,7 +116,9 @@ const ChooseFeedOrder = ({
 
 const FeedArrival = ({ items, feedItemId, onClose }: ArrivalProps) => {
   const { t } = useLanguage();
-  const [source, setSource] = useState<"order" | "direct" | null>(null);
+  const [source, setSource] = useState<"order" | "direct" | "bill" | null>(
+    null
+  );
   const [order, setOrder] = useState<FeedPurchase | null>(null);
   if (source === "direct" || order) {
     return (
@@ -129,6 +132,15 @@ const FeedArrival = ({ items, feedItemId, onClose }: ArrivalProps) => {
             onClose();
           }
         }}
+      />
+    );
+  }
+  if (source === "bill") {
+    return (
+      <ReceiveBillSheet
+        feedItemId={feedItemId}
+        items={items}
+        onClose={onClose}
       />
     );
   }
@@ -175,6 +187,17 @@ const FeedArrival = ({ items, feedItemId, onClose }: ArrivalProps) => {
           </Button>
           <p className="text-muted-foreground text-sm">
             {t("stock.directArrivalHint")}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setSource("bill")}
+          >
+            <FileStack aria-hidden data-icon="inline-start" />
+            {t("bill.choose")}
+          </Button>
+          <p className="text-muted-foreground text-sm">
+            {t("bill.chooseHint")}
           </p>
         </div>
       </DialogContent>

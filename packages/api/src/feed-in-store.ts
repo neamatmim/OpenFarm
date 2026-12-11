@@ -5,6 +5,7 @@ import type { FeedPack } from "@OpenFarm/domain";
 import { farmDayOf } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
 
+import type { Tx } from "./audit";
 import { audited } from "./audit";
 import { changeByOf } from "./closed-month-store";
 import type { Context } from "./context";
@@ -77,11 +78,9 @@ export interface FeedInSaid {
   now: Date;
 }
 
-/**
- * Feed In written behind the supplier's and the order's locks: refused where it would overrun its order, counted once
- * however often the same lot arrives, its invoice and money booked with it, and the Owner told if it came dearer.
- */
-export const recordFeedIn = async (
+/** One Feed In written on a transaction holding the farm's lock: counted once however often the same lot arrives. */
+const writeFeedIn = async (
+  tx: Tx,
   context: Recording,
   {
     id,
@@ -95,110 +94,140 @@ export const recordFeedIn = async (
     now,
   }: FeedInSaid
 ) => {
+  const order = input.purchaseOrderId
+    ? await lockFeedOrder(tx, context.farm.id, input.purchaseOrderId)
+    : null;
+  // Another tap may have waited behind this order's delivery lock.
+  const existing = await tx.query.feedIn.findFirst({
+    where: { id, farmId: context.farm.id },
+  });
+  if (existing) {
+    if ((existing.purchaseOrderId ?? undefined) !== input.purchaseOrderId) {
+      throw new ORPCError("CONFLICT", {
+        data: { refusal: "feed_order_changed" },
+      });
+    }
+    return;
+  }
+  const sellerId = input.seller
+    ? await supplierNamed(
+        tx,
+        context.farm.id,
+        input.seller,
+        now,
+        input.supplierId
+      )
+    : null;
+  if (order) {
+    await validateOrderedDelivery(
+      tx,
+      order,
+      { ...input, quantity: Number(quantity.toFixed(1)) },
+      sellerId
+    );
+  }
+  const funding = await deliveryInvoice(tx, context, input, sellerId, now);
+  await tx.insert(feedIn).values({
+    id,
+    farmId: context.farm.id,
+    feedItemId: item.id,
+    kind: input.kind,
+    purchaseOrderId: order?.id ?? null,
+    ...funding,
+    quantity: quantity.toFixed(1),
+    slipQuantity: weighed === null ? null : slip.toFixed(1),
+    packKind: input.pack?.kind ?? null,
+    packCount: input.pack ? String(input.pack.count) : null,
+    // A purchase is worth what the farm paid; a Harvest is worth what the farm says its own
+    // fodder is worth, taken from the Feed Item rather than typed by whoever cut it.
+    priceMoney:
+      input.kind === "harvest"
+        ? fodderValueOf(item, quantity)
+        : (input.priceMoney ?? null),
+    counterpartyId: sellerId,
+    receivedOn,
+    lotNumber: input.lotNumber ?? null,
+    expiresOn: input.expiresOn ?? null,
+    recordedBy: context.actor.id,
+    recordedByRole,
+    recordedAt: now,
+  });
+  await verifyDeliveryInvoice(tx, context.farm.id, funding.supplierInvoiceId);
+  await bookPurchaseMoney(
+    tx,
+    bookingOf(context, recordedByRole, now, accountSaid(["feed_in"], input)),
+    id,
+    input.paymentMethod
+  );
+  await answerForLoadOwed(tx, changeByOf(context, now), "feed_in", id, null);
+  if (input.carriage) {
+    // Paid the day it came, to whoever brought it: the lot's own form names it with the lot.
+    await writeCarriage(tx, context, {
+      id: newId(now),
+      lotIds: [id],
+      paidOn: farmDayOf(receivedOn),
+      said: input.carriage,
+      role: recordedByRole,
+      now,
+    });
+  }
+  await tellIfTheFeedCameDearer(tx, context.farm, id, now);
+  await audited(context).recordEvent(tx, {
+    entity: "feed_in",
+    entityId: id,
+    action: "create",
+    after: await readFeedArrival(tx, id),
+  });
+  if (input.cropId) {
+    await sayWhoseCrop(tx, context, { what: "cut", id }, input.cropId, now);
+  }
+};
+
+/**
+ * Feed In written behind the supplier's and the order's locks: refused where it would overrun its order, counted once
+ * however often the same lot arrives, its invoice and money booked with it, and the Owner told if it came dearer.
+ */
+export const recordFeedIn = async (context: Recording, said: FeedInSaid) => {
   await seenWhenDone(
     context.db.transaction(async (tx) => {
       await lockTheFarm(tx, context.farm.id);
-      const order = input.purchaseOrderId
-        ? await lockFeedOrder(tx, context.farm.id, input.purchaseOrderId)
-        : null;
-      // Another tap may have waited behind this order's delivery lock.
-      const existing = await tx.query.feedIn.findFirst({
-        where: { id, farmId: context.farm.id },
-      });
-      if (existing) {
-        if ((existing.purchaseOrderId ?? undefined) !== input.purchaseOrderId) {
-          throw new ORPCError("CONFLICT", {
-            data: { refusal: "feed_order_changed" },
-          });
-        }
-        return;
+      await writeFeedIn(tx, context, said);
+    })
+  );
+};
+
+/**
+ * Feed bought on one bill (the Owner, 2026-12-11): every lot written as its own Feed In, all at once or none, joined
+ * to the bill they share where they share one, and what bringing them cost shared over them all.
+ */
+export const recordFeedBill = async (
+  context: Recording,
+  {
+    lots,
+    carriage,
+  }: {
+    lots: readonly FeedInSaid[];
+    /** What bringing the lorry here cost, paid to whoever brought it, the day the feed came. */
+    carriage?: { id: string; paidOn: string; said: CarriageSaid };
+  }
+) => {
+  await seenWhenDone(
+    context.db.transaction(async (tx) => {
+      await lockTheFarm(tx, context.farm.id);
+      for (const lot of lots) {
+        // oxlint-disable-next-line no-await-in-loop -- one lot after another, in one transaction, onto one bill
+        await writeFeedIn(tx, context, lot);
       }
-      const sellerId = input.seller
-        ? await supplierNamed(
-            tx,
-            context.farm.id,
-            input.seller,
-            now,
-            input.supplierId
-          )
-        : null;
-      if (order) {
-        await validateOrderedDelivery(
-          tx,
-          order,
-          { ...input, quantity: Number(quantity.toFixed(1)) },
-          sellerId
-        );
-      }
-      const funding = await deliveryInvoice(tx, context, input, sellerId, now);
-      await tx.insert(feedIn).values({
-        id,
-        farmId: context.farm.id,
-        feedItemId: item.id,
-        kind: input.kind,
-        purchaseOrderId: order?.id ?? null,
-        ...funding,
-        quantity: quantity.toFixed(1),
-        slipQuantity: weighed === null ? null : slip.toFixed(1),
-        packKind: input.pack?.kind ?? null,
-        packCount: input.pack ? String(input.pack.count) : null,
-        // A purchase is worth what the farm paid; a Harvest is worth what the farm says its own
-        // fodder is worth, taken from the Feed Item rather than typed by whoever cut it.
-        priceMoney:
-          input.kind === "harvest"
-            ? fodderValueOf(item, quantity)
-            : (input.priceMoney ?? null),
-        counterpartyId: sellerId,
-        receivedOn,
-        lotNumber: input.lotNumber ?? null,
-        expiresOn: input.expiresOn ?? null,
-        recordedBy: context.actor.id,
-        recordedByRole,
-        recordedAt: now,
-      });
-      await verifyDeliveryInvoice(
-        tx,
-        context.farm.id,
-        funding.supplierInvoiceId
-      );
-      await bookPurchaseMoney(
-        tx,
-        bookingOf(
-          context,
-          recordedByRole,
-          now,
-          accountSaid(["feed_in"], input)
-        ),
-        id,
-        input.paymentMethod
-      );
-      await answerForLoadOwed(
-        tx,
-        changeByOf(context, now),
-        "feed_in",
-        id,
-        null
-      );
-      if (input.carriage) {
-        // Paid the day it came, to whoever brought it: the lot's own form names it with the lot.
+      const [first] = lots;
+      if (carriage && first) {
         await writeCarriage(tx, context, {
-          id: newId(now),
-          lotIds: [id],
-          paidOn: farmDayOf(receivedOn),
-          said: input.carriage,
-          role: recordedByRole,
-          now,
+          id: carriage.id,
+          lotIds: lots.map((one) => one.id),
+          paidOn: carriage.paidOn,
+          said: carriage.said,
+          role: first.recordedByRole,
+          now: first.now,
         });
-      }
-      await tellIfTheFeedCameDearer(tx, context.farm, id, now);
-      await audited(context).recordEvent(tx, {
-        entity: "feed_in",
-        entityId: id,
-        action: "create",
-        after: await readFeedArrival(tx, id),
-      });
-      if (input.cropId) {
-        await sayWhoseCrop(tx, context, { what: "cut", id }, input.cropId, now);
       }
     })
   );
