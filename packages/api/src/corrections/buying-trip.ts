@@ -36,6 +36,7 @@ const loadTrip = (tx: Tx, farmId: string, id: string) =>
       brokerMoney: true,
       transportMoney: true,
       keepMoney: true,
+      laborMoney: true,
       wentOn: true,
       recordedBy: true,
       createdAt: true,
@@ -51,6 +52,7 @@ export const buyingTripCorrectionInput = correctionInput({
   brokerMoney: changeOf(tripCostInput, z.number()),
   transportMoney: changeOf(tripCostInput, z.number()),
   keepMoney: changeOf(tripCostInput, z.number()),
+  laborMoney: changeOf(tripCostInput, z.number()),
   paymentMethod: paymentMethodChange,
   /** Which Farm Account mobile money or bank money names, and its transaction ID. */
   farmAccount: farmAccountChange,
@@ -123,6 +125,7 @@ export const buyingTripCorrection: CorrectionKind<
     brokerMoney: row.brokerMoney,
     transportMoney: row.transportMoney,
     keepMoney: row.keepMoney,
+    laborMoney: row.laborMoney,
     paymentMethod: await paymentMethodOf(tx, row.farmId, "buying_trip", row.id),
   }),
   trail: (tx, row) => readTrip(tx, row.farmId, row.id),
@@ -139,6 +142,7 @@ export const buyingTripCorrection: CorrectionKind<
         ? {}
         : { transportMoney: to.transportMoney }),
       ...(to.keepMoney === undefined ? {} : { keepMoney: to.keepMoney }),
+      ...(to.laborMoney === undefined ? {} : { laborMoney: to.laborMoney }),
     };
     // Nothing of the record itself may have changed: a Correction may name only how it was paid
     // for, and an update with no values to set is a database error rather than a no-op.

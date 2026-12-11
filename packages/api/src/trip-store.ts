@@ -19,13 +19,18 @@ export const tripCostInput = z.number().min(0).max(10_000_000);
 /** Which kind of outing a Money Event is for. */
 type TripSource = "buying_trip" | "selling_trip";
 
-/** What an outing cost the farm, its parts added up. A selling outing has no broker of its own: a broker's
- *  fee for one sale is recorded on that Sale. */
+/** What an outing cost the farm, its parts added up: the broker, the lorry, keeping the men, and the hands hired for
+ *  the day. A selling outing has no broker of its own: a broker's fee for one sale is recorded on that Sale. */
 export const tripCostOf = (trip: {
   brokerMoney?: number;
   transportMoney: number;
   keepMoney: number;
-}): number => (trip.brokerMoney ?? 0) + trip.transportMoney + trip.keepMoney;
+  laborMoney: number;
+}): number =>
+  (trip.brokerMoney ?? 0) +
+  trip.transportMoney +
+  trip.keepMoney +
+  trip.laborMoney;
 
 /** A buying outing's money as its trail shows it: each purse's share, the Farm's first (ADR 0038). */
 const sharesSnapshotOf = async (tx: Tx, farmId: string, tripId: string) => {
@@ -55,6 +60,7 @@ const snapshotOf = async (
     wentTo: string;
     transportMoney: number;
     keepMoney: number;
+    laborMoney: number;
     wentOn: Date;
   },
   source: TripSource,
@@ -85,6 +91,7 @@ const bookOuting = async (
         farmId: string;
         transportMoney: number;
         keepMoney: number;
+        laborMoney: number;
         wentOn: Date;
         brokerMoney?: number;
       }

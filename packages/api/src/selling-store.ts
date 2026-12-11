@@ -154,7 +154,12 @@ export const sellHer = async (
     tagNumber: string;
     soldAt: Date;
     receivable: ReceivableAtTheGate;
-    said: Gone & { priceMoney: number; weightKg: number; brokerMoney?: number };
+    said: Gone & {
+      priceMoney: number;
+      weightKg: number;
+      brokerMoney?: number;
+      laborMoney?: number;
+    };
     now: Date;
     /** What was paid ahead on her that meets her price, and how it was handed on where she is a Venture's. */
     earnestMoney?: number;
@@ -173,6 +178,7 @@ export const sellHer = async (
     priceMoney: said.priceMoney,
     ...receivable,
     brokerMoney: said.brokerMoney ?? 0,
+    laborMoney: said.laborMoney ?? 0,
     weightKg: said.weightKg.toFixed(2),
     destination: said.destination,
     vehicle: said.vehicle,

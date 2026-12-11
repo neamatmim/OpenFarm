@@ -174,13 +174,18 @@ describe("an owner's charges", () => {
 
 describe("the kinds each sum counts", () => {
   it("counts every kind for a Settlement, a Return and a Margin", () => {
-    expect([...EVERY_CHARGE]).toHaveLength(8);
+    expect([...EVERY_CHARGE]).toHaveLength(9);
   });
 
   it("counts a broker at a Sale among what the Farm is owed, as a Selling Trip", () => {
     expect(WHAT_THE_FARM_IS_OWED.has("sale_broker")).toBe(true);
     expect(WHAT_THE_FARM_IS_OWED.has("selling_trip")).toBe(true);
     expect(HER_KEEP.has("sale_broker")).toBe(false);
+  });
+
+  it("counts the hands hired at a Sale as the broker there is: owed back, and no part of her keep", () => {
+    expect(WHAT_THE_FARM_IS_OWED.has("sale_labor")).toBe(true);
+    expect(HER_KEEP.has("sale_labor")).toBe(false);
   });
 
   it("counts her keep without what moved her", () => {

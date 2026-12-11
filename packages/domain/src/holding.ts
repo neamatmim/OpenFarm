@@ -6,7 +6,7 @@ import type { Side } from "./lifecycle";
 /**
  * Every kind of charge an Animal carries, as the costing shares them out: what she ate, the doses she was given, her
  * part of the Vet's fees for visits that named her, the Market toll the livestock market took on her, her part of the Buying Trip that
- * brought her and the Selling Trips that took her, the broker's fee on her own Sale, and her part of the Herd Costs. The one list of them: a sum names
+ * brought her and the Selling Trips that took her, the broker's fee and the hands hired on her own Sale, and her part of the Herd Costs. The one list of them: a sum names
  * which of these it counts, and a new kind is added here once.
  */
 export const CHARGE_KINDS = [
@@ -17,6 +17,7 @@ export const CHARGE_KINDS = [
   "buying_trip",
   "selling_trip",
   "sale_broker",
+  "sale_labor",
   "herd",
 ] as const;
 export type ChargeKind = (typeof CHARGE_KINDS)[number];
@@ -58,6 +59,7 @@ export const WHAT_THE_FARM_IS_OWED: ReadonlySet<ChargeKind> = new Set([
   "herd",
   "selling_trip",
   "sale_broker",
+  "sale_labor",
 ]);
 export const HER_KEEP: ReadonlySet<ChargeKind> = new Set([
   "feed",
@@ -231,7 +233,12 @@ export const costsOf = (charges: readonly Charge[]): Costs => {
     vetMoney: amountOf("vet"),
     marketTollMoney: amountOf("market_toll"),
     // A broker is a cost of the outing, bought or sold: the Buying Trip's broker is in it already.
-    tripMoney: amountOf("buying_trip", "selling_trip", "sale_broker"),
+    tripMoney: amountOf(
+      "buying_trip",
+      "selling_trip",
+      "sale_broker",
+      "sale_labor"
+    ),
     herdMoney: amountOf("herd"),
   };
 };

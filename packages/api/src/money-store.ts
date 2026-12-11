@@ -76,6 +76,11 @@ const CATEGORIES: Record<
     nameEn: "Sale brokers",
     direction: "out",
   },
+  sale_labor: {
+    nameBn: "বিক্রির শ্রমিক",
+    nameEn: "Hands at a sale",
+    direction: "out",
+  },
   internal_sale_in: {
     nameBn: "ভেঞ্চারের কাছে গরু বিক্রি",
     nameEn: "Cattle sold to a Venture",

@@ -552,6 +552,14 @@ const HowSheLeft = ({
             })}
           </Fact>
         ) : null}
+        {/* Only where hands were hired — or left out of an answer kept from before they were written. */}
+        {sale.laborMoney ? (
+          <Fact label={t("sale.laborPaid")}>
+            {t("intake.money", {
+              amount: formatNumber(sale.laborMoney, language),
+            })}
+          </Fact>
+        ) : null}
         <Fact label={t("sale.weight")}>
           {t("intake.kg", { kg: formatNumber(sale.weightKg, language) })}
         </Fact>

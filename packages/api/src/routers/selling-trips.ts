@@ -42,6 +42,8 @@ const recordInput = z.object({
   transportMoney: tripCostInput.optional(),
   /** The stall or the space, and keeping the men who went. */
   keepMoney: tripCostInput.optional(),
+  /** The hands hired for the day: catching, loading and unloading the animals. */
+  laborMoney: tripCostInput.optional(),
   /** Every Animal that stood on the lorry, by Tag Number. Sold or brought home again, and at least one:
    *  an outing that carried nobody is a lorry the farm did not hire. */
   animals: z.array(z.string().trim().min(1).max(32)).min(1).max(200),
@@ -149,7 +151,11 @@ export const sellingTripsRouter = {
         wentOn: one.wentOn,
         costMoney: tripCostOf(one),
         /** What each part of it cost, which a Correction puts right one by one. */
-        parts: { transportMoney: one.transportMoney, keepMoney: one.keepMoney },
+        parts: {
+          transportMoney: one.transportMoney,
+          keepMoney: one.keepMoney,
+          laborMoney: one.laborMoney,
+        },
         animals: carried.get(one.id) ?? 0,
         /** The weight those sold off it lost, together; nothing where none had both weights. */
         shrink: shrinkOfMany(
@@ -246,6 +252,7 @@ export const sellingTripsRouter = {
             wentTo: input.wentTo,
             transportMoney: input.transportMoney ?? 0,
             keepMoney: input.keepMoney ?? 0,
+            laborMoney: input.laborMoney ?? 0,
             wentOn,
             recordedBy: context.actor.id,
             recordedByRole: context.roleUsed,

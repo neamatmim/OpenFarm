@@ -217,6 +217,7 @@ const saleView = (
         priceMoney: number;
         receivableMoney: number;
         brokerMoney: number;
+        laborMoney: number;
         promisedBy: string | null;
         weightKg: string;
         destination: string;
@@ -238,6 +239,8 @@ const saleView = (
         promisedBy: row.promisedBy,
         /** What the broker at the livestock market took for this sale; nothing where none was used. */
         brokerMoney: row.brokerMoney,
+        /** What the hands hired to catch and load her were paid; nothing where none were. */
+        laborMoney: row.laborMoney,
         weightKg: Number(row.weightKg),
         destination: row.destination,
         vehicle: row.vehicle,

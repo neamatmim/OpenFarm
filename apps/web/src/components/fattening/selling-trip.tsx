@@ -29,12 +29,14 @@ interface Day {
   wentTo: string;
   transportMoney: string;
   keepMoney: string;
+  laborMoney: string;
 }
 
 const NOTHING_YET: Day = {
   wentTo: "",
   transportMoney: "",
   keepMoney: "",
+  laborMoney: "",
 };
 
 const orNothing = (value: string) =>
@@ -256,6 +258,7 @@ export const SellingTripForm = () => {
             [
               ["selling-transport", "selling.transport", "transportMoney"],
               ["selling-keep", "selling.keep", "keepMoney"],
+              ["selling-labor", "trips.labor", "laborMoney"],
             ] as const
           ).map(([id, label, key]) => (
             <FormField id={id} key={id} label={t(label)}>
@@ -302,6 +305,7 @@ export const SellingTripForm = () => {
                 wentTo: day.wentTo,
                 transportMoney: orNothing(day.transportMoney),
                 keepMoney: orNothing(day.keepMoney),
+                laborMoney: orNothing(day.laborMoney),
                 animals: taken,
                 wentOn,
                 paymentMethod,

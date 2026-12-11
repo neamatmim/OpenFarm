@@ -49,6 +49,8 @@ const recordInput = z.object({
   transportMoney: tripCostInput.optional(),
   /** Keeping the men who went: their food, and a night's lodging when the livestock market runs late. */
   keepMoney: tripCostInput.optional(),
+  /** The hands hired for the day: catching, loading and unloading the animals. */
+  laborMoney: tripCostInput.optional(),
   /** When the lorry went, for an outing written up the next morning. */
   wentOn: z.coerce.date().optional(),
   paymentMethod: paymentMethodInput,
@@ -334,6 +336,7 @@ export const buyingTripsRouter = {
             brokerMoney: one.brokerMoney,
             transportMoney: one.transportMoney,
             keepMoney: one.keepMoney,
+            laborMoney: one.laborMoney,
           },
           animals: one.intakes.length,
           /** Whether any of its Floats — a Venture's, or the Farm's own — has been counted home: it then takes no
@@ -386,6 +389,7 @@ export const buyingTripsRouter = {
             brokerMoney: input.brokerMoney ?? 0,
             transportMoney: input.transportMoney ?? 0,
             keepMoney: input.keepMoney ?? 0,
+            laborMoney: input.laborMoney ?? 0,
             wentOn,
             recordedBy: context.actor.id,
             recordedByRole: context.roleUsed,

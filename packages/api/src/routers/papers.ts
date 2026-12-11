@@ -318,6 +318,7 @@ export const papersRouter = {
           priceMoney: true,
           receivableMoney: true,
           brokerMoney: true,
+          laborMoney: true,
           promisedBy: true,
           weightKg: true,
           soldAt: true,

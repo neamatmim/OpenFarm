@@ -24,6 +24,7 @@ interface Outing {
   brokerMoney: string;
   transportMoney: string;
   keepMoney: string;
+  laborMoney: string;
 }
 
 const NOTHING_YET: Outing = {
@@ -31,6 +32,7 @@ const NOTHING_YET: Outing = {
   brokerMoney: "",
   transportMoney: "",
   keepMoney: "",
+  laborMoney: "",
 };
 
 /**
@@ -89,6 +91,7 @@ export const BuyingTripSheet = ({
           brokerMoney: orNothing(outing.brokerMoney),
           transportMoney: orNothing(outing.transportMoney),
           keepMoney: orNothing(outing.keepMoney),
+          laborMoney: orNothing(outing.laborMoney),
           paymentMethod,
           ...accountSent(paymentMethod, account),
           ...(paymentMethod === "cash" && heldBy ? { heldBy } : {}),
@@ -134,12 +137,13 @@ export const BuyingTripSheet = ({
           value={wentOnDay}
         />
       </FormField>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         {(
           [
             ["trip-broker", "intake.tripBroker", "brokerMoney"],
             ["trip-transport", "intake.tripTransport", "transportMoney"],
             ["trip-keep", "intake.tripKeep", "keepMoney"],
+            ["trip-labor", "trips.labor", "laborMoney"],
           ] as const
         ).map(([id, label, key]) => (
           <FormField id={id} key={id} label={t(label)}>
