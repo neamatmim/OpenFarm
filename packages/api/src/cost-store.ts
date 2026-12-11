@@ -1258,6 +1258,13 @@ export const owedByMonth = (
     return {
       month,
       comesToMoney,
+      /** What it came to by kind, as the month's own sheet takes it apart: anything else is the vet, Herd Costs and
+       *  the selling. */
+      feedMoney: consumed.feedMoney,
+      medicineMoney: consumed.medicineMoney,
+      otherMoney: roundMoney(
+        consumed.vetMoney + consumed.herdMoney + consumed.tripsMoney
+      ),
       /** Whether the month has had a Reimbursement of its own. */
       repaid: own !== undefined,
       paidMoney,

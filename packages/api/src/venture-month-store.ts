@@ -69,6 +69,35 @@ const monthsItRan = (
   return monthsFromTo(openedOn.slice(0, 7), last);
 };
 
+/** The months a Venture ran (`monthsItRan`), read from its Settlement and its last money. */
+export const monthsTheVentureRan = async (
+  db: Pick<Database, "query">,
+  farmId: string,
+  run: { id: string; openedOn: string; state: string },
+  today: string
+): Promise<string[]> => {
+  const [settled, lastMoved] = await Promise.all([
+    db.query.ventureSettlement.findFirst({
+      where: { farmId, ventureId: run.id },
+      columns: { approvedAt: true },
+    }),
+    db.query.ventureMovement.findFirst({
+      where: { farmId, ventureId: run.id },
+      orderBy: { movedOn: "desc", id: "desc" },
+      columns: { movedOn: true },
+    }),
+  ]);
+  return monthsItRan(
+    run.openedOn,
+    {
+      settledAt: settled?.approvedAt ?? null,
+      calledOff: run.state === "canceled",
+      lastMovedOn: lastMoved?.movedOn ?? null,
+    },
+    today
+  );
+};
+
 /** A Venture paid by the month, to a month's end: what its Agreements had due, had paid and had missed, together. */
 const monthlySumsTo = async (
   tx: Pick<Tx, "query">,
@@ -241,26 +270,7 @@ export const ventureMonth = async (
   if (!run) {
     throw new ORPCError("NOT_FOUND", { message: "No such Venture" });
   }
-  const [settled, lastMoved] = await Promise.all([
-    db.query.ventureSettlement.findFirst({
-      where: { farmId, ventureId },
-      columns: { approvedAt: true },
-    }),
-    db.query.ventureMovement.findFirst({
-      where: { farmId, ventureId },
-      orderBy: { movedOn: "desc", id: "desc" },
-      columns: { movedOn: true },
-    }),
-  ]);
-  const months = monthsItRan(
-    run.openedOn,
-    {
-      settledAt: settled?.approvedAt ?? null,
-      calledOff: run.state === "canceled",
-      lastMovedOn: lastMoved?.movedOn ?? null,
-    },
-    today
-  );
+  const months = await monthsTheVentureRan(db, farmId, run, today);
   const month = asked ?? months.at(-1) ?? today.slice(0, 7);
   if (!monthHasBegun(month, today)) {
     throw new ORPCError("BAD_REQUEST", {

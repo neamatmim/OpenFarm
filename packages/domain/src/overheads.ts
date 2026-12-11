@@ -28,6 +28,35 @@ type OwnersOf = (
   animalId: string
 ) => readonly { from: Date; ventureId: string | null }[];
 
+/** Each stretch an Animal stood inside the span, cut at the moments she changed hands: on which Side, whose, how long. */
+const daysByOwner = (
+  history: readonly Pick<
+    PenHistoryLine,
+    "animalId" | "side" | "from" | "until"
+  >[],
+  ownersOf: OwnersOf,
+  span: { from: Date; until: Date }
+): { side: PenHistoryLine["side"]; ventureId: string | null; days: number }[] =>
+  history.flatMap((line) => {
+    const owners = ownersOf(line.animalId);
+    return owners.map((owner, index) => {
+      const next = owners[index + 1]?.from;
+      const days = headDaysIn(
+        [
+          {
+            from: line.from > owner.from ? line.from : owner.from,
+            until:
+              next === undefined || (line.until !== null && line.until < next)
+                ? line.until
+                : next,
+          },
+        ],
+        span
+      );
+      return { side: line.side, ventureId: owner.ventureId, days };
+    });
+  });
+
 /**
  * The same days as `headDaysIn`, split: the Farm's own Animals on each Side, and every Venture's apart, whichever Side
  * they stood on — an Animal's days cut at the moment she changed hands. What a Side's share of the Overheads is over
@@ -39,30 +68,33 @@ export const headDaysBySide = (
     "animalId" | "side" | "from" | "until"
   >[],
   ownersOf: OwnersOf,
-  { from, until }: { from: Date; until: Date }
+  span: { from: Date; until: Date }
 ): { dairy: number; fattening: number; ventures: number } => {
   const days = { dairy: 0, fattening: 0, ventures: 0 };
-  for (const line of history) {
-    const owners = ownersOf(line.animalId);
-    for (const [index, owner] of owners.entries()) {
-      const next = owners[index + 1]?.from;
-      const stood = headDaysIn(
-        [
-          {
-            from: line.from > owner.from ? line.from : owner.from,
-            until:
-              next === undefined || (line.until !== null && line.until < next)
-                ? line.until
-                : next,
-          },
-        ],
-        { from, until }
-      );
-      if (owner.ventureId === null) {
-        days[line.side] += stood;
-      } else {
-        days.ventures += stood;
-      }
+  for (const one of daysByOwner(history, ownersOf, span)) {
+    if (one.ventureId === null) {
+      days[one.side] += one.days;
+    } else {
+      days.ventures += one.days;
+    }
+  }
+  return days;
+};
+
+/** The days one Venture's own Animals stood on the farm inside the span, cut where any of them changed hands. */
+export const headDaysOfVenture = (
+  history: readonly Pick<
+    PenHistoryLine,
+    "animalId" | "side" | "from" | "until"
+  >[],
+  ownersOf: OwnersOf,
+  ventureId: string,
+  span: { from: Date; until: Date }
+): number => {
+  let days = 0;
+  for (const one of daysByOwner(history, ownersOf, span)) {
+    if (one.ventureId === ventureId) {
+      days += one.days;
     }
   }
   return days;

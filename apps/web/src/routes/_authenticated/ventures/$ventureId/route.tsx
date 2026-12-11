@@ -26,6 +26,7 @@ import { BackLink, EmptyState, Page, PageHeader } from "@/components/page";
 import type { Figure, RowAction } from "@/components/page-kit";
 import { HeaderMenu, PageTabs, SummaryFigures } from "@/components/page-kit";
 import { InternalSaleSheet } from "@/components/ventures/internal-sale-sheet";
+import { KeepByMonth } from "@/components/ventures/keep-by-month";
 import { StageTrack } from "@/components/ventures/stage-track";
 import { useVentureActs } from "@/components/ventures/use-venture-acts";
 import { VentureAnimals } from "@/components/ventures/venture-animals";
@@ -312,7 +313,12 @@ const TheVenture = ({
             value: "money",
             label: t("ventures.movements"),
             icon: ScrollText,
-            content: <VentureMoney venture={venture} />,
+            content: (
+              <div className="flex flex-col gap-4">
+                <VentureMoney venture={venture} />
+                <KeepByMonth ventureId={venture.id} />
+              </div>
+            ),
           },
         ]}
         value={tab}
