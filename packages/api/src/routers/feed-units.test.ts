@@ -122,9 +122,9 @@ describe("feed bought by the bag or the maund", () => {
       ...bought(world.bran.id),
       pack: { kind: "maund", count: 2 },
     });
-    // Two maunds are 74.648 kg, kept to the hundred grams.
+    // Two maunds are 80 kg: forty to the maund, as the farm's traders weigh it.
     expect(await arrivalOf(world.bran.id)).toMatchObject({
-      quantity: 74.6,
+      quantity: 80,
       pack: { kind: "maund", count: 2 },
     });
   });

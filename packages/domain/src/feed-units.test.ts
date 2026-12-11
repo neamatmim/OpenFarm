@@ -46,13 +46,14 @@ describe("a Feed Item's unit", () => {
 });
 
 describe("feed bought in packs", () => {
-  it("turns maunds into kilos", () => {
+  it("turns maunds into kilos, forty to the maund as the farm's traders weigh it", () => {
     expect(
       quantityOfPacks(
         { kind: "maund", count: 2 },
         { unit: "kg", bagSizeKg: null }
       )
-    ).toEqual({ quantity: 2 * MAUND_KG });
+    ).toEqual({ quantity: 80 });
+    expect(MAUND_KG).toBe(40);
   });
 
   it("turns bags into kilos at the weight the farm set for them", () => {
