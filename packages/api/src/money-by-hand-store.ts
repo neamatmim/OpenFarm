@@ -128,6 +128,20 @@ export interface ChargedColumns {
   chargedVentureId: string | null;
 }
 
+/** Whose animals alone a Herd Cost is charged to, as the register and a Correction say it: the Farm's own (`ventureId`
+ *  null), one Venture's, or nothing for every owner's. */
+export const chargedToOf = (row: {
+  chargedTo: string | null;
+  chargedVentureId: string | null;
+}): { ventureId: string | null } | null => {
+  if (row.chargedTo === "farm") {
+    return { ventureId: null };
+  }
+  return row.chargedTo === "venture"
+    ? { ventureId: row.chargedVentureId }
+    : null;
+};
+
 /**
  * Whose animals of its Side alone money entered by hand is charged to, as said (the Owner, 2026-12-12): the Farm's own,
  * or one Venture's of this farm that keeps animals — never a settled one's, whose figures are frozen. Said only of a

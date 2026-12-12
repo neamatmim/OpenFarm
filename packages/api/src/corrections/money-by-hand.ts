@@ -1,6 +1,5 @@
 import { and, eq } from "@OpenFarm/db/operators";
 import { moneyEvent } from "@OpenFarm/db/schema/money";
-import type { HERD_COST_OWNERS } from "@OpenFarm/db/schema/money";
 import { strawMovement } from "@OpenFarm/db/schema/semen";
 import type { HerdCostToSplit, Side } from "@OpenFarm/domain";
 import { farmDayOf, herdShares, startOfFarmDay } from "@OpenFarm/domain";
@@ -18,6 +17,7 @@ import {
   assertWageNotYetEntered,
   categoryForEntered,
   chargedColumnsOf,
+  chargedToOf,
   chargesTheAnimals,
   enteredOn,
   keepReceipt,
@@ -108,19 +108,6 @@ interface Spot {
 /** Whose animals alone it is charged to, as a Correction says it: the Farm's own (`ventureId` null), one Venture's, or
  *  nothing for every owner's. */
 type ChargedTo = { ventureId: string | null } | null;
-
-/** Whose animals alone, as the row keeps it. */
-const chargedToOf = (row: {
-  chargedTo: (typeof HERD_COST_OWNERS)[number] | null;
-  chargedVentureId: string | null;
-}): ChargedTo => {
-  if (row.chargedTo === "farm") {
-    return { ventureId: null };
-  }
-  return row.chargedTo === "venture"
-    ? { ventureId: row.chargedVentureId }
-    : null;
-};
 
 /** Whose animals alone, as the row would keep it — said without asking whether the Venture may take it, which is the
  *  booking's to ask. */
