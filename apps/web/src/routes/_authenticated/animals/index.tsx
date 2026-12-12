@@ -124,6 +124,8 @@ const useHerdRows = (animals: Animal[]): HerdRow[] => {
           judgedAt: new Date(a.bodyCondition.judgedAt),
         }
       : null,
+    // Missing from a list this phone kept from before the herd said it.
+    inPenSince: a.inPenSince ? new Date(a.inPenSince) : null,
   }));
 };
 

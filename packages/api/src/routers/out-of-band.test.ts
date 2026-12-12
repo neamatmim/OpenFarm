@@ -105,6 +105,8 @@ describe("the bulls in the wrong Pen for their size", () => {
       tagNumber: world.tags.outgrown,
       weightKg: 260,
       weighedAt: new Date(ARRIVED),
+      // In the growers' Pen since the day he came: said beside him where he is to be moved on.
+      inPenSince: new Date(ARRIVED),
       standing: "outgrown",
       pen: {
         penId: world.pens.growers.id,

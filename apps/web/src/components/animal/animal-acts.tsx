@@ -793,6 +793,7 @@ export const AnimalActs = ({
           tagNumber: detail.tagNumber,
           penId: detail.penId,
           penName: `${detail.pen.shed.name} / ${detail.pen.name}`,
+          inPenSince: detail.inPenSince,
         }}
         onOpenChange={handleOpenChange}
         open={act === "move"}

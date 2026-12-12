@@ -3,6 +3,7 @@ import type { BandStanding, WeightBand } from "@OpenFarm/domain";
 import { EXIT_STATES, bandStanding } from "@OpenFarm/domain";
 
 import { AS_WEIGHED, bandOf, weighedAs } from "./feed-store";
+import { inPenSinceOf } from "./pen-since-store";
 
 /** A Pen, and the Ration it is on, as a place a bull could be moved to. */
 interface PenOnRation {
@@ -17,6 +18,8 @@ export interface OutOfBand {
   tagNumber: string;
   weightKg: number;
   weighedAt: Date | null;
+  /** When he came into the Pen he stands in: a bull moved again before he has settled is off his feed. */
+  inPenSince: Date | null;
   standing: Exclude<BandStanding, "fits">;
   pen: PenOnRation;
   /** Every other Pen on a Ration written for his weight, the first the one to offer. */
@@ -86,7 +89,7 @@ export const pensThatSuit = async (
  * there is nothing to say he is in the wrong place.
  */
 export const outOfTheirBand = async (
-  db: Pick<Database, "query">,
+  db: Pick<Database, "query" | "select">,
   farmId: string
 ): Promise<OutOfBand[]> => {
   const placed = await pensOnBandedRations(db, farmId);
@@ -101,9 +104,11 @@ export const outOfTheirBand = async (
       state: { notIn: [...EXIT_STATES] },
       penId: { in: [...penOf.keys()] },
     },
-    columns: { tagNumber: true, penId: true },
+    columns: { id: true, tagNumber: true, penId: true },
     with: AS_WEIGHED,
   });
+  // When each came into the Pen she is out of the band of, said beside her where she is to be moved on.
+  const since = await inPenSinceOf(db, farmId);
   const found = animals.flatMap((one): OutOfBand[] => {
     const pen = penOf.get(one.penId);
     const { weightKg, weighedAt } = weighedAs(one);
@@ -119,6 +124,7 @@ export const outOfTheirBand = async (
         tagNumber: one.tagNumber,
         weightKg,
         weighedAt,
+        inPenSince: since.get(one.id) ?? null,
         standing,
         pen,
         fitsIn: placed

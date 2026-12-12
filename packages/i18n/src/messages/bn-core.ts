@@ -1784,6 +1784,16 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "animals.birthDate": "জন্ম তারিখ",
   "animals.registered": "{tag} হিসেবে নথিভুক্ত",
   "animals.move": "স্থানান্তর",
+  "animals.inPenFor":
+    "এই পেনে {days, plural, one {# দিন} other {# দিন}} ধরে, {since} থেকে",
+  "animals.inPenToday": "আজই এই পেনে এসেছে",
+  "animals.daysInPenShort": "পেনে {days, plural, one {# দিন} other {# দিন}}",
+  "animals.stillSettling":
+    "এক সপ্তাহও হয়নি এই পেনে এসেছে। নতুন রেশন আর দলে মানিয়ে নিতে ৫–৭ দিন লাগে, পারলে আরেকটু রাখুন।",
+  "animals.groupInPen":
+    "এখনকার পেনে {least} থেকে {most, plural, one {# দিন} other {# দিন}} ধরে আছে",
+  "animals.groupSettling":
+    "এক সপ্তাহও হয়নি পেনে এসেছে: {tags}। নতুন রেশন আর দলে মানিয়ে নিতে ৫–৭ দিন লাগে।",
   "animals.moveTo": "যে পেনে যাবে",
   "animals.onDay": "কবে",
   "animals.onDayHint":

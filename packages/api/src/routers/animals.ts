@@ -117,6 +117,7 @@ import {
 } from "../mortality-store";
 import { moveToPutRight, putMoveOnDay } from "../move-correction";
 import type { Raised } from "../notice";
+import { inPenSinceOf } from "../pen-since-store";
 import { pushRaised } from "../push-send";
 import { arrivalDosesOwed } from "../put-off-store";
 import { languageOf } from "../reader-language";
@@ -1282,10 +1283,13 @@ export const animalsRouter = {
         context.farm.id,
         rows.map((row) => row.id)
       );
+      // When each came into the Pen she stands in, for moving several at once.
+      const since = await inPenSinceOf(context.db, context.farm.id);
       return rows.map(({ intake, ...her }) => ({
         ...her,
         ageAtIntake: intake ?? null,
         bodyCondition: judged.get(her.id) ?? null,
+        inPenSince: since.get(her.id) ?? null,
       }));
     }),
 
@@ -1461,7 +1465,7 @@ export const animalsRouter = {
             intakeView(intake)
           )
         : null;
-      const [heats, services, checks, judged] = await Promise.all([
+      const [heats, services, checks, judged, since] = await Promise.all([
         heatsOf(context.db, her.id),
         servicesOf(context.db, her.id),
         pregnancyChecksOf(context.db, her.id),
@@ -1471,6 +1475,7 @@ export const animalsRouter = {
           [her.id],
           BODY_CONDITION_SHOWN
         ),
+        inPenSinceOf(context.db, context.farm.id, [her.id]),
       ]);
       return {
         ...whatSheIs,
@@ -1482,6 +1487,8 @@ export const animalsRouter = {
         // came, and her page offers it only for one.
         expectedCalvingWorkedOut: herPage.expectedCalvingServiceId !== null,
         pen: herPage.pen,
+        /** When she came into that Pen: said where she is about to be moved. */
+        inPenSince: since.get(her.id) ?? null,
         retags: herPage.retags,
         abortions: herPage.abortions,
         dam: herPage.dam,

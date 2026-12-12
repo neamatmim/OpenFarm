@@ -1963,6 +1963,16 @@ export const enCore = {
     "For an animal that did not come in through intake or a calving. The farm gives her the next tag number.",
   "animals.birthDate": "Date of birth",
   "animals.move": "Move",
+  "animals.inPenFor":
+    "In this pen {days, plural, one {# day} other {# days}}, since {since}",
+  "animals.inPenToday": "Came into this pen today",
+  "animals.daysInPenShort": "{days, plural, one {# day} other {# days}} in pen",
+  "animals.stillSettling":
+    "Not a week in this pen yet. A bull takes 5–7 days to settle to a new ration and new pen-mates; leave him a little longer if you can.",
+  "animals.groupInPen":
+    "In their pens from {least} to {most, plural, one {# day} other {# days}}",
+  "animals.groupSettling":
+    "Not a week in their pen yet: {tags}. A bull takes 5–7 days to settle to a new ration and new pen-mates.",
   "animals.moveTo": "Move to pen",
   "animals.onDay": "When",
   "animals.onDayHint":

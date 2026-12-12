@@ -3,6 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import type { PenChoice } from "@/components/animal/animal-types";
+import { inPenSaidOf, SettlingNote } from "@/components/animal/in-pen-for";
+import type { InPenSince } from "@/components/animal/in-pen-for";
 import { OnDayField } from "@/components/animal/on-day-field";
 import {
   PenOverCapacity,
@@ -28,17 +30,24 @@ export const MoveDialog = ({
   open,
   onOpenChange,
 }: {
-  animal: { tagNumber: string; penId: string; penName: string };
+  animal: {
+    tagNumber: string;
+    penId: string;
+    penName: string;
+    /** When she came into that Pen: said, and a warning where it is less than a week. */
+    inPenSince?: InPenSince;
+  };
   pens: PenChoice[];
   /** The Pen to offer first, where the screen knows where she belongs. */
   chosenPenId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const onError = useRefused();
   const queryClient = useQueryClient();
   const penLabel = usePenChoiceLabel();
+  const howLong = inPenSaidOf(animal.inPenSince, { t, language });
   const [toPenId, setToPenId] = useState(chosenPenId);
   const [reason, setReason] = useState("");
   const [movedOn, setMovedOn] = useState("");
@@ -83,7 +92,9 @@ export const MoveDialog = ({
   };
   return (
     <FormDialog
-      description={`${t("animals.pen")}: ${animal.penName}`}
+      description={[`${t("animals.pen")}: ${animal.penName}`, howLong]
+        .filter(Boolean)
+        .join(" · ")}
       onOpenChange={onOpenChange}
       onSubmit={handleSubmit}
       open={open}
@@ -92,6 +103,7 @@ export const MoveDialog = ({
       submitLabel={t("animals.move")}
       title={`${t("animals.move")} · ${animal.tagNumber}`}
     >
+      <SettlingNote since={animal.inPenSince} />
       <FormField id="act-move-pen" label={t("animals.moveTo")}>
         <NativeSelect
           id="act-move-pen"
