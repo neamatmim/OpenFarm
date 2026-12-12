@@ -54,6 +54,11 @@ export const STANDARD_MORE_FEEDS = {
     bn: "মোটাতাজাকরণ দানাদার মিশ্রণ",
     en: "Fattening concentrate mix",
   },
+  // Made on the farm too: the standard finishing mix, for a bull's last month or two (standard-mix.ts).
+  finishingMix: {
+    bn: "শেষ পর্যায়ের দানাদার মিশ্রণ",
+    en: "Finishing concentrate mix",
+  },
 } as const satisfies Record<string, Named>;
 export type StandardMoreFeedKey = keyof typeof STANDARD_MORE_FEEDS;
 export const STANDARD_MORE_FEED_KEYS = Object.keys(

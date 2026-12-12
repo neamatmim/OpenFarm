@@ -57,8 +57,48 @@ export const STANDARD_MIXES = {
       ["bakingSoda", 1],
     ],
   },
+  /**
+   * The finishing concentrate, for a bull's last month or two before sale (the Owner, 2026-12-13): more maize for the
+   * energy that lays on finish, less cake, since a heavy bull is past building most of his frame — about 15% crude
+   * protein as fed by the same regional figures, against the fattening mix's 16–17%, and cheaper by the cake it leaves
+   * out. The same minerals, salt and baking soda; the same limits on mustard cake and rice polish.
+   */
+  finishing: {
+    makes: "finishingMix",
+    parts: [
+      ["maize", 45],
+      ["bran", 25],
+      ["ricePolish", 12],
+      ["mustardCake", 10],
+      ["soybeanMeal", 4],
+      ["minerals", 2],
+      ["salt", 1],
+      ["bakingSoda", 1],
+    ],
+  },
 } as const satisfies Record<string, StandardMix>;
 export type StandardMixKey = keyof typeof STANDARD_MIXES;
+
+/** The standard Rations of a bull near sale, past 350 kg, read on the finishing mix; every other on the fattening mix. */
+const ON_THE_FINISHING_MIX: ReadonlySet<StandardRationKey> = new Set([
+  "bullLateFinisher",
+  "heavyBull",
+]);
+
+/**
+ * Which standard mix a bull's standard Ration is read on (the Owner, 2026-12-13): the finishing mix for one near sale,
+ * the fattening mix for the rest — or the other, where the farm keeps only that one on its list.
+ */
+export const standardMixFor = (
+  key: StandardRationKey,
+  feeds: readonly FarmFeed[] = []
+): "fattening" | "finishing" => {
+  const meant = ON_THE_FINISHING_MIX.has(key) ? "finishing" : "fattening";
+  const other = meant === "finishing" ? "fattening" : "finishing";
+  const has = (mix: "fattening" | "finishing") =>
+    chartGapOf(farmFeedFor(STANDARD_MIXES[mix].makes, feeds)) === null;
+  return !has(meant) && has(other) ? other : meant;
+};
 
 /** The least a standard mix is made in: what puts a tenth of a kilo of its smallest part in. */
 export const leastOfMix = (key: StandardMixKey): number => {

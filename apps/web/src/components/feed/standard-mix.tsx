@@ -34,13 +34,14 @@ export interface MixFill {
   cameOut: number;
 }
 
-/** The standard mixes, in the order they are offered: the fattening concentrate, then the straw for when there is no
- *  grass. */
-const MIXES: readonly StandardMixKey[] = ["fattening", "ums"];
+/** The standard mixes, in the order they are offered: the fattening concentrate, the finishing one for a bull near sale,
+ *  then the straw for when there is no grass. */
+const MIXES: readonly StandardMixKey[] = ["fattening", "finishing", "ums"];
 
 /** What is said under each mix: how it is made, and what to take care of. */
 const MIX_CAUTION = {
   fattening: "mix.caution",
+  finishing: "mix.finishingCaution",
   ums: "mix.umsCaution",
 } as const satisfies Record<StandardMixKey, string>;
 

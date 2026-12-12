@@ -7,6 +7,7 @@ import {
   rationOnTheMix,
   mixShares,
   STANDARD_MIXES,
+  standardMixFor,
   standardMixOnTheFarm,
 } from "./standard-mix";
 
@@ -200,6 +201,41 @@ describe("a standard Ration fed on the mix", () => {
       ["napier", 2.4, "per100kg"],
       ["straw", 0.55, "per100kg"],
       ["fatteningMix", 1.2, "per100kg"],
+    ]);
+  });
+});
+
+describe("the finishing mix", () => {
+  it("is more maize and less cake than the fattening mix", () => {
+    expect(mixShares("finishing", 100)).toEqual([45, 25, 12, 10, 4, 2, 1, 1]);
+    expect(leastOfMix("finishing")).toBe(10);
+  });
+
+  it("is what a bull near sale is read on, the fattening mix the rest", () => {
+    expect(standardMixFor("bullLateFinisher")).toBe("finishing");
+    expect(standardMixFor("heavyBull")).toBe("finishing");
+    expect(standardMixFor("bullFinisher")).toBe("fattening");
+    expect(standardMixFor("arrival")).toBe("fattening");
+  });
+
+  it("gives way to the mix the farm keeps where it keeps only the other", () => {
+    const onlyFattening = [feed("mix", "মোটাতাজাকরণ দানাদার মিশ্রণ")];
+    expect(standardMixFor("heavyBull", onlyFattening)).toBe("fattening");
+    const onlyFinishing = [feed("fin", "শেষ পর্যায়ের দানাদার মিশ্রণ")];
+    expect(standardMixFor("bullFinisher", onlyFinishing)).toBe("finishing");
+    // Both kept, or neither: each Ration on its own.
+    expect(
+      standardMixFor("bullFinisher", [...onlyFattening, ...onlyFinishing])
+    ).toBe("fattening");
+    expect(standardMixFor("heavyBull", [])).toBe("finishing");
+  });
+
+  it("reads a heavy bull's Ration as one line of it, the salt and minerals it gives enough of left out", () => {
+    // 0.6 maize, 0.3 bran, 0.1 mustard cake, 0.2 pulse husk for every 100 kg.
+    expect(rationOnTheMix("heavyBull", "finishing")).toEqual([
+      ["napier", 2.4, "per100kg"],
+      ["straw", 0.55, "per100kg"],
+      ["finishingMix", 1.2, "per100kg"],
     ]);
   });
 });
