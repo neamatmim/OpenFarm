@@ -32,6 +32,7 @@ import { protectedProcedure } from "../index";
 import {
   bookEnteredByHand,
   categoryForEntered,
+  chargedColumnsOf,
   enteredOn,
   keepReceipt,
   readEntered,
@@ -39,6 +40,7 @@ import {
 } from "../money-by-hand-store";
 import {
   amountInput,
+  chargedToInput,
   counterpartyInput,
   monthInput,
   noteInput,
@@ -555,6 +557,8 @@ export const moneyEntryProcedures = {
         note: noteInput.optional(),
         wageMonth: monthInput.optional(),
         side: sideInput.optional(),
+        /** Whose animals of the Side alone a Herd Cost is charged to; left out, every owner's. */
+        chargedTo: chargedToInput.optional(),
         /** The Crop it was spent on or taken for, where it was one's. */
         cropId: z.string().optional(),
         receipt: receiptInput.optional(),
@@ -610,6 +614,12 @@ export const moneyEntryProcedures = {
               now,
             });
           }
+          const charged = await chargedColumnsOf(
+            tx,
+            context.farm.id,
+            input.chargedTo ?? null,
+            input.side !== undefined && category.chargedToAnimals
+          );
           takenMoney = await bookEnteredByHand(
             tx,
             { ...context, role: context.roleUsed },
@@ -630,6 +640,7 @@ export const moneyEntryProcedures = {
               note: input.note ?? null,
               wageMonth,
               side: input.side ?? null,
+              charged,
               now,
             }
           );

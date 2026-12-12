@@ -4024,6 +4024,9 @@ export const enCore = {
   "refusal.wageAlreadyEntered":
     "That person's wage for that month is already entered",
   "refusal.wageNeedsMonth": "A wage names the month it pays for",
+  "refusal.chargedToNeedsAHerdCost":
+    "Only money charged to the animals of a side names whose animals",
+  "refusal.ventureKeepsNoAnimals": "That venture keeps no animals to charge",
   "refusal.monthIsForWages": "Only a wage pays for a month",
   "refusal.categoryExists": "The farm already has that category",
   "refusal.feedItemExists": "The farm already has a feed by that name",
@@ -4036,6 +4039,12 @@ export const enCore = {
     "Money cannot have moved on a day that has not come yet",
   "byHand.side": "Side",
   "byHand.wholeFarm": "Whole farm",
+  "byHand.chargedTo": "Charged to",
+  "byHand.chargedToAll": "Every animal on the side",
+  "byHand.chargedToFarm": "The farm's own animals only",
+  "byHand.chargedToVenture": "{name}'s animals only",
+  "byHand.chargedToHint":
+    "Which animals on this side it is split across, by their days. A venture pays its share back to the farm with the month.",
   "byHand.correct": "Correct",
   "refusal.categoryKeptForWages":
     "Wages are kept: a wage is one per person per month under them",

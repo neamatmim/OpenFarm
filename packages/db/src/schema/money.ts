@@ -24,6 +24,10 @@ export type MoneyDirection = (typeof MONEY_DIRECTIONS)[number];
 
 /** How money changed hands. Cash at the gate, mobile money on a phone, or through a bank. */
 export const PAYMENT_METHODS = ["cash", "mobile_money", "bank"] as const;
+
+/** Whose animals alone a Herd Cost may be charged to: the Farm's own, or one Venture's. Unsaid, every owner's on the
+ *  Side, as it always was. */
+export const HERD_COST_OWNERS = ["farm", "venture"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 /**
@@ -285,6 +289,10 @@ export const moneyEvent = pgTable(
     wageMonth: text("wage_month"),
     /** The Side money entered by hand belongs to, when it belongs to one; null for the whole farm. */
     side: text("side", { enum: SIDES }),
+    /** Whose animals of that Side a **Herd Cost** is charged to: null for every owner's, "farm" for the Farm's own
+     *  alone, "venture" for one Venture's alone — `chargedVentureId` (the Owner, 2026-12-12). Read only of a Herd Cost. */
+    chargedTo: text("charged_to", { enum: HERD_COST_OWNERS }),
+    chargedVentureId: text("charged_venture_id").references(() => venture.id),
     /** The **Purse** whose money this was: null for the Farm's own, or the Venture it belonged to. The
      *  Farm's reports read the Farm's purse alone, so money that was never the Farm's is never counted
      *  as its income or its cost. Everything recorded before Ventures existed is the Farm's. */
@@ -307,6 +315,15 @@ export const moneyEvent = pgTable(
     reference: text("reference"),
   },
   (table) => [
+    check(
+      "money_event_charged_to_known",
+      sql`${table.chargedTo} IN ('farm', 'venture')`
+    ),
+    // One Venture named exactly when the cost is charged to one Venture's animals.
+    check(
+      "money_event_charged_venture",
+      sql`(coalesce(${table.chargedTo}, '') = 'venture') = (${table.chargedVentureId} is not null)`
+    ),
     check(
       "money_event_wage_month",
       sql`${table.wageMonth} is null or ${table.wageMonth} ~ '^[0-9]{4}-[0-9]{2}$'`

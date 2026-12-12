@@ -1,6 +1,10 @@
 import type { RoleName } from "@OpenFarm/db/schema/farm";
 import type { SIDES } from "@OpenFarm/db/schema/herd";
-import type { MoneyDirection, PaymentMethod } from "@OpenFarm/db/schema/money";
+import type {
+  HERD_COST_OWNERS,
+  MoneyDirection,
+  PaymentMethod,
+} from "@OpenFarm/db/schema/money";
 import { moneyReceipt } from "@OpenFarm/db/schema/money";
 import { roundMoney, startOfFarmDay } from "@OpenFarm/domain";
 import { ORPCError } from "@orpc/server";
@@ -76,7 +80,13 @@ export const categoryForEntered = async (
 ) => {
   const category = await db.query.moneyCategory.findFirst({
     where: { id: categoryId, farmId },
-    columns: { id: true, key: true, direction: true, retiredAt: true },
+    columns: {
+      id: true,
+      key: true,
+      direction: true,
+      retiredAt: true,
+      chargedToAnimals: true,
+    },
   });
   if (!category) {
     throw new ORPCError("NOT_FOUND", { message: "No such Category" });
@@ -103,6 +113,68 @@ export const categoryForEntered = async (
     throw refusedByHand("Only a wage pays for a month", "month_is_for_wages");
   }
   return category;
+};
+
+/** The Venture states that keep animals a Herd Cost may be charged to: buying them, keeping them, selling them. */
+const KEEPS_ANIMALS: ReadonlySet<string> = new Set([
+  "buying",
+  "fattening",
+  "selling",
+]);
+
+/** Whose animals alone a Herd Cost is charged to, as the Money Event keeps it: both nothing where it is every owner's. */
+export interface ChargedColumns {
+  chargedTo: (typeof HERD_COST_OWNERS)[number] | null;
+  chargedVentureId: string | null;
+}
+
+/**
+ * Whose animals of its Side alone money entered by hand is charged to, as said (the Owner, 2026-12-12): the Farm's own,
+ * or one Venture's of this farm that keeps animals — never a settled one's, whose figures are frozen. Said only of a
+ * Herd Cost: money that names no Side, or is under a Category the Owner never marked as the animals', reaches none.
+ */
+export const chargedColumnsOf = async (
+  tx: Tx,
+  farmId: string,
+  said: { ventureId: string | null } | null,
+  isAHerdCost: boolean
+): Promise<ChargedColumns> => {
+  if (said === null) {
+    return { chargedTo: null, chargedVentureId: null };
+  }
+  if (!isAHerdCost) {
+    throw refusedByHand(
+      "Only money charged to the animals of a Side names whose animals",
+      "charged_to_needs_a_herd_cost"
+    );
+  }
+  if (said.ventureId === null) {
+    return { chargedTo: "farm", chargedVentureId: null };
+  }
+  const venture = await tx.query.venture.findFirst({
+    where: { id: said.ventureId, farmId },
+    columns: { id: true, name: true, state: true },
+  });
+  if (!venture) {
+    throw new ORPCError("NOT_FOUND", { message: "No such Venture" });
+  }
+  if (venture.state === "settled") {
+    // Said as refuseSettledVentures says it, which is the Corrections' and would be a cycle from here.
+    throw new ORPCError("BAD_REQUEST", {
+      message: "That Venture is settled; raise a Settlement Adjustment instead",
+      data: {
+        refusal: "venture_is_settled",
+        ventures: [{ id: venture.id, name: venture.name }],
+      },
+    });
+  }
+  if (!KEEPS_ANIMALS.has(venture.state)) {
+    throw refusedByHand(
+      "That Venture keeps no animals to charge",
+      "venture_keeps_no_animals"
+    );
+  }
+  return { chargedTo: "venture", chargedVentureId: venture.id };
 };
 
 /** One wage per person per month: refusedByHand when this person's month is already paid, by another entry. */
@@ -204,6 +276,8 @@ export const bookEnteredByHand = async (
     note: string | null;
     wageMonth: string | null;
     side: (typeof SIDES)[number] | null;
+    /** Whose animals alone it is charged to, where it is a Herd Cost of one owner's. */
+    charged?: ChargedColumns;
     now: Date;
   }
 ): Promise<number> => {
@@ -256,6 +330,7 @@ export const bookEnteredByHand = async (
         note: entry.note,
         wageMonth: entry.wageMonth,
         side: entry.side,
+        ...(entry.charged ? { charged: entry.charged } : {}),
         drawsTakenMoney: draws.takenMoney,
       }
     );

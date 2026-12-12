@@ -51,6 +51,12 @@ export const noteInput = z.string().trim().min(1).max(300);
 /** The Side money entered by hand belongs to; left out, the whole farm. */
 export const sideInput = z.enum(SIDES);
 
+/** Whose animals of the Side alone a Herd Cost is charged to: the Farm's own (`ventureId` null) or one Venture's. Left
+ *  out, every owner's (the Owner, 2026-12-12). */
+export const chargedToInput = z.object({
+  ventureId: z.string().min(1).nullable(),
+});
+
 const paymentMethod = z.enum(PAYMENT_METHODS);
 
 /** How the money of a record changed hands, put right: shown as nothing for a record that booked no money. */

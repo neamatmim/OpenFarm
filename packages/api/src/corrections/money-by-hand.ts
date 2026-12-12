@@ -1,5 +1,6 @@
 import { and, eq } from "@OpenFarm/db/operators";
 import { moneyEvent } from "@OpenFarm/db/schema/money";
+import type { HERD_COST_OWNERS } from "@OpenFarm/db/schema/money";
 import { strawMovement } from "@OpenFarm/db/schema/semen";
 import type { HerdCostToSplit, Side } from "@OpenFarm/domain";
 import { farmDayOf, herdShares, startOfFarmDay } from "@OpenFarm/domain";
@@ -16,6 +17,7 @@ import { farmDay } from "../farm-clock";
 import {
   assertWageNotYetEntered,
   categoryForEntered,
+  chargedColumnsOf,
   chargesTheAnimals,
   enteredOn,
   keepReceipt,
@@ -24,6 +26,7 @@ import {
 } from "../money-by-hand-store";
 import {
   amountInput,
+  chargedToInput,
   counterpartyInput,
   farmAccountChange,
   monthInput,
@@ -38,6 +41,7 @@ import {
   bookMoney,
   takeOffTheBooks,
 } from "../money-store";
+import { ownedThenByOf } from "../venture-store";
 import { drawsTakenBy, giveDrawsBack } from "../wage-draw-store";
 import type { CorrectionKind } from "./correction";
 import { changeOf, correctionInput, venturesCharged } from "./correction";
@@ -77,6 +81,11 @@ export const moneyByHandCorrectionInput = correctionInput({
   note: changeOf(noteInput.nullable(), z.string().nullable()),
   wageMonth: changeOf(monthInput.nullable(), z.string().nullable()),
   side: changeOf(sideInput.nullable(), z.string().nullable()),
+  /** Whose animals of the Side alone it is charged to: the Farm's own, one Venture's, or nothing for every owner's. */
+  chargedTo: changeOf(
+    chargedToInput.nullable(),
+    z.object({ ventureId: z.string().nullable() }).nullable()
+  ),
   /** Entered twice — the Owner and the Manager both wrote up the bill, a Save tapped again on a weak signal — or never
    *  spent: taken off the books with its receipt, by whoever may correct it in their window, the Owner at any time (the
    *  Owner, 2026-10-07). */
@@ -87,18 +96,65 @@ type Input = z.infer<typeof moneyByHandCorrectionInput>;
 
 type Entered = NonNullable<Awaited<ReturnType<typeof loadEntered>>>;
 
-/** Where money entered by hand sits, as a Herd Cost is split: under which Category, across which Side, and
- *  on the day whose month the animals' days are counted in. */
+/** Where money entered by hand sits, as a Herd Cost is split: under which Category, across which Side and whose
+ *  animals of it, and on the day whose month the animals' days are counted in. */
 interface Spot {
   categoryId: string;
   side: Side | null;
   at: Date;
+  chargedTo: ChargedTo;
 }
+
+/** Whose animals alone it is charged to, as a Correction says it: the Farm's own (`ventureId` null), one Venture's, or
+ *  nothing for every owner's. */
+type ChargedTo = { ventureId: string | null } | null;
+
+/** Whose animals alone, as the row keeps it. */
+const chargedToOf = (row: {
+  chargedTo: (typeof HERD_COST_OWNERS)[number] | null;
+  chargedVentureId: string | null;
+}): ChargedTo => {
+  if (row.chargedTo === "farm") {
+    return { ventureId: null };
+  }
+  return row.chargedTo === "venture"
+    ? { ventureId: row.chargedVentureId }
+    : null;
+};
+
+/** Whose animals alone, as the row would keep it — said without asking whether the Venture may take it, which is the
+ *  booking's to ask. */
+const chargedColumnsSaid = (chargedTo: ChargedTo) => {
+  if (chargedTo === null) {
+    return { chargedTo: null, chargedVentureId: null };
+  }
+  return chargedTo.ventureId === null
+    ? { chargedTo: "farm" as const, chargedVentureId: null }
+    : { chargedTo: "venture" as const, chargedVentureId: chargedTo.ventureId };
+};
 
 const sameSpot = (a: Spot, b: Spot) =>
   a.categoryId === b.categoryId &&
   a.side === b.side &&
-  a.at.getTime() === b.at.getTime();
+  a.at.getTime() === b.at.getTime() &&
+  a.chargedTo?.ventureId === b.chargedTo?.ventureId &&
+  (a.chargedTo === null) === (b.chargedTo === null);
+
+/** The Ventures charged by some Herd Costs, whose animals' owners are asked where one of them is one owner's alone. */
+const venturesChargedBy = async (
+  tx: Tx,
+  farmId: string,
+  costs: readonly HerdCostToSplit[]
+): Promise<readonly string[]> => {
+  const ownedThenBy = costs.some((one) => one.owner)
+    ? { ownedThenBy: await ownedThenByOf(tx, farmId) }
+    : {};
+  return await venturesCharged(
+    tx,
+    farmId,
+    ({ history }) => herdShares({ costs, history, ...ownedThenBy }).shares
+  );
+};
 
 /** The Ventures whose animals these Herd Costs are split over. */
 export const venturesSplitOver = async (
@@ -106,13 +162,7 @@ export const venturesSplitOver = async (
   farmId: string,
   costs: readonly HerdCostToSplit[]
 ): Promise<readonly string[]> =>
-  costs.length === 0
-    ? []
-    : await venturesCharged(
-        tx,
-        farmId,
-        ({ history }) => herdShares({ costs, history }).shares
-      );
+  costs.length === 0 ? [] : await venturesChargedBy(tx, farmId, costs);
 
 /**
  * The Ventures a Herd Cost put right would move — as the money sits, and as the Correction would leave it.
@@ -134,11 +184,14 @@ const venturesOfEntered = async (
     categoryId: row.categoryId,
     side: row.side,
     at: row.occurredAt,
+    chargedTo: chargedToOf(row),
   };
   const lands: Spot = {
     categoryId: changes.categoryId?.to ?? sits.categoryId,
     side: changes.side === undefined ? sits.side : changes.side.to,
     at: changes.occurredOn ? startOfFarmDay(changes.occurredOn.to) : sits.at,
+    chargedTo:
+      changes.chargedTo === undefined ? sits.chargedTo : changes.chargedTo.to,
   };
   const spots = sameSpot(sits, lands) ? [sits] : [sits, lands];
   // Its own Category came back with the record; only the one it is being moved to has to be asked about.
@@ -153,7 +206,10 @@ const venturesOfEntered = async (
   }
   const costs = spots.flatMap((spot) => {
     const cost = herdCostOf({
-      ...spot,
+      categoryId: spot.categoryId,
+      side: spot.side,
+      at: spot.at,
+      ...chargedColumnsSaid(spot.chargedTo),
       chargedToAnimals: charges.get(spot.categoryId) ?? false,
       // The amount decides nothing here: the question is which animals it is split across, not how much
       // each carries. A share of nothing still names the mouth it was charged to.
@@ -162,6 +218,25 @@ const venturesOfEntered = async (
     return cost ? [cost] : [];
   });
   return venturesSplitOver(tx, row.farmId, costs);
+};
+
+/**
+ * Whose animals alone it is charged to once put right: asked again only when it is being changed. Where the money no
+ * longer reaches the animals of a Side at all, whose animals means nothing, and is let go.
+ */
+const chargedAfter = async (
+  tx: Tx,
+  row: Entered,
+  said: ChargedTo | undefined,
+  lands: { side: Side | null; chargesTheAnimals: boolean }
+) => {
+  const isAHerdCost = lands.side !== null && lands.chargesTheAnimals;
+  if (said !== undefined) {
+    return await chargedColumnsOf(tx, row.farmId, said, isAHerdCost);
+  }
+  return isAHerdCost
+    ? { chargedTo: row.chargedTo, chargedVentureId: row.chargedVentureId }
+    : { chargedTo: null, chargedVentureId: null };
 };
 
 /**
@@ -196,6 +271,7 @@ export const moneyByHandCorrection: CorrectionKind<
       note: row.note,
       wageMonth: row.wageMonth,
       side: row.side,
+      chargedTo: chargedToOf(row),
       voided: false,
     }),
   shownAs: { counterparty: (to) => to.name },
@@ -232,6 +308,11 @@ export const moneyByHandCorrection: CorrectionKind<
       wageMonth,
       alreadyUnderIt: categoryId === row.categoryId,
     });
+    const side = to.side === undefined ? row.side : to.side;
+    const charged = await chargedAfter(tx, row, to.chargedTo, {
+      side,
+      chargesTheAnimals: category.chargedToAnimals,
+    });
     const counterpartyId =
       to.counterparty === undefined
         ? row.counterpartyId
@@ -267,7 +348,8 @@ export const moneyByHandCorrection: CorrectionKind<
         category,
         note: to.note === undefined ? row.note : to.note,
         wageMonth,
-        side: to.side === undefined ? row.side : to.side,
+        side,
+        charged,
       }
     );
     if (to.amountMoney !== undefined) {

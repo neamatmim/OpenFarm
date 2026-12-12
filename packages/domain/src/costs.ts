@@ -110,6 +110,9 @@ export interface HerdCostToSplit {
   amount: number;
   /** The Category the Owner marked as charged to the animals. */
   categoryId: string;
+  /** Whose animals of the Side alone it is charged to: the Farm's own (`null`) or one Venture's. Unsaid, every
+   *  owner's, as a Herd Cost always was (the Owner, 2026-12-12). */
+  owner?: { ventureId: string | null };
 }
 
 /** A month's marked money no animal was standing for: charged to nobody, and said. */
@@ -226,26 +229,40 @@ const standingIn = (
  * Each part is dated inside the days it is for — never before she came and never after she left — so a sum that asks
  * what was charged while she was here finds it whenever in the month the money was entered. And where she changed
  * owner in the month, her part is cut between them by the days each held her, each piece dated inside its owner's
- * days (CONTEXT.md, Herd Cost; Holding).
+ * days (CONTEXT.md, Herd Cost; Holding). One charged to the Farm's own animals alone, or one Venture's, is split across
+ * theirs, by the days each was theirs.
  */
 export const herdShares = ({
   costs,
   history,
   owners = new Map(),
+  ownedThenBy,
 }: {
   costs: readonly HerdCostToSplit[];
   history: readonly PenHistoryLine[];
   owners?: OwnersOverTime;
+  /** Whose an Animal was at a moment — a Venture's id, or null for the Farm's own: asked of a cost charged to one
+   *  owner's animals alone. */
+  ownedThenBy?: (animalId: string, at: Date) => string | null;
 }): { shares: CostShare[]; unallocated: UnallocatedHerdCost[] } => {
   const byAnimal = groupedBy(history, (line) => line.animalId);
   const shares: CostShare[] = [];
   const unallocated: UnallocatedHerdCost[] = [];
   for (const cost of costs) {
     const month = monthOf(cost.at);
+    const { owner } = cost;
+    if (owner && !ownedThenBy) {
+      throw new Error("A Herd Cost of one owner's animals needs their owners");
+    }
     const stood = [...byAnimal.entries()].flatMap(([animalId, lines]) =>
-      standingIn(lines, cost.side, month, owners.get(animalId) ?? []).map(
-        (stretch) => ({ animalId, ...stretch })
-      )
+      standingIn(lines, cost.side, month, owners.get(animalId) ?? [])
+        // Where she changed owner in the month, only the stretch she was the named owner's is charged.
+        .filter(
+          (stretch) =>
+            !owner ||
+            ownedThenBy?.(animalId, new Date(stretch.since)) === owner.ventureId
+        )
+        .map((stretch) => ({ animalId, ...stretch }))
     );
     const total = stood.reduce((sum, one) => sum + one.ms, 0);
     if (total === 0) {

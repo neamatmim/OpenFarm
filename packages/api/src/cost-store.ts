@@ -1,4 +1,5 @@
 import type { Database } from "@OpenFarm/db";
+import type { HERD_COST_OWNERS } from "@OpenFarm/db/schema/money";
 import type {
   Charge,
   OwnedThenBy,
@@ -153,6 +154,22 @@ const chargesFrom = (
   ...shares.herd.map((one) => byTheHead("herd", one)),
 ];
 
+type HerdCostOwner = (typeof HERD_COST_OWNERS)[number];
+
+/** Whose animals alone a Herd Cost is charged to, as the split takes it: nothing where it is every owner's. */
+const ownerOfHerdCost = (money: {
+  chargedTo?: HerdCostOwner | null;
+  chargedVentureId?: string | null;
+}): Pick<HerdCostToSplit, "owner"> => {
+  if (money.chargedTo === "farm") {
+    return { owner: { ventureId: null } };
+  }
+  if (money.chargedTo === "venture" && money.chargedVentureId) {
+    return { owner: { ventureId: money.chargedVentureId } };
+  }
+  return {};
+};
+
 /**
  * Money entered by hand as a Herd Cost, or nothing where it is charged to no animal at all: a Side left
  * unsaid, or a Category the Owner never marked as the herd's.
@@ -167,6 +184,9 @@ export const herdCostOf = (money: {
   categoryId: string;
   chargedToAnimals: boolean;
   amount: number;
+  /** Whose animals of the Side alone: the Farm's own or one Venture's; unsaid, every owner's (the Owner, 2026-12-12). */
+  chargedTo?: HerdCostOwner | null;
+  chargedVentureId?: string | null;
 }): HerdCostToSplit | null =>
   money.side !== null && money.chargedToAnimals
     ? {
@@ -174,6 +194,7 @@ export const herdCostOf = (money: {
         side: money.side,
         amount: money.amount,
         categoryId: money.categoryId,
+        ...ownerOfHerdCost(money),
       }
     : null;
 
@@ -438,6 +459,8 @@ const workOutFarmCosts = async (db: Db, farmId: string) => {
       occurredAt: true,
       side: true,
       categoryId: true,
+      chargedTo: true,
+      chargedVentureId: true,
     },
     with: { category: { columns: { chargedToAnimals: true } } },
   });
@@ -625,10 +648,16 @@ const workOutFarmCosts = async (db: Db, farmId: string) => {
         categoryId: one.categoryId,
         chargedToAnimals: one.category?.chargedToAnimals ?? false,
         amount: one.amountMoney,
+        chargedTo: one.chargedTo,
+        chargedVentureId: one.chargedVentureId,
       });
       return cost ? [cost] : [];
     }),
     history,
+    // Whose each animal was, asked only where a cost is one owner's alone.
+    ...(enteredByHand.some((one) => one.chargedTo !== null)
+      ? { ownedThenBy: await ownedThenByOf(db, farmId) }
+      : {}),
   });
   const herd = herdCosts.shares;
 
