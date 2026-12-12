@@ -1042,7 +1042,7 @@ export const runTheVentures = (
    */
   const { readyOn, wentOn, settledOn } = closingDays(today);
 
-  // Its bulls out of Quarantine, thirty days on, released by the Playbook to the Pens whose Rations suit their weight
+  // Its bulls out of Quarantine, released by the Playbook twenty-one days on, to the Pens whose Rations suit their weight
   // — the ordinary fattening pens, beside the Farm's own, since costs follow the animal and not the Pen. Then the
   // Venture is feeding them: its Units are long since fixed, and a Venture left in Buying would never reach Selling
   // on its first Sale.

@@ -206,8 +206,8 @@ export const FATTENING_GUIDE: readonly GuideSection[] = [
   {
     id: "quarantine",
     title: {
-      bn: "প্রথম ৩০ দিন: কোয়ারেন্টিন",
-      en: "The first 30 days: quarantine",
+      bn: "প্রথম ২১ দিন: কোয়ারেন্টিন",
+      en: "The first 21 days: quarantine",
     },
     lead: {
       bn: "কেনা গরুর বেশির ভাগ অসুখ আর মৃত্যু এই সময়েই হয়। কার্যপ্রণালী চালু থাকলে নিচের কাজগুলো গরু তোলার দিন থেকেই “[[nav.today]]” পাতায় আসে।",
@@ -245,10 +245,10 @@ export const FATTENING_GUIDE: readonly GuideSection[] = [
           },
         ],
         [
-          { bn: "৩০ দিনে", en: "Day 30" },
+          { bn: "২১ দিনে", en: "Day 21" },
           {
-            bn: "সুস্থ থাকলে ছাড়া। অ্যাপ তার ওজনে মানায় এমন রেশনের পেনে পাঠায়",
-            en: "Released if well. The app sends it to the pen whose ration suits its weight",
+            bn: "সুস্থ থাকলে ছাড়া। অ্যাপ তার ওজনে মানায় এমন রেশনের পেনে পাঠায়। লাম্পির টিকার সুরক্ষা আসে আরও প্রায় দশ দিন পরে, সে কয়দিন চামড়ায় গুটি খেয়াল রাখুন",
+            en: "Released if well. The app sends it to the pen whose ration suits its weight. The lumpy skin vaccine protects some ten days later: watch the skin for nodules till then",
           },
         ],
       ],

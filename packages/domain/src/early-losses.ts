@@ -3,7 +3,7 @@ import { EARLY_DAYS } from "./early-days";
 
 /**
  * Animals lost soon after they came, by who sold them and where they were bought — the question a farm asks of a
- * trader whose bulls keep dying in quarantine: bought sick, or bought tired? Early is the quarantine's thirty days. A
+ * trader whose bulls keep dying in quarantine: bought sick, or bought tired? Early is the first thirty days. A
  * death and a cull are counted apart, and a Diagnosis within those days counts the animal once however often she was
  * diagnosed. Read for the Owner, never written on the animal's record: it is a pattern, not an accusation.
  */

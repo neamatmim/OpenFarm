@@ -5,13 +5,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createTestClient } from "../test/client";
 import { appRouter } from "./index";
 
-// The bought-in bull's chain from the Standard Playbook: work raised from his own arrival, and thirty days on, let
+// The bought-in bull's chain from the Standard Playbook: work raised from his own arrival, and twenty-one days on, let
 // out of Quarantine to the Pen whose Ration's Weight Band suits what the scale last said of him.
 
 const suffix = `chain-${Date.now()}`;
 const ARRIVED = "2038-01-05T04:00:00.000Z";
-/** A day past his thirty days in Quarantine. */
-const RELEASE_DAY = "2038-02-05T05:00:00.000Z";
+/** A day past his twenty-one days in Quarantine. */
+const RELEASE_DAY = "2038-01-27T05:00:00.000Z";
 
 const as = (role: "owner" | "manager", instant: string) =>
   createTestClient(appRouter, { as: role, clock: new FakeClock(instant) });
@@ -154,15 +154,15 @@ describe("the bought-in bull's chain", () => {
     expect(heifer.rows).toEqual([]);
   });
 
-  it("hangs his release on the morning his thirty days are up", async () => {
+  it("hangs his release on the morning his twenty-one days are up", async () => {
     const hung = await workAbout(
       "2038-01-20T05:00:00.000Z",
       world.sops.release,
       world.tags.grower
     );
-    // Arrived on the 5th of January, Dhaka time: due from the start of the farm's 4th of February.
+    // Arrived on the 5th of January, Dhaka time: due from the start of the farm's 26th of January.
     expect(hung.rows.map((one) => one.dueAt.toISOString())).toEqual([
-      "2038-02-03T18:00:00.000Z",
+      "2038-01-25T18:00:00.000Z",
     ]);
   });
 

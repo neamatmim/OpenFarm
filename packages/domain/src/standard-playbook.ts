@@ -951,8 +951,9 @@ const biosecurity = (): SopContent => ({
 // to protection) and Merck on the first fortnight's pneumonia. Each counted from his own arrival, so a lorry that
 // came in over three days is dewormed over three days.
 
-/** How long a bought bull is kept apart: the DLS's thirty days, the longer of its two figures. */
-const QUARANTINE_DAYS = 30;
+/** How long a bought bull is kept apart: the DLS's twenty-one days, the shorter of its two figures — the Owner's choice
+ *  (2026-12-12), over the thirty this was first written with. */
+const QUARANTINE_DAYS = 21;
 /** Dewormed once his first week has shown nothing wrong (DLS GLPP 2023 §12.1.1.2(n)). */
 const DEWORM_AFTER_DAYS = 7;
 /** FMD and lumpy skin together, in separate syringes, once he is dewormed and settled (WOAH 2021). */
@@ -1108,8 +1109,8 @@ const arrivalLsd = (productId: string | undefined): SopContent =>
     "নতুন ষাঁড়ের লাম্পি স্কিন টিকা",
     "Arrival lumpy skin vaccination",
     {
-      bn: "আসার দশ দিন পরে সুস্থ ষাঁড়কে লাম্পি স্কিনের টিকা দিন — সুরক্ষা আসতে তিন সপ্তাহ লাগে, তাই কোয়ারেন্টিন শেষের আগেই",
-      en: "Ten days after he came, vaccinate the well bull for lumpy skin — protection takes three weeks, so before quarantine ends",
+      bn: "আসার দশ দিন পরে সুস্থ ষাঁড়কে লাম্পি স্কিনের টিকা দিন — সুরক্ষা আসতে তিন সপ্তাহ লাগে, কোয়ারেন্টিন শেষের প্রায় দশ দিন পরে; পালে ঢোকার পরও সে কয়দিন চামড়ায় গুটি খেয়াল রাখুন",
+      en: "Ten days after he came, vaccinate the well bull for lumpy skin — protection takes three weeks, some ten days after quarantine ends; watch his skin for nodules in those days in the herd",
     },
     VACCINATE_AFTER_DAYS
   );
@@ -1217,8 +1218,8 @@ const tickSpray = (productId: string | undefined): SopContent => ({
 const quarantineRelease = (): SopContent => ({
   name: { bn: "কোয়ারেন্টিন শেষ", en: "Quarantine release" },
   purpose: {
-    bn: "ত্রিশ দিনে অস্বাভাবিক কিছু না দেখা গেলে ষাঁড়কে কোয়ারেন্টিন থেকে ছেড়ে তার ওজনে মানানসই রেশনের পেনে নিন",
-    en: "After thirty days with nothing abnormal, let the bull out of quarantine to the pen whose ration suits his weight",
+    bn: "একুশ দিনে অস্বাভাবিক কিছু না দেখা গেলে ষাঁড়কে কোয়ারেন্টিন থেকে ছেড়ে তার ওজনে মানানসই রেশনের পেনে নিন",
+    en: "After twenty-one days with nothing abnormal, let the bull out of quarantine to the pen whose ration suits his weight",
   },
   triggers: [
     { kind: "state", state: "quarantine", offsetDays: QUARANTINE_DAYS },
@@ -1230,8 +1231,8 @@ const quarantineRelease = (): SopContent => ({
   steps: [
     hisStep(
       "healthy",
-      "ষাঁড় সুস্থ — ত্রিশ দিনে অস্বাভাবিক কিছু দেখা যায়নি",
-      "He is well — nothing abnormal in thirty days",
+      "ষাঁড় সুস্থ — একুশ দিনে অস্বাভাবিক কিছু দেখা যায়নি",
+      "He is well — nothing abnormal in twenty-one days",
       {
         skipReasons: [
           { bn: "অসুস্থ — কোয়ারেন্টিনে থাকবে", en: "Unwell — stays in quarantine" },

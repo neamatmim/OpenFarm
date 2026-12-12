@@ -9,8 +9,8 @@ import { appRouter } from "./index";
 // the publishing is raised, work that would already be overdue is not, and a later Version raises nothing again.
 
 const suffix = `catch-up-${Date.now()}`;
-/** Twenty days before the release is published: still ten days of Quarantine to go. */
-const ARRIVED_A = "2039-03-01T04:00:00.000Z";
+/** Eleven days before the release is published: still ten days of Quarantine to go. */
+const ARRIVED_A = "2039-03-10T04:00:00.000Z";
 /** Fifty days before it: his release would already be overdue. */
 const ARRIVED_B = "2039-01-30T04:00:00.000Z";
 const PUBLISHED = "2039-03-21T04:00:00.000Z";
@@ -78,9 +78,9 @@ const workAbout = async (definitionId: string, tagNumber: string) => {
 };
 
 describe("a procedure published after the animals came", () => {
-  it("hangs the release of a bull still in his thirty days, on the day they end", async () => {
+  it("hangs the release of a bull still in his twenty-one days, on the day they end", async () => {
     const rows = await workAbout(world.sops.release, world.tags.onHisWay);
-    // In on the 1st of March, Dhaka time: out on the farm's 31st.
+    // In on the 10th of March, Dhaka time: out on the farm's 31st.
     expect(rows.map((one) => one.dueAt.toISOString())).toEqual([
       "2039-03-30T18:00:00.000Z",
     ]);
