@@ -1,4 +1,5 @@
 import type {
+  AnyStandardLine,
   ChartGap,
   ExpectedGain,
   RationLine,
@@ -6,12 +7,17 @@ import type {
   WeightBand,
 } from "@OpenFarm/domain";
 import {
+  ANY_STANDARD_FEED,
+  chartGapOf,
   chartWeightOf,
-  STANDARD_FEED_ITEMS,
+  farmFeedFor,
+  linesOnTheFarm,
+  mayGoOnTheMix,
+  rationOnTheMix,
+  STANDARD_MIXES,
   STANDARD_RATION_CHART,
   STANDARD_RATIONS,
   standardKgADay,
-  standardRationOnTheFarm,
 } from "@OpenFarm/domain";
 import { formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
@@ -20,6 +26,7 @@ import { Link } from "@tanstack/react-router";
 import { BookOpen, ChevronRight } from "lucide-react";
 import { useState } from "react";
 
+import { SegmentedControl } from "@/components/page";
 import { NativeSelect, UnitInput, WorkedOut } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { namesIn } from "@/lib/names-in";
@@ -44,12 +51,33 @@ const kgSaid = (kg: number, language: "bn" | "en") =>
   formatNumber(Math.round(kg * 1000) / 1000, language);
 
 /** The day's kilos for one animal of the weight, every line together. */
-const totalADay = (key: StandardRationKey, weightKg: number) => {
+const totalADay = (lines: readonly AnyStandardLine[], weightKg: number) => {
   let total = 0;
-  for (const line of STANDARD_RATIONS[key].items) {
+  for (const line of lines) {
     total += standardKgADay(line, weightKg);
   }
   return total;
+};
+
+/** How the concentrate is given: each feed on its own line, as the standard writes it, or as the farm's own mix. */
+type Concentrate = "feeds" | "mix";
+
+/**
+ * Whether the chosen Ration is read on the standard fattening mix (the Owner, 2026-12-12): offered for a bull's
+ * Ration, and on it at first where the farm has the mix on its list — until somebody says which.
+ */
+const useConcentrate = (key: StandardRationKey, items: FeedItemRow[]) => {
+  const [said, setSaid] = useState<Concentrate | null>(null);
+  const mayMix = mayGoOnTheMix(key, "fattening");
+  const hasMix =
+    chartGapOf(farmFeedFor(STANDARD_MIXES.fattening.makes, items)) === null;
+  const concentrate: Concentrate =
+    mayMix && (said ?? (hasMix ? "mix" : "feeds")) === "mix" ? "mix" : "feeds";
+  const standard: readonly AnyStandardLine[] =
+    concentrate === "mix"
+      ? rationOnTheMix(key, "fattening")
+      : STANDARD_RATIONS[key].items;
+  return { mayMix, concentrate, setConcentrate: setSaid, standard };
 };
 
 /** The chart's choice of Ration and the weight it is worked out at, a typed weight kept until another Ration is picked. */
@@ -127,7 +155,12 @@ export const StandardRationChart = ({
   const { key, weight, pick, weigh } = useChartChoice();
   const [used, setUsed] = useState<StandardRationKey | null>(null);
   const ration = STANDARD_RATIONS[key];
-  const { lines, fills } = standardRationOnTheFarm(key, items);
+  const { mayMix, concentrate, setConcentrate, standard } = useConcentrate(
+    key,
+    items
+  );
+  const { lines, fills } = linesOnTheFarm(standard, items);
+  const onTheMix = concentrate === "mix";
   const byWeight = ration.items.some((line) => line[2] === "per100kg");
   const weightKg = Number(weight);
   const weighed = byWeight && weight.trim() !== "" && weightKg > 0;
@@ -216,6 +249,31 @@ export const StandardRationChart = ({
             </div>
           ) : null}
         </div>
+        {mayMix ? (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium">
+              {t("feed.chart.concentrate")}
+            </span>
+            <SegmentedControl
+              label={t("feed.chart.concentrate")}
+              name="ration-chart-concentrate"
+              onChange={(chosen) => {
+                setConcentrate(chosen);
+                setUsed(null);
+              }}
+              options={[
+                { value: "feeds", label: t("feed.chart.byFeeds") },
+                { value: "mix", label: t("feed.chart.byMix") },
+              ]}
+              value={concentrate}
+            />
+            {onTheMix ? (
+              <p className="text-muted-foreground text-xs">
+                {t("feed.chart.mixHint")}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <div className="rounded-lg border">
           <div className="text-muted-foreground flex justify-between gap-3 border-b px-3 py-1.5 text-xs">
             <span>{t("feed.chart.feed")}</span>
@@ -254,7 +312,7 @@ export const StandardRationChart = ({
                   }
                   feedName={
                     farmName(one.feedItemId) ??
-                    STANDARD_FEED_ITEMS[one.feed][language]
+                    ANY_STANDARD_FEED[one.feed][language]
                   }
                   gap={one.gap}
                   key={one.feed}
@@ -267,7 +325,7 @@ export const StandardRationChart = ({
           <WorkedOut>
             {t("feed.chart.total", {
               weight: formatNumber(weightKg, language),
-              kg: kgSaid(totalADay(key, weightKg), language),
+              kg: kgSaid(totalADay(standard, weightKg), language),
             })}
           </WorkedOut>
         ) : null}
@@ -313,7 +371,17 @@ export const StandardRationChart = ({
           <Button
             disabled={fills.length === 0}
             onClick={() => {
-              onUse({ lines: fills, band, gain, name: ration.name });
+              onUse({
+                lines: fills,
+                band,
+                gain,
+                name: onTheMix
+                  ? {
+                      bn: `${ration.name.bn} (মিশ্রণ দিয়ে)`,
+                      en: `${ration.name.en} (on the mix)`,
+                    }
+                  : ration.name,
+              });
               setUsed(key);
             }}
             size="sm"

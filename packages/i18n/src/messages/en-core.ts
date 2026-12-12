@@ -3155,6 +3155,11 @@ export const enCore = {
   "feed.chart.bulls": "Fattening bulls, by weight",
   "feed.chart.others": "Calves, cows and others",
   "feed.chart.weight": "Worked out for an animal of",
+  "feed.chart.concentrate": "How the concentrate is given",
+  "feed.chart.byFeeds": "Each feed",
+  "feed.chart.byMix": "On the mix",
+  "feed.chart.mixHint":
+    "The maize, bran and cakes as one line of fattening concentrate mix. The mix has salt and minerals in it; only what the lightest bull gets too little of from the mix is a line of its own.",
   "feed.chart.feed": "Feed",
   "feed.chart.inRation": "In the ration",
   "feed.chart.aDay": "A day, one animal",

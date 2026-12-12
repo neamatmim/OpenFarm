@@ -2904,6 +2904,11 @@ export const bnCore: Record<keyof typeof enCore, string> = {
   "feed.chart.bulls": "ষাঁড় মোটাতাজাকরণ — ওজন অনুযায়ী",
   "feed.chart.others": "বাছুর, গাভী ও অন্যান্য",
   "feed.chart.weight": "কত কেজির পশুর হিসাব দেখবেন",
+  "feed.chart.concentrate": "দানাদার কীভাবে দেবেন",
+  "feed.chart.byFeeds": "আলাদা খাবারে",
+  "feed.chart.byMix": "মিশ্রণ দিয়ে",
+  "feed.chart.mixHint":
+    "ভুট্টা, ভুসি, খৈলের ভাগ এক লাইনে মোটাতাজাকরণ দানাদার মিশ্রণ। মিশ্রণে লবণ আর মিনারেল আছে; হালকা ষাঁড় মিশ্রণ থেকে যতটা কম পায়, শুধু ততটা আলাদা লাইনে।",
   "feed.chart.feed": "খাবার",
   "feed.chart.inRation": "রেশনে",
   "feed.chart.aDay": "দিনে এক পশুকে",

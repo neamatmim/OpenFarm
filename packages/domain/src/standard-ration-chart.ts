@@ -8,7 +8,6 @@ import { feedUnitOf } from "./feed-units";
 import { nameAsCompared } from "./names";
 import type {
   StandardFeedKey,
-  StandardLine,
   StandardMoreFeedKey,
   StandardRationKey,
 } from "./standard";
@@ -24,6 +23,11 @@ export const ANY_STANDARD_FEED = {
   ...STANDARD_MORE_FEEDS,
 };
 export type AnyStandardFeedKey = StandardFeedKey | StandardMoreFeedKey;
+
+/** A line as the chart shows it: a standard Ration's, or one a mix has put in its place — any standard feed. */
+export type AnyStandardLine =
+  | readonly [AnyStandardFeedKey, number]
+  | readonly [AnyStandardFeedKey, number, "per100kg"];
 
 /** The standard Rations in the order the chart reads them: a bought bull from arrival to the heaviest, then the calf,
  *  the cows and the sick. */
@@ -43,7 +47,7 @@ export const STANDARD_RATION_CHART = [
 
 /** What one standard line comes to a day for one animal of so many kilos: a line by the head is the same for all. */
 export const standardKgADay = (
-  [, kg, per]: StandardLine,
+  [, kg, per]: AnyStandardLine,
   weightKg: number
 ): number => (per === "per100kg" ? (kg * weightKg) / 100 : kg);
 
@@ -117,8 +121,8 @@ export type ChartGap = "not_had" | "not_in_kilos";
 
 /** One line of a standard Ration held against the farm's list: the standard's feed, and the farm's where it has it. */
 export interface ChartLine {
-  feed: StandardFeedKey;
-  line: StandardLine;
+  feed: AnyStandardFeedKey;
+  line: AnyStandardLine;
   feedItemId: string | null;
   gap: ChartGap | null;
 }
@@ -132,15 +136,15 @@ export const chartGapOf = (had: FarmFeed | null): ChartGap | null => {
 };
 
 /**
- * A standard Ration held against the farm's Feed Items: every line, with the farm's feed it is where the farm has one
+ * Standard lines held against the farm's Feed Items: every line, with the farm's feed it is where the farm has one
  * on its list, and the Ration's lines as the farm would save them — the lines whose feed the farm has not, left out
  * and said, never invented.
  */
-export const standardRationOnTheFarm = (
-  key: StandardRationKey,
+export const linesOnTheFarm = (
+  standard: readonly AnyStandardLine[],
   feeds: readonly FarmFeed[]
 ): { lines: ChartLine[]; fills: RationLine[] } => {
-  const lines = STANDARD_RATIONS[key].items.map((line): ChartLine => {
+  const lines = standard.map((line): ChartLine => {
     const had = farmFeedFor(line[0], feeds);
     const gap = chartGapOf(had);
     return {
@@ -163,3 +167,10 @@ export const standardRationOnTheFarm = (
   });
   return { lines, fills };
 };
+
+/** A standard Ration held against the farm's Feed Items, as it is written. */
+export const standardRationOnTheFarm = (
+  key: StandardRationKey,
+  feeds: readonly FarmFeed[]
+): { lines: ChartLine[]; fills: RationLine[] } =>
+  linesOnTheFarm(STANDARD_RATIONS[key].items, feeds);

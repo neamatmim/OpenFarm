@@ -985,6 +985,7 @@ export {
 } from "./veterinary-formulary";
 export type {
   AnyStandardFeedKey,
+  AnyStandardLine,
   ChartGap,
   ChartLine,
   FarmFeed,
@@ -994,6 +995,7 @@ export {
   chartGapOf,
   chartWeightOf,
   farmFeedFor,
+  linesOnTheFarm,
   STANDARD_RATION_CHART,
   standardKgADay,
   standardRationOnTheFarm,
@@ -1002,6 +1004,8 @@ export type { MixInput, StandardMix, StandardMixKey } from "./standard-mix";
 export {
   enoughOfMix,
   leastOfMix,
+  mayGoOnTheMix,
+  rationOnTheMix,
   mixShares,
   STANDARD_MIXES,
   standardMixOnTheFarm,

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   enoughOfMix,
   leastOfMix,
+  mayGoOnTheMix,
+  rationOnTheMix,
   mixShares,
   STANDARD_MIXES,
   standardMixOnTheFarm,
@@ -110,5 +112,43 @@ describe("a standard mix", () => {
       feedItemId: null,
       gap: "not_had",
     });
+  });
+});
+
+describe("a standard Ration fed on the mix", () => {
+  it("is a bull's, not a cow's or a calf's", () => {
+    expect(mayGoOnTheMix("arrival", "fattening")).toBe(true);
+    expect(mayGoOnTheMix("bullFinisher", "fattening")).toBe(true);
+    expect(mayGoOnTheMix("heavyBull", "fattening")).toBe(true);
+    expect(mayGoOnTheMix("milking", "fattening")).toBe(false);
+    expect(mayGoOnTheMix("calf", "fattening")).toBe(false);
+    expect(mayGoOnTheMix("sick", "fattening")).toBe(false);
+  });
+
+  it("gives the concentrate as one line of the mix, grass and straw as they are", () => {
+    // 0.55 maize, 0.4 bran, 0.2 mustard cake, 0.2 pulse husk for every 100 kg.
+    expect(rationOnTheMix("bullFinisher", "fattening")).toEqual([
+      ["napier", 3.7, "per100kg"],
+      ["straw", 0.7, "per100kg"],
+      // A 250 kg bull has 33.75 g of salt from 3.375 kg of mix, and is written 40: a pinch short, no line of salt.
+      ["fatteningMix", 1.35, "per100kg"],
+    ]);
+  });
+
+  it("tops up the salt and minerals a newly arrived bull eats too little mix to get", () => {
+    // 0.85 kg of mix for 100 kg: 17 g of minerals and 8.5 g of salt, of the 50 g and 30 g it is written.
+    expect(rationOnTheMix("arrival", "fattening").slice(2)).toEqual([
+      ["fatteningMix", 0.85, "per100kg"],
+      ["minerals", 0.035],
+      ["salt", 0.02],
+    ]);
+  });
+
+  it("gives no more salt or minerals where the mix gives enough", () => {
+    expect(rationOnTheMix("heavyBull", "fattening")).toEqual([
+      ["napier", 2.4, "per100kg"],
+      ["straw", 0.55, "per100kg"],
+      ["fatteningMix", 1.2, "per100kg"],
+    ]);
   });
 });
