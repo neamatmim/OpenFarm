@@ -22,6 +22,7 @@ import {
   STANDARD_RATION_CHART,
   STANDARD_RATIONS,
   standardKgADay,
+  standardMixFor,
 } from "@OpenFarm/domain";
 import { formatNumber } from "@OpenFarm/i18n";
 import { Button } from "@OpenFarm/ui/components/button";
@@ -67,22 +68,30 @@ const totalADay = (lines: readonly AnyStandardLine[], weightKg: number) => {
 type Concentrate = "feeds" | "mix";
 
 /**
- * Whether the chosen Ration is read on the standard fattening mix (the Owner, 2026-12-12): offered for a bull's
- * Ration, and on it at first where the farm has the mix on its list — until somebody says which.
+ * Whether the chosen Ration is read on a standard mix (the Owner, 2026-12-12): offered for a bull's Ration, and on it at
+ * first where the farm has the mix on its list — until somebody says which. Which mix is the Ration's own: the finishing
+ * one for a bull near sale, the fattening one for the rest, or whichever of them the farm keeps (2026-12-13).
  */
 const useConcentrate = (key: StandardRationKey, items: FeedItemRow[]) => {
   const [said, setSaid] = useState<Concentrate | null>(null);
-  const mayMix = mayGoOnTheMix(key, "fattening");
+  const mix = standardMixFor(key, items);
+  const mayMix = mayGoOnTheMix(key, mix);
   const hasMix =
-    chartGapOf(farmFeedFor(STANDARD_MIXES.fattening.makes, items)) === null;
+    chartGapOf(farmFeedFor(STANDARD_MIXES[mix].makes, items)) === null;
   const concentrate: Concentrate =
     mayMix && (said ?? (hasMix ? "mix" : "feeds")) === "mix" ? "mix" : "feeds";
   const standard: readonly AnyStandardLine[] =
     concentrate === "mix"
-      ? rationOnTheMix(key, "fattening")
+      ? rationOnTheMix(key, mix)
       : STANDARD_RATIONS[key].items;
-  return { mayMix, concentrate, setConcentrate: setSaid, standard };
+  return { mix, mayMix, concentrate, setConcentrate: setSaid, standard };
 };
+
+/** What a Ration read on each mix is named after. */
+const MIX_NAMES = {
+  fattening: { bn: "মিশ্রণ দিয়ে", en: "on the mix" },
+  finishing: { bn: "শেষের মিশ্রণ দিয়ে", en: "on the finishing mix" },
+} as const;
 
 /** How each grass is said in the list, and what it does to the Ration. */
 const GRASS_WORDS = {
@@ -106,11 +115,11 @@ const GRASS_NAMES: Record<Grass, { bn: string; en: string } | null> = {
 /** A standard Ration's name with how it is fed said after it: "(মিশ্রণ দিয়ে, ঘাস ছাড়া)". */
 const nameFor = (
   name: { bn: string; en: string },
-  onTheMix: boolean,
+  onTheMix: "fattening" | "finishing" | null,
   grass: Grass
 ): { bn: string; en: string } => {
   const said = [
-    ...(onTheMix ? [{ bn: "মিশ্রণ দিয়ে", en: "on the mix" }] : []),
+    ...(onTheMix ? [MIX_NAMES[onTheMix]] : []),
     ...(GRASS_NAMES[grass] ? [GRASS_NAMES[grass]] : []),
   ];
   return said.length === 0
@@ -232,7 +241,7 @@ export const StandardRationChart = ({
   const { key, weight, pick, weigh } = useChartChoice();
   const [used, setUsed] = useState<StandardRationKey | null>(null);
   const ration = STANDARD_RATIONS[key];
-  const { mayMix, concentrate, setConcentrate, standard } = useConcentrate(
+  const { mix, mayMix, concentrate, setConcentrate, standard } = useConcentrate(
     key,
     items
   );
@@ -349,7 +358,15 @@ export const StandardRationChart = ({
             />
             {onTheMix ? (
               <p className="text-muted-foreground text-xs">
-                {t("feed.chart.mixHint")}
+                {t("feed.chart.mixHint", {
+                  // Said inside a sentence: a common noun in English.
+                  mix:
+                    language === "en"
+                      ? ANY_STANDARD_FEED[
+                          STANDARD_MIXES[mix].makes
+                        ].en.toLowerCase()
+                      : ANY_STANDARD_FEED[STANDARD_MIXES[mix].makes].bn,
+                })}
               </p>
             ) : null}
           </div>
@@ -467,7 +484,7 @@ export const StandardRationChart = ({
                 gain,
                 name: nameFor(
                   ration.name,
-                  onTheMix,
+                  onTheMix ? mix : null,
                   mayBeShort ? grass : "full"
                 ),
               });

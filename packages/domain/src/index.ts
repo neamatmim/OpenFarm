@@ -1009,6 +1009,7 @@ export {
   rationOnTheMix,
   mixShares,
   STANDARD_MIXES,
+  standardMixFor,
   standardMixOnTheFarm,
 } from "./standard-mix";
 export type { Grass } from "./when-grass-is-short";

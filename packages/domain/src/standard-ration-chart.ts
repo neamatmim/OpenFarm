@@ -87,6 +87,13 @@ const ALSO_CALLED: Partial<Record<AnyStandardFeedKey, readonly string[]>> = {
     "UMS",
     "Urea molasses straw",
   ],
+  finishingMix: [
+    "শেষ পর্যায়ের মিশ্রণ",
+    "ফিনিশিং মিশ্রণ",
+    "ফিনিশার মিশ্রণ",
+    "Finishing mix",
+    "Finisher mix",
+  ],
   bakingSoda: [
     "বেকিং সোডা",
     "খাবারের সোডা",

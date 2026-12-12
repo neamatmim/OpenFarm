@@ -3159,7 +3159,7 @@ export const enCore = {
   "feed.chart.byFeeds": "Each feed",
   "feed.chart.byMix": "On the mix",
   "feed.chart.mixHint":
-    "The maize, bran and cakes as one line of fattening concentrate mix. The mix has salt and minerals in it; only what the lightest bull gets too little of from the mix is a line of its own.",
+    "The maize, bran and cakes as one line of {mix}. The mix has salt and minerals in it; only what the lightest bull gets too little of from the mix is a line of its own.",
   "feed.chart.grass": "How much grass there is",
   "feed.chart.grassFull": "All of it",
   "feed.chart.grassHalf": "Half",
@@ -3374,6 +3374,8 @@ export const enCore = {
     "The farm does not count the mix in kilos: choose what you are making in the form.",
   "mix.caution":
     "About 16–17% protein. Rice polish must be fresh, and make no more than a week's worth. Baking soda only, no more than 1%, never washing soda. Check it against your own feed and the vet.",
+  "mix.finishingCaution":
+    "For a bull's last month or two before sale, past 350 kg. About 15% protein, and more energy from the extra maize. Change over from the other mix little by little over 5–7 days. Rice polish must be fresh, make no more than a week's worth, and baking soda only.",
   "mix.addMissing":
     "{count, plural, one {Add the # feed not on the list} other {Add the # feeds not on the list}}",
   "mix.used": "Put in the form. Check it below, then save.",
