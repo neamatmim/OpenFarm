@@ -28,9 +28,9 @@ describe("a standard mix", () => {
   });
 
   it("gives each feed its share of the kilos made", () => {
-    expect(mixShares("fattening", 100)).toEqual([36, 27, 15, 12, 7, 2, 1]);
+    expect(mixShares("fattening", 100)).toEqual([35, 27, 15, 12, 7, 2, 1, 1]);
     expect(mixShares("fattening", 250)).toEqual([
-      90, 67.5, 37.5, 30, 17.5, 5, 2.5,
+      87.5, 67.5, 37.5, 30, 17.5, 5, 2.5, 2.5,
     ]);
   });
 
@@ -63,11 +63,11 @@ describe("a standard mix", () => {
     ]);
     expect(made.makes).toEqual({ feedItemId: "mix", gap: null });
     expect(made.inputs.slice(0, 3)).toEqual([
-      { feed: "maize", part: 36, kg: 36, feedItemId: "maize", gap: null },
+      { feed: "maize", part: 35, kg: 35, feedItemId: "maize", gap: null },
       { feed: "bran", part: 27, kg: 27, feedItemId: null, gap: "not_had" },
       { feed: "ricePolish", part: 15, kg: 15, feedItemId: "polish", gap: null },
     ]);
-    expect(made.inputs.at(-1)).toMatchObject({
+    expect(made.inputs.find((one) => one.feed === "salt")).toMatchObject({
       feed: "salt",
       feedItemId: null,
       gap: "not_in_kilos",
@@ -88,7 +88,21 @@ describe("a standard mix", () => {
       null,
       null,
       null,
+      null,
     ]);
+  });
+
+  it("puts baking soda in, found by what the shop calls it", () => {
+    const made = standardMixOnTheFarm("fattening", 100, [
+      feed("soda", "বেকিং সোডা"),
+    ]);
+    expect(made.inputs.at(-1)).toEqual({
+      feed: "bakingSoda",
+      part: 1,
+      kg: 1,
+      feedItemId: "soda",
+      gap: null,
+    });
   });
 
   it("says when the farm has nothing to make it as", () => {

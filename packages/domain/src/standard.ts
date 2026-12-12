@@ -45,6 +45,8 @@ export const STANDARD_MORE_FEEDS = {
   },
   // Poison by itself: it is mixed with molasses and straw, which is a feed made on the farm of its own.
   urea: { bn: "ইউরিয়া (খড় মাখাতে)", en: "Urea (for treating straw)" },
+  // Sodium bicarbonate, a buffer in a concentrate — never washing soda, which burns.
+  bakingSoda: { bn: "খাবার সোডা", en: "Baking soda" },
   // Made on the farm, not bought: what the standard fattening mix makes (standard-mix.ts).
   fatteningMix: {
     bn: "মোটাতাজাকরণ দানাদার মিশ্রণ",

@@ -19,7 +19,8 @@ export interface StandardMix {
 
 /**
  * The fattening concentrate, mixed from what the Owner's farm buys: maize for energy, wheat bran and rice polish for
- * fiber and fat, mustard and soybean cake for protein, with minerals and salt. About 16–17% crude protein as fed, from
+ * fiber and fat, mustard and soybean cake for protein, with minerals and salt, and a part of baking soda against the
+ * acid a rumen on grain makes — 1 in a hundred, the usual buffer, taken from the maize (the Owner, 2026-12-12). About 16–17% crude protein as fed, from
  * the regional figures standard.ts's Rations are worked from (maize 9.5%, wheat bran 15.5%, rice polish about 12.5%,
  * mustard cake 36%, soybean meal about 44%). Mustard cake kept to 12 and rice polish to 15 in a hundred: the cake is
  * bitter and harms past about 15, and polish turns rancid. A starting point, to be checked against the farm's own feed
@@ -29,13 +30,14 @@ export const STANDARD_MIXES = {
   fattening: {
     makes: "fatteningMix",
     parts: [
-      ["maize", 36],
+      ["maize", 35],
       ["bran", 27],
       ["ricePolish", 15],
       ["mustardCake", 12],
       ["soybeanMeal", 7],
       ["minerals", 2],
       ["salt", 1],
+      ["bakingSoda", 1],
     ],
   },
 } as const satisfies Record<string, StandardMix>;

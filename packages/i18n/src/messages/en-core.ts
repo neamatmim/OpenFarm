@@ -3349,7 +3349,7 @@ export const enCore = {
   "mix.makesNotKilos":
     "The farm does not count the mix in kilos: choose what you are making in the form.",
   "mix.caution":
-    "About 16–17% protein. Rice polish must be fresh, and make no more than a week's worth. Check it against your own feed and the vet.",
+    "About 16–17% protein. Rice polish must be fresh, and make no more than a week's worth. Baking soda only, no more than 1%, never washing soda. Check it against your own feed and the vet.",
   "mix.addMissing":
     "{count, plural, one {Add the # feed not on the list} other {Add the # feeds not on the list}}",
   "mix.used": "Put in the form. Check it below, then save.",

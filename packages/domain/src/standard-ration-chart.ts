@@ -73,6 +73,12 @@ const ALSO_CALLED: Partial<Record<AnyStandardFeedKey, readonly string[]>> = {
   soybeanMeal: ["সয়াবিন মিল", "সয়াবিন খইল", "সয়াবিনের খৈল", "Soybean cake"],
   minerals: ["মিনারেল", "মিনারেল প্রিমিক্স", "Minerals"],
   salt: ["খাবার লবণ"],
+  bakingSoda: [
+    "বেকিং সোডা",
+    "খাবারের সোডা",
+    "সোডিয়াম বাইকার্বনেট",
+    "Sodium bicarbonate",
+  ],
 };
 
 /** A Feed Item as the chart reads the farm's list. */
