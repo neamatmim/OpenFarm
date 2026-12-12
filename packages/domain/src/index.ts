@@ -983,14 +983,29 @@ export {
   VETERINARY_FORMULARY,
   formularyEntriesFor,
 } from "./veterinary-formulary";
-export type { ChartGap, ChartLine } from "./standard-ration-chart";
+export type {
+  AnyStandardFeedKey,
+  ChartGap,
+  ChartLine,
+  FarmFeed,
+} from "./standard-ration-chart";
 export {
+  ANY_STANDARD_FEED,
+  chartGapOf,
   chartWeightOf,
   farmFeedFor,
   STANDARD_RATION_CHART,
   standardKgADay,
   standardRationOnTheFarm,
 } from "./standard-ration-chart";
+export type { MixInput, StandardMix, StandardMixKey } from "./standard-mix";
+export {
+  enoughOfMix,
+  leastOfMix,
+  mixShares,
+  STANDARD_MIXES,
+  standardMixOnTheFarm,
+} from "./standard-mix";
 export type { ReferenceGroup, StandardReference } from "./standard-references";
 export {
   REFERENCES_CHECKED_ON,

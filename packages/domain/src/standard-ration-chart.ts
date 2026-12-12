@@ -9,9 +9,21 @@ import { nameAsCompared } from "./names";
 import type {
   StandardFeedKey,
   StandardLine,
+  StandardMoreFeedKey,
   StandardRationKey,
 } from "./standard";
-import { STANDARD_FEED_ITEMS, STANDARD_RATIONS } from "./standard";
+import {
+  STANDARD_FEED_ITEMS,
+  STANDARD_MORE_FEEDS,
+  STANDARD_RATIONS,
+} from "./standard";
+
+/** Every standard feed by its names: those the Rations name, and those chosen on their own. */
+export const ANY_STANDARD_FEED = {
+  ...STANDARD_FEED_ITEMS,
+  ...STANDARD_MORE_FEEDS,
+};
+export type AnyStandardFeedKey = StandardFeedKey | StandardMoreFeedKey;
 
 /** The standard Rations in the order the chart reads them: a bought bull from arrival to the heaviest, then the calf,
  *  the cows and the sick. */
@@ -48,8 +60,23 @@ export const chartWeightOf = (key: StandardRationKey): number | null => {
   return fromKg ?? toKg;
 };
 
+/**
+ * The other names a farm's list may call a standard feed by — the way it is said in the market and spelled on two
+ * keyboards: "ধানের কুড়া" for rice polish, "ভুট্টা ভাঙ্গা" for crushed maize. Only for finding the farm's own feed;
+ * the standard's name is the one a feed is added by.
+ */
+const ALSO_CALLED: Partial<Record<AnyStandardFeedKey, readonly string[]>> = {
+  ricePolish: ["চালের কুড়া", "ধানের কুঁড়া", "ধানের কুড়া", "কুঁড়া", "কুড়া"],
+  maize: ["ভাঙ্গা ভুট্টা", "ভুট্টা ভাঙা", "ভুট্টা ভাঙ্গা", "ভুট্টা", "Maize", "Broken maize"],
+  bran: ["গমের ভূষি", "ভুসি", "Bran"],
+  mustardCake: ["সরিষা খৈল", "সরিষার খইল", "সরিষা খইল", "Mustard cake"],
+  soybeanMeal: ["সয়াবিন মিল", "সয়াবিন খইল", "সয়াবিনের খৈল", "Soybean cake"],
+  minerals: ["মিনারেল", "মিনারেল প্রিমিক্স", "Minerals"],
+  salt: ["খাবার লবণ"],
+};
+
 /** A Feed Item as the chart reads the farm's list. */
-interface FarmFeed {
+export interface FarmFeed {
   id: string;
   nameBn: string;
   nameEn?: string | null;
@@ -57,16 +84,18 @@ interface FarmFeed {
   retiredAt: Date | null;
 }
 
-/** The farm's Feed Item that goes by a standard feed's name, in either language, as the farm compares names — one on
- *  the list before one taken off it. */
+/** The farm's Feed Item that goes by a standard feed's name, in either language or as the market says it, as the farm
+ *  compares names — one on the list before one taken off it. */
 export const farmFeedFor = (
-  key: StandardFeedKey,
+  key: AnyStandardFeedKey,
   feeds: readonly FarmFeed[]
 ): FarmFeed | null => {
   const wanted = new Set(
-    [STANDARD_FEED_ITEMS[key].bn, STANDARD_FEED_ITEMS[key].en].map(
-      nameAsCompared
-    )
+    [
+      ANY_STANDARD_FEED[key].bn,
+      ANY_STANDARD_FEED[key].en,
+      ...(ALSO_CALLED[key] ?? []),
+    ].map(nameAsCompared)
   );
   const named = feeds.filter((one) =>
     [one.nameBn, one.nameEn ?? ""]
@@ -89,7 +118,7 @@ export interface ChartLine {
 }
 
 /** What keeps a standard line out of the farm's Ration, or nothing where the farm's feed may take it. */
-const gapOf = (had: FarmFeed | null): ChartGap | null => {
+export const chartGapOf = (had: FarmFeed | null): ChartGap | null => {
   if (had === null || had.retiredAt !== null) {
     return "not_had";
   }
@@ -107,7 +136,7 @@ export const standardRationOnTheFarm = (
 ): { lines: ChartLine[]; fills: RationLine[] } => {
   const lines = STANDARD_RATIONS[key].items.map((line): ChartLine => {
     const had = farmFeedFor(line[0], feeds);
-    const gap = gapOf(had);
+    const gap = chartGapOf(had);
     return {
       feed: line[0],
       line,

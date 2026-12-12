@@ -3336,6 +3336,23 @@ export const enCore = {
   "making.cameOutAmount": "How much it made ({unit})",
   "making.readyOn": "Ready to open about",
   "making.note": "Which pit or bags",
+  "mix.title": "Standard fattening mix",
+  "mix.hint":
+    "Type how many kilos you will make: each feed's kilos are worked out and put in the form.",
+  "mix.total": "Kilos of mix to make",
+  "mix.least": "At least {kg} kg, so the salt can be weighed",
+  "mix.part": "{part}%",
+  "mix.kg": "{kg} kg · {part}%",
+  "mix.makes": "Makes: {feed}",
+  "mix.makesNotHad":
+    "The mix is not on the feed list. Add it with the button below, or choose what you are making in the form.",
+  "mix.makesNotKilos":
+    "The farm does not count the mix in kilos: choose what you are making in the form.",
+  "mix.caution":
+    "About 16–17% protein. Rice polish must be fresh, and make no more than a week's worth. Check it against your own feed and the vet.",
+  "mix.addMissing":
+    "{count, plural, one {Add the # feed not on the list} other {Add the # feeds not on the list}}",
+  "mix.used": "Put in the form. Check it below, then save.",
   "making.likeLastTime":
     "Filled in as it was made last time — change what differs.",
   "making.needsOutput": "Say what it makes.",
