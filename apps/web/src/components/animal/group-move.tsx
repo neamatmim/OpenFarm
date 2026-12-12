@@ -10,6 +10,7 @@ import { useState } from "react";
 import type { PenChoice } from "@/components/animal/animal-types";
 import { pensOf, powersOf, usePens } from "@/components/animal/animal-types";
 import type { HerdRow } from "@/components/animal/herd-list";
+import { GroupInPen } from "@/components/animal/in-pen-for";
 import { OnDayField } from "@/components/animal/on-day-field";
 import {
   PenOverCapacity,
@@ -174,6 +175,7 @@ export const GroupMove = ({
         submitLabel={t("animals.groupMove", { count })}
         title={t("animals.groupMove", { count })}
       >
+        <GroupInPen animals={chosen} />
         {inQuarantine && runsTheFarm ? (
           <ChoiceCard htmlFor="group-move-release">
             <Checkbox

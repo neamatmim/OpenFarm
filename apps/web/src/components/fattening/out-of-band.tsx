@@ -5,6 +5,7 @@ import { ArrowDown, ArrowRightLeft, ArrowUp } from "lucide-react";
 import { useState } from "react";
 
 import type { PenChoice } from "@/components/animal/animal-types";
+import { daysInPenShortOf } from "@/components/animal/in-pen-for";
 import { MoveDialog } from "@/components/animal/move-dialog";
 import { bandSaid } from "@/components/feed/band-words";
 import { Section, StatusBadge, TagChip } from "@/components/page";
@@ -100,7 +101,12 @@ const OutOfBandGroupLine = ({
               <ArrowRightLeft aria-hidden data-icon="inline-start" />
               <TagChip>{row.tagNumber}</TagChip>
               <span className="text-muted-foreground tabular-nums">
-                {t("intake.kg", { kg: formatNumber(row.weightKg, language) })}
+                {[
+                  t("intake.kg", { kg: formatNumber(row.weightKg, language) }),
+                  daysInPenShortOf(row.inPenSince, { t }),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </span>
             </Button>
           </li>
@@ -147,6 +153,7 @@ export const OutOfBand = () => {
             tagNumber: moving.tagNumber,
             penId: moving.pen.penId,
             penName: moving.pen.penName,
+            inPenSince: moving.inPenSince,
           }}
           chosenPenId={moving.fitsIn[0]?.penId ?? ""}
           key={moving.tagNumber}

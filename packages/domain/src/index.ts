@@ -1012,6 +1012,7 @@ export {
   standardMixFor,
   standardMixOnTheFarm,
 } from "./standard-mix";
+export { daysInPenOf, SETTLING_DAYS, stillSettling } from "./days-in-pen";
 export type { Grass } from "./when-grass-is-short";
 export { GRASS, mayBeShortOfGrass, whenGrassIs } from "./when-grass-is-short";
 export type { ReferenceGroup, StandardReference } from "./standard-references";

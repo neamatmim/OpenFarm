@@ -48,6 +48,8 @@ export interface HerdRow {
   meatHeld: boolean;
   /** Her latest Body Condition and when she was judged; nothing where nobody has judged her. */
   bodyCondition: { score: BodyConditionScore; judgedAt: Date } | null;
+  /** When she came into the Pen she stands in; nothing from a list kept before the farm said so. */
+  inPenSince: Date | null;
 }
 
 /** Her photo where one was taken; otherwise her Side's mark in the same place, so the numbers down a list still line
