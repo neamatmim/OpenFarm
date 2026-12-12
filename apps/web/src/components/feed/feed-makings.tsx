@@ -62,6 +62,8 @@ import {
   shortNamed,
   whatIsMissing,
 } from "./making-draft";
+import type { MixFill } from "./standard-mix";
+import { StandardMixHelper } from "./standard-mix";
 
 /** The farm's day and clock now, as a sheet opens. */
 const farmNow = (): FarmNow => {
@@ -216,6 +218,21 @@ export const MakeFeedSheet = ({
   const outputUnit =
     kept.find((one) => one.id === draft.outputFeedItemId)?.unit ?? "kg";
   const missing = whatIsMissing(draft);
+  // The standard mix put in: what it makes where the farm has it, each feed's kilos, and the kilos made, today.
+  const putMixIn = (fill: MixFill) => {
+    setDraft({
+      ...draft,
+      outputFeedItemId: fill.outputFeedItemId ?? draft.outputFeedItemId,
+      lines: fill.inputs.map((one) => ({
+        key: lineKey(),
+        feedItemId: one.feedItemId,
+        quantity: String(one.quantity),
+      })),
+      how: "now",
+      cameOut: String(fill.cameOut),
+    });
+    setFilled(false);
+  };
   const missingWords = {
     output: { said: t("making.needsOutput"), at: `${prefix}-output` },
     time: { said: t("making.needsTime"), at: `${prefix}-time` },
@@ -239,6 +256,7 @@ export const MakeFeedSheet = ({
       title={t("making.title")}
       wide
     >
+      <StandardMixHelper items={kept} onUse={putMixIn} />
       <FormField id={`${prefix}-output`} label={t("making.output")}>
         <NativeSelect
           id={`${prefix}-output`}

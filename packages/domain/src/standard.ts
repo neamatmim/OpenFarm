@@ -32,7 +32,7 @@ export const STANDARD_FEED_KEYS = Object.keys(
 ) as StandardFeedKey[];
 
 /**
- * Feeds many farms buy and no standard Ration names, so each is chosen on its own and never comes with the rest: the weekly
+ * Feeds many farms buy or mix and no standard Ration names, so each is chosen on its own and never comes with the rest: the weekly
  * count asks after every feed on the list, and one the farm never buys is a line to answer for nothing.
  */
 export const STANDARD_MORE_FEEDS = {
@@ -45,6 +45,13 @@ export const STANDARD_MORE_FEEDS = {
   },
   // Poison by itself: it is mixed with molasses and straw, which is a feed made on the farm of its own.
   urea: { bn: "ইউরিয়া (খড় মাখাতে)", en: "Urea (for treating straw)" },
+  // Sodium bicarbonate, a buffer in a concentrate — never washing soda, which burns.
+  bakingSoda: { bn: "খাবার সোডা", en: "Baking soda" },
+  // Made on the farm, not bought: what the standard fattening mix makes (standard-mix.ts).
+  fatteningMix: {
+    bn: "মোটাতাজাকরণ দানাদার মিশ্রণ",
+    en: "Fattening concentrate mix",
+  },
 } as const satisfies Record<string, Named>;
 export type StandardMoreFeedKey = keyof typeof STANDARD_MORE_FEEDS;
 export const STANDARD_MORE_FEED_KEYS = Object.keys(

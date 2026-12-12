@@ -6,17 +6,18 @@ import { feedItem, ration } from "@OpenFarm/db/schema/feed";
 import { drugProduct, notifiableDisease } from "@OpenFarm/db/schema/health";
 import { farmProduct } from "@OpenFarm/db/schema/store-sale";
 import type {
+  AnyStandardFeedKey,
   StandardFeedKey,
   StandardKind,
   StandardMoreFeedKey,
   StandardProductKey,
 } from "@OpenFarm/domain";
 import {
+  ANY_STANDARD_FEED,
   STANDARD_DRUGS,
   STANDARD_FARM_PRODUCTS,
   STANDARD_FEED_ITEMS,
   STANDARD_MORE_FEED_KEYS,
-  STANDARD_MORE_FEEDS,
   STANDARD_NOTIFIABLE_DISEASES,
   STANDARD_PRODUCT_KEYS,
   STANDARD_RATIONS,
@@ -52,8 +53,7 @@ export interface StandardAdded {
 }
 
 /** Every feed the standard lists name: those that come together, and those chosen one by one. */
-const ANY_STANDARD_FEED = { ...STANDARD_FEED_ITEMS, ...STANDARD_MORE_FEEDS };
-export type AnyStandardFeedKey = StandardFeedKey | StandardMoreFeedKey;
+export type { AnyStandardFeedKey } from "@OpenFarm/domain";
 
 /** The Feed Items the Rations name, as well as every one when the Owner asked for the feed store. */
 const feedKeysOf = (kinds: readonly StandardKind[]): StandardFeedKey[] => {
