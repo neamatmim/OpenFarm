@@ -1003,6 +1003,7 @@ export {
 export type { MixInput, StandardMix, StandardMixKey } from "./standard-mix";
 export {
   enoughOfMix,
+  KG_PER_LITER,
   leastOfMix,
   mayGoOnTheMix,
   rationOnTheMix,
@@ -1010,6 +1011,8 @@ export {
   STANDARD_MIXES,
   standardMixOnTheFarm,
 } from "./standard-mix";
+export type { Grass } from "./when-grass-is-short";
+export { GRASS, mayBeShortOfGrass, whenGrassIs } from "./when-grass-is-short";
 export type { ReferenceGroup, StandardReference } from "./standard-references";
 export {
   REFERENCES_CHECKED_ON,

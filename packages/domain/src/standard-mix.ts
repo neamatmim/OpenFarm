@@ -4,6 +4,7 @@
  * tenth of a kilo, the shares coming to the whole.
  */
 import { SMALLEST_FEED_AMOUNT } from "./feed";
+import { feedUnitOf } from "./feed-units";
 import type { StandardRationKey } from "./standard";
 import { STANDARD_RATIONS } from "./standard";
 import type {
@@ -30,6 +31,19 @@ export interface StandardMix {
  * and the Vet.
  */
 export const STANDARD_MIXES = {
+  /**
+   * Urea-molasses straw, for when there is no grass: straw 82, molasses 15 and urea 3 in a hundred, as BLRI makes it —
+   * the urea and molasses wetted and worked through chopped straw. Urea is poison given wrong: never to a calf under six
+   * months, never dry or in the drinking water, a little at first.
+   */
+  ums: {
+    makes: "ureaStraw",
+    parts: [
+      ["straw", 82],
+      ["molasses", 15],
+      ["urea", 3],
+    ],
+  },
   fattening: {
     makes: "fatteningMix",
     parts: [
@@ -83,9 +97,54 @@ export interface MixInput {
   feed: AnyStandardFeedKey;
   part: number;
   kg: number;
+  /** What goes in, in the farm's own unit for it: its kilos, or the liters they are of a feed it counts in liters. */
+  amount: number;
+  unit: "kg" | "liter";
   feedItemId: string | null;
   gap: ChartGap | null;
 }
+
+/** What a liter weighs of a standard feed a farm may count in liters: molasses, about 1.4 kg. */
+export const KG_PER_LITER: Partial<Record<AnyStandardFeedKey, number>> = {
+  molasses: 1.4,
+};
+
+/** One feed going in, held against the farm's: in kilos, or in liters where the farm counts it so and its weight is known. */
+const inputOf = (
+  feed: AnyStandardFeedKey,
+  part: number,
+  kg: number,
+  feeds: readonly FarmFeed[]
+): MixInput => {
+  const had = farmFeedFor(feed, feeds);
+  const gap = chartGapOf(had);
+  const perLiter = KG_PER_LITER[feed];
+  if (
+    had &&
+    gap === "not_in_kilos" &&
+    perLiter !== undefined &&
+    feedUnitOf(had.unit) === "liter"
+  ) {
+    return {
+      feed,
+      part,
+      kg,
+      amount: Math.round((kg / perLiter) * 10) / 10,
+      unit: "liter",
+      feedItemId: had.id,
+      gap: null,
+    };
+  }
+  return {
+    feed,
+    part,
+    kg,
+    amount: kg,
+    unit: "kg",
+    feedItemId: had && gap === null ? had.id : null,
+    gap,
+  };
+};
 
 /**
  * A standard mix held against the farm's Feed Items, for so many kilos: the feed it makes, where the farm has it, and
@@ -108,25 +167,18 @@ export const standardMixOnTheFarm = (
       feedItemId: madeAs && madeGap === null ? madeAs.id : null,
       gap: madeGap,
     },
-    inputs: mix.parts.map(([feed, part], at) => {
-      const had = farmFeedFor(feed, feeds);
-      const gap = chartGapOf(had);
-      return {
-        feed,
-        part,
-        kg: shares[at] ?? 0,
-        feedItemId: had && gap === null ? had.id : null,
-        gap,
-      };
-    }),
+    inputs: mix.parts.map(([feed, part], at) =>
+      inputOf(feed, part, shares[at] ?? 0, feeds)
+    ),
   };
 };
 
-/** What a fattening Ration gives beside its concentrate: grass, straw and silage, fed as they are. */
-const ROUGHAGE: ReadonlySet<AnyStandardFeedKey> = new Set([
+/** What a fattening Ration gives beside its concentrate: grass, straw, silage and urea-molasses straw, fed as they are. */
+export const ROUGHAGE: ReadonlySet<AnyStandardFeedKey> = new Set([
   "napier",
   "straw",
   "silage",
+  "ureaStraw",
 ]);
 
 /** The lightest bull a fattening Ration is fed, where its band names none: a mix's salt and minerals are checked at it. */
@@ -139,7 +191,7 @@ const TOP_UP_GRAMS = 5;
 const LEAST_TOP_UP_GRAMS = 10;
 
 /** A line of concentrate given by weight: what a mix takes the place of. */
-const isConcentrate = (line: AnyStandardLine): boolean =>
+export const isConcentrate = (line: AnyStandardLine): boolean =>
   line[2] === "per100kg" && !ROUGHAGE.has(line[0]);
 
 /**

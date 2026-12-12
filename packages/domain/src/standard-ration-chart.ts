@@ -77,6 +77,16 @@ const ALSO_CALLED: Partial<Record<AnyStandardFeedKey, readonly string[]>> = {
   soybeanMeal: ["সয়াবিন মিল", "সয়াবিন খইল", "সয়াবিনের খৈল", "Soybean cake"],
   minerals: ["মিনারেল", "মিনারেল প্রিমিক্স", "Minerals"],
   salt: ["খাবার লবণ"],
+  silage: ["সাইলেজ", "ভুট্টা সাইলেজ", "Silage"],
+  molasses: ["চিটা গুড়", "ঝোলাগুড়", "মোলাসেস"],
+  urea: ["ইউরিয়া", "ইউরিয়া সার", "Urea"],
+  ureaStraw: [
+    "ইউরিয়া মোলাসেস খড়",
+    "ইউএমএস",
+    "ইউএমএস খড়",
+    "UMS",
+    "Urea molasses straw",
+  ],
   bakingSoda: [
     "বেকিং সোডা",
     "খাবারের সোডা",

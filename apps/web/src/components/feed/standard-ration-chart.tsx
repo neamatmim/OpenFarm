@@ -1,5 +1,6 @@
 import type {
   AnyStandardLine,
+  Grass,
   ChartGap,
   ExpectedGain,
   RationLine,
@@ -8,6 +9,9 @@ import type {
 } from "@OpenFarm/domain";
 import {
   ANY_STANDARD_FEED,
+  GRASS,
+  mayBeShortOfGrass,
+  whenGrassIs,
   chartGapOf,
   chartWeightOf,
   farmFeedFor,
@@ -78,6 +82,79 @@ const useConcentrate = (key: StandardRationKey, items: FeedItemRow[]) => {
       ? rationOnTheMix(key, "fattening")
       : STANDARD_RATIONS[key].items;
   return { mayMix, concentrate, setConcentrate: setSaid, standard };
+};
+
+/** How each grass is said in the list, and what it does to the Ration. */
+const GRASS_WORDS = {
+  full: { said: "feed.chart.grassFull", hint: null },
+  half: { said: "feed.chart.grassHalf", hint: "feed.chart.grassHalfHint" },
+  silage: {
+    said: "feed.chart.grassSilage",
+    hint: "feed.chart.grassSilageHint",
+  },
+  none: { said: "feed.chart.grassNone", hint: "feed.chart.grassNoneHint" },
+} as const satisfies Record<Grass, { said: string; hint: string | null }>;
+
+/** What a Ration put in the form is named after: what it is fed on beside the standard, in both languages. */
+const GRASS_NAMES: Record<Grass, { bn: string; en: string } | null> = {
+  full: null,
+  half: { bn: "ঘাস অর্ধেক", en: "half the grass" },
+  silage: { bn: "সাইলেজ দিয়ে", en: "on silage" },
+  none: { bn: "ঘাস ছাড়া", en: "no grass" },
+};
+
+/** A standard Ration's name with how it is fed said after it: "(মিশ্রণ দিয়ে, ঘাস ছাড়া)". */
+const nameFor = (
+  name: { bn: string; en: string },
+  onTheMix: boolean,
+  grass: Grass
+): { bn: string; en: string } => {
+  const said = [
+    ...(onTheMix ? [{ bn: "মিশ্রণ দিয়ে", en: "on the mix" }] : []),
+    ...(GRASS_NAMES[grass] ? [GRASS_NAMES[grass]] : []),
+  ];
+  return said.length === 0
+    ? name
+    : {
+        bn: `${name.bn} (${said.map((one) => one.bn).join(", ")})`,
+        en: `${name.en} (${said.map((one) => one.en).join(", ")})`,
+      };
+};
+
+/** How much grass there is, for a bull's Ration, and what the Ration then gives instead — urea's warning with it. */
+const GrassChoice = ({
+  grass,
+  onGrass,
+  withUrea,
+}: {
+  grass: Grass;
+  onGrass: (grass: Grass) => void;
+  withUrea: boolean;
+}) => {
+  const { t } = useLanguage();
+  const { hint } = GRASS_WORDS[grass];
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor="ration-chart-grass">{t("feed.chart.grass")}</Label>
+      <NativeSelect
+        id="ration-chart-grass"
+        onChange={(event) => onGrass(event.target.value as Grass)}
+        value={grass}
+      >
+        {GRASS.map((one) => (
+          <option key={one} value={one}>
+            {t(GRASS_WORDS[one].said)}
+          </option>
+        ))}
+      </NativeSelect>
+      {hint ? <p className="text-muted-foreground text-xs">{t(hint)}</p> : null}
+      {grass === "none" ? (
+        <p className="text-warning text-xs font-medium">
+          {t(withUrea ? "feed.chart.ureaWarning" : "feed.chart.noUreaYet")}
+        </p>
+      ) : null}
+    </div>
+  );
 };
 
 /** The chart's choice of Ration and the weight it is worked out at, a typed weight kept until another Ration is picked. */
@@ -159,7 +236,10 @@ export const StandardRationChart = ({
     key,
     items
   );
-  const { lines, fills } = linesOnTheFarm(standard, items);
+  const [grass, setGrass] = useState<Grass>("full");
+  const mayBeShort = mayBeShortOfGrass(standard);
+  const shown = mayBeShort ? whenGrassIs(key, standard, grass) : standard;
+  const { lines, fills } = linesOnTheFarm(shown, items);
   const onTheMix = concentrate === "mix";
   const byWeight = ration.items.some((line) => line[2] === "per100kg");
   const weightKg = Number(weight);
@@ -274,6 +354,16 @@ export const StandardRationChart = ({
             ) : null}
           </div>
         ) : null}
+        {mayBeShort ? (
+          <GrassChoice
+            grass={grass}
+            onGrass={(chosen) => {
+              setGrass(chosen);
+              setUsed(null);
+            }}
+            withUrea={shown.some((line) => line[0] === "ureaStraw")}
+          />
+        ) : null}
         <div className="rounded-lg border">
           <div className="text-muted-foreground flex justify-between gap-3 border-b px-3 py-1.5 text-xs">
             <span>{t("feed.chart.feed")}</span>
@@ -325,7 +415,7 @@ export const StandardRationChart = ({
           <WorkedOut>
             {t("feed.chart.total", {
               weight: formatNumber(weightKg, language),
-              kg: kgSaid(totalADay(standard, weightKg), language),
+              kg: kgSaid(totalADay(shown, weightKg), language),
             })}
           </WorkedOut>
         ) : null}
@@ -375,12 +465,11 @@ export const StandardRationChart = ({
                 lines: fills,
                 band,
                 gain,
-                name: onTheMix
-                  ? {
-                      bn: `${ration.name.bn} (মিশ্রণ দিয়ে)`,
-                      en: `${ration.name.en} (on the mix)`,
-                    }
-                  : ration.name,
+                name: nameFor(
+                  ration.name,
+                  onTheMix,
+                  mayBeShort ? grass : "full"
+                ),
               });
               setUsed(key);
             }}

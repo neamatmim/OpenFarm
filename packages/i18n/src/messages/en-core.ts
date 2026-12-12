@@ -3160,6 +3160,21 @@ export const enCore = {
   "feed.chart.byMix": "On the mix",
   "feed.chart.mixHint":
     "The maize, bran and cakes as one line of fattening concentrate mix. The mix has salt and minerals in it; only what the lightest bull gets too little of from the mix is a line of its own.",
+  "feed.chart.grass": "How much grass there is",
+  "feed.chart.grassFull": "All of it",
+  "feed.chart.grassHalf": "Half",
+  "feed.chart.grassSilage": "None — on silage",
+  "feed.chart.grassNone": "None — on straw",
+  "feed.chart.grassHalfHint":
+    "Half the grass, and straw for the rest. If it lasts more than a month, give vitamin A as the vet advises.",
+  "feed.chart.grassSilageHint":
+    "Maize silage for the grass, as much dry matter as the grass held.",
+  "feed.chart.grassNoneHint":
+    "Urea-molasses straw and plain straw for the grass, and a tenth more concentrate. Change over 5–7 days, keep water always there, and if it lasts more than a month give vitamin A as the vet advises.",
+  "feed.chart.ureaWarning":
+    "Urea is poison given wrong: never to a calf under six months, never dry or in water. Start small for the first 7–10 days. If an animal trembles, froths or bloats, stop and call the vet.",
+  "feed.chart.noUreaYet":
+    "No urea for a bull just bought in, only straw. Give some green grass or silage if you can.",
   "feed.chart.feed": "Feed",
   "feed.chart.inRation": "In the ration",
   "feed.chart.aDay": "A day, one animal",
@@ -3341,9 +3356,13 @@ export const enCore = {
   "making.cameOutAmount": "How much it made ({unit})",
   "making.readyOn": "Ready to open about",
   "making.note": "Which pit or bags",
-  "mix.title": "Standard fattening mix",
+  "mix.title": "Standard mixes",
   "mix.hint":
-    "Type how many kilos you will make: each feed's kilos are worked out and put in the form.",
+    "Pick a mix and type how many kilos you will make: each feed's share is worked out and put in the form.",
+  "mix.which": "Mix",
+  "mix.liters": "{liters} L (about {kg} kg) · {part}%",
+  "mix.umsCaution":
+    "For when there is no grass. Chop the straw, dissolve the urea and molasses in a little water and work it evenly through the straw. Make only what 2–3 days will eat.",
   "mix.total": "Kilos of mix to make",
   "mix.least": "At least {kg} kg, so the salt can be weighed",
   "mix.part": "{part}%",

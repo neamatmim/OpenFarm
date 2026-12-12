@@ -17,7 +17,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Blend, ChevronRight } from "lucide-react";
 import { useState } from "react";
 
-import { UnitInput, WorkedOut } from "@/components/page-kit";
+import { NativeSelect, UnitInput, WorkedOut } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
 import { namesIn } from "@/lib/names-in";
 import { useRefused } from "@/lib/refused";
@@ -34,8 +34,15 @@ export interface MixFill {
   cameOut: number;
 }
 
-/** The one mix there is so far. */
-const MIX: StandardMixKey = "fattening";
+/** The standard mixes, in the order they are offered: the fattening concentrate, then the straw for when there is no
+ *  grass. */
+const MIXES: readonly StandardMixKey[] = ["fattening", "ums"];
+
+/** What is said under each mix: how it is made, and what to take care of. */
+const MIX_CAUTION = {
+  fattening: "mix.caution",
+  ums: "mix.umsCaution",
+} as const satisfies Record<StandardMixKey, string>;
 
 /** Why a feed will not go in, beside it. */
 const GAP_WORDS = {
@@ -43,16 +50,41 @@ const GAP_WORDS = {
   not_in_kilos: "feed.chart.notInKilos",
 } as const satisfies Record<ChartGap, string>;
 
+/** What goes in of one feed: its parts in a hundred, and its kilos — or its liters, with the kilos they are. */
+const amountSaid = (
+  {
+    kg,
+    liters,
+    part,
+  }: { kg: number | null; liters: number | null; part: number },
+  { t, language }: Pick<ReturnType<typeof useLanguage>, "t" | "language">
+): string => {
+  const parts = formatNumber(part, language);
+  if (kg === null) {
+    return t("mix.part", { part: parts });
+  }
+  return liters === null
+    ? t("mix.kg", { kg: formatNumber(kg, language), part: parts })
+    : t("mix.liters", {
+        liters: formatNumber(liters, language),
+        kg: formatNumber(kg, language),
+        part: parts,
+      });
+};
+
 /** One feed of the mix: its name, its parts in a hundred and its kilos, and why it will not go in where it will not. */
 const MixRow = ({
   name,
   part,
   kg,
+  liters,
   gap,
 }: {
   name: string;
   part: number;
   kg: number | null;
+  /** The liters the kilos are, for a feed the farm counts in liters. */
+  liters: number | null;
   gap: ChartGap | null;
 }) => {
   const { t, language } = useLanguage();
@@ -65,14 +97,7 @@ const MixRow = ({
         )}
       </span>
       <span className="flex flex-col items-end tabular-nums">
-        <span>
-          {kg === null
-            ? t("mix.part", { part: formatNumber(part, language) })
-            : t("mix.kg", {
-                kg: formatNumber(kg, language),
-                part: formatNumber(part, language),
-              })}
-        </span>
+        <span>{amountSaid({ kg, liters, part }, { t, language })}</span>
       </span>
     </li>
   );
@@ -93,14 +118,15 @@ export const StandardMixHelper = ({
   const { t, language } = useLanguage();
   const refused = useRefused();
   const [typed, setTyped] = useState("100");
+  const [mix, setMix] = useState<StandardMixKey>("fattening");
   const [used, setUsed] = useState(false);
   const add = useMutation(
     orpc.feed.items.addStandard.mutationOptions({ onError: refused })
   );
-  const least = leastOfMix(MIX);
+  const least = leastOfMix(mix);
   const totalKg = Number(typed);
-  const enough = typed.trim() !== "" && enoughOfMix(MIX, totalKg);
-  const made = standardMixOnTheFarm(MIX, enough ? totalKg : 0, items);
+  const enough = typed.trim() !== "" && enoughOfMix(mix, totalKg);
+  const made = standardMixOnTheFarm(mix, enough ? totalKg : 0, items);
   const nameOf = (key: AnyStandardFeedKey, feedItemId: string | null) => {
     const item = items.find((one) => one.id === feedItemId);
     return item
@@ -108,13 +134,13 @@ export const StandardMixHelper = ({
       : ANY_STANDARD_FEED[key][language];
   };
   const notHad: AnyStandardFeedKey[] = [
-    ...(made.makes.gap === "not_had" ? [STANDARD_MIXES[MIX].makes] : []),
+    ...(made.makes.gap === "not_had" ? [STANDARD_MIXES[mix].makes] : []),
     ...made.inputs.flatMap((one) => (one.gap === "not_had" ? [one.feed] : [])),
   ];
   const fills = made.inputs.flatMap((one) =>
     one.feedItemId === null
       ? []
-      : [{ feedItemId: one.feedItemId, quantity: one.kg }]
+      : [{ feedItemId: one.feedItemId, quantity: one.amount }]
   );
 
   return (
@@ -131,6 +157,23 @@ export const StandardMixHelper = ({
         </span>
       </summary>
       <div className="flex flex-col gap-3 px-3 pt-1 pb-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="standard-mix-which">{t("mix.which")}</Label>
+          <NativeSelect
+            id="standard-mix-which"
+            onChange={(event) => {
+              setMix(event.target.value as StandardMixKey);
+              setUsed(false);
+            }}
+            value={mix}
+          >
+            {MIXES.map((one) => (
+              <option key={one} value={one}>
+                {ANY_STANDARD_FEED[STANDARD_MIXES[one].makes][language]}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
         <div className="space-y-1.5 sm:w-64">
           <Label htmlFor="standard-mix-total">{t("mix.total")}</Label>
           <UnitInput
@@ -164,6 +207,7 @@ export const StandardMixHelper = ({
                 gap={one.gap}
                 key={one.feed}
                 kg={enough ? one.kg : null}
+                liters={enough && one.unit === "liter" ? one.amount : null}
                 name={nameOf(one.feed, one.feedItemId)}
                 part={one.part}
               />
@@ -172,7 +216,7 @@ export const StandardMixHelper = ({
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-t px-3 py-2 text-sm font-medium">
             <span>
               {t("mix.makes", {
-                feed: nameOf(STANDARD_MIXES[MIX].makes, made.makes.feedItemId),
+                feed: nameOf(STANDARD_MIXES[mix].makes, made.makes.feedItemId),
               })}
             </span>
             {enough ? (
@@ -194,7 +238,12 @@ export const StandardMixHelper = ({
             )}
           </p>
         )}
-        <p className="text-muted-foreground text-xs">{t("mix.caution")}</p>
+        <p className="text-muted-foreground text-xs">{t(MIX_CAUTION[mix])}</p>
+        {mix === "ums" ? (
+          <p className="text-warning text-xs font-medium">
+            {t("feed.chart.ureaWarning")}
+          </p>
+        ) : null}
         {notHad.length > 0 ? (
           <Button
             className="self-start"
