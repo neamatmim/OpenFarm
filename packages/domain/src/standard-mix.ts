@@ -4,8 +4,11 @@
  * tenth of a kilo, the shares coming to the whole.
  */
 import { SMALLEST_FEED_AMOUNT } from "./feed";
+import type { StandardRationKey } from "./standard";
+import { STANDARD_RATIONS } from "./standard";
 import type {
   AnyStandardFeedKey,
+  AnyStandardLine,
   ChartGap,
   FarmFeed,
 } from "./standard-ration-chart";
@@ -117,4 +120,86 @@ export const standardMixOnTheFarm = (
       };
     }),
   };
+};
+
+/** What a fattening Ration gives beside its concentrate: grass, straw and silage, fed as they are. */
+const ROUGHAGE: ReadonlySet<AnyStandardFeedKey> = new Set([
+  "napier",
+  "straw",
+  "silage",
+]);
+
+/** The lightest bull a fattening Ration is fed, where its band names none: a mix's salt and minerals are checked at it. */
+const LIGHTEST_BULL_KG = 100;
+
+/** The grams a top-up of salt or minerals is rounded to. */
+const TOP_UP_GRAMS = 5;
+
+/** The least top-up worth a line of its own: ten grams. Less is a pinch nobody weighs, and the mix nearly gives it. */
+const LEAST_TOP_UP_GRAMS = 10;
+
+/** A line of concentrate given by weight: what a mix takes the place of. */
+const isConcentrate = (line: AnyStandardLine): boolean =>
+  line[2] === "per100kg" && !ROUGHAGE.has(line[0]);
+
+/**
+ * Whether a standard Ration may be fed on a standard mix: its concentrate all by weight, as a fattening bull's is, and
+ * whatever it gives by the head a part of the mix too. A cow's or a calf's, given by the head, may not.
+ */
+export const mayGoOnTheMix = (
+  key: StandardRationKey,
+  mix: StandardMixKey
+): boolean => {
+  const lines: readonly AnyStandardLine[] = STANDARD_RATIONS[key].items;
+  const inTheMix = new Set<AnyStandardFeedKey>(
+    STANDARD_MIXES[mix].parts.map(([feed]) => feed)
+  );
+  return (
+    lines.some(isConcentrate) &&
+    lines.every(
+      (line) =>
+        line[2] === "per100kg" || ROUGHAGE.has(line[0]) || inTheMix.has(line[0])
+    )
+  );
+};
+
+/**
+ * A standard fattening Ration fed on a standard mix (the Owner, 2026-12-12): its grass and straw as they are, its
+ * concentrate lines — maize, bran, cakes, husk — as one line of the mix of the same kilos for every 100 kg, and of the
+ * salt and minerals it gives by the head only what the mix does not already give the lightest bull it is written for,
+ * to five grams; none where the mix gives all but a pinch of it.
+ */
+export const rationOnTheMix = (
+  key: StandardRationKey,
+  mix: StandardMixKey
+): AnyStandardLine[] => {
+  const ration = STANDARD_RATIONS[key];
+  const lines: readonly AnyStandardLine[] = ration.items;
+  const weightKg =
+    ("band" in ration ? ration.band.fromKg : null) ?? LIGHTEST_BULL_KG;
+  let hundredths = 0;
+  for (const line of lines) {
+    if (isConcentrate(line)) {
+      hundredths += Math.round(line[1] * 100);
+    }
+  }
+  const mixPer100Kg = hundredths / 100;
+  const partOf = new Map<AnyStandardFeedKey, number>(STANDARD_MIXES[mix].parts);
+  const onTheMix: AnyStandardLine[] = lines.filter((line) =>
+    ROUGHAGE.has(line[0])
+  );
+  onTheMix.push([STANDARD_MIXES[mix].makes, mixPer100Kg, "per100kg"]);
+  for (const line of lines) {
+    if (line[2] === "per100kg" || ROUGHAGE.has(line[0])) {
+      continue;
+    }
+    const givenGrams =
+      (mixPer100Kg * weightKg * (partOf.get(line[0]) ?? 0) * 1000) / 10_000;
+    const short =
+      Math.round((line[1] * 1000 - givenGrams) / TOP_UP_GRAMS) * TOP_UP_GRAMS;
+    if (short >= LEAST_TOP_UP_GRAMS) {
+      onTheMix.push([line[0], short / 1000]);
+    }
+  }
+  return onTheMix;
 };
