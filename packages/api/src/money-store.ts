@@ -15,6 +15,7 @@ import type { RoleName } from "@OpenFarm/db/schema/farm";
 import type { SIDES } from "@OpenFarm/db/schema/herd";
 import type {
   CategoryKey,
+  HERD_COST_OWNERS,
   MoneyDirection,
   MoneySource,
   PaymentMethod,
@@ -765,6 +766,11 @@ export interface EnteredByHand {
   note: string | null;
   wageMonth: string | null;
   side: (typeof SIDES)[number] | null;
+  /** Whose animals of the Side alone a Herd Cost is charged to; left out, as it was booked. */
+  charged?: {
+    chargedTo: (typeof HERD_COST_OWNERS)[number] | null;
+    chargedVentureId: string | null;
+  };
   /** For a wage, the draws it took off itself: the wage is judged whole against the Approval Threshold, though only
    *  what is paid now is booked. */
   drawsTakenMoney?: number;
@@ -1125,6 +1131,7 @@ const moneyFieldsOf = ({
         note: byHand.note,
         wageMonth: byHand.wageMonth,
         side: byHand.side,
+        ...byHand.charged,
       }
     : {}),
 });
@@ -1287,12 +1294,19 @@ const howItIsBooked = (
     | {
         paymentMethod: PaymentMethod;
         side: (typeof SIDES)[number] | null;
+        chargedTo: string | null;
+        chargedVentureId: string | null;
       }
     | undefined
 ) => ({
   occurredAt: money.occurredAt,
   paymentMethod: money.paymentMethod ?? existing?.paymentMethod ?? "cash",
   side: sideAfter(money, byHand, existing),
+  // Cleared is said as nothing, which is not the same as left out.
+  ...(byHand?.charged ?? {
+    chargedTo: existing?.chargedTo ?? null,
+    chargedVentureId: existing?.chargedVentureId ?? null,
+  }),
 });
 
 /**
@@ -1339,6 +1353,8 @@ export const bookMoney = async (
       reference: true,
       occurredAt: true,
       side: true,
+      chargedTo: true,
+      chargedVentureId: true,
     },
   });
   const id = existing?.id ?? byHand?.id ?? newId(now);

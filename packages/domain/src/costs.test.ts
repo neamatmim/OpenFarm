@@ -66,6 +66,10 @@ describe("what an outing cost, charged to the animals it carried", () => {
   });
 });
 
+/** Whose each beast is, for the money charged to one owner's alone: ১০২ Venture v1's, ১০৫ v2's, the rest the Farm's. */
+const ownedThenBy = (animalId: string) =>
+  ({ "১০২": "v1", "১০৫": "v2" })[animalId] ?? null;
+
 describe("a month's marked money, charged by the days each beast stood here", () => {
   // March 2027 has 31 days, so 4,600 taka over 46 animal-days is a round 100 a day: she who stood all
   // month carries 3,100 and she who came on the 17th carries 1,500.
@@ -138,6 +142,79 @@ describe("a month's marked money, charged by the days each beast stood here", ()
       [(4600 * 15) / 31, cost.at],
       [(4600 * 16) / 31, sixteenth],
     ]);
+  });
+
+  describe("charged to one owner's animals alone", () => {
+    // ১০১ is the Farm's, ১০২ came on the 17th for Venture v1, ১০৫ is v2's: all on the fattening Side all month.
+    const mixed = [
+      standing("১০১", "p1", "fattening", on("02-01")),
+      standing("১০২", "p1", "fattening", startOfFarmDay("2027-03-17")),
+      standing("১০৫", "p1", "fattening", on("02-01")),
+    ];
+
+    it("splits one Venture's across its animals only, by their days", () => {
+      const { shares } = herdShares({
+        costs: [{ ...cost, owner: { ventureId: "v1" } }],
+        history: mixed,
+        ownedThenBy,
+      });
+      expect(shares.map((one) => [one.animalId, one.amount])).toEqual([
+        ["১০২", 4600],
+      ]);
+    });
+
+    it("splits the Farm's own across its animals only", () => {
+      const { shares } = herdShares({
+        costs: [{ ...cost, owner: { ventureId: null } }],
+        history: mixed,
+        ownedThenBy,
+      });
+      expect(shares.map((one) => [one.animalId, one.amount])).toEqual([
+        ["১০১", 4600],
+      ]);
+    });
+
+    it("charges only the days she was the named owner's, where she changed hands", () => {
+      // The Farm's for fifteen days of March, v1's from the 16th: v1's cost is hers for sixteen days alone.
+      const sixteenth = startOfFarmDay("2027-03-16");
+      const { shares } = herdShares({
+        costs: [{ ...cost, owner: { ventureId: "v1" } }],
+        history: [
+          standing("১০১", "p1", "fattening", on("02-01")),
+          standing("১০৫", "p1", "fattening", on("02-01")),
+        ],
+        owners: new Map([
+          [
+            "১০১",
+            [
+              { from: new Date(0), ventureId: null },
+              { from: sixteenth, ventureId: "v1" },
+            ],
+          ],
+        ]),
+        ownedThenBy: (animalId, at) =>
+          animalId === "১০১" && at >= sixteenth ? "v1" : null,
+      });
+      expect(shares.map((one) => [one.animalId, one.at])).toEqual([
+        ["১০১", sixteenth],
+      ]);
+      expect(shares[0]?.amount).toBe(4600);
+    });
+
+    it("charges a month that owner had no animals in to nobody, and says so", () => {
+      const { shares, unallocated } = herdShares({
+        costs: [{ ...cost, owner: { ventureId: "v9" } }],
+        history: mixed,
+        ownedThenBy,
+      });
+      expect(shares).toEqual([]);
+      expect(unallocated).toEqual([{ at: cost.at, amount: 4600 }]);
+    });
+
+    it("is every owner's, as before, where none is named", () => {
+      const { shares } = herdShares({ costs: [cost], history: mixed });
+      expect(shares.map((one) => one.animalId)).toEqual(["১০১", "১০২", "১০৫"]);
+    });
   });
 
   it("names the Category the Owner marked it against", () => {

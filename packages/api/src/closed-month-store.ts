@@ -114,6 +114,9 @@ export const standsOf = (one: {
   farmAccountId?: string | null;
   paymentMethod?: string | null;
   side?: string | null;
+  /** Whose animals of the Side alone a Herd Cost is charged to: a Side's result as much as the Side is. */
+  chargedTo?: string | null;
+  chargedVentureId?: string | null;
 }): Weighed => ({
   at: one.occurredAt,
   amountMoney: one.amountMoney,
@@ -125,6 +128,8 @@ export const standsOf = (one: {
     one.farmAccountId ?? "",
     one.paymentMethod ?? "",
     one.side ?? "",
+    one.chargedTo ?? "",
+    one.chargedVentureId ?? "",
   ].join("|"),
 });
 

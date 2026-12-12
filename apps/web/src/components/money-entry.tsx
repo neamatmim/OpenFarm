@@ -34,8 +34,16 @@ import {
   NewPersonDetails,
   useIsANewPerson,
 } from "@/components/money/money-person";
-import { SideField } from "@/components/money/side-field";
-import type { SideChoice } from "@/components/money/side-field";
+import {
+  ChargedToField,
+  chargedToSent,
+  EVERY_OWNER,
+  SideField,
+} from "@/components/money/side-field";
+import type {
+  ChargedToChoice,
+  SideChoice,
+} from "@/components/money/side-field";
 import { WageDrawsNote } from "@/components/money/wage-draws";
 import { Notice } from "@/components/page";
 import {
@@ -526,24 +534,43 @@ const kindOf = (
   };
 };
 
-/** Whose it is as the sheet keeps it: the Side or the Crop chosen, and what of them is sent. */
-const useWhoseItWas = (startingCrop: string) => {
+/** Whose it is as the sheet keeps it: the Side or the Crop chosen, whose animals of the Side money charged to the animals
+ *  is split across, and what of them is sent. */
+const useWhoseItWas = (startingCrop: string, open: boolean) => {
   const crops = useCropsToName();
   const [side, setSide] = useState<SideChoice>("");
   const [cropId, setCropId] = useState(startingCrop);
+  const [chargedTo, setChargedTo] = useState<ChargedToChoice>(EVERY_OWNER);
+  // The runs with animals to charge, as the Manager may read them: nothing about their money.
+  const running = useQuery({
+    ...orpc.ventures.running.queryOptions(),
+    enabled: open,
+  });
   return {
     crops,
     side,
     cropId,
-    handleSide: setSide,
+    chargedTo,
+    ventures: (running.data ?? []).map((one) => ({
+      id: one.id,
+      name: one.name,
+    })),
+    handleSide: (to: SideChoice) => {
+      setSide(to);
+      setChargedTo(EVERY_OWNER);
+    },
     handleCrop: setCropId,
+    handleChargedTo: setChargedTo,
     startAnother: () => {
       setSide("");
       setCropId(startingCrop);
+      setChargedTo(EVERY_OWNER);
     },
-    sent: (mayBeACrops: boolean) => ({
+    sent: (mayBeACrops: boolean, chargesTheAnimals: boolean) => ({
       side: side || undefined,
       cropId: (mayBeACrops && side === "" && cropId) || undefined,
+      chargedTo:
+        side !== "" && chargesTheAnimals ? chargedToSent(chargedTo) : undefined,
     }),
   };
 };
@@ -572,6 +599,24 @@ const WhoseItWas = ({
   </>
 );
 
+/** Whose animals of the Side it is charged to: asked only of money split across the animals of a Side, while some Venture
+ *  keeps animals beside the Farm's. */
+const ChargedToAsked = ({
+  whose,
+  chargesTheAnimals,
+}: {
+  whose: ReturnType<typeof useWhoseItWas>;
+  chargesTheAnimals: boolean;
+}) =>
+  whose.side !== "" && chargesTheAnimals && whose.ventures.length > 0 ? (
+    <ChargedToField
+      id="entry-charged-to"
+      onChange={whose.handleChargedTo}
+      value={whose.chargedTo}
+      ventures={whose.ventures}
+    />
+  ) : null;
+
 /**
  * Money no record catches, entered by hand by the Manager in a sheet beside the register: how much, the day, the
  * Category, who with, how it was paid, a note, and a photo of the receipt. A wage names the month it pays for. What is
@@ -598,7 +643,7 @@ export const EnterMoneySheet = ({
   });
   const { startingCrop, startTyped } = startOf(startWith);
   const [typed, setTyped] = useState(startTyped);
-  const whose = useWhoseItWas(startingCrop);
+  const whose = useWhoseItWas(startingCrop, open);
   const [occurredOn, setOccurredOn] = useState(() => farmDayOf(new Date()));
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [account, setAccount] = useState<AccountTyped>(NO_ACCOUNT);
@@ -666,7 +711,7 @@ export const EnterMoneySheet = ({
           ...(paymentMethod === "cash" && heldBy ? { heldBy } : {}),
           note: typed.note.trim() || undefined,
           wageMonth: isWage ? typed.wageMonth : undefined,
-          ...whose.sent(mayBeACrops),
+          ...whose.sent(mayBeACrops, chosen.chargedToAnimals),
           receipt: receipt ?? undefined,
           ...(sameAgain ? { sameAgain } : {}),
         }
@@ -753,6 +798,10 @@ export const EnterMoneySheet = ({
             ) : null}
             <WhoseItWas mayBeACrops={mayBeACrops} whose={whose} />
           </div>
+          <ChargedToAsked
+            chargesTheAnimals={chosen.chargedToAnimals}
+            whose={whose}
+          />
           <AboutWho
             isNew={isNew}
             isWage={isWage}

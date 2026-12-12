@@ -3724,6 +3724,9 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "হাতে লেখা {currencyOf} একটি খাত। যে খাত আর লাগে না তা বাদ দেওয়া হয়, মুছে ফেলা হয় না।",
   "refusal.wageAlreadyEntered": "ওই মাসে তার মজুরি আগেই লেখা হয়েছে",
   "refusal.wageNeedsMonth": "মজুরিতে কোন মাসের তা লিখতে হয়",
+  "refusal.chargedToNeedsAHerdCost":
+    "কোন পশুর ঘাড়ে, তা শুধু পশুর খরচের খাতে দিক বাছলে বলা যায়",
+  "refusal.ventureKeepsNoAnimals": "এই ভেঞ্চারে এখন কোনো পশু নেই",
   "refusal.monthIsForWages": "মাস শুধু মজুরির জন্য",
   "refusal.categoryExists": "এই খাত খামারে আগে থেকেই আছে",
   "refusal.feedItemExists": "এই নামে একটি খাদ্য উপাদান খামারে আগে থেকেই আছে",
@@ -3735,6 +3738,12 @@ export const bnCore: Record<keyof typeof enCore, string> = {
     "যে দিন আসেনি সেদিন {currencySum} লেনদেন হতে পারে না",
   "byHand.side": "দিক",
   "byHand.wholeFarm": "পুরো খামার",
+  "byHand.chargedTo": "কোন পশুর ঘাড়ে",
+  "byHand.chargedToAll": "দিকের সব পশু",
+  "byHand.chargedToFarm": "শুধু খামারের নিজের পশু",
+  "byHand.chargedToVenture": "শুধু {name}-এর পশু",
+  "byHand.chargedToHint":
+    "খরচটা এই দিকের কোন পশুদের মধ্যে দিন ধরে ভাগ হবে। ভেঞ্চারের ভাগ মাসের হিসাবে ভেঞ্চার খামারকে ফেরত দেয়।",
   "byHand.correct": "সংশোধন",
   "refusal.categoryKeptForWages":
     "মজুরির খাত রাখা হয়: প্রতি মাসে একজনের একটি মজুরি এর অধীনে",
