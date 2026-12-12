@@ -47,6 +47,8 @@ export const STANDARD_MORE_FEEDS = {
   urea: { bn: "ইউরিয়া (খড় মাখাতে)", en: "Urea (for treating straw)" },
   // Sodium bicarbonate, a buffer in a concentrate — never washing soda, which burns.
   bakingSoda: { bn: "খাবার সোডা", en: "Baking soda" },
+  // Made on the farm from straw, molasses and urea when there is no grass (standard-mix.ts).
+  ureaStraw: { bn: "ইউরিয়া-মোলাসেস খড়", en: "Urea-molasses straw" },
   // Made on the farm, not bought: what the standard fattening mix makes (standard-mix.ts).
   fatteningMix: {
     bn: "মোটাতাজাকরণ দানাদার মিশ্রণ",

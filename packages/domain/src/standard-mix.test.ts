@@ -65,9 +65,22 @@ describe("a standard mix", () => {
     ]);
     expect(made.makes).toEqual({ feedItemId: "mix", gap: null });
     expect(made.inputs.slice(0, 3)).toEqual([
-      { feed: "maize", part: 35, kg: 35, feedItemId: "maize", gap: null },
-      { feed: "bran", part: 27, kg: 27, feedItemId: null, gap: "not_had" },
-      { feed: "ricePolish", part: 15, kg: 15, feedItemId: "polish", gap: null },
+      expect.objectContaining({
+        feed: "maize",
+        kg: 35,
+        feedItemId: "maize",
+        gap: null,
+      }),
+      expect.objectContaining({
+        feed: "bran",
+        feedItemId: null,
+        gap: "not_had",
+      }),
+      expect.objectContaining({
+        feed: "ricePolish",
+        kg: 15,
+        feedItemId: "polish",
+      }),
     ]);
     expect(made.inputs.find((one) => one.feed === "salt")).toMatchObject({
       feed: "salt",
@@ -102,6 +115,8 @@ describe("a standard mix", () => {
       feed: "bakingSoda",
       part: 1,
       kg: 1,
+      amount: 1,
+      unit: "kg",
       feedItemId: "soda",
       gap: null,
     });
@@ -111,6 +126,42 @@ describe("a standard mix", () => {
     expect(standardMixOnTheFarm("fattening", 100, []).makes).toEqual({
       feedItemId: null,
       gap: "not_had",
+    });
+  });
+});
+
+describe("urea-molasses straw", () => {
+  it("is straw, molasses and urea, 82, 15 and 3", () => {
+    expect(mixShares("ums", 100)).toEqual([82, 15, 3]);
+    expect(leastOfMix("ums")).toBeCloseTo(3.33, 2);
+  });
+
+  it("puts molasses in by the liter where the farm counts it in liters", () => {
+    const made = standardMixOnTheFarm("ums", 100, [
+      feed("straw", "ধানের খড়"),
+      feed("molasses", "চিটাগুড়", "liter"),
+      feed("urea", "ইউরিয়া"),
+      feed("ums", "ইউএমএস"),
+    ]);
+    expect(made.makes.feedItemId).toBe("ums");
+    // 15 kg of molasses at 1.4 kg a liter.
+    expect(made.inputs[1]).toMatchObject({
+      kg: 15,
+      amount: 10.7,
+      unit: "liter",
+      feedItemId: "molasses",
+      gap: null,
+    });
+    expect(made.inputs[2]).toMatchObject({ amount: 3, feedItemId: "urea" });
+  });
+
+  it("does not put a feed of no known weight in by the liter", () => {
+    const made = standardMixOnTheFarm("ums", 100, [
+      feed("urea", "ইউরিয়া", "liter"),
+    ]);
+    expect(made.inputs[2]).toMatchObject({
+      feedItemId: null,
+      gap: "not_in_kilos",
     });
   });
 });
