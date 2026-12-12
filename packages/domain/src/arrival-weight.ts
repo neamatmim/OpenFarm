@@ -17,7 +17,7 @@ export interface ScaleReading {
 /**
  * How far a bought animal's first Weigh-in came under the weight she was bought at, where it matters: a lorry takes
  * weight off a bull and a fortnight's rest puts it back, so a well bull weighs more than he arrived at, not less. More
- * than `percent` under, within the quarantine's thirty days, is a purchase to ask about; past those days, what she weighs
+ * than `percent` under, within the first thirty days, is a purchase to ask about; past those days, what she weighs
  * is her keeping's business. Nothing within the line.
  */
 export const weighedShort = (
