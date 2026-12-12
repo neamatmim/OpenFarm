@@ -227,6 +227,18 @@ export const choice = <Word extends string>(
   couldBeSent: () => true,
 });
 
+/** One of a fixed few words a record may hold none of — the Side money belongs to: nothing chosen is sent as none, which
+ *  the farm reads as the whole farm's. */
+export const optionalChoice = <Word extends string>(
+  held: Word | null
+): Answer<Word | null, Word | null> => ({
+  holds: held,
+  shows: held ?? "",
+  sends: (typed) => (typed === "" ? null : (typed as Word)),
+  same: (typed) => typed === (held ?? ""),
+  couldBeSent: () => true,
+});
+
 /** The answers a Correction edits, by the name the farm's own procedure calls each one. */
 export type Answers = Record<string, Answer<unknown, unknown>>;
 

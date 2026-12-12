@@ -16,6 +16,7 @@ import { counterpartyNamed } from "../counterparty-store";
 import { farmDay } from "../farm-clock";
 import { requireAnimal, tagsOfHerRecords } from "../herd-store";
 import { protectedProcedure } from "../index";
+import { chargedToOf } from "../money-by-hand-store";
 import {
   amountInput,
   farmAccountIdInput,
@@ -142,11 +143,19 @@ export const moneyRouter = {
           RAW: narrow,
         },
         with: {
-          category: { columns: { key: true, nameBn: true, nameEn: true } },
+          category: {
+            columns: {
+              key: true,
+              nameBn: true,
+              nameEn: true,
+              chargedToAnimals: true,
+            },
+          },
           counterparty: { columns: { name: true } },
           approver: { columns: { name: true } },
           receipt: { columns: { moneyEventId: true } },
           purse: { columns: { name: true } },
+          chargedVenture: { columns: { name: true } },
           holder: { columns: { name: true } },
         },
         orderBy: { occurredAt: "desc", id: "desc" },
@@ -218,6 +227,13 @@ export const moneyRouter = {
         note: row.note,
         wageMonth: row.wageMonth,
         side: row.side,
+        /** Whether its Category is charged to the animals of its Side: what makes it a Herd Cost, with a Side. */
+        chargedToAnimals: row.category.chargedToAnimals,
+        /** Whose animals of the Side alone it is charged to: the Farm's own (`ventureId` null), one Venture's, or nothing
+         *  for every owner's. */
+        chargedTo: chargedToOf(row),
+        /** The Venture it is charged to, by name. */
+        chargedVentureName: row.chargedVenture?.name ?? null,
         /** The Venture it moved money with, where it came from one of that Venture's movements and names nobody else. */
         withVenture: ventureOf.get(row.sourceId) ?? null,
         /** Whose money it was, where it was not the Farm's. */

@@ -183,6 +183,33 @@ describe("a Herd Cost of one owner's animals alone", () => {
     expect(await carried()).toEqual({ farms: 6300, ventures: 7300 });
   });
 
+  it("is read in the register, and put right from what the register says", async () => {
+    const entered = await spend(200, { chargedTo: { ventureId } });
+    const manager = await as("manager", "2081-01-25T07:00:00.000Z");
+    const { events } = await manager.client.money.list({
+      from: "2081-01-01",
+      to: "2081-01-31",
+    });
+    const row = events.find((one) => one.id === entered.id);
+    expect(row).toMatchObject({
+      side: "fattening",
+      chargedToAnimals: true,
+      chargedTo: { ventureId },
+      chargedVentureName: `ভেঞ্চার ${suffix}`,
+    });
+    // What the dialog sends: the register's own values as "from".
+    await manager.client.money.correctEntered({
+      id: entered.id,
+      changes: {
+        side: { from: row?.side ?? null, to: "fattening" },
+        chargedTo: { from: row?.chargedTo ?? null, to: null },
+      },
+      reason: "সবার খরচ",
+    });
+    // Every owner's now: a hundred each.
+    expect(await carried()).toEqual({ farms: 6400, ventures: 7400 });
+  });
+
   it("is said only of money charged to the animals of a Side", async () => {
     await expect(
       spend(100, { chargedTo: { ventureId: null }, side: undefined })
@@ -215,6 +242,6 @@ describe("a Herd Cost of one owner's animals alone", () => {
     await expect(
       spend(100, { chargedTo: { ventureId: "no-such-venture" } })
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    expect(await carried()).toEqual({ farms: 6300, ventures: 7300 });
+    expect(await carried()).toEqual({ farms: 6400, ventures: 7400 });
   });
 });

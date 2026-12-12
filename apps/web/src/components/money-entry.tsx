@@ -34,16 +34,8 @@ import {
   NewPersonDetails,
   useIsANewPerson,
 } from "@/components/money/money-person";
-import {
-  ChargedToField,
-  chargedToSent,
-  EVERY_OWNER,
-  SideField,
-} from "@/components/money/side-field";
-import type {
-  ChargedToChoice,
-  SideChoice,
-} from "@/components/money/side-field";
+import { ChargedToField, SideField } from "@/components/money/side-field";
+import type { SideChoice } from "@/components/money/side-field";
 import { WageDrawsNote } from "@/components/money/wage-draws";
 import { Notice } from "@/components/page";
 import {
@@ -58,7 +50,15 @@ import { accountSent, NO_ACCOUNT } from "@/components/payment-method";
 import { PhotoField } from "@/components/photo-field";
 import { ReceivableFields } from "@/components/receivable-fields";
 import { useLanguage } from "@/i18n/language-provider";
-import { amount, note, voiding } from "@/lib/correcting";
+import {
+  chargedToAnswer,
+  chargedToSent,
+  chargedToShown,
+  EVERY_OWNER,
+  FARMS_OWN,
+} from "@/lib/charged-to";
+import type { ChargedToChoice } from "@/lib/charged-to";
+import { amount, note, optionalChoice, voiding } from "@/lib/correcting";
 import { useMoney } from "@/lib/money";
 import type { Photo } from "@/lib/photo";
 import {
@@ -897,21 +897,105 @@ export const ReceiptLink = ({ id }: { id: string }) => {
   );
 };
 
+/** The runs a Herd Cost may be put right onto: those keeping animals, and the one it is on now whatever it has become. */
+const useVenturesToCharge = (
+  entered: {
+    chargedTo: { ventureId: string | null } | null;
+    chargedVentureName: string | null;
+  },
+  asked: boolean
+) => {
+  const running = useQuery({
+    ...orpc.ventures.running.queryOptions(),
+    enabled: asked,
+  });
+  const ventures = (running.data ?? []).map((one) => ({
+    id: one.id,
+    name: one.name,
+  }));
+  const onNow = entered.chargedTo?.ventureId;
+  return onNow && !ventures.some((one) => one.id === onNow)
+    ? [...ventures, { id: onNow, name: entered.chargedVentureName ?? "" }]
+    : ventures;
+};
+
+/** The Side it belongs to, and whose animals of that Side it is charged to where its Category is the animals', put right. */
+const SideAndWhose = ({
+  correcting,
+  chargedToAnimals,
+  chargedToNow,
+  ventures,
+}: {
+  correcting: ReturnType<typeof useCorrecting>;
+  chargedToAnimals: boolean;
+  /** Whose animals it is charged to now, as the choice shows it: put back when the Side is taken away, which lets it go. */
+  chargedToNow: string;
+  ventures: readonly { id: string; name: string }[];
+}) => {
+  const { t } = useLanguage();
+  const onASide = (correcting.typed.side ?? "") !== "";
+  return (
+    <>
+      <CorrectionChoice
+        label={t("byHand.side")}
+        onChange={(value) => {
+          correcting.set("side", value);
+          if (value === "") {
+            correcting.set("chargedTo", chargedToNow);
+          }
+        }}
+        options={[
+          { value: "dairy", label: t("animals.side.dairy") },
+          { value: "fattening", label: t("animals.side.fattening") },
+        ]}
+        unchosen={t("byHand.wholeFarm")}
+        value={correcting.typed.side ?? ""}
+      />
+      {chargedToAnimals && onASide ? (
+        <CorrectionChoice
+          label={t("byHand.chargedTo")}
+          onChange={(value) => correcting.set("chargedTo", value)}
+          options={[
+            { value: FARMS_OWN, label: t("byHand.chargedToFarm") },
+            ...ventures.map((one) => ({
+              value: one.id,
+              label: t("byHand.chargedToVenture", { name: one.name }),
+            })),
+          ]}
+          unchosen={t("byHand.chargedToAll")}
+          value={correcting.typed.chargedTo ?? EVERY_OWNER}
+        />
+      ) : null}
+    </>
+  );
+};
+
 /**
- * Puts right money entered by hand: the amount, the note, a receipt that came later — with the reason, as
- * any Correction. What it went to or came from, and its Category, stay; entering it again says that.
+ * Puts right money entered by hand: the amount, the note, the Side and whose animals of it, a receipt that came later —
+ * with the reason, as any Correction. What it went to or came from, and its Category, stay; entering it again says that.
  */
 export const CorrectEntered = ({
   entered,
 }: {
-  entered: { id: string; amountMoney: number; note: string | null };
+  entered: {
+    id: string;
+    amountMoney: number;
+    note: string | null;
+    side: "dairy" | "fattening" | null;
+    chargedToAnimals: boolean;
+    chargedTo: { ventureId: string | null } | null;
+    chargedVentureName: string | null;
+  };
 }) => {
   const { t } = useLanguage();
   const correcting = useCorrecting({
     voided: voiding(),
     amountMoney: amount(entered.amountMoney),
     note: note(entered.note),
+    side: optionalChoice(entered.side),
+    chargedTo: chargedToAnswer(entered.chargedTo),
   });
+  const ventures = useVenturesToCharge(entered, entered.chargedToAnimals);
   // A receipt that came later changes no figure, and is a Correction all the same.
   const [receipt, setReceipt] = useState<Photo | null>(null);
   const correct = useMutation(orpc.money.correctEntered.mutationOptions({}));
@@ -944,6 +1028,12 @@ export const CorrectEntered = ({
         label={t("byHand.note")}
         onChange={(value) => correcting.set("note", value)}
         value={correcting.typed.note ?? ""}
+      />
+      <SideAndWhose
+        chargedToAnimals={entered.chargedToAnimals}
+        chargedToNow={chargedToShown(entered.chargedTo)}
+        correcting={correcting}
+        ventures={ventures}
       />
       <ReceiptField
         id={`correct-receipt-${entered.id}`}

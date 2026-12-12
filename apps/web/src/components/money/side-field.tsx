@@ -2,6 +2,8 @@ import type { MessageKey } from "@OpenFarm/i18n";
 
 import { FormField, NativeSelect } from "@/components/page-kit";
 import { useLanguage } from "@/i18n/language-provider";
+import { EVERY_OWNER, FARMS_OWN } from "@/lib/charged-to";
+import type { ChargedToChoice } from "@/lib/charged-to";
 
 const SIDE_WORD = {
   "": "byHand.wholeFarm",
@@ -43,24 +45,6 @@ export const SideField = ({
       </NativeSelect>
     </FormField>
   );
-};
-
-/** Every owner's animals on the Side, as a Herd Cost always was: the choice nothing is said for. */
-export const EVERY_OWNER = "";
-/** The Farm's own animals alone. */
-export const FARMS_OWN = "farm";
-
-/** Whose animals a Herd Cost is charged to, as the sheet keeps it: every owner's, the Farm's own, or a Venture's id. */
-export type ChargedToChoice = string;
-
-/** Whose animals alone, as the server takes it: nothing for every owner's. */
-export const chargedToSent = (
-  choice: ChargedToChoice
-): { ventureId: string | null } | undefined => {
-  if (choice === EVERY_OWNER) {
-    return undefined;
-  }
-  return { ventureId: choice === FARMS_OWN ? null : choice };
 };
 
 /**

@@ -228,6 +228,11 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.moneyEvent.purseVentureId,
       to: r.venture.id,
     }),
+    /** The Venture whose animals alone a Herd Cost is charged to, where it is one Venture's. */
+    chargedVenture: r.one.venture({
+      from: r.moneyEvent.chargedVentureId,
+      to: r.venture.id,
+    }),
     /** Whose Cash in Hand it went into or came out of. */
     holder: r.one.user({ from: r.moneyEvent.heldBy, to: r.user.id }),
   },
